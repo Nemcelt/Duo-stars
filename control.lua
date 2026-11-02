@@ -1,12 +1,20 @@
+local events = require("lib.events")
 local difficulty = require("lib.difficulty")
-local starter_kit = require("scripts.starter-kit")
 
-script.on_init(function()
-  starter_kit.on_init()
-end)
+local welcome = {
+  events = {
+    [defines.events.on_player_created] = function(event)
+      local player = game.get_player(event.player_index)
+      player.print({"duo-stars.welcome", {"string-mod-setting.duo-stars-difficulty-" .. difficulty.get().name}})
+    end,
+  },
+}
 
-script.on_event(defines.events.on_player_created, function(event)
-  local player = game.get_player(event.player_index)
-  if not player then return end
-  player.print({"duo-stars.welcome", {"string-mod-setting.duo-stars-difficulty-" .. difficulty.get().name}})
-end)
+events.register({
+  welcome,
+  require("scripts.starter-kit"),
+  require("scripts.adjustable-inserter"),
+  require("scripts.duo.bonuses"),
+  require("scripts.duo.roles-gui"),
+  require("scripts.duo.powers"),
+})

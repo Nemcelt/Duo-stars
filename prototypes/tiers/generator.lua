@@ -1,0 +1,172 @@
+-- Generates the missing tiers of every building line: entity, item, recipe,
+-- upgrade chain and one technology per group and tier.
+
+local config = require("prototypes.tiers.config")
+local lines = require("prototypes.tiers.lines")
+local graphics = require("lib.graphics")
+
+local function tier_name(line, tier)
+  return line.chain[tier] or ("duo-stars-" .. line.id .. "-" .. tier)
+end
+
+-- Technology effects collected while generating: techs[group][science_tier].
+local techs = {}
+-- Extra prerequisites per technology: extra[group][science_tier] = {tech = true}.
+local extra = {}
+
+-- Which vanilla technology unlocks each recipe.
+local unlocked_by = {}
+for tech_name, technology in pairs(data.raw.technology) do
+  for _, effect in pairs(technology.effects or {}) do
+    if effect.type == "unlock-recipe" then unlocked_by[effect.recipe] = tech_name end
+  end
+end
+
+-- Registers the recipe in its technology, which also requires the
+-- technologies that unlock each ingredient.
+local function add_unlock(group, science_tier, recipe)
+  techs[group] = techs[group] or {}
+  techs[group][science_tier] = techs[group][science_tier] or {}
+  table.insert(techs[group][science_tier], {type = "unlock-recipe", recipe = recipe.name})
+
+  extra[group] = extra[group] or {}
+  extra[group][science_tier] = extra[group][science_tier] or {}
+  for _, ingredient in pairs(recipe.ingredients) do
+    local required_tech = unlocked_by[ingredient.name]
+    if required_tech then extra[group][science_tier][required_tech] = true end
+  end
+end
+
+local function find_item(name)
+  for _, item_type in pairs({"item", "item-with-entity-data", "rail-planner"}) do
+    if data.raw[item_type] and data.raw[item_type][name] then return data.raw[item_type][name] end
+  end
+end
+
+local function make_recipe(line, tier, name)
+  local size = config.size_class[line.size]
+  local ingredients = {}
+  local previous = tier > 1 and tier_name(line, tier - 1)
+  if previous then
+    table.insert(ingredients, {type = "item", name = previous, amount = 1})
+  end
+  if tier >= 2 then
+    for _, material in pairs(config.materials[tier]) do
+      table.insert(ingredients, {type = "item", name = material[1], amount = math.ceil(material[2] * size.amount)})
+    end
+  end
+  if line.extra_ingredients then
+    for _, extra in pairs(line.extra_ingredients(tier)) do
+      table.insert(ingredients, {type = "item", name = extra[1], amount = extra[2]})
+    end
+  end
+  return {
+    type = "recipe",
+    name = name,
+    enabled = false,
+    energy_required = size.time,
+    ingredients = ingredients,
+    results = {{type = "item", name = name, amount = 1}},
+  }
+end
+
+local function make_item(line, tier, name, source_entity, icons)
+  local source_item = find_item(line.chain[#line.chain] or "")
+  return {
+    type = (source_item and source_item.type == "item-with-entity-data") and "item-with-entity-data" or "item",
+    name = name,
+    localised_name = {"duo-stars.tier-name", {"duo-stars-line." .. line.id}, tostring(tier)},
+    icons = icons,
+    subgroup = source_item and source_item.subgroup or "belt",
+    order = (source_item and source_item.order or "z") .. "-ds" .. tier,
+    place_result = name,
+    stack_size = source_item and source_item.stack_size or 50,
+    weight = source_item and source_item.weight,
+  }
+end
+
+for _, line in pairs(lines) do
+  local entities = data.raw[line.type]
+  local base = entities[line.chain[1] or line.source]
+  if not base then
+    log("Duo Stars: line '" .. line.id .. "' skipped, base prototype missing")
+    goto continue
+  end
+
+  for tier = 1, 6 do
+    if line.chain[tier] then goto next_tier end
+
+    -- A tier is never unlocked before the vanilla building it is crafted from.
+    local science_tier = line.science_tier and line.science_tier(tier) or math.max(tier, line.min_science or 1)
+    if science_tier > config.max_tier then break end
+
+    do
+      local name = tier_name(line, tier)
+      local source = entities[line.source or line.chain[#line.chain]]
+      local proto = table.deepcopy(source)
+      local icons = graphics.tier_icons(source, tier)
+
+      proto.name = name
+      proto.localised_name = {"duo-stars.tier-name", {"duo-stars-line." .. line.id}, tostring(tier)}
+      proto.localised_description = nil
+      proto.icon = nil
+      proto.icons = icons
+      proto.minable = proto.minable or {mining_time = 0.1}
+      proto.minable.result = name
+      proto.minable.results = nil
+      proto.placeable_by = nil
+      proto.next_upgrade = nil
+      graphics.tint_sprites(proto, graphics.tier_tints[tier])
+      line.stats(proto, base, tier)
+      data:extend({proto})
+
+      -- Upgrade planner: tier N-1 upgrades into tier N (only for buildings
+      -- that can be replaced in place; robots, for example, cannot).
+      local previous = tier > 1 and entities[tier_name(line, tier - 1)]
+      if previous and previous.fast_replaceable_group and previous.fast_replaceable_group == proto.fast_replaceable_group then
+        previous.next_upgrade = name
+      end
+
+      local recipe = make_recipe(line, tier, name)
+      data:extend({make_item(line, tier, name, proto, icons), recipe})
+      add_unlock(line.group, science_tier, recipe)
+    end
+
+    ::next_tier::
+  end
+
+  ::continue::
+end
+
+-- One technology per group and science tier.
+for group, by_tier in pairs(techs) do
+  for science_tier, effects in pairs(by_tier) do
+    local science = config.science[science_tier]
+    local prerequisites = table.deepcopy(config.prerequisites[science_tier])
+    for lower = science_tier - 1, 1, -1 do
+      if by_tier[lower] then
+        table.insert(prerequisites, "duo-stars-" .. group .. "-" .. lower)
+        break
+      end
+    end
+    for tech_name in pairs(extra[group] and extra[group][science_tier] or {}) do
+      table.insert(prerequisites, tech_name)
+    end
+
+    local ingredients = {}
+    for _, pack in pairs(science.packs) do table.insert(ingredients, {pack, 1}) end
+
+    local first_recipe = data.raw.recipe[effects[1].recipe]
+    data:extend({{
+      type = "technology",
+      name = "duo-stars-" .. group .. "-" .. science_tier,
+      localised_name = {"duo-stars.tier-technology", {"duo-stars-group." .. group}, tostring(science_tier)},
+      localised_description = {"duo-stars.tier-technology-description"},
+      icons = table.deepcopy(data.raw.item[first_recipe.name] and data.raw.item[first_recipe.name].icons
+        or data.raw["item-with-entity-data"][first_recipe.name].icons),
+      effects = effects,
+      prerequisites = prerequisites,
+      unit = {count = science.count, time = science.time, ingredients = ingredients},
+    }})
+  end
+end

@@ -7,6 +7,8 @@
 
   1. Dumps the prototype data (data-raw-dump.json) to check the data stage.
   2. Creates a new map to check the control stage (on_init).
+  3. Runs that map for 600 ticks to exercise the periodic scripts.
+  Player-driven features (GUIs, roles) still need a real game to test.
 
   Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1
 #>
@@ -61,6 +63,8 @@ function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
 }
 
 Invoke-Factorio @("--dump-data") "data stage (dump-data)"
-Invoke-Factorio @("--create", "`"$(Join-Path $testRoot 'test-map.zip')`"") "control stage (new map)"
+$map = Join-Path $testRoot "test-map.zip"
+Invoke-Factorio @("--create", "`"$map`"") "control stage (new map)"
+Invoke-Factorio @("--benchmark", "`"$map`"", "--benchmark-ticks", "600", "--disable-audio") "runtime (600 ticks)"
 
 Write-Host "Prototype dump: $(Join-Path $writeDir 'script-output\data-raw-dump.json')"

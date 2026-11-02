@@ -1,0 +1,114 @@
+-- Role window: choosing a role at the start, changing it with the
+-- Retraining research, and the 50 % support role when playing solo.
+
+local state = require("scripts.duo.state")
+local bonuses = require("scripts.duo.bonuses")
+
+local roles_gui = {}
+
+local WINDOW = "duo_stars_roles"
+local BUTTON = "duo_stars_roles_button"
+
+local function can_change(player)
+  local record = state.player(player.index)
+  if not record.role then return true end
+  if not state.researched(player.force, "duo-stars-retraining") then return false, {"duo-stars-gui.change-locked"} end
+  local wait = (record.changed_tick or -math.huge) + state.RETRAINING_COOLDOWN - game.tick
+  if wait > 0 then return false, {"duo-stars-gui.change-cooldown", math.ceil(wait / 3600)} end
+  return true
+end
+
+local function ensure_button(player)
+  if not player.gui.top[BUTTON] then
+    player.gui.top.add{type = "button", name = BUTTON, caption = {"duo-stars-gui.button"}, tooltip = {"duo-stars-gui.button-tooltip"}}
+  end
+end
+
+local function close(player)
+  if player.gui.screen[WINDOW] then player.gui.screen[WINDOW].destroy() end
+end
+
+local function add_role_card(parent, role, selected, kind, enabled)
+  local card = parent.add{type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding"}
+  card.style.width = 220
+  card.add{type = "label", caption = {"duo-stars-role." .. role}, style = "caption_label"}
+  local description = card.add{type = "label", caption = {"duo-stars-role-description." .. role}}
+  description.style.single_line = false
+  card.add{
+    type = "button",
+    caption = selected and {"duo-stars-gui.selected"} or {"duo-stars-gui.choose"},
+    enabled = enabled and not selected,
+    tags = {duo_stars_role = role, kind = kind},
+  }
+end
+
+function roles_gui.open(player)
+  close(player)
+  local record = state.player(player.index)
+  local window = player.gui.screen.add{type = "frame", name = WINDOW, direction = "vertical", caption = {"duo-stars-gui.roles-title"}}
+  window.auto_center = true
+
+  local allowed, reason = can_change(player)
+  local intro = window.add{type = "label", caption = record.role and {"duo-stars-gui.roles-current", {"duo-stars-role." .. record.role}} or {"duo-stars-gui.roles-intro"}}
+  intro.style.single_line = false
+  if reason then window.add{type = "label", caption = reason} end
+
+  local row = window.add{type = "flow", direction = "horizontal"}
+  for _, role in pairs(state.ROLES) do
+    add_role_card(row, role, record.role == role, "main", allowed)
+  end
+
+  if state.is_solo(player) then
+    window.add{type = "label", caption = {"duo-stars-gui.support-title"}, style = "caption_label"}
+    local support = window.add{type = "flow", direction = "horizontal"}
+    for _, role in pairs(state.ROLES) do
+      if role ~= record.role then
+        add_role_card(support, role, record.support_role == role, "support", record.role ~= nil)
+      end
+    end
+  end
+
+  window.add{type = "button", caption = {"duo-stars-gui.close"}, tags = {duo_stars_close = true}}
+end
+
+local function choose(player, role, kind)
+  local record = state.player(player.index)
+  if kind == "support" then
+    record.support_role = role
+  else
+    if not can_change(player) then return end
+    if record.role then record.changed_tick = game.tick end
+    record.role = role
+    if record.support_role == role then record.support_role = nil end
+    player.force.print({"duo-stars-gui.role-chosen", player.name, {"duo-stars-role." .. role}})
+  end
+  bonuses.apply(player)
+  roles_gui.open(player)
+end
+
+roles_gui.events = {
+  [defines.events.on_player_created] = function(event)
+    local player = game.get_player(event.player_index)
+    ensure_button(player)
+    roles_gui.open(player)
+  end,
+
+  [defines.events.on_gui_click] = function(event)
+    local element = event.element
+    if not (element and element.valid) then return end
+    local player = game.get_player(event.player_index)
+    if element.name == BUTTON then
+      if player.gui.screen[WINDOW] then close(player) else roles_gui.open(player) end
+    elseif element.tags.duo_stars_role then
+      choose(player, element.tags.duo_stars_role, element.tags.kind)
+    elseif element.tags.duo_stars_close then
+      close(player)
+    end
+  end,
+}
+
+function roles_gui.on_configuration_changed()
+  for _, player in pairs(game.players) do ensure_button(player) end
+end
+
+return roles_gui

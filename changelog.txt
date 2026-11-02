@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-11-02
+  Features:
+    - Building tiers 1 to 3: vanilla buildings become the first tiers, new tiers are crafted from the previous one and fit the upgrade planner.
+    - 1x1 loaders, one per belt tier.
+    - Adjustable inserters: pickup and drop distance (1 to 3 tiles) set from a panel next to the inserter window. The long-handed inserter is removed.
+    - Duo roles: Engineer, Logistician, Pilot, with permanent bonuses and powers.
+    - Synergy: bonuses when both players are close, faster research when they work on different planets, pair bonuses, absence relay and solo support role.
+    - Retraining research to change role.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-11-02
   Features:
