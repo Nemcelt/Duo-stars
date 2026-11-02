@@ -1,4 +1,18 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+Date: 2026-11-02
+  Features:
+    - Duo research: Link 1-5, Mastery 1-3, Relief, Shared satchel, Double competence.
+    - Combined actions triggered by both players within 10 seconds, sharing a pool of charges: Overdrive, Tandem drilling, Eureka, Twin shield, Rally cry, Combined strike, Synced reactor. Duo energy 1-3 adds charges and speeds up their recharge.
+    - Twin turret: fires 2.5 times harder while both players stand near it.
+    - Infinite research: circuit, concrete, gear, material and satellite material productivity, plasma damage, shooting speed, lab speed, robot cargo, inserter capacity, character training.
+    - Mod portal thumbnail.
+  Bugfixes:
+    - Repair turrets and the Engineer's personal roboport bonus were never detected (name prefix matched as a pattern).
+    - Repair and twin turrets created without a build event (map editor, game start) are now found.
+  Testing:
+    - Self-test now runs combined actions and the repair turret in a simulated game; the load test can check the packaged zip.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.0
 Date: 2026-11-02
   Features:

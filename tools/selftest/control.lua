@@ -54,5 +54,66 @@ script.on_init(function()
   end
   report(#orphans == 0, "every Duo Stars recipe is unlockable" .. (#orphans > 0 and (": " .. table.concat(orphans, ", ")) or ""))
 
+  -- Combined actions, run directly through the remote interface (no players
+  -- on a test map). Effects that need a few ticks are checked in on_nth_tick.
+  local force = game.forces.player
+  local function place(name, position)
+    nauvis.set_tiles({{name = "concrete", position = position}}, true)
+    return nauvis.create_entity{name = name, position = position, force = force, raise_built = true}
+  end
+  local test = {}
+
+  test.machine = place("assembling-machine-2", {40, 40})
+  test.machine.set_recipe("iron-gear-wheel")
+  report(remote.call("duo-stars", "run_action", "overdrive", test.machine), "overdrive places its beacon")
+
+  test.engine = place("steam-engine", {60, 40})
+  place("small-electric-pole", {57, 40})
+  report(remote.call("duo-stars", "run_action", "synced-reactor", test.engine), "synced reactor places its generator")
+
+  force.technologies["automation-science-pack"].researched = true
+  force.add_research("automation")
+  report(remote.call("duo-stars", "run_action", "eureka", test.machine) and force.research_progress >= 0.09,
+    "eureka advances the current research")
+
+  test.turret = place("gun-turret", {80, 40})
+  test.wall = place("stone-wall", {82, 40})
+  remote.call("duo-stars", "run_action", "twin-shield", test.turret)
+  report(not test.wall.destructible, "twin shield makes nearby buildings invulnerable")
+
+  local before = force.get_ammo_damage_modifier("bullet")
+  remote.call("duo-stars", "run_action", "rally-cry", test.turret)
+  report(force.get_ammo_damage_modifier("bullet") >= before + 0.49, "rally cry raises damage")
+
+  test.repair = place("duo-stars-repair-turret-1", {100, 40})
+  test.repair.get_inventory(defines.inventory.roboport_material).insert{name = "repair-pack", count = 10}
+  test.repair.energy = 1e9
+  test.damaged = place("stone-wall", {104, 40})
+  test.damaged.health = 100
+  storage.selftest = test
+
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
+end)
+
+-- Runtime checks, during the 600-tick run of tools/test-load.ps1.
+script.on_nth_tick(300, function()
+  local test = storage.selftest
+  if not test or test.done then return end
+  test.done = true
+  lines = {}
+
+  report(test.machine.valid and test.machine.speed_bonus >= 0.99,
+    "overdrive doubles the machine speed (speed bonus " .. (test.machine.valid and test.machine.speed_bonus or -1) .. ")")
+  local generators = game.surfaces.nauvis.find_entities_filtered{name = "duo-stars-sync-generator"}
+  report(#generators == 1 and generators[1].power_production > 0, "synced reactor generator produces power")
+  local ok, err = pcall(remote.call, "duo-stars", "rescan_turrets")
+  report(ok, "repair turret rescan runs" .. (ok and "" or (": " .. tostring(err))))
+  local repair_count = remote.call("duo-stars", "tracked_turrets")
+  report(repair_count >= 1, "repair turret is tracked by the script (" .. repair_count .. ")")
+  local pack = test.repair.get_inventory(defines.inventory.roboport_material)[1]
+  report(test.damaged.valid and test.damaged.health > 110, string.format(
+    "repair turret repairs damaged walls (health %.1f, turret energy %.0f, pack %s)", test.damaged.health,
+    test.repair.energy, pack.valid_for_read and (pack.count .. " x " .. pack.durability) or "none"))
+
+  helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

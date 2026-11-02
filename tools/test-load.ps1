@@ -12,11 +12,12 @@
   3. Runs that map for 600 ticks to exercise the periodic scripts.
   Player-driven features (GUIs, roles) still need a real game to test.
 
-  Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard]
+  Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard] [-FromZip]
 #>
 param(
   [ValidateSet("normal", "hard", "extreme")]
   [string]$Difficulty = "normal",
+  [switch]$FromZip,
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe"
 )
 
@@ -31,9 +32,17 @@ $logPath = Join-Path $writeDir "factorio-current.log"
 
 New-Item -ItemType Directory -Force $modsDir, $writeDir, (Join-Path $repo ".test") | Out-Null
 
-# Link the repository into the test mods folder (a junction needs no admin rights).
+# Link the repository into the test mods folder (a junction needs no admin
+# rights), or with -FromZip use the package built by tools\package.ps1.
 $link = Join-Path $modsDir "duo-stars"
-if (-not (Test-Path $link)) {
+Get-ChildItem $modsDir -Filter "duo-stars_*.zip" | Remove-Item
+if ($FromZip) {
+  if (Test-Path $link) { (Get-Item $link).Delete() }
+  $zip = Get-ChildItem (Join-Path $repo "dist") -Filter "duo-stars_*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
+  if (-not $zip) { Write-Host "FAILED: no package in dist\, run tools\package.ps1" -ForegroundColor Red; exit 1 }
+  Copy-Item $zip.FullName $modsDir
+  Write-Host "Testing package $($zip.Name)"
+} elseif (-not (Test-Path $link)) {
   New-Item -ItemType Junction -Path $link -Target $repo | Out-Null
 }
 # Test-only helper mod with map checks (tools/selftest).
@@ -123,4 +132,11 @@ if (-not $report) { Write-Host "FAILED: self-test report missing" -ForegroundCol
 $report | ForEach-Object { Write-Host "  $_" }
 if ($report | Where-Object { $_ -like "FAIL*" }) { Write-Host "FAILED: self-test" -ForegroundColor Red; exit 1 }
 
+$runtimeReport = Join-Path $writeDir "script-output\duo-stars-selftest-runtime.txt"
+Remove-Item $runtimeReport -ErrorAction SilentlyContinue
 Invoke-Factorio @("--benchmark", "`"$map`"", "--benchmark-ticks", "600", "--disable-audio") "runtime (600 ticks)"
+
+$report = Get-Content $runtimeReport -ErrorAction SilentlyContinue
+if (-not $report) { Write-Host "FAILED: runtime self-test report missing" -ForegroundColor Red; exit 1 }
+$report | ForEach-Object { Write-Host "  $_" }
+if ($report | Where-Object { $_ -like "FAIL*" }) { Write-Host "FAILED: runtime self-test" -ForegroundColor Red; exit 1 }

@@ -3,6 +3,8 @@
 
 local state = require("scripts.duo.state")
 local bonuses = require("scripts.duo.bonuses")
+local actions = require("scripts.duo.actions")
+local extras = require("scripts.duo.extras")
 
 local roles_gui = {}
 
@@ -68,6 +70,41 @@ function roles_gui.open(player)
     end
   end
 
+  -- Double competence: a second role.
+  if record.role and state.researched(player.force, "duo-stars-double-skill") then
+    window.add{type = "label", caption = {"duo-stars-gui.second-title"}, style = "caption_label"}
+    local second = window.add{type = "flow", direction = "horizontal"}
+    for _, role in pairs(state.ROLES) do
+      if role ~= record.role then
+        add_role_card(second, role, record.second_role == role, "second", true)
+      end
+    end
+  end
+
+  -- Combined actions that need no machine, and the shared satchel.
+  local force = player.force
+  local tools = window.add{type = "flow", direction = "horizontal"}
+  local any_action = false
+  for _, name in pairs(actions.ORDER) do
+    if actions.unlocked(force, name) then
+      any_action = true
+      if not actions.DEFINITIONS[name].targets then
+        tools.add{
+          type = "button",
+          caption = {"duo-stars-gui.action-button", {"duo-stars-action." .. name}, actions.DEFINITIONS[name].cost},
+          tooltip = {"duo-stars-action-description." .. name},
+          tags = {duo_stars_action = name},
+        }
+      end
+    end
+  end
+  if state.researched(force, "duo-stars-shared-satchel") then
+    tools.add{type = "button", caption = {"duo-stars-gui.satchel"}, tags = {duo_stars_satchel = true}}
+  end
+  if any_action then
+    window.add{type = "label", caption = {"duo-stars-gui.charges", actions.charges(force), actions.max_charges(force)}}
+  end
+
   window.add{type = "button", caption = {"duo-stars-gui.close"}, tags = {duo_stars_close = true}}
 end
 
@@ -75,11 +112,14 @@ local function choose(player, role, kind)
   local record = state.player(player.index)
   if kind == "support" then
     record.support_role = role
+  elseif kind == "second" then
+    record.second_role = role
   else
     if not can_change(player) then return end
     if record.role then record.changed_tick = game.tick end
     record.role = role
     if record.support_role == role then record.support_role = nil end
+    if record.second_role == role then record.second_role = nil end
     player.force.print({"duo-stars-gui.role-chosen", player.name, {"duo-stars-role." .. role}})
   end
   bonuses.apply(player)
@@ -101,6 +141,12 @@ roles_gui.events = {
       if player.gui.screen[WINDOW] then close(player) else roles_gui.open(player) end
     elseif element.tags.duo_stars_role then
       choose(player, element.tags.duo_stars_role, element.tags.kind)
+    elseif element.tags.duo_stars_satchel then
+      close(player)
+      extras.open_satchel(player)
+    elseif element.tags.duo_stars_action then
+      -- Pressed in this window: actions.lua runs it; refresh the charges.
+      roles_gui.open(player)
     elseif element.tags.duo_stars_close then
       close(player)
     end

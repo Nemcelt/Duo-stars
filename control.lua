@@ -1,5 +1,7 @@
 local events = require("lib.events")
 local difficulty = require("lib.difficulty")
+local actions = require("scripts.duo.actions")
+local repair_turret = require("scripts.repair-turret")
 
 local welcome = {
   events = {
@@ -10,14 +12,34 @@ local welcome = {
   },
 }
 
+-- Modules handling the same GUI click run in this order: actions must run
+-- before the role window, which rebuilds itself (and its buttons) on click.
 events.register({
   welcome,
   require("scripts.starter-kit"),
   require("scripts.enemies"),
   require("scripts.satellites"),
-  require("scripts.repair-turret"),
+  repair_turret,
+  require("scripts.twin-turret"),
   require("scripts.adjustable-inserter"),
   require("scripts.duo.bonuses"),
+  actions,
+  require("scripts.duo.extras"),
   require("scripts.duo.roles-gui"),
   require("scripts.duo.powers"),
+})
+
+-- For other mods and for tools/selftest.
+remote.add_interface("duo-stars", {
+  --- Runs a combined action's effect on `target` (an entity) without using charges.
+  run_action = function(name, target)
+    return actions.run_effect(name, target, target and target.force)
+  end,
+  --- Number of repair and twin turrets the scripts are tracking.
+  rescan_turrets = function()
+    repair_turret.rescan()
+  end,
+  tracked_turrets = function()
+    return table_size(storage.repair_turrets or {}), table_size(storage.twin_turrets or {})
+  end,
 })

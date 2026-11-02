@@ -9,6 +9,10 @@ local bonuses = {}
 local PILOT_CHARACTER = "duo-stars-character-pilot"
 local ENGINEER_PREFIX = "duo-stars-engineer-"
 
+local function is_engineer_variant(name)
+  return string.sub(name, 1, #ENGINEER_PREFIX) == ENGINEER_PREFIX
+end
+
 local function add_role(total, role, factor)
   local bonus = role and state.ROLE_BONUS[role]
   if not bonus then return end
@@ -163,10 +167,10 @@ local function update_roboports(character, wants_engineer)
   for _, equipment in pairs(grid.equipment) do
     local name = equipment.name
     local target
-    if wants_engineer and equipment.type == "roboport-equipment" and not string.find(name, "^" .. ENGINEER_PREFIX)
+    if wants_engineer and equipment.type == "roboport-equipment" and not is_engineer_variant(name)
       and prototypes.equipment[ENGINEER_PREFIX .. name] then
       target = ENGINEER_PREFIX .. name
-    elseif not wants_engineer and string.find(name, "^" .. ENGINEER_PREFIX) then
+    elseif not wants_engineer and is_engineer_variant(name) then
       target = string.sub(name, #ENGINEER_PREFIX + 1)
     end
     if target then

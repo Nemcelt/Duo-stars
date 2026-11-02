@@ -8,7 +8,7 @@ local PREFIX = "duo-stars-repair-turret-"
 local HEAL_PER_TIER = 15 -- health per second and per target
 
 local function register(entity)
-  if entity and entity.valid and string.find(entity.name, "^" .. PREFIX) then
+  if entity and entity.valid and string.sub(entity.name, 1, #PREFIX) == PREFIX then
     storage.repair_turrets = storage.repair_turrets or {}
     storage.repair_turrets[entity.unit_number] = entity
   end
@@ -63,8 +63,21 @@ repair_turret.events = {
   [defines.events.on_entity_cloned] = on_built,
 }
 
+-- Build events are not raised in every case (map editor, entities created
+-- while a game starts), so all surfaces are also scanned once a minute.
+function repair_turret.rescan()
+  local names = {}
+  for name in pairs(prototypes.get_entity_filtered{{filter = "type", type = "roboport"}}) do
+    if string.sub(name, 1, #PREFIX) == PREFIX then table.insert(names, name) end
+  end
+  for _, surface in pairs(game.surfaces) do
+    for _, entity in pairs(surface.find_entities_filtered{name = names}) do register(entity) end
+  end
+end
+
 repair_turret.on_nth_tick = {
-  [60] = function()
+  [60] = function(event)
+    if event.tick % 3600 == 60 or not storage.repair_turrets then repair_turret.rescan() end
     for unit_number, turret in pairs(storage.repair_turrets or {}) do
       if turret.valid then repair(turret) else storage.repair_turrets[unit_number] = nil end
     end

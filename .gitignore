@@ -4,3 +4,6 @@
 # Editor and OS files
 .vscode/
 Thumbs.db
+
+# Built mod zips (tools/package.ps1)
+dist/

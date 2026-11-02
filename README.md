@@ -1,43 +1,53 @@
 # Duo Stars
 
-Overhaul for Factorio 2.1 + Space Age, designed for two players: 6-tier buildings, new ores, a satellite near each planet and configurable difficulty.
+Refonte de Factorio 2.1 + Space Age pensée pour deux joueurs : bâtiments à 6 niveaux, nouveaux minerais, un satellite près de chaque planète, rôles et actions combinées, difficulté configurable.
 
-Refonte de Factorio 2.1 + Space Age pensée pour deux joueurs : bâtiments à 6 niveaux, nouveaux minerais, un satellite près de chaque planète et difficulté configurable.
+*Overhaul for Factorio 2.1 + Space Age, designed for two players: 6-tier buildings, new ores, a satellite near each planet, roles and combined actions, configurable difficulty.*
 
-## État / Status
+Cahier des charges : Duo Stars – Cahier des charges.
 
-Phase 1 (fondations) :
+## Contenu
 
-- Préréglages de difficulté : Normal, Difficile, Extrême, Personnalisé (réglages de démarrage).
-- Taille maximale des piles configurable, 2000 par défaut.
-- Kit de départ pour chaque joueur, selon la difficulté.
-
-Les multiplicateurs de coût et l'agressivité des ennemis sont déjà dans les réglages, mais ne sont appliqués qu'à partir de la phase 3.
+| Domaine | Ce que fait le mod |
+| --- | --- |
+| Difficulté | Normal, Difficile (coûts ×1,5), Extrême (coûts ×3), Personnalisé. Le multiplicateur porte sur la facture totale de minerai et de recherche. Les ennemis attaquent plus souvent et plus fort ; les tempêtes de Fulgora s'intensifient. |
+| Bâtiments | 6 niveaux par famille. Les bâtiments du jeu deviennent les premiers niveaux ; le niveau N+1 se fabrique avec le niveau N et le remplace avec le planificateur d'amélioration. |
+| Logistique | Chargeurs 1×1 par niveau de convoyeur, bras réglables (prise et dépôt à 1, 2 ou 3 cases), piles de 2000 (réglable). |
+| Ressources | Nauvis : plomb, étain, quartz, gaz naturel, saumure. Satellites : titane (Lumen), or (Cendre), argent (Ion), mutanium (Muta), cryonite (Givre). |
+| Satellites | Lumen ouvre le premier voyage ; chaque autre satellite doit être relevé avant d'atterrir sur sa planète. Carte de 1024 cases, ressource raffinée sur place. |
+| Défense | Tourelle plasma, tourelle réparatrice, tourelle jumelée, niveaux de paratonnerres. |
+| Équipement | 6 niveaux pour batteries, boucliers, exosquelettes, lasers, roboports, panneaux et réacteurs portatifs ; deux armures supplémentaires. |
+| Duo | Rôles (Ingénieur, Logisticien, Pilote), synergie, relais d'absence, Reconversion, Lien, Maîtrise, Relève, Sacoche commune, Double compétence. |
+| Actions combinées | Surcharge, Forage tandem, Eurêka, Bouclier jumelé, Cri de ralliement, Frappe combinée, Réacteur synchronisé : déclenchées à deux, avec une réserve de charges. |
+| Recherches infinies | Productivité par recette, dégâts plasma, cadence de tir, labos, robots, bras, personnage. |
 
 ## Structure
 
-| Fichier | Rôle |
+| Dossier | Rôle |
 | --- | --- |
-| `settings.lua` | Réglages du mod (étape « réglages ») |
-| `data-final-fixes.lua`, `prototypes/` | Prototypes : objets, recettes, bâtiments (étape « données ») |
-| `control.lua`, `scripts/` | Scripts pendant la partie |
-| `lib/difficulty.lua` | Traduit les réglages de difficulté en paramètres, utilisable partout |
-| `locale/en`, `locale/fr` | Tous les textes affichés, en anglais et en français |
-| `tools/test-load.ps1` | Test de chargement dans un Factorio isolé |
+| `settings.lua` | Réglages de démarrage |
+| `data.lua`, `data-final-fixes.lua`, `prototypes/` | Prototypes ; `prototypes/tiers/config.lua` est la table d'équilibrage des niveaux |
+| `control.lua`, `scripts/` | Scripts en jeu (rôles, actions, tourelles, satellites) |
+| `lib/` | Fonctions partagées (difficulté, graphismes teintés, satellites, énergie) |
+| `locale/en`, `locale/fr` | Tous les textes |
+| `tools/` | Tests et outils, non publiés |
 
-## Tester / Testing
+## Outils
 
-Fermer Factorio, puis :
+Fermer Factorio avant de lancer les tests.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\test-load.ps1
-```
+| Commande | Rôle |
+| --- | --- |
+| `powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard] [-FromZip]` | Charge le mod dans un Factorio isolé, génère une carte, vérifie ressources, satellites et actions, puis simule 600 ticks |
+| `python tools\cost-report.py` | Coût en matières premières de chaque science, par difficulté |
+| `python tools\check-locale.py` | Traductions manquantes en anglais ou en français |
+| `python tools\merge-locale.py` | Fusionne les sections en double des fichiers de traduction |
+| `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
+| `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
 
-Le script utilise sa propre configuration sous `%LOCALAPPDATA%\duo-stars-test` et ne touche ni à vos réglages, ni à votre liste de mods, ni à vos parties.
+Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.
 
 ## Jouer avec la version en développement
-
-Créer un lien du dossier du dépôt vers le dossier des mods de Factorio (sans droits administrateur) :
 
 ```powershell
 New-Item -ItemType Junction -Path "$env:APPDATA\Factorio\mods\duo-stars" -Target "$env:USERPROFILE\Documents\Projets\duo-stars"
