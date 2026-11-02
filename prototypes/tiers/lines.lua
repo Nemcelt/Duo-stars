@@ -25,6 +25,12 @@ local function space_age_science(tier)
   return ({1, 4, 4, 5, 5, 6})[tier]
 end
 
+-- Ratio between tier N and the line's last vanilla tier, for lines whose
+-- vanilla tiers already grow fast (equipment).
+local function from_last(line_length, tier)
+  return m[tier] / m[line_length]
+end
+
 local lines = {
   ---------------------------------------------------------------- production
   {
@@ -268,6 +274,104 @@ local lines = {
       proto.speed = base.speed * m[tier]
       proto.max_payload_size = (base.max_payload_size or 1) + (tier - 1)
       proto.max_energy = energy.scale(base.max_energy, m[tier])
+    end,
+  },
+
+  ---------------------------------------------------------------- new turrets
+  {
+    id = "plasma-turret", group = "defense", size = "medium", type = "electric-turret",
+    chain = {"duo-stars-plasma-turret-1"}, min_science = 4,
+    stats = function(proto, base, tier)
+      local attack = proto.attack_parameters
+      attack.range = base.attack_parameters.range + 2 * (tier - 1)
+      attack.damage_modifier = m[tier]
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "repair-turret", group = "defense", size = "medium", type = "roboport",
+    chain = {"duo-stars-repair-turret-1"}, min_science = 3,
+    stats = function(proto, base, tier)
+      proto.construction_radius = base.construction_radius + 4 * (tier - 1)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "lightning-rod", group = "lightning", size = "medium", type = "lightning-attractor",
+    chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
+    stats = function(proto, base, tier, source)
+      proto.range_elongation = source.range_elongation + 5 * (tier - 2)
+      proto.efficiency = math.min(0.9, source.efficiency + 0.1 * (tier - 2))
+      proto.energy_source.buffer_capacity = energy.scale(source.energy_source.buffer_capacity, from_last(2, tier))
+      proto.energy_source.output_flow_limit = energy.scale(source.energy_source.output_flow_limit, from_last(2, tier))
+    end,
+  },
+
+  ---------------------------------------------------------------- equipment
+  {
+    id = "battery-equipment", group = "equipment", size = "small", type = "battery-equipment", kind = "equipment",
+    chain = {"battery-equipment", "battery-mk2-equipment", "battery-mk3-equipment"},
+    stats = function(proto, base, tier, source)
+      proto.energy_source.buffer_capacity = energy.scale(source.energy_source.buffer_capacity, from_last(3, tier))
+    end,
+  },
+  {
+    id = "energy-shield-equipment", group = "equipment", size = "small", type = "energy-shield-equipment", kind = "equipment",
+    chain = {"energy-shield-equipment", "energy-shield-mk2-equipment"},
+    stats = function(proto, base, tier, source)
+      proto.max_shield_value = source.max_shield_value * from_last(2, tier)
+    end,
+  },
+  {
+    id = "exoskeleton-equipment", group = "equipment", size = "small", type = "movement-bonus-equipment", kind = "equipment",
+    chain = {"exoskeleton-equipment"},
+    stats = function(proto, base, tier)
+      proto.movement_bonus = base.movement_bonus * m[tier]
+      proto.energy_consumption = energy.scale(base.energy_consumption, m[tier])
+    end,
+  },
+  {
+    id = "personal-laser-defense-equipment", group = "equipment", size = "small", type = "active-defense-equipment", kind = "equipment",
+    chain = {"personal-laser-defense-equipment"},
+    stats = function(proto, base, tier)
+      proto.attack_parameters.damage_modifier = (base.attack_parameters.damage_modifier or 1) * m[tier]
+      proto.attack_parameters.range = base.attack_parameters.range + (tier - 1)
+    end,
+  },
+  {
+    id = "personal-roboport-equipment", group = "equipment", size = "small", type = "roboport-equipment", kind = "equipment",
+    chain = {"personal-roboport-equipment", "personal-roboport-mk2-equipment"},
+    stats = function(proto, base, tier, source)
+      proto.construction_radius = source.construction_radius + 5 * (tier - 2)
+      proto.robot_limit = source.robot_limit + 5 * (tier - 2)
+      proto.charging_energy = energy.scale(source.charging_energy, from_last(2, tier))
+    end,
+  },
+  {
+    id = "solar-panel-equipment", group = "equipment", size = "small", type = "solar-panel-equipment", kind = "equipment",
+    chain = {"solar-panel-equipment"},
+    stats = function(proto, base, tier) proto.power = energy.scale(base.power, m[tier]) end,
+  },
+  {
+    id = "reactor-equipment", group = "equipment", size = "small", type = "generator-equipment", kind = "equipment",
+    chain = {"fission-reactor-equipment", "fusion-reactor-equipment"},
+    stats = function(proto, base, tier, source) proto.power = energy.scale(source.power, from_last(2, tier)) end,
+  },
+  {
+    id = "armor", group = "equipment", size = "large", type = "armor", kind = "armor",
+    chain = {"modular-armor", "power-armor", "power-armor-mk2", "mech-armor"},
+    stats = function(proto, base, tier, source)
+      -- Each tier above the last vanilla armor adds 2 rows and 2 columns.
+      local grid = table.deepcopy(data.raw["equipment-grid"][source.equipment_grid])
+      grid.name = "duo-stars-armor-grid-" .. tier
+      grid.width = grid.width + 2 * (tier - 4)
+      grid.height = grid.height + 2 * (tier - 4)
+      data:extend({grid})
+      proto.equipment_grid = grid.name
+      proto.inventory_size_bonus = (source.inventory_size_bonus or 0) + 10 * (tier - 4)
+      for _, resistance in pairs(proto.resistances or {}) do
+        if resistance.percent then resistance.percent = math.min(95, resistance.percent + 5 * (tier - 4)) end
+      end
     end,
   },
 

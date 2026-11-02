@@ -35,3 +35,105 @@ for _, planet in pairs({"vulcanus", "fulgora", "gleba"}) do
   local discovery = data.raw.technology["planet-discovery-" .. planet]
   if discovery then table.insert(discovery.prerequisites, "duo-stars-lumen-survey") end
 end
+
+local inner_discovery = {"duo-stars-lumen-survey"}
+local inner_packs = {auto, logistic, chemical, space}
+
+---------------------------------------------------------------- Cendre (Vulcanus)
+satellite.create{
+  name = "duo-stars-cendre",
+  id = 2,
+  parent = "vulcanus",
+  orientation = 0.35,
+  tint = {r = 1.00, g = 0.65, b = 0.45, a = 1},
+  tiles = {"red-desert-0", "red-desert-1", "red-desert-2", "red-desert-3"},
+  ore = {name = "duo-stars-gold-ore", tint = {r = 1.00, g = 0.85, b = 0.30, a = 1}, map_color = {0.90, 0.75, 0.20}},
+  product = {name = "duo-stars-gold-plate", icon = "__base__/graphics/icons/copper-plate.png", tint = {r = 1.00, g = 0.85, b = 0.30, a = 1}},
+  pack_ingredients = {
+    {type = "item", name = "duo-stars-gold-plate", amount = 2},
+    {type = "item", name = "processing-unit", amount = 1},
+  },
+  discovery_prerequisites = inner_discovery,
+  discovery_packs = inner_packs,
+  connections = {
+    {from = "nauvis", to = "duo-stars-cendre", length = 13000, asteroids = "nauvis-vulcanus"},
+    {from = "duo-stars-cendre", to = "vulcanus", length = 2000, asteroids = "nauvis-vulcanus"},
+  },
+  surface_properties = {["day-night-cycle"] = 1.5 * minute, ["solar-power"] = 300, pressure = 400, gravity = 4},
+}
+
+---------------------------------------------------------------- Ion (Fulgora)
+satellite.create{
+  name = "duo-stars-ion",
+  id = 3,
+  parent = "fulgora",
+  orientation = 0.85,
+  tint = {r = 0.60, g = 0.70, b = 1.00, a = 1},
+  tiles = {"dirt-4", "dirt-5", "dirt-6", "dirt-7"},
+  ore = {name = "duo-stars-silver-ore", tint = {r = 0.92, g = 0.94, b = 1.00, a = 1}, map_color = {0.80, 0.82, 0.90}},
+  product = {name = "duo-stars-silver-plate", icon = "__base__/graphics/icons/iron-plate.png", tint = {r = 0.92, g = 0.94, b = 1.00, a = 1}},
+  pack_ingredients = {
+    {type = "item", name = "duo-stars-silver-plate", amount = 2},
+    {type = "item", name = "processing-unit", amount = 1},
+  },
+  discovery_prerequisites = inner_discovery,
+  discovery_packs = inner_packs,
+  connections = {
+    {from = "nauvis", to = "duo-stars-ion", length = 13000, asteroids = "nauvis-fulgora"},
+    {from = "duo-stars-ion", to = "fulgora", length = 2000, asteroids = "nauvis-fulgora"},
+  },
+  surface_properties = {["day-night-cycle"] = 2 * minute, ["solar-power"] = 30, ["magnetic-field"] = 99, pressure = 200, gravity = 2},
+}
+
+---------------------------------------------------------------- Muta (Gleba)
+satellite.create{
+  name = "duo-stars-muta",
+  id = 4,
+  parent = "gleba",
+  orientation = 0.1,
+  tint = {r = 0.65, g = 1.00, b = 0.55, a = 1},
+  tiles = {"grass-1", "grass-2", "grass-3", "grass-4"},
+  ore = {name = "duo-stars-mutanium-ore", tint = {r = 0.70, g = 0.40, b = 0.90, a = 1}, map_color = {0.55, 0.30, 0.75}},
+  product = {name = "duo-stars-mutanium-bar", icon = "__base__/graphics/icons/steel-plate.png", tint = {r = 0.70, g = 0.40, b = 0.90, a = 1}},
+  pack_ingredients = {
+    {type = "item", name = "duo-stars-mutanium-bar", amount = 2},
+    {type = "item", name = "processing-unit", amount = 1},
+  },
+  discovery_prerequisites = inner_discovery,
+  discovery_packs = inner_packs,
+  connections = {
+    {from = "nauvis", to = "duo-stars-muta", length = 13000, asteroids = "nauvis-gleba"},
+    {from = "duo-stars-muta", to = "gleba", length = 2000, asteroids = "nauvis-gleba"},
+  },
+  surface_properties = {["day-night-cycle"] = 4 * minute, ["solar-power"] = 60, pressure = 1500, gravity = 6},
+}
+
+---------------------------------------------------------------- Givre (Aquilo)
+local givre_prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey"}
+for _, prerequisite in pairs(data.raw.technology["planet-discovery-aquilo"].prerequisites) do
+  table.insert(givre_prerequisites, prerequisite)
+end
+
+satellite.create{
+  name = "duo-stars-givre",
+  id = 5,
+  parent = "aquilo",
+  orientation = 0.55,
+  tint = {r = 0.75, g = 0.95, b = 1.00, a = 1},
+  tiles = {"sand-1", "sand-2", "sand-3", "dry-dirt"},
+  ore = {name = "duo-stars-cryonite-ore", tint = {r = 0.55, g = 0.90, b = 1.00, a = 1}, map_color = {0.45, 0.80, 0.95}},
+  product = {name = "duo-stars-cryonite-crystal", icon = "__base__/graphics/icons/uranium-235.png", tint = {r = 0.55, g = 0.90, b = 1.00, a = 1}},
+  pack_ingredients = {
+    {type = "item", name = "duo-stars-cryonite-crystal", amount = 2},
+    {type = "item", name = "low-density-structure", amount = 1},
+  },
+  discovery_prerequisites = givre_prerequisites,
+  discovery_packs = {auto, logistic, chemical, space,
+    "metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack"},
+  connections = {
+    {from = "gleba", to = "duo-stars-givre", length = 28000, asteroids = "gleba-aquilo"},
+    {from = "fulgora", to = "duo-stars-givre", length = 28000, asteroids = "fulgora-aquilo"},
+    {from = "duo-stars-givre", to = "aquilo", length = 2000, asteroids = "gleba-aquilo"},
+  },
+  surface_properties = {["day-night-cycle"] = 3 * minute, ["solar-power"] = 2, pressure = 100, gravity = 2},
+}

@@ -4,7 +4,7 @@
 local config = {}
 
 -- Highest tier generated. Raised as new materials become available.
-config.max_tier = 4
+config.max_tier = 6
 
 -- Size classes scale material amounts and crafting time of tier recipes.
 config.size_class = {
@@ -19,8 +19,8 @@ config.materials = {
   [2] = {{"steel-plate", 1}, {"electronic-circuit", 1}, {"duo-stars-solder", 2}},
   [3] = {{"advanced-circuit", 1}, {"plastic-bar", 1}, {"duo-stars-silicon-wafer", 1}},
   [4] = {{"processing-unit", 1}, {"low-density-structure", 1}, {"duo-stars-titanium-plate", 2}},
-  [5] = {{"processing-unit", 2}, {"low-density-structure", 2}},
-  [6] = {{"processing-unit", 3}, {"low-density-structure", 3}},
+  [5] = {{"processing-unit", 2}, {"duo-stars-gold-plate", 2}, {"duo-stars-silver-plate", 2}, {"duo-stars-mutanium-bar", 2}},
+  [6] = {{"quantum-processor", 1}, {"low-density-structure", 3}, {"duo-stars-cryonite-crystal", 2}},
 }
 
 -- Science for the technology that unlocks tier N.
@@ -51,7 +51,7 @@ config.prerequisites = {
 
 -- Technology groups: one technology per group and tier.
 config.groups = {"production", "logistics", "inserters", "electricity", "defense", "energy", "robots",
-  "tesla-turret", "foundry", "electromagnetic-plant", "biochamber", "cryogenic-plant"}
+  "equipment", "lightning", "tesla-turret", "foundry", "electromagnetic-plant", "biochamber", "cryogenic-plant"}
 
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}

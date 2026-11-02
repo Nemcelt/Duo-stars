@@ -5,6 +5,7 @@
 
 require("prototypes.nauvis-resources")
 require("prototypes.satellites")
+require("prototypes.turrets")
 require("prototypes.inserters")
 require("prototypes.tiers.generator")
 require("prototypes.roles")

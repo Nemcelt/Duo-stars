@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 2026-11-02
+  Features:
+    - Four more satellites: Cendre (Vulcanus, gold), Ion (Fulgora, silver), Muta (Gleba, mutanium), Givre (Aquilo, cryonite). Each one must be surveyed before travelling to its planet.
+    - Building tiers 5 and 6, made with the satellite materials.
+    - 6 tiers of personal equipment: batteries, shields, exoskeletons, personal laser defense, personal roboports, portable solar panels and reactors, and two new armors with bigger grids.
+    - Plasma turret: long range, area damage, own damage research category. 6 tiers.
+    - Repair turret: repairs nearby buildings with repair packs and extends the construction area. 6 tiers.
+    - Lightning rod and collector tiers.
+    - Fulgora storms grow with enemy aggression: up to 3 times more lightning in Extreme.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.0
 Date: 2026-11-02
   Features:

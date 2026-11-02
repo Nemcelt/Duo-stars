@@ -38,7 +38,7 @@ local function add_unlock(group, science_tier, recipe)
 end
 
 local function find_item(name)
-  for _, item_type in pairs({"item", "item-with-entity-data", "rail-planner"}) do
+  for _, item_type in pairs({"item", "item-with-entity-data", "rail-planner", "armor"}) do
     if data.raw[item_type] and data.raw[item_type][name] then return data.raw[item_type][name] end
   end
 end
@@ -104,31 +104,53 @@ for _, line in pairs(lines) do
       local name = tier_name(line, tier)
       local source = entities[line.source or line.chain[#line.chain]]
       local proto = table.deepcopy(source)
-      local icons = graphics.tier_icons(source, tier)
+      local localised_name = {"duo-stars.tier-name", {"duo-stars-line." .. line.id}, tostring(tier)}
+      local kind = line.kind or "entity"
+      -- Equipment has no icon of its own: its item carries it.
+      local icon_source = kind == "equipment" and find_item(source.name) or source
+      if not icon_source then error("Duo Stars: no icon source for " .. line.id .. " tier " .. tier .. " (" .. tostring(line.source or line.chain[#line.chain]) .. ")") end
+      local icons = graphics.tier_icons(icon_source, tier)
 
       proto.name = name
-      proto.localised_name = {"duo-stars.tier-name", {"duo-stars-line." .. line.id}, tostring(tier)}
+      proto.localised_name = localised_name
       proto.localised_description = nil
-      proto.icon = nil
-      proto.icons = icons
-      proto.minable = proto.minable or {mining_time = 0.1}
-      proto.minable.result = name
-      proto.minable.results = nil
-      proto.placeable_by = nil
-      proto.next_upgrade = nil
       graphics.tint_sprites(proto, graphics.tier_tints[tier])
-      line.stats(proto, base, tier)
-      data:extend({proto})
-
-      -- Upgrade planner: tier N-1 upgrades into tier N (only for buildings
-      -- that can be replaced in place; robots, for example, cannot).
-      local previous = tier > 1 and entities[tier_name(line, tier - 1)]
-      if previous and previous.fast_replaceable_group and previous.fast_replaceable_group == proto.fast_replaceable_group then
-        previous.next_upgrade = name
-      end
+      line.stats(proto, base, tier, source)
 
       local recipe = make_recipe(line, tier, name)
-      data:extend({make_item(line, tier, name, proto, icons), recipe})
+      if kind == "armor" then
+        -- Armor is an item: the prototype itself is what gets crafted.
+        proto.icon = nil
+        proto.icons = icons
+        proto.order = (source.order or "z") .. "-ds" .. tier
+        data:extend({proto, recipe})
+      elseif kind == "equipment" then
+        proto.take_result = name
+        local item = make_item(line, tier, name, proto, icons)
+        item.place_result = nil
+        item.place_as_equipment_result = name
+        local source_item = find_item(source.name)
+        item.subgroup = source_item and source_item.subgroup or "equipment"
+        item.order = (source_item and source_item.order or "z") .. "-ds" .. tier
+        data:extend({proto, item, recipe})
+      else
+        proto.icon = nil
+        proto.icons = icons
+        proto.minable = proto.minable or {mining_time = 0.1}
+        proto.minable.result = name
+        proto.minable.results = nil
+        proto.placeable_by = nil
+        proto.next_upgrade = nil
+        data:extend({proto})
+
+        -- Upgrade planner: tier N-1 upgrades into tier N (only for buildings
+        -- that can be replaced in place; robots, for example, cannot).
+        local previous = tier > 1 and entities[tier_name(line, tier - 1)]
+        if previous and previous.fast_replaceable_group and previous.fast_replaceable_group == proto.fast_replaceable_group then
+          previous.next_upgrade = name
+        end
+        data:extend({make_item(line, tier, name, proto, icons), recipe})
+      end
       add_unlock(line.group, science_tier, recipe)
     end
 
@@ -162,8 +184,7 @@ for group, by_tier in pairs(techs) do
       name = "duo-stars-" .. group .. "-" .. science_tier,
       localised_name = {"duo-stars.tier-technology", {"duo-stars-group." .. group}, tostring(science_tier)},
       localised_description = {"duo-stars.tier-technology-description"},
-      icons = table.deepcopy(data.raw.item[first_recipe.name] and data.raw.item[first_recipe.name].icons
-        or data.raw["item-with-entity-data"][first_recipe.name].icons),
+      icons = table.deepcopy(find_item(first_recipe.name).icons),
       effects = effects,
       prerequisites = prerequisites,
       unit = {count = science.count, time = science.time, ingredients = ingredients},

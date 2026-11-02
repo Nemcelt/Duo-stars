@@ -15,6 +15,7 @@ events.register({
   require("scripts.starter-kit"),
   require("scripts.enemies"),
   require("scripts.satellites"),
+  require("scripts.repair-turret"),
   require("scripts.adjustable-inserter"),
   require("scripts.duo.bonuses"),
   require("scripts.duo.roles-gui"),

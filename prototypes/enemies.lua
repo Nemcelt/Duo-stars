@@ -15,6 +15,14 @@ if level.join ~= 1 then
   end
 end
 
+-- Fulgora: more frequent lightning storms. Strikes damage anything not
+-- protected by a lightning rod, so rods and collectors become a real defense.
+local fulgora = data.raw.planet.fulgora
+if level.storm ~= 1 and fulgora and fulgora.lightning_properties then
+  local lightning = fulgora.lightning_properties
+  lightning.lightnings_per_chunk_per_tick = lightning.lightnings_per_chunk_per_tick * level.storm
+end
+
 if level.health ~= 1 then
   for _, demolisher in pairs(data.raw["segmented-unit"] or {}) do
     if demolisher.max_health then demolisher.max_health = demolisher.max_health * level.health end

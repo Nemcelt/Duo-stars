@@ -25,7 +25,7 @@ SECTION_BY_TYPE = {
     "autoplace-control": None,  # localised_name set in code
     "recipe": None,             # named after their product
     "tile": "tile-name",
-    "space-connection": "space-connection-name",
+    "space-connection": None,   # named automatically by the game
 }
 EQUIPMENT_SUFFIX = "-equipment"
 
