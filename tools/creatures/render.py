@@ -289,7 +289,11 @@ class Rig:
         rest = config["animations"].get("run")
         play(armatures(objects), find_action(rest["action"]))
         set_time(scene, find_action(rest["action"]).frame_range[0])
+        # measured in the unstretched world, then stretched for the projection
+        self.stretch.scale = (1, 1, 1)
+        bpy.context.view_layer.update()
         lo, hi = world_bounds(meshes)
+        self.stretch.scale = (1, math.sqrt(2), math.sqrt(2))
         size = max(hi.x - lo.x, hi.y - lo.y)
         factor = config["length"] / size
         self.norm.scale = (factor, factor, factor)

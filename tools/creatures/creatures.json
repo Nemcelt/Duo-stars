@@ -85,7 +85,7 @@
     }
   },
   "rhino-beetle": {
-    "length": 3.2,
+    "length": 2.26,
     "frame": [
       384,
       384
@@ -178,7 +178,7 @@
   },
   "worm-monster": {
     "model": "model/Emaristen.fbx",
-    "length": 4.2,
+    "length": 2.97,
     "frame": [
       384,
       384
@@ -279,10 +279,10 @@
     }
   },
   "beetle-golem": {
-    "length": 3.0,
+    "length": 5.0,
     "frame": [
       768,
-      768
+      1024
     ],
     "yaw_offset": 0,
     "exclude": [
