@@ -1,6 +1,9 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.7.0
 Date: 2026-11-02
+  Features:
+    - Missions (first step): now and then a production mission is announced on Nauvis, sized to what the base made in the last 10 minutes. Its timer starts once every connected player votes Ready; everyone voting Ignore drops it. No penalty for failing. Reward: a rich oil field marked on the map.
+    - Mission settings (map settings, changeable during a game): enable, minimum and maximum wait between missions, delay before the first one.
   Changes:
     - One tier research per building instead of grouped research. Still grouped: belts and loaders, personal equipment, steam power (boiler and steam engine), green power (solar panel and accumulator).
     - Tier research names show the highest building tier they unlock.
@@ -14,6 +17,7 @@ Date: 2026-11-02
     - Repair turret: a lattice tower of its own with a green emitter on top and a repair sign; the repair beam leaves from the emitter.
     - Role badges for Engineer, Logistician and Pilot in the role window and in the chat message, and on the Retraining research.
     - Duo research icon.
+    - Mission interface: Duo emblem button, mission window with a starry banner, drawn Ready and Ignore buttons, vote badges, reward card, and a HUD with an orbiting emblem and draining timer.
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0
 Date: 2026-11-02

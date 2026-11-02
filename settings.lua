@@ -1,4 +1,4 @@
--- All Duo Stars settings are startup settings: they are fixed once a game
+-- Most Duo Stars settings are startup settings: they are fixed once a game
 -- starts, because changing costs or the kit mid-game would break factories.
 
 data:extend({
@@ -45,5 +45,42 @@ data:extend({
     default_value = "full",
     allowed_values = {"full", "reduced", "minimal", "none"},
     order = "c-c"
+  },
+
+  -- Missions are map settings: the host can change them during a game, since
+  -- they never touch the factory itself.
+  {
+    type = "bool-setting",
+    name = "duo-stars-missions",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "m-a"
+  },
+  {
+    type = "int-setting",
+    name = "duo-stars-missions-wait-min",
+    setting_type = "runtime-global",
+    default_value = 60,
+    minimum_value = 15,
+    maximum_value = 600,
+    order = "m-b"
+  },
+  {
+    type = "int-setting",
+    name = "duo-stars-missions-wait-max",
+    setting_type = "runtime-global",
+    default_value = 180,
+    minimum_value = 15,
+    maximum_value = 600,
+    order = "m-c"
+  },
+  {
+    type = "int-setting",
+    name = "duo-stars-missions-first",
+    setting_type = "runtime-global",
+    default_value = 60,
+    minimum_value = 0,
+    maximum_value = 600,
+    order = "m-d"
   }
 })

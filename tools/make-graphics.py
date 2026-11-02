@@ -12,7 +12,7 @@ Three techniques, picked per asset:
 
 Needs Factorio installed (vanilla sprites are read from its data folder) and
 Pillow + numpy:  python -m pip install pillow numpy
-Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png]
+Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions]
 The output is deterministic; re-run after changing a palette.
 """
 
@@ -796,6 +796,262 @@ def make_roles():
     save(mipmaps(tech, 256), "technology/duo-stars-retraining.png", "retraining (tech)")
 
 
+# ------------------------------------------------------------------- missions
+# The mission window and HUD: Duo emblem, animated orbit, banner, 9-slice
+# buttons and panels for GUI styles, and small icons. Drawn at 4x, then
+# reduced. 9-slice sheets put each state side by side in a square of
+# 2 * corner + 1 pixels: Factorio stretches the middle row and column.
+
+GOLD = (236, 190, 96)
+STAR_BLUE = (120, 190, 255)
+NIGHT = [(0, (8, 10, 24)), (0.55, (20, 26, 58)), (1, (44, 54, 108))]
+SLICE = 16                    # corner size of buttons
+SLICE_PANEL = 12              # corner size of panels
+
+
+def supersample(S, draw):
+    """Calls draw(img, k) on a 4x canvas and returns it reduced to S x S."""
+    k = 4
+    img = Image.new("RGBA", (S * k, S * k), (0, 0, 0, 0))
+    draw(img, k)
+    return img.resize((S, S), Image.LANCZOS)
+
+
+def radial(S, cx, cy):
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    return xx - cx, yy - cy
+
+
+def duo_stars(img, cx, cy, R, angle, glow=1.0):
+    """The logo's two stars on a tilted orbit of radius R, at `angle`."""
+    S = img.size[0]
+    ring = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(ring).ellipse((cx - R, cy - R * 0.55, cx + R, cy + R * 0.55), outline=(255, 255, 255, 120), width=max(2, int(R * 0.035)))
+    img.alpha_composite(ring.rotate(18, center=(cx, cy), resample=Image.BICUBIC))
+    tilt = math.radians(-18)
+    stars = []
+    for a, r, col in ((angle, R * 0.5, GOLD), (angle + math.pi, R * 0.42, STAR_BLUE)):
+        ex, ey = R * math.cos(a), R * 0.55 * math.sin(a)
+        stars.append((cx + ex * math.cos(tilt) - ey * math.sin(tilt), cy + ex * math.sin(tilt) + ey * math.cos(tilt), r, col, ey))
+    for x, y, r, col, _ in stars:
+        img.alpha_composite(glow_blob(S, x, y, r * 2.2, col, 0.75 * glow))
+    for x, y, r, col, _ in sorted(stars, key=lambda s: s[4]):  # far star first
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        d.polygon(star_polygon(x, y, r, r * 0.45), fill=col + (255,))
+        light = tuple(min(255, int(v * 0.35 + 255 * 0.65)) for v in col)
+        d.polygon(star_polygon(x - r * 0.06, y - r * 0.08, r * 0.55, r * 0.25), fill=light + (255,))
+        img.alpha_composite(layer)
+
+
+def starfield(a, density, seed, alpha=1.0):
+    """Sprinkles soft stars onto an RGBA float array."""
+    rng = np.random.default_rng(seed)
+    H, W = a.shape[:2]
+    for _ in range(int(W * H * density)):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        b = rng.random() ** 3 * alpha
+        r = 1 + rng.random() * 1.5
+        x0, x1, y0, y1 = int(max(0, x - 4)), int(min(W, x + 5)), int(max(0, y - 4)), int(min(H, y + 5))
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        g = np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (r * r)) * b
+        a[y0:y1, x0:x1, :3] = a[y0:y1, x0:x1, :3] * (1 - g[..., None]) + g[..., None]
+
+
+def emblem(size=128, angle=0.6, alert=False):
+    """Dark medallion in a gold ring with the Duo stars."""
+    def draw(img, k):
+        S = img.size[0]
+        dx, dy = radial(S, S / 2, S / 2)
+        r = np.sqrt(dx * dx + dy * dy) / (S / 2)
+        nx, ny = dx / (S / 2), dy / (S / 2)
+        a = np.zeros((S, S, 4), np.float32)
+        a[..., :3] = ramp(np.clip(1 - r * 1.1 - ny * 0.2, 0, 1), NIGHT)
+        starfield(a, 0.0006, 7, 0.8)
+        light = np.clip(0.5 - (nx + ny) * 0.4, 0, 1)
+        ring = ramp(light, [(0, (96, 64, 20)), (0.5, (200, 150, 60)), (0.8, GOLD), (1, (255, 240, 200))])
+        if alert:
+            ring = np.clip(ring * 1.15 + 0.08, 0, 1)
+        a[..., :3] = np.where((r > 0.82)[..., None], ring, a[..., :3])
+        a[..., :3] = np.where(((r > 0.78) & (r <= 0.82))[..., None], a[..., :3] * 0.4, a[..., :3])
+        a[..., 3] = np.clip((0.96 - r) * S * 0.25, 0, 1)
+        img.alpha_composite(to_img(a))
+        if alert:
+            halo = glow_blob(S, S / 2, S / 2, S * 0.62, (255, 170, 60), 0.0)
+            ha = to_arr(halo)
+            ha[..., 3] = np.clip(np.exp(-((r - 0.9) / 0.08) ** 2) * 0.9, 0, 1) * (r > 0.9)
+            img.alpha_composite(to_img(ha))
+        duo_stars(img, S / 2, S / 2 + S * 0.02, S * 0.25, angle, 1.3 if alert else 1.0)
+    return supersample(size, draw)
+
+
+def mission_banner(W=480, H=112):
+    """Night sky with a blue and gold nebula and the Duo orbit."""
+    k = 2
+    w, h = W * k, H * k
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    a = np.zeros((h, w, 4), np.float32)
+    a[..., :3] = ramp(1 - yy / h * 0.9, NIGHT) * 0.85
+    n = Noise3(5).fbm(xx / w * 4, yy / h * 1.2, np.zeros_like(xx))
+    for cx, col, spread in ((0.3, STAR_BLUE, 0.28), (0.72, GOLD, 0.22)):
+        m = np.exp(-((xx / w - cx) / spread) ** 2 - ((yy / h - 0.5) / 0.6) ** 2) * np.clip(n * 1.4 - 0.2, 0, 1) * 0.45
+        a[..., :3] += m[..., None] * (np.array(col, np.float32) / 255)
+    starfield(a, 0.0012, 3)
+    edge = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / (6 * k), 0, 1)
+    a[..., :3] *= (0.55 + 0.45 * edge)[..., None]
+    a[..., 3] = 1
+    img = to_img(a)
+    duo_stars(img, w / 2, h / 2, h * 0.36, 0.6, 1.2)
+    line = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(line)
+    for x0, x1 in ((w * 0.06, w * 0.36), (w * 0.64, w * 0.94)):
+        d.line([(x0, h - 10 * k), (x1, h - 10 * k)], fill=GOLD + (150,), width=k)
+    img.alpha_composite(line)
+    return img.resize((W, H), Image.LANCZOS)
+
+
+def slice_tile(corner, top, bottom, border, highlight=0.3, radius=6, border_w=1.5, inner_shadow=False):
+    """One 9-slice square: rounded body with a vertical gradient and border."""
+    T = corner * 2 + 1
+    def draw(img, k):
+        S = img.size[0]
+        yy = np.mgrid[0:S, 0:S][0].astype(np.float32) / (S - 1)
+        a = np.zeros((S, S, 4), np.float32)
+        a[..., :3] = ramp(yy, [(0, top), (1, bottom)])
+        if inner_shadow:
+            a[..., :3] *= (0.55 + 0.45 * np.clip(yy * 4, 0, 1))[..., None]
+        mask = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, S - 1, S - 1), radius=radius * k, fill=255)
+        inner = Image.new("L", (S, S), 0)
+        b = int(border_w * k)
+        ImageDraw.Draw(inner).rounded_rectangle((b, b, S - 1 - b, S - 1 - b), radius=max(1, (radius - border_w) * k), fill=255)
+        mi = np.asarray(inner).astype(np.float32) / 255
+        a[..., :3] = a[..., :3] * mi[..., None] + (np.array(border, np.float32) / 255) * (1 - mi[..., None])
+        if highlight:
+            hl = np.exp(-((yy * S - (b + 1.5 * k)) / k) ** 2) * highlight * mi
+            a[..., :3] += hl[..., None]
+        a[..., 3] = np.asarray(mask).astype(np.float32) / 255
+        img.alpha_composite(to_img(a))
+    return supersample(T, draw)
+
+
+def slice_sheet(tiles):
+    T = tiles[0].size[0]
+    sheet = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
+    for i, t in enumerate(tiles):
+        sheet.alpha_composite(t, (i * T, 0))
+    return sheet
+
+
+def shade(col, f):
+    return tuple(int(min(255, max(0, v * f))) for v in col)
+
+
+def button_states(top, bottom, border):
+    """Default, hovered, clicked and disabled 9-slice tiles."""
+    grey = lambda c: (int(luminance(np.array(c, np.float32)) * 0.8),) * 3
+    return [
+        slice_tile(SLICE, top, bottom, border),
+        slice_tile(SLICE, shade(top, 1.2), shade(bottom, 1.2), shade(border, 1.15), highlight=0.45),
+        slice_tile(SLICE, shade(bottom, 0.9), shade(top, 0.8), border, highlight=0),
+        slice_tile(SLICE, grey(top), grey(bottom), grey(border), highlight=0.1),
+    ]
+
+
+def disc_icon(size, col, symbol):
+    """Round icon with a white symbol: check, cross, hourglass or clock."""
+    def draw(img, k):
+        S = img.size[0]
+        dx, dy = radial(S, S / 2, S / 2)
+        r = np.sqrt(dx * dx + dy * dy) / (S / 2)
+        a = np.zeros((S, S, 4), np.float32)
+        c = np.array(col, np.float32) / 255
+        a[..., :3] = c * np.clip(1.05 - (dx + dy) / S * 0.6, 0.6, 1.2)[..., None]
+        a[..., :3] = np.where((r > 0.86)[..., None], np.clip(c * 0.55, 0, 1), a[..., :3])
+        a[..., 3] = np.clip((0.97 - r) * S * 0.3, 0, 1)
+        img.alpha_composite(to_img(a))
+        d = ImageDraw.Draw(img)
+        w, c0, u = (255, 255, 255, 255), S / 2, S / 100
+        if symbol == "check":
+            d.line([(c0 - 24 * u, c0 + 2 * u), (c0 - 6 * u, c0 + 20 * u), (c0 + 26 * u, c0 - 18 * u)], fill=w, width=int(12 * u), joint="curve")
+        elif symbol == "cross":
+            for s in (1, -1):
+                d.line([(c0 - 20 * u, c0 - 20 * s * u), (c0 + 20 * u, c0 + 20 * s * u)], fill=w, width=int(12 * u))
+        elif symbol == "hourglass":
+            d.polygon([(c0 - 20 * u, c0 - 28 * u), (c0 + 20 * u, c0 - 28 * u), (c0, c0)], fill=w)
+            d.polygon([(c0 - 20 * u, c0 + 28 * u), (c0 + 20 * u, c0 + 28 * u), (c0, c0)], fill=w)
+    return supersample(size, draw)
+
+
+def stopwatch(size=64):
+    def draw(img, k):
+        S = img.size[0]
+        d = ImageDraw.Draw(img)
+        c, u = S / 2, S / 100
+        cy = c + 6 * u
+        d.rounded_rectangle((c - 9 * u, c - 46 * u, c + 9 * u, c - 34 * u), radius=3 * u, fill=(200, 205, 215, 255))
+        d.line([(c + 30 * u, cy - 34 * u), (c + 36 * u, cy - 40 * u)], fill=(200, 205, 215, 255), width=int(8 * u))
+        d.ellipse((c - 40 * u, cy - 40 * u, c + 40 * u, cy + 40 * u), fill=(170, 176, 190, 255))
+        d.ellipse((c - 33 * u, cy - 33 * u, c + 33 * u, cy + 33 * u), fill=(244, 246, 250, 255))
+        d.pieslice((c - 33 * u, cy - 33 * u, c + 33 * u, cy + 33 * u), -90, 30, fill=STAR_BLUE + (140,))
+        for i in range(12):
+            a = i * math.pi / 6
+            r0 = 26 if i % 3 else 22
+            d.line([(c + r0 * u * math.cos(a), cy + r0 * u * math.sin(a)), (c + 30 * u * math.cos(a), cy + 30 * u * math.sin(a))],
+                   fill=(60, 64, 80, 255), width=int(3 * u))
+        d.line([(c, cy), (c + 22 * u * math.cos(math.radians(30)), cy + 22 * u * math.sin(math.radians(30)))], fill=(30, 90, 190, 255), width=int(6 * u))
+        d.ellipse((c - 5 * u, cy - 5 * u, c + 5 * u, cy + 5 * u), fill=(30, 90, 190, 255))
+    return supersample(size, draw)
+
+
+def oil_deposit(size=128):
+    """A glossy oil pool on dark ground, a drop and sparkles above it."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        ground = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(ground).ellipse((8 * u, 58 * u, 92 * u, 92 * u), fill=(74, 58, 40, 255))
+        img.alpha_composite(ground.filter(ImageFilter.GaussianBlur(2 * u)))
+        dx, dy = radial(S, 50 * u, 74 * u)
+        e = np.sqrt((dx / (34 * u)) ** 2 + (dy / (12 * u)) ** 2)
+        a = np.zeros((S, S, 4), np.float32)
+        hue = (np.arctan2(dy, dx) / (2 * math.pi) + 0.5 + dx / S) % 1
+        sheen = hsv_to_rgb(hue, np.full_like(hue, 0.6), np.full_like(hue, 1.0))
+        a[..., :3] = 0.05 + sheen * np.exp(-((e - 0.6) / 0.18) ** 2)[..., None] * 0.35
+        a[..., 3] = np.clip((1 - e) * 12, 0, 1)
+        img.alpha_composite(to_img(a))
+        d = ImageDraw.Draw(img)
+        cx, top, r = 50 * u, 12 * u, 17 * u
+        for grow, col in ((2.5 * u, (150, 160, 190, 255)), (0, (24, 24, 32, 255))):  # light rim, then the drop
+            d.polygon([(cx, top - grow * 1.6), (cx - r * 0.95 - grow, 38 * u), (cx + r * 0.95 + grow, 38 * u)], fill=col)
+            d.ellipse((cx - r - grow, 30 * u - grow, cx + r + grow, 30 * u + 2 * r + grow), fill=col)
+        d.ellipse((cx - r * 0.6, 36 * u, cx - r * 0.1, 48 * u), fill=(255, 255, 255, 210))
+        d.ellipse((cx + r * 0.25, 52 * u, cx + r * 0.6, 58 * u), fill=(120, 140, 200, 160))
+        for sx, sy, s in ((22, 30, 7), (80, 22, 9), (74, 48, 5)):
+            d.polygon(star_polygon(sx * u, sy * u, s * u, s * u * 0.22, n=4, rot=0), fill=GOLD + (255,))
+    return supersample(size, draw)
+
+
+def make_missions():
+    save(emblem(128), "gui/mission-emblem.png", "mission emblem")
+    save(emblem(128, alert=True), "gui/mission-emblem-alert.png", "mission alert")
+    frames = [emblem(64, angle=0.6 + i * math.pi / 4) for i in range(8)]
+    save(slice_sheet(frames), "gui/mission-orbit.png", "orbit frames")
+    save(mission_banner(), "gui/mission-banner.png", "mission banner")
+    save(slice_sheet(button_states((96, 196, 92), (34, 104, 46), GOLD)
+                     + button_states((110, 116, 130), (52, 56, 66), (168, 174, 188))), "gui/mission-buttons.png", "buttons")
+    save(slice_sheet([
+        slice_tile(SLICE_PANEL, (14, 16, 28), (30, 34, 56), GOLD, highlight=0, border_w=2, inner_shadow=True),
+        slice_tile(SLICE_PANEL, (70, 40, 110), (34, 20, 60), (176, 128, 255), highlight=0.2, border_w=1.5),
+        slice_tile(SLICE_PANEL, (24, 28, 50), (12, 14, 28), (150, 120, 60), highlight=0.12, border_w=1.5),
+    ]), "gui/mission-panels.png", "panels")
+    save(stopwatch(64), "gui/mission-clock.png", "clock")
+    save(oil_deposit(128), "gui/reward-deposit.png", "reward deposit")
+    save(disc_icon(32, (60, 170, 80), "check"), "gui/vote-ready.png", "vote ready")
+    save(disc_icon(32, (200, 140, 40), "hourglass"), "gui/vote-waiting.png", "vote waiting")
+    save(disc_icon(32, (110, 116, 130), "cross"), "gui/vote-ignore.png", "vote ignore")
+
+
 # ------------------------------------------------------------------- preview
 
 def make_preview(path):
@@ -823,8 +1079,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
+    ap.add_argument("--only", choices=["missions"], help="build one group only (needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
+    if args.only == "missions":
+        make_missions()
+        if args.preview:
+            make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
     make_ores()
@@ -834,6 +1097,7 @@ def main():
     make_turrets()
     make_repair_tower()
     make_roles()
+    make_missions()
     if args.preview:
         make_preview(args.preview)
     print("graphics written to", OUT)

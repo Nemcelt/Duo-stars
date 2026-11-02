@@ -2,6 +2,7 @@ local events = require("lib.events")
 local difficulty = require("lib.difficulty")
 local actions = require("scripts.duo.actions")
 local repair_turret = require("scripts.repair-turret")
+local missions = require("scripts.missions.init")
 
 local welcome = {
   events = {
@@ -27,6 +28,7 @@ events.register({
   require("scripts.duo.extras"),
   require("scripts.duo.roles-gui"),
   require("scripts.duo.powers"),
+  missions,
 })
 
 -- For other mods and for tools/selftest.
@@ -42,4 +44,8 @@ remote.add_interface("duo-stars", {
   tracked_turrets = function()
     return table_size(storage.repair_turrets or {}), table_size(storage.twin_turrets or {})
   end,
+  --- Missions: announce one now (returns it), start it, complete it (returns the phase).
+  mission_announce = missions.force_announce,
+  mission_start = missions.force_start,
+  mission_succeed = missions.force_succeed,
 })

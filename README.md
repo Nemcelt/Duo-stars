@@ -20,6 +20,7 @@ Cahier des charges : Duo Stars – Cahier des charges.
 | Duo | Rôles (Ingénieur, Logisticien, Pilote), synergie, relais d'absence, Reconversion, Lien, Maîtrise, Relève, Sacoche commune, Double compétence. |
 | Actions combinées | Surcharge, Forage tandem, Eurêka, Bouclier jumelé, Cri de ralliement, Frappe combinée, Réacteur synchronisé : déclenchées à deux, avec une réserve de charges. |
 | Recherches infinies | Productivité par recette, dégâts plasma, cadence de tir, labos, robots, bras, personnage. |
+| Missions | De temps en temps, une mission de production sur Nauvis, calibrée sur le rythme de la base. Le minuteur part quand tous les joueurs sont prêts ; aucune pénalité en cas d'échec. Réglages de carte « Missions » ; conception : Duo Stars – Missions. |
 
 ## Structure
 
@@ -45,7 +46,7 @@ Fermer Factorio avant de lancer les tests.
 | `python tools\merge-locale.py` | Fusionne les sections en double des fichiers de traduction |
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
-| `python tools\make-graphics.py [--preview apercu.png]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles) à partir des sprites de Factorio ; demande `pip install pillow numpy` |
+| `python tools\make-graphics.py [--preview apercu.png] [--only missions]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, interface des missions) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; demande `pip install pillow numpy` |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.
 

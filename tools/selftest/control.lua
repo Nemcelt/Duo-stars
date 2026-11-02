@@ -95,10 +95,19 @@ script.on_init(function()
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
+-- Missions size their goal from what Nauvis produced lately: fake some gears
+-- during the run, before the checks below.
+script.on_nth_tick(60, function()
+  if game.tick < 300 then
+    game.forces.player.get_item_production_statistics(game.surfaces.nauvis).on_flow("iron-gear-wheel", 600)
+  end
+end)
+
 -- Runtime checks, during the 600-tick run of tools/test-load.ps1.
 script.on_nth_tick(300, function()
   local test = storage.selftest
-  if not test or test.done then return end
+  -- The first call comes at tick 0 of the run: wait for the faked production.
+  if not test or test.done or game.tick < 300 then return end
   test.done = true
   lines = {}
 
@@ -114,6 +123,18 @@ script.on_nth_tick(300, function()
   report(test.damaged.valid and test.damaged.health > 110, string.format(
     "repair turret repairs damaged walls (health %.1f, turret energy %.0f, pack %s)", test.damaged.health,
     test.repair.energy, pack.valid_for_read and (pack.count .. " x " .. pack.durability) or "none"))
+
+  local mission = remote.call("duo-stars", "mission_announce")
+  report(mission ~= nil, "a production mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.item
+    .. " in " .. mission.duration / 3600 .. " min") or " (nothing produced?)"))
+  if mission then
+    report(remote.call("duo-stars", "mission_start") == "active", "the announced mission starts")
+    local nauvis = game.surfaces.nauvis
+    local before = nauvis.count_entities_filtered{name = "crude-oil"}
+    report(remote.call("duo-stars", "mission_succeed") == "waiting", "a completed mission goes back to waiting")
+    local after = nauvis.count_entities_filtered{name = "crude-oil"}
+    report(after > before, "the oil field reward places wells (" .. before .. " -> " .. after .. ")")
+  end
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)
