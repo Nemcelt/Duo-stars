@@ -24,6 +24,20 @@ script.on_init(function()
     report(amount > 0, "Nauvis has " .. name .. " (" .. amount .. " tiles)")
   end
 
+  -- Every satellite generates land and its exclusive ore.
+  for name, planet in pairs(game.planets) do
+    if string.find(name, "^duo%-stars%-") then
+      local surface = planet.surface or planet.create_surface()
+      surface.request_to_generate_chunks({0, 0}, 5)
+      surface.force_generate_chunk_requests()
+      local ores = surface.count_entities_filtered{type = "resource"}
+      local void = surface.count_tiles_filtered{area = {{-160, -160}, {160, 160}}, name = "out-of-map"}
+      report(ores > 0, name .. " has resources (" .. ores .. " tiles)")
+      report(void == 0, name .. " has no holes in its terrain (" .. void .. " void tiles)")
+      report(surface.map_gen_settings.width == 1024, name .. " map is limited to 1024 tiles")
+    end
+  end
+
   -- Every Duo Stars recipe must be reachable through a technology or enabled at start.
   local unlocked = {}
   for _, technology in pairs(prototypes.technology) do

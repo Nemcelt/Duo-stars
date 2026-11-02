@@ -37,7 +37,7 @@ end
 function resources.ore(params)
   local name = params.name
   local planet = params.planet or "nauvis"
-  local starting = params.starting and planet == "nauvis"
+  local starting = params.starting or false
 
   resource_autoplace.initialize_patch_set(name, starting)
 

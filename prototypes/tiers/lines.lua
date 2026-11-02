@@ -187,7 +187,7 @@ local lines = {
     end,
   },
   {
-    id = "tesla-turret", group = "space-age", size = "medium", type = "electric-turret",
+    id = "tesla-turret", group = "tesla-turret", size = "medium", type = "electric-turret",
     chain = {"tesla-turret"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -273,7 +273,7 @@ local lines = {
 
   ---------------------------------------------------------------- space age
   {
-    id = "foundry", group = "space-age", size = "large", type = "assembling-machine",
+    id = "foundry", group = "foundry", size = "large", type = "assembling-machine",
     chain = {"foundry"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -281,7 +281,7 @@ local lines = {
     end,
   },
   {
-    id = "electromagnetic-plant", group = "space-age", size = "large", type = "assembling-machine",
+    id = "electromagnetic-plant", group = "electromagnetic-plant", size = "large", type = "assembling-machine",
     chain = {"electromagnetic-plant"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -289,14 +289,14 @@ local lines = {
     end,
   },
   {
-    id = "biochamber", group = "space-age", size = "large", type = "assembling-machine",
+    id = "biochamber", group = "biochamber", size = "large", type = "assembling-machine",
     chain = {"biochamber"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
     end,
   },
   {
-    id = "cryogenic-plant", group = "space-age", size = "large", type = "assembling-machine",
+    id = "cryogenic-plant", group = "cryogenic-plant", size = "large", type = "assembling-machine",
     chain = {"cryogenic-plant"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
