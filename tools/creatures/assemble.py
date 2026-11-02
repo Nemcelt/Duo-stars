@@ -1,0 +1,156 @@
+"""Packs the frames rendered by render.py into Factorio sprite sheets.
+
+Usage (normally through tools/creatures/make.py):
+  python tools/creatures/assemble.py <creature> [--preview out.png]
+
+For each animation and pass, crops every frame to the box shared by all
+directions, then writes one row per direction (16 frames wide) to
+graphics/entity/<creature>/<animation>[-shadow|-glow].png, split over several
+files when a sheet would pass 8192 px. The sizes, shifts and file lists go to
+prototypes/creatures/<creature>.lua, which the creature prototype reads.
+The glow layer shares the colour layer's box.
+"""
+
+import argparse
+import glob
+import json
+import math
+import os
+import re
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+PX_PER_TILE = 64
+MAX_SHEET = 8192
+PASSES = {"color": "", "shadow": "-shadow", "glow": "-glow"}
+
+
+def frames(folder):
+    """{(direction, frame): path}"""
+    found = {}
+    for path in glob.glob(os.path.join(folder, "d*_f*.png")):
+        m = re.match(r"d(\d+)_f(\d+)\.png", os.path.basename(path))
+        found[(int(m[1]), int(m[2]))] = path
+    return found
+
+
+def union_box(images, threshold=4):
+    box = None
+    for img in images:
+        alpha = np.asarray(img)[..., 3] if img.mode == "RGBA" else None
+        if alpha is None or alpha.min() == 255:  # glow: opaque black background
+            alpha = np.asarray(img.convert("L"))
+        ys, xs = np.nonzero(alpha > threshold)
+        if len(xs) == 0:
+            continue
+        b = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    if box is None:
+        return (0, 0, 2, 2)
+    # even sizes keep the centre on a whole pixel at scale 0.5
+    x0, y0, x1, y1 = box
+    return (x0 - (x1 - x0) % 2, y0 - (y1 - y0) % 2, x1, y1)
+
+
+def lua(value, indent=""):
+    if isinstance(value, dict):
+        inner = indent + "  "
+        body = ",\n".join(f"{inner}{k} = {lua(v, inner)}" if re.match(r"^[a-z_]+$", k) else f'{inner}["{k}"] = {lua(v, inner)}'
+                          for k, v in value.items())
+        return "{\n" + body + "\n" + indent + "}"
+    if isinstance(value, (list, tuple)):
+        return "{" + ", ".join(lua(v, indent) for v in value) + "}"
+    if isinstance(value, str):
+        return '"' + value + '"'
+    if isinstance(value, float):
+        return f"{value:.4f}".rstrip("0").rstrip(".")
+    return str(value)
+
+
+def assemble(name, preview=None):
+    build = os.path.join(HERE, "build", name)
+    out_dir = os.path.join(REPO, "graphics", "entity", name)
+    os.makedirs(out_dir, exist_ok=True)
+    result = {}
+    previews = []
+    for animation in sorted(os.listdir(build)):
+        if animation == "probe" or not os.path.isdir(os.path.join(build, animation)):
+            continue
+        layers = {}
+        color_box = None
+        for render_pass, suffix in PASSES.items():
+            found = frames(os.path.join(build, animation, render_pass))
+            if not found:
+                continue
+            directions = sorted({d for d, _ in found})
+            count = max(f for _, f in found) + 1
+            images = {key: Image.open(path).convert("RGBA") for key, path in found.items()}
+            size = next(iter(images.values())).size
+            if render_pass == "glow":
+                box = color_box
+            else:
+                box = union_box(images.values(), 4 if render_pass == "color" else 16)
+                if render_pass == "color":
+                    color_box = box
+            w, h = box[2] - box[0], box[3] - box[1]
+            per_file = max(1, MAX_SHEET // h)
+            files = []
+            for start in range(0, len(directions), per_file):
+                rows = directions[start:start + per_file]
+                sheet = Image.new("RGBA", (w * count, h * len(rows)), (0, 0, 0, 255 if render_pass == "glow" else 0))
+                for r, d in enumerate(rows):
+                    for f in range(count):
+                        if (d, f) in images:
+                            sheet.paste(images[(d, f)].crop(box), (f * w, r * h))
+                part = "" if len(directions) <= per_file else f"-{start // per_file + 1}"
+                file = f"{animation}{suffix}{part}.png"
+                if render_pass == "shadow":  # only the alpha matters
+                    alpha = sheet.getchannel("A")
+                    sheet = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
+                    sheet.putalpha(alpha)
+                elif render_pass == "glow":  # additive on black: no alpha needed
+                    sheet = sheet.convert("RGB")
+                sheet.save(os.path.join(out_dir, file), optimize=True)
+                files.append(f"__duo-stars__/graphics/entity/{name}/{file}")
+            centre = ((box[0] + box[2]) / 2 - size[0] / 2, (box[1] + box[3]) / 2 - size[1] / 2)
+            layers[render_pass] = {
+                "filenames": files,
+                "lines_per_file": per_file,
+                "line_length": count,
+                "frame_count": count,
+                "direction_count": len(directions),
+                "width": w,
+                "height": h,
+                "shift": [round(centre[0] / PX_PER_TILE, 4), round(centre[1] / PX_PER_TILE, 4)],
+            }
+            if render_pass == "color":
+                previews.append((animation, [images[(d, 0)].crop(box) for d in directions]))
+        result[animation] = layers
+        print(f"{animation}: " + ", ".join(f"{p} {l['width']}x{l['height']} x{l['frame_count']}" for p, l in layers.items()))
+
+    lua_dir = os.path.join(REPO, "prototypes", "creatures")
+    os.makedirs(lua_dir, exist_ok=True)
+    with open(os.path.join(lua_dir, f"{name}.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"-- Generated by tools/creatures/assemble.py from the {name} renders: do not edit.\n")
+        f.write("return " + lua(result) + "\n")
+
+    if preview and previews:
+        cell = max(max(i.size[0], i.size[1]) for _, imgs in previews for i in imgs)
+        cols = max(len(imgs) for _, imgs in previews)
+        sheet = Image.new("RGBA", (cell * cols, cell * len(previews)), (60, 64, 52, 255))
+        for r, (_, imgs) in enumerate(previews):
+            for c, img in enumerate(imgs):
+                sheet.alpha_composite(img, (c * cell + (cell - img.size[0]) // 2, r * cell + (cell - img.size[1]) // 2))
+        sheet.save(preview)
+        print("preview:", preview)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("creature")
+    ap.add_argument("--preview")
+    args = ap.parse_args()
+    assemble(args.creature, args.preview)

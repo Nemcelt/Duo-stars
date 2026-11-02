@@ -257,5 +257,20 @@ script.on_nth_tick(300, function()
     report(remote.call("duo-stars", "mission_binaries") == 0, "a destroyed Binary turret frees its place")
   end
 
+  -- Titans: spawned by both nests late in the game, and placeable.
+  for spawner, unit in pairs({["biter-spawner"] = "duo-stars-titan-biter", ["spitter-spawner"] = "duo-stars-titan-spitter"}) do
+    local listed = false
+    for _, entry in pairs(prototypes.entity[spawner].result_units) do
+      if entry.unit == unit then listed = true end
+    end
+    report(listed, spawner .. " can spawn " .. unit)
+  end
+  for i, name in pairs({"duo-stars-titan-biter", "duo-stars-titan-spitter", "duo-stars-titan-worm"}) do
+    local position = nauvis.find_non_colliding_position(name, {x = 400 + 20 * i, y = 400}, 50, 1)
+    local titan = position and nauvis.create_entity{name = name, position = position, force = "enemy"}
+    report(titan ~= nil and titan.max_health > 3000, name .. " spawns (" .. (titan and titan.max_health or 0) .. " health)")
+    if titan then titan.destroy() end
+  end
+
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

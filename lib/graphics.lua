@@ -79,4 +79,33 @@ function graphics.redirect(t, from_dir, to_dir, files)
   walk(t)
 end
 
+--- Sprites rendered from a 3D model by tools/creatures (prototypes/creatures/<name>.lua),
+--- or nil when that creature has not been rendered.
+function graphics.creature(name)
+  local ok, sprites = pcall(require, "prototypes.creatures." .. name)
+  if ok then return sprites end
+end
+
+--- RotatedAnimation of one rendered animation: colour, glow and shadow layers.
+function graphics.creature_animation(sprites, animation, extra)
+  local layers = {}
+  local settings = {
+    color = {},
+    glow = {draw_as_glow = true, blend_mode = "additive"},
+    shadow = {draw_as_shadow = true},
+  }
+  for _, pass in pairs({"color", "glow", "shadow"}) do
+    local sheet = sprites[animation][pass]
+    if sheet then
+      local layer = table.deepcopy(sheet)
+      layer.scale = 0.5
+      layer.usage = "enemy"
+      for key, value in pairs(settings[pass]) do layer[key] = value end
+      for key, value in pairs(extra or {}) do layer[key] = value end
+      table.insert(layers, layer)
+    end
+  end
+  return {layers = layers}
+end
+
 return graphics

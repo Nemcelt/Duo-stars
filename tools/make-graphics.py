@@ -556,6 +556,20 @@ def make_turrets():
                  f"entity/{name}/{f}.png")
 
 
+# --------------------------------------------------------------------- titans
+# Behemoth icons with the titan look: luminance mapped from obsidian through
+# dark ember to molten orange, like the in-game tint and glow.
+
+TITANS = {"titan-biter": "behemoth-biter", "titan-spitter": "behemoth-spitter", "titan-worm": "behemoth-worm"}
+TITAN_PAL = [(0, (8, 5, 9)), (0.4, (36, 22, 28)), (0.65, (110, 34, 14)), (0.85, (235, 105, 20)), (1, (255, 215, 130))]
+
+
+def make_titans():
+    for name, base in TITANS.items():
+        save(gradient_map(vanilla(f"base/graphics/icons/{base}.png"), TITAN_PAL, gamma=1.3),
+             f"icons/duo-stars-{name}.png", name)
+
+
 # --------------------------------------------------------------- repair tower
 # A lattice tower on a concrete pad, a green repair emitter on top and a sign
 # with a wrench beside it, drawn from a small wire model: x right, y towards
@@ -1334,6 +1348,7 @@ def main():
     make_procedural_icons()
     make_satellites()
     make_turrets()
+    make_titans()
     make_repair_tower()
     make_roles()
     make_missions()

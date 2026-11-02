@@ -8,6 +8,7 @@ Date: 2026-11-02
     - Mission rewards, one per mission, shown before it starts: a rich oil field marked on the map, doubled production (+100 % productivity on every recipe, lab speed and mining productivity) or free electricity on Nauvis for as long as the mission lasted, or a tier 6 laser, plasma or Tesla turret for each player. A HUD shows running bonuses and their timer.
     - Binary turret: a mission reward that cannot be crafted, at most 4 in the game at once (a destroyed one can be won again). Range 64; each shot fires an electric beam, an orange nova that bursts on enemies and a chain of arcs. Once 4 are out, the turret reward becomes a tier 6 turret.
     - Mission settings (map settings, changeable during a game): enable, minimum and maximum wait between missions, delay before the first one.
+    - Titans, a fifth enemy tier above the behemoths: Titan biter (10000 health, 200 damage bite), Titan spitter (5000 health, range 20) and Titan worm (9000 health, range 56). Nests start spawning them at evolution 0.95 in Normal, 0.9 in Hard and 0.85 in Extreme, up to about 10 %, 20 % and 35 % of the units at evolution 1. Titan worms are placed far from the start and built by expanding titans.
   Changes:
     - One tier research per building instead of grouped research. Still grouped: belts and loaders, personal equipment, steam power (boiler and steam engine), green power (solar panel and accumulator).
     - Tier research names show the highest building tier they unlock.
@@ -22,6 +23,8 @@ Date: 2026-11-02
     - Role badges for Engineer, Logistician and Pilot in the role window and in the chat message, and on the Retraining research.
     - Duo research icon.
     - Binary turret drawn from scratch: hexagonal base with glowing blue and gold lines, two star cores orbiting above it (16 frames), glow at night and a two-coloured light on the ground.
+    - Titans: the vanilla animations at a larger scale with an obsidian body, molten orange markings that glow in the dark, and their own icons.
+    - Titan biter rendered from a 3D rhino beetle (aaadragon, CC BY 4.0, see CREDITS.md): 16 directions, walk, attack and a death where it rolls onto its back, with its own shadow and glowing joints.
     - Mission interface: Duo emblem button, mission window with a starry banner, drawn Ready and Ignore buttons, vote badges, reward card, and a HUD with an orbiting emblem and draining timer.
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0

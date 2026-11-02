@@ -10,7 +10,7 @@ Cahier des charges : Duo Stars – Cahier des charges.
 
 | Domaine | Ce que fait le mod |
 | --- | --- |
-| Difficulté | Normal, Difficile (coûts ×1,5), Extrême (coûts ×3), Personnalisé. Le multiplicateur porte sur la facture totale de minerai et de recherche. Les ennemis attaquent plus souvent et plus fort ; les tempêtes de Fulgora s'intensifient. |
+| Difficulté | Normal, Difficile (coûts ×1,5), Extrême (coûts ×3), Personnalisé. Le multiplicateur porte sur la facture totale de minerai et de recherche. Les ennemis attaquent plus souvent et plus fort ; les tempêtes de Fulgora s'intensifient. Titans (mordeur, cracheur, ver) au-dessus des behemoths, plus tôt et plus nombreux selon la difficulté. |
 | Bâtiments | 6 niveaux par famille. Les bâtiments du jeu deviennent les premiers niveaux ; le niveau N+1 se fabrique avec le niveau N et le remplace avec le planificateur d'amélioration. |
 | Logistique | Chargeurs 1×1 par niveau de convoyeur, bras réglables (prise et dépôt à 1, 2 ou 3 cases), piles de 2000 (réglable). |
 | Ressources | Nauvis : plomb, étain, quartz, gaz naturel, saumure. Satellites : titane (Lumen), or (Cendre), argent (Ion), mutanium (Muta), cryonite (Givre). |
@@ -46,7 +46,7 @@ Fermer Factorio avant de lancer les tests.
 | `python tools\merge-locale.py` | Fusionne les sections en double des fichiers de traduction |
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
-| `python tools\make-graphics.py [--preview apercu.png] [--only missions]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, interface des missions) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; demande `pip install pillow numpy` |
+| `python tools\make-graphics.py [--preview apercu.png] [--only missions]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, Titans, interface des missions) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; demande `pip install pillow numpy` |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.
 

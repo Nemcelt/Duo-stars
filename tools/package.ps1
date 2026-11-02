@@ -17,7 +17,7 @@ $zipPath = Join-Path $dist "$folder.zip"
 New-Item -ItemType Directory -Force $dist | Out-Null
 Remove-Item $zipPath -ErrorAction SilentlyContinue
 
-$excluded = @("tools", "dist", ".test", ".git", ".vscode")
+$excluded = @("tools", "dist", ".test", ".git", ".vscode", "art-sources")
 $files = Get-ChildItem $repo -Recurse -File | Where-Object {
   $relative = $_.FullName.Substring($repo.Length + 1)
   $top = $relative.Split("\")[0]

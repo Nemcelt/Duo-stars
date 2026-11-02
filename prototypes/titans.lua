@@ -1,0 +1,210 @@
+-- Titans: a fifth enemy tier above the behemoths (biter, spitter, worm).
+-- They reuse the vanilla animations at a larger scale, with an obsidian body,
+-- molten accents and a glowing copy of the accent mask, so every frame (run,
+-- attack, death) stays animated. They spawn from the vanilla nests once
+-- evolution passes the threshold of the aggression level (lib/aggression.lua).
+-- The animation helpers (biterrunanimation, worm_*_animation...) are globals
+-- defined by the base mod.
+
+local graphics = require("lib.graphics")
+local level = require("lib.aggression").get()
+local enemy_autoplace = require("__base__.prototypes.entity.enemy-autoplace-utils")
+
+local BITER, SPITTER, WORM = "duo-stars-titan-biter", "duo-stars-titan-spitter", "duo-stars-titan-worm"
+
+local BITER_SCALE = 1.8     -- behemoth: 1.2
+local SPITTER_SCALE = 1.8   -- behemoth: 1.2
+local WORM_SCALE = 1.5      -- behemoth: 1.2
+
+local BODY = {0.10, 0.07, 0.09, 1}            -- obsidian
+local ACCENT = {1.0, 0.35, 0.05, 0.75}        -- molten orange
+local SPITTER_BODY = {0.16, 0.07, 0.04, 1}
+local SPITTER_ACCENT = {1.0, 0.55, 0.05, 0.8}
+local WORM_TINT = {1.0, 0.3, 0.0, 0.8}
+local GLOW = {1.0, 0.45, 0.1, 0.45}
+
+--- Adds a glowing copy of every layer picked by `pick` next to it.
+local function add_glow(node, pick)
+  if type(node) ~= "table" then return node end
+  if node.layers then
+    for _, layer in pairs(table.deepcopy(node.layers)) do
+      if pick(layer) then
+        layer.tint = GLOW
+        layer.tint_as_overlay = nil
+        layer.draw_as_glow = true
+        layer.blend_mode = "additive"
+        table.insert(node.layers, layer)
+      end
+    end
+  end
+  for key, value in pairs(node) do
+    if key ~= "layers" and type(value) == "table" then add_glow(value, pick) end
+  end
+  return node
+end
+
+local function overlay_mask(layer) return layer.tint_as_overlay end
+local function any_mask(layer) return layer.flags and layer.flags[1] == "mask" end
+
+local function scale_box(box, factor)
+  return {{box[1][1] * factor, box[1][2] * factor}, {box[2][1] * factor, box[2][2] * factor}}
+end
+
+local function resistances(list)
+  local result = {}
+  for kind, values in pairs(list) do
+    table.insert(result, {type = kind, decrease = values[1], percent = values[2]})
+  end
+  return result
+end
+
+local function corpse(base, name, scale, body, accent, add_animation)
+  local result = table.deepcopy(data.raw.corpse[base])
+  result.name = name
+  result.icons = graphics.icon((name:gsub("%-corpse$", "")))
+  result.icon = nil
+  result.order = result.order .. "-e"
+  add_animation(scale, body, accent, result)
+  return result
+end
+
+-- Titans rendered from a 3D model replace the tinted vanilla animations
+-- once tools/creatures has produced their sprites.
+local BITER_MODEL = graphics.creature("rhino-beetle")
+local BITER_DISTANCE_PER_FRAME = 0.2 -- tiles walked per run frame, so the feet do not slide
+
+-- ------------------------------------------------------------------- biter
+
+local biter = table.deepcopy(data.raw.unit["behemoth-biter"])
+biter.name = BITER
+biter.icons = graphics.icon(BITER)
+biter.icon = nil
+biter.order = "b-a-e"
+biter.factoriopedia_simulation = nil
+biter.max_health = 10000
+biter.healing_per_tick = 0.2
+biter.spawning_time_modifier = 16
+biter.resistances = resistances{
+  physical = {16, 20}, explosion = {16, 20}, fire = {0, 15}, laser = {0, 15}, electric = {0, 15},
+}
+biter.collision_box = {{-0.5, -0.5}, {0.5, 0.5}}
+biter.selection_box = scale_box(biter.selection_box, 1.5)
+biter.sticker_box = scale_box(biter.sticker_box, 1.5)
+biter.attack_parameters.cooldown = 55
+biter.attack_parameters.range = 2
+biter.attack_parameters.ammo_type.action.action_delivery.target_effects.damage.amount = 200
+biter.attack_parameters.animation = add_glow(biterattackanimation(BITER_SCALE, BODY, ACCENT), overlay_mask)
+biter.run_animation = add_glow(biterrunanimation(BITER_SCALE, BODY, ACCENT), overlay_mask)
+biter.water_reflection = biter_water_reflection(BITER_SCALE)
+biter.movement_speed = 0.26
+biter.distance_per_frame = 0.48
+biter.vision_distance = 35
+biter.absorptions_to_join_attack = {pollution = 1000}
+biter.buildable_entities = {"biter-spawner", "spitter-spawner", "behemoth-worm-turret", WORM}
+biter.corpse = BITER .. "-corpse"
+if BITER_MODEL then
+  biter.run_animation = graphics.creature_animation(BITER_MODEL, "run")
+  biter.attack_parameters.animation = graphics.creature_animation(BITER_MODEL, "attack")
+  biter.distance_per_frame = BITER_DISTANCE_PER_FRAME
+  biter.water_reflection = nil
+end
+
+-- ----------------------------------------------------------------- spitter
+
+local spitter = table.deepcopy(data.raw.unit["behemoth-spitter"])
+spitter.name = SPITTER
+spitter.icons = graphics.icon(SPITTER)
+spitter.icon = nil
+spitter.order = "b-b-e"
+spitter.factoriopedia_simulation = nil
+spitter.max_health = 5000
+spitter.healing_per_tick = 0.2
+spitter.spawning_time_modifier = 16
+spitter.resistances = resistances{physical = {6, 10}, explosion = {0, 40}, laser = {0, 10}}
+spitter.collision_box = {{-0.5, -0.5}, {0.5, 0.5}}
+spitter.selection_box = scale_box(spitter.selection_box, 1.5)
+spitter.sticker_box = scale_box(spitter.sticker_box, 1.5)
+spitter.attack_parameters = spitter_behemoth_attack_parameters{
+  acid_stream_name = "acid-stream-spitter-behemoth",
+  range = 20,
+  min_attack_distance = 12,
+  cooldown = 100,
+  cooldown_deviation = 0.15,
+  damage_modifier = 110,
+  scale = SPITTER_SCALE,
+  tint1 = SPITTER_BODY,
+  tint2 = SPITTER_ACCENT,
+  range_mode = "bounding-box-to-bounding-box",
+}
+add_glow(spitter.attack_parameters.animation, overlay_mask)
+spitter.run_animation = add_glow(spitterrunanimation(SPITTER_SCALE, SPITTER_BODY, SPITTER_ACCENT), overlay_mask)
+spitter.water_reflection = spitter_water_reflection(SPITTER_SCALE)
+spitter.movement_speed = 0.14
+spitter.distance_per_frame = 0.126
+spitter.vision_distance = 35
+spitter.absorptions_to_join_attack = {pollution = 500}
+spitter.buildable_entities = biter.buildable_entities
+spitter.corpse = SPITTER .. "-corpse"
+
+-- -------------------------------------------------------------------- worm
+
+local worm = table.deepcopy(data.raw.turret["behemoth-worm-turret"])
+worm.name = WORM
+worm.icons = graphics.icon(WORM)
+worm.icon = nil
+worm.order = "b-c-e"
+worm.factoriopedia_simulation = nil
+worm.max_health = 9000
+worm.healing_per_tick = 0.05
+worm.resistances = resistances{physical = {14, 10}, explosion = {14, 40}, fire = {5, 75}, laser = {0, 80}}
+worm.collision_box = scale_box(worm.collision_box, 1.25)
+worm.selection_box = scale_box(worm.selection_box, 1.25)
+worm.map_generator_bounding_box = scale_box(worm.map_generator_bounding_box, 1.25)
+worm.folded_animation = add_glow(worm_folded_animation(WORM_SCALE, WORM_TINT), any_mask)
+worm.preparing_animation = add_glow(worm_preparing_animation(WORM_SCALE, WORM_TINT, "forward"), any_mask)
+worm.prepared_animation = add_glow(worm_prepared_animation(WORM_SCALE, WORM_TINT), any_mask)
+worm.prepared_alternative_animation = add_glow(worm_prepared_alternative_animation(WORM_SCALE, WORM_TINT), any_mask)
+worm.starting_attack_animation = add_glow(worm_start_attack_animation(WORM_SCALE, WORM_TINT), any_mask)
+worm.ending_attack_animation = add_glow(worm_end_attack_animation(WORM_SCALE, WORM_TINT), any_mask)
+worm.folding_animation = add_glow(worm_preparing_animation(WORM_SCALE, WORM_TINT, "backward"), any_mask)
+worm.integration = worm_integration(WORM_SCALE, true)
+worm.attack_parameters.range = 56
+worm.attack_parameters.damage_modifier = 180
+worm.attack_parameters.projectile_creation_parameters = worm_shoot_shiftings(WORM_SCALE, WORM_SCALE * scale_worm_stream)
+worm.prepare_range = 56 + 36
+worm.build_base_evolution_requirement = level.titan.start
+-- Behemoth worms sit at distance 8; titans a little further out (9 to 11).
+local distance = math.floor(8 + (level.titan.start - 0.8) * 20 + 0.5)
+worm.autoplace = enemy_autoplace.enemy_worm_autoplace("enemy_autoplace_base(" .. distance .. ", 6)")
+
+local biter_corpse = corpse("behemoth-biter-corpse", BITER .. "-corpse", BITER_SCALE, BODY, ACCENT, add_biter_die_animation)
+if BITER_MODEL then
+  -- the dead body does not glow
+  local animation = graphics.creature_animation(BITER_MODEL, "die")
+  for i = #animation.layers, 1, -1 do
+    if animation.layers[i].draw_as_glow then table.remove(animation.layers, i) end
+  end
+  biter_corpse.animation = animation
+  biter_corpse.decay_animation = nil
+  biter_corpse.use_decay_layer = false
+end
+
+data:extend{
+  biter, spitter, worm,
+  biter_corpse,
+  corpse("behemoth-spitter-corpse", SPITTER .. "-corpse", SPITTER_SCALE, SPITTER_BODY, SPITTER_ACCENT,
+    add_spitter_die_animation),
+}
+
+-- ------------------------------------------------------------------ spawning
+-- Vanilla units weigh 0.8 in total at evolution 1 in both nests.
+
+local function spawn(spawner, unit)
+  local nest = data.raw["unit-spawner"][spawner]
+  if nest then
+    table.insert(nest.result_units, {unit, {{level.titan.start, 0}, {1, level.titan.weight}}})
+  end
+end
+
+spawn("biter-spawner", BITER)
+spawn("spitter-spawner", SPITTER)

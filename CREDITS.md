@@ -1,0 +1,9 @@
+# Credits
+
+The code of Duo Stars is under the MIT licence (see [LICENSE](LICENSE)). The
+creature sprites below are rendered from third-party 3D models with
+`tools/creatures` and keep the licence of their model.
+
+| Creature | Model | Author | Licence | Changes |
+| --- | --- | --- | --- | --- |
+| Titan biter | [A Rhino beetle](https://sketchfab.com/3d-models/a-rhino-beetle-83b3e7f2c3d84678a06d68d360efac50) | aaadragon | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Recoloured, rendered to sprites |
