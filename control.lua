@@ -53,4 +53,6 @@ remote.add_interface("duo-stars", {
   mission_reward = missions.force_reward,
   mission_end_bonuses = missions.force_end_bonuses,
   mission_options = missions.options,
+  --- Missions: Binary turrets given and not destroyed since.
+  mission_binaries = missions.binaries,
 })

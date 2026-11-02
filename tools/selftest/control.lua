@@ -90,6 +90,16 @@ script.on_init(function()
   test.repair.energy = 1e9
   test.damaged = place("stone-wall", {104, 40})
   test.damaged.health = 100
+
+  -- Binary turret against a biter, on its stored energy alone.
+  local spot = nauvis.find_non_colliding_position("duo-stars-binary-turret", {160, 40}, 30, 1)
+  test.binary = nauvis.create_entity{name = "duo-stars-binary-turret", position = spot, force = force}
+  report(test.binary ~= nil, "a Binary turret can be placed")
+  if test.binary then
+    test.binary.energy = 16e6
+    local biter_spot = nauvis.find_non_colliding_position("medium-biter", {spot.x, spot.y + 25}, 10, 0.5)
+    test.biter = nauvis.create_entity{name = "medium-biter", position = biter_spot, force = "enemy"}
+  end
   storage.selftest = test
 
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
@@ -167,6 +177,18 @@ script.on_nth_tick(300, function()
 
   local ok_turret, turret_error = pcall(remote.call, "duo-stars", "mission_reward", {kind = "turret", item = "duo-stars-laser-turret-6"})
   report(ok_turret, "the tier 6 turret reward runs" .. (ok_turret and "" or (": " .. tostring(turret_error))))
+
+  if test.binary then
+    report(test.biter and not test.biter.valid, "the Binary turret kills a biter")    remote.call("duo-stars", "mission_reward", {kind = "binary"})
+    local dropped = 0
+    for _, item in pairs(nauvis.find_entities_filtered{name = "item-on-ground"}) do
+      if item.stack.name == "duo-stars-binary-turret" then dropped = dropped + 1 end
+    end
+    report(remote.call("duo-stars", "mission_binaries") == 1 and dropped == 1,
+      "the Binary reward drops one turret and counts it (" .. remote.call("duo-stars", "mission_binaries") .. ", " .. dropped .. " on the ground)")
+    if test.binary.valid then test.binary.die() end
+    report(remote.call("duo-stars", "mission_binaries") == 0, "a destroyed Binary turret frees its place")
+  end
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

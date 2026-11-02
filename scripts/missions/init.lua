@@ -142,7 +142,15 @@ missions.on_nth_tick = {
   [15] = gui.animate,
 }
 
+missions.event_filters = {
+  [defines.events.on_entity_died] = {{filter = "name", name = "duo-stars-binary-turret"}},
+}
+
 missions.events = {
+  [defines.events.on_entity_died] = function(event)
+    if event.entity.name == "duo-stars-binary-turret" then rewards.binary_destroyed() end
+  end,
+
   [defines.events.on_research_finished] = function(event)
     local unlocked = state.root().unlocked
     for _, effect in pairs(event.research.prototype.effects) do
@@ -200,6 +208,11 @@ function missions.force_end_bonuses()
   rewards.update()
   gui.refresh_all()
   return #rewards.active()
+end
+
+--- For tools/selftest: Binary turrets given and not destroyed.
+function missions.binaries()
+  return rewards.binaries()
 end
 
 --- For tools/selftest: the missions the base could get now.

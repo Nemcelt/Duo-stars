@@ -14,6 +14,8 @@ local ENEMY_CLEARANCE = 64
 local PRODUCTIVITY = 1         -- +100 %, within each recipe's own cap
 local FREE_POWER = 10e9        -- watts per electric network
 local TURRETS = {"duo-stars-laser-turret-6", "duo-stars-plasma-turret-6", "duo-stars-tesla-turret-6"}
+local BINARY = "duo-stars-binary-turret"
+local BINARY_LIMIT = 4         -- Binary turrets in the game at the same time
 local TIMED = {production = true, power = true}
 
 rewards.SPRITES = {
@@ -21,6 +23,7 @@ rewards.SPRITES = {
   production = "duo-stars-reward-production",
   power = "duo-stars-reward-power",
   turret = "duo-stars-reward-turret",
+  binary = "duo-stars-reward-binary",
 }
 
 local function bonuses()
@@ -29,14 +32,24 @@ local function bonuses()
   return root.bonuses
 end
 
---- A reward for a mission of `duration` ticks. At most one timed reward runs at once.
+--- Binary turrets given and not destroyed since.
+function rewards.binaries()
+  return state.root().binaries or 0
+end
+
+--- A reward for a mission of `duration` ticks. At most one timed reward runs at
+--- once. The turret slot gives a Binary turret while fewer than 4 exist.
 function rewards.pick(duration)
   local options = {{kind = "deposit", resource = "crude-oil"}}
   local turrets = {}
   for _, name in pairs(TURRETS) do
     if prototypes.item[name] then table.insert(turrets, name) end
   end
-  if #turrets > 0 then table.insert(options, {kind = "turret", item = turrets[state.rng()(1, #turrets)]}) end
+  if rewards.binaries() < BINARY_LIMIT then
+    table.insert(options, {kind = "binary"})
+  elseif #turrets > 0 then
+    table.insert(options, {kind = "turret", item = turrets[state.rng()(1, #turrets)]})
+  end
   if #bonuses() == 0 then
     table.insert(options, {kind = "production", duration = duration})
     table.insert(options, {kind = "power", duration = duration})
@@ -50,6 +63,9 @@ function rewards.title(reward)
 end
 
 function rewards.description(reward)
+  if reward.kind == "binary" then
+    return {"duo-stars-mission.reward-binary-description", rewards.binaries(), BINARY_LIMIT}
+  end
   if TIMED[reward.kind] then
     return {"duo-stars-mission.reward-" .. reward.kind .. "-description", math.floor(reward.duration / state.MINUTE)}
   end
@@ -182,9 +198,37 @@ local function give_turret(reward, force)
   force.print({"duo-stars-mission.turret-given", "[item=" .. reward.item .. "]", prototypes.item[reward.item].localised_name})
 end
 
+-- --------------------------------------------------------- Binary turret
+
+--- One Binary turret for the duo: the first connected player with room gets
+--- it, else it drops at a player's feet (or at the spawn with nobody online).
+local function give_binary(_, force)
+  local root = state.root()
+  root.binaries = rewards.binaries() + 1
+  local stack = {name = BINARY, count = 1}
+  local players = force.connected_players
+  for _, player in pairs(players) do
+    if player.can_insert(stack) and player.insert(stack) > 0 then
+      force.print({"duo-stars-mission.binary-given", player.name, root.binaries, BINARY_LIMIT})
+      return
+    end
+  end
+  local surface = players[1] and players[1].surface or state.surface()
+  local position = players[1] and players[1].position or force.get_spawn_position(surface)
+  surface.spill_item_stack{position = position, stack = stack, enable_looted = true}
+  force.print({"duo-stars-mission.binary-dropped", string.format("[gps=%d,%d,%s]", position.x, position.y, surface.name),
+    root.binaries, BINARY_LIMIT})
+end
+
+--- A destroyed Binary turret frees its place: a later mission can give it back.
+function rewards.binary_destroyed()
+  local root = state.root()
+  root.binaries = math.max(0, rewards.binaries() - 1)
+end
+
 -- ----------------------------------------------------------------- apply
 
-local APPLY = {deposit = place_deposit, production = start_production, power = start_power, turret = give_turret}
+local APPLY = {deposit = place_deposit, production = start_production, power = start_power, turret = give_turret, binary = give_binary}
 local EXPIRE = {production = end_production, power = end_power}
 
 function rewards.apply(reward, force)
