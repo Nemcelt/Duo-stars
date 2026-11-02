@@ -55,4 +55,8 @@ remote.add_interface("duo-stars", {
   mission_options = missions.options,
   --- Missions: Binary turrets given and not destroyed since.
   mission_binaries = missions.binaries,
+  --- Missions: the current mission, its progress recounted now, abandon it.
+  mission_current = missions.current,
+  mission_progress = missions.progress,
+  mission_fail = missions.force_fail,
 })

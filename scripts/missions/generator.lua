@@ -1,15 +1,17 @@
--- Builds missions sized to the base: a production mission asks for more of
--- an item the base already makes on Nauvis, based on its last 10 minutes,
--- or for a new line of an item whose ingredients are all made already.
+-- Sizes missions to the base. Production options ask for more of an item
+-- the base already makes on Nauvis, based on its last 10 minutes, or for a
+-- new line of an item whose ingredients are all made already.
 --   target = rate * minutes * 1.5 * difficulty factor, rounded to a readable number
+-- The mission types themselves are in scripts/missions/types.lua.
 
 local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
-local rewards = require("scripts.missions.rewards")
 
 local generator = {}
 
 local DURATIONS = {15, 20, 30}       -- minutes
+generator.DURATIONS = DURATIONS
+generator.MIN_RATE = 2
 local EFFORT = 1.5                   -- 50 % above the current rate
 local MIN_TARGET = 50
 local MIN_RATE = 2                   -- items per minute, below that the item is skipped
@@ -18,7 +20,7 @@ local RECENT = 3 * 60 * state.MINUTE -- a recipe counts as new for about 3 hours
 local DIFFICULTY_FACTOR = {normal = 1, hard = 1.15, extreme = 1.3}
 local EXCLUDED_CATEGORIES = {recycling = true, ["recycling-or-hand-crafting"] = true, parameters = true}
 
-local function difficulty_factor()
+function generator.difficulty_factor()
   local settings = difficulty.get()
   if DIFFICULTY_FACTOR[settings.name] then return DIFFICULTY_FACTOR[settings.name] end
   return math.min(1.3, math.max(0.85, 1 + (settings.cost - 1) * 0.15))
@@ -44,7 +46,7 @@ end
 
 --- Items with an enabled recipe, weighted towards recently unlocked ones,
 --- with the recipes that make them.
-local function candidates(force)
+function generator.candidates(force)
   local unlocked = state.root().unlocked
   local found = {}
   for name, recipe in pairs(force.recipes) do
@@ -64,7 +66,7 @@ local function candidates(force)
   return found
 end
 
-local function weighted_pick(entries)
+function generator.weighted_pick(entries)
   local total = 0
   for _, entry in pairs(entries) do total = total + entry.weight end
   local roll = state.rng()() * total
@@ -99,7 +101,7 @@ end
 function generator.options(minutes)
   local force = state.force()
   local statistics = force.get_item_production_statistics(state.surface())
-  local effort = EFFORT * difficulty_factor()
+  local effort = EFFORT * generator.difficulty_factor()
   local rates = {}
   local function rate_of(item)
     if not rates[item] then
@@ -111,7 +113,7 @@ function generator.options(minutes)
   end
 
   local entries = {}
-  for item, candidate in pairs(candidates(force)) do
+  for item, candidate in pairs(generator.candidates(force)) do
     local rate = rate_of(item)
     -- The minimum target must stay within twice the current rate.
     if rate >= MIN_RATE and rate * minutes * 2 >= MIN_TARGET then
@@ -126,23 +128,6 @@ function generator.options(minutes)
     end
   end
   return entries
-end
-
---- A production mission, or nil when the base makes nothing worth asking for.
-function generator.production()
-  local minutes = DURATIONS[state.rng()(1, #DURATIONS)]
-  local entries = generator.options(minutes)
-  if #entries == 0 then return nil end
-
-  local pick = weighted_pick(entries)
-  return {
-    type = "production",
-    item = pick.item,
-    target = pick.target,
-    new_line = pick.new_line,
-    duration = minutes * state.MINUTE,
-    reward = rewards.pick(minutes * state.MINUTE),
-  }
 end
 
 return generator

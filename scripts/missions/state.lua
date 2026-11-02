@@ -62,10 +62,4 @@ function state.voters()
   return list
 end
 
---- Items made on Nauvis since the mission started.
-function state.progress(mission)
-  local made = state.force().get_item_production_statistics(state.surface()).get_input_count(mission.item)
-  return math.max(0, made - (mission.start_count or made))
-end
-
 return state

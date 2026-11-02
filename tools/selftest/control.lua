@@ -112,6 +112,8 @@ script.on_nth_tick(60, function()
   if game.tick < 300 then
     local statistics = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)
     for _, item in pairs({"iron-gear-wheel", "iron-plate", "copper-cable"}) do statistics.on_flow(item, 600) end
+    -- Labs using a few red packs: enough for a research mission.
+    statistics.on_flow("automation-science-pack", -6)
   end
 end)
 
@@ -136,7 +138,13 @@ script.on_nth_tick(300, function()
     "repair turret repairs damaged walls (health %.1f, turret energy %.0f, pack %s)", test.damaged.health,
     test.repair.energy, pack.valid_for_read and (pack.count .. " x " .. pack.durability) or "none"))
 
+  local nauvis = game.surfaces.nauvis
+  local force = game.forces.player
   local mission = remote.call("duo-stars", "mission_announce")
+  report(mission ~= nil, "a mission of a random type is generated" .. (mission and (": " .. mission.type) or ""))
+  remote.call("duo-stars", "mission_fail")
+
+  mission = remote.call("duo-stars", "mission_announce", "production")
   report(mission ~= nil, "a production mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.item
     .. " in " .. mission.duration / 3600 .. " min") or " (nothing produced?)"))
   if mission then
@@ -146,6 +154,67 @@ script.on_nth_tick(300, function()
   end
   remote.call("duo-stars", "mission_end_bonuses")
 
+  -- Build: one more of the chosen machine counts as progress.
+  mission = remote.call("duo-stars", "mission_announce", "build")
+  report(mission ~= nil, "a build mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.entity) or ""))
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    local spot = nauvis.find_non_colliding_position(mission.entity, {0, 120}, 60, 1)
+    nauvis.create_entity{name = mission.entity, position = spot, force = force}
+    report(remote.call("duo-stars", "mission_progress") == 1, "building one more counts as progress")
+    remote.call("duo-stars", "mission_fail")
+  end
+
+  -- Delivery: a golden chest appears, items put in count, it becomes a steel chest.
+  mission = remote.call("duo-stars", "mission_announce", "delivery")
+  report(mission ~= nil, "a delivery mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.item) or ""))
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    local chest = remote.call("duo-stars", "mission_current").chest
+    report(chest ~= nil and chest.valid, "the golden mission chest is placed")
+    if chest and chest.valid then
+      local position = chest.position
+      chest.insert{name = mission.item, count = mission.target}
+      report(remote.call("duo-stars", "mission_progress") == mission.target, "items in the chest count as delivered")
+      remote.call("duo-stars", "mission_succeed")
+      local plain = nauvis.find_entity("steel-chest", position)
+      report(plain ~= nil and plain.get_item_count(mission.item) == 0, "the delivered items are taken and a steel chest remains")
+    end
+    remote.call("duo-stars", "mission_end_bonuses")
+  end
+
+  -- Clear: only if nests are close enough on this map.
+  mission = remote.call("duo-stars", "mission_announce", "clear")
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    for _, nest in pairs(mission.targets) do if nest.valid then nest.die() end end
+    report(remote.call("duo-stars", "mission_progress") == mission.target, "destroyed nests count (" .. mission.target .. ")")
+    remote.call("duo-stars", "mission_fail")
+  else
+    report(true, "no nests near the spawn on this map: clear mission skipped")
+  end
+
+  -- Research: sized on the faked red pack use (about 2.4 per minute).
+  mission = remote.call("duo-stars", "mission_announce", "research")
+  report(mission ~= nil, "a research mission is generated" .. (mission and (": " .. mission.technology .. " in "
+    .. mission.duration / 3600 .. " min") or ""))
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    force.technologies[mission.technology].researched = true
+    report(remote.call("duo-stars", "mission_progress") == 100, "a researched technology completes the mission")
+    remote.call("duo-stars", "mission_fail")
+  end
+
+  -- Defense: a wave is spawned and walks on the base.
+  mission = remote.call("duo-stars", "mission_announce", "defense")
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    local units = remote.call("duo-stars", "mission_current").units
+    report(units and #units > 0, "the defense wave is spawned (" .. (units and #units or 0) .. " enemies)")
+    for _, unit in pairs(units or {}) do if unit.valid then unit.destroy() end end
+    remote.call("duo-stars", "mission_fail")
+  end
+
   local new_lines = {}
   for _, option in pairs(remote.call("duo-stars", "mission_options", 20)) do
     if option.new_line then table.insert(new_lines, option.target .. " x " .. option.item) end
@@ -153,8 +222,6 @@ script.on_nth_tick(300, function()
   report(#new_lines > 0, "items made from plates and gears are offered as new lines (" .. table.concat(new_lines, ", ") .. ")")
 
   -- Every reward, granted directly.
-  local nauvis = game.surfaces.nauvis
-  local force = game.forces.player
   local before = nauvis.count_entities_filtered{name = "crude-oil"}
   remote.call("duo-stars", "mission_reward", {kind = "deposit", resource = "crude-oil"})
   local after = nauvis.count_entities_filtered{name = "crude-oil"}

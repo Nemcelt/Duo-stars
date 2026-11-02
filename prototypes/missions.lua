@@ -93,3 +93,17 @@ styles.duo_stars_mission_top_button = {
   size = 40,
   padding = 2,
 }
+
+-- Delivery missions: a golden steel chest placed by the script near the spawn.
+local chest = table.deepcopy(data.raw.container["steel-chest"])
+chest.name = "duo-stars-mission-chest"
+chest.icons = graphics.base_icons(chest)
+chest.icon = nil
+for _, icon in pairs(chest.icons) do icon.tint = {r = 1, g = 0.82, b = 0.4} end
+chest.flags = {"placeable-neutral", "player-creation", "not-blueprintable", "not-deconstructable", "not-upgradable"}
+chest.hidden_in_factoriopedia = true
+chest.minable = nil
+chest.next_upgrade = nil
+chest.fast_replaceable_group = nil
+graphics.tint_sprites(chest.picture, {r = 1, g = 0.82, b = 0.4})
+data:extend({chest})

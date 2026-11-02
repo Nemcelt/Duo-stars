@@ -4,6 +4,7 @@
 
 local state = require("scripts.missions.state")
 local generator = require("scripts.missions.generator")
+local types = require("scripts.missions.types")
 local rewards = require("scripts.missions.rewards")
 local gui = require("scripts.missions.gui")
 
@@ -21,12 +22,12 @@ local function play(paths)
 end
 
 local function goal_text(mission)
-  return {"duo-stars-mission.goal-production", mission.target, mission.item, prototypes.item[mission.item].localised_name}
+  return types.get(mission).goal(mission)
 end
 
-local function announce()
+local function announce(mission)
   local root = state.root()
-  local mission = generator.production()
+  mission = mission or types.pick()
   if not mission then
     root.next_tick = game.tick + RETRY
     return
@@ -42,7 +43,7 @@ end
 local function start()
   local root = state.root()
   local mission = root.mission
-  mission.start_count = state.force().get_item_production_statistics(state.surface()).get_input_count(mission.item)
+  types.get(mission).start(mission)
   mission.end_tick = game.tick + mission.duration
   root.phase = "active"
   root.progress = 0
@@ -51,10 +52,14 @@ local function start()
   gui.refresh_all()
 end
 
-local function finish(message, sounds, reward)
+--- Ends the mission (`won` only matters for a running one) and schedules the next.
+local function finish(message, sounds, won)
+  local root = state.root()
+  local mission = root.mission
+  if root.phase == "active" and mission then types.get(mission).finish(mission, won) end
   state.force().print(message)
   play(sounds)
-  if reward then rewards.apply(reward, state.force()) end
+  if won then rewards.apply(mission.reward, state.force()) end
   state.schedule_next()
   state.root().progress = nil
   gui.refresh_all()
@@ -63,7 +68,7 @@ end
 local function succeed()
   local mission = state.root().mission
   finish({"duo-stars-mission.success", rewards.title(mission.reward)},
-    {"utility/research_completed", "utility/new_objective"}, mission.reward)
+    {"utility/research_completed", "utility/new_objective"}, true)
 end
 
 --- Starts or drops the mission once every connected player agrees.
@@ -104,10 +109,15 @@ local function tick()
   if root.phase == "waiting" then
     if game.tick >= (root.next_tick or 0) then announce() end
   elseif root.phase == "active" then
-    root.progress = state.progress(root.mission)
-    if root.progress >= root.mission.target then
+    local mission = root.mission
+    local handler = types.get(mission)
+    root.progress = handler.progress(mission)
+    mission.progress = root.progress
+    if handler.lost and handler.lost(mission) then
+      finish({"duo-stars-mission.failed-" .. mission.type}, {"utility/cannot_build"})
+    elseif root.progress >= mission.target or (handler.hold and game.tick >= mission.end_tick) then
       succeed()
-    elseif game.tick >= root.mission.end_tick then
+    elseif game.tick >= mission.end_tick then
       finish({"duo-stars-mission.failed"}, {"utility/cannot_build"})
     else
       gui.update_all()
@@ -120,8 +130,7 @@ local function setting_changed()
   if state.enabled() then
     if root.phase == "waiting" and (root.next_tick or 0) < game.tick then root.next_tick = game.tick + state.wait_ticks() end
   elseif root.phase ~= "waiting" then
-    state.force().print({"duo-stars-mission.cancelled"})
-    state.schedule_next()
+    finish({"duo-stars-mission.cancelled"}, {})
   end
   gui.refresh_all()
 end
@@ -142,13 +151,20 @@ missions.on_nth_tick = {
   [15] = gui.animate,
 }
 
-missions.event_filters = {
-  [defines.events.on_entity_died] = {{filter = "name", name = "duo-stars-binary-turret"}},
-}
+local died_filters = {{filter = "name", name = "duo-stars-binary-turret"}}
+for _, kind in pairs(types.TURRET_TYPES) do table.insert(died_filters, {filter = "type", type = kind}) end
+missions.event_filters = {[defines.events.on_entity_died] = died_filters}
 
 missions.events = {
   [defines.events.on_entity_died] = function(event)
-    if event.entity.name == "duo-stars-binary-turret" then rewards.binary_destroyed() end
+    local entity = event.entity
+    if entity.name == "duo-stars-binary-turret" then rewards.binary_destroyed() end
+    -- A defense mission is lost as soon as one of our turrets falls on Nauvis.
+    local root = state.root()
+    if root.phase == "active" and root.mission.type == "defense" and entity.force == state.force()
+      and entity.surface == state.surface() then
+      root.mission.turret_lost = true
+    end
   end,
 
   [defines.events.on_research_finished] = function(event)
@@ -188,11 +204,31 @@ missions.events = {
   end,
 }
 
---- For tools/selftest: forces a mission now and returns it.
-function missions.force_announce()
-  state.root().next_tick = game.tick
-  announce()
-  return state.root().mission
+--- For tools/selftest: forces a mission now (of `kind` if given) and returns it.
+function missions.force_announce(kind)
+  local root = state.root()
+  if root.phase ~= "waiting" then return nil end
+  local mission
+  if kind then
+    mission = types.make(kind)
+    if not mission then return nil end
+  end
+  root.next_tick = game.tick
+  announce(mission)
+  return root.phase == "announced" and root.mission or nil
+end
+
+--- For tools/selftest: the running mission's progress, recounted now.
+function missions.progress()
+  local root = state.root()
+  if root.phase ~= "active" then return nil end
+  return types.get(root.mission).progress(root.mission)
+end
+
+--- For tools/selftest: abandons the running mission.
+function missions.force_fail()
+  if state.root().phase ~= "waiting" then finish({"duo-stars-mission.failed"}, {}) end
+  return state.root().phase
 end
 
 --- For tools/selftest: grants a reward directly.
@@ -234,6 +270,10 @@ end
 
 function missions.phase()
   return state.root().phase
+end
+
+function missions.current()
+  return state.root().mission
 end
 
 return missions

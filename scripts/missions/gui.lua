@@ -4,6 +4,7 @@
 
 local state = require("scripts.missions.state")
 local rewards = require("scripts.missions.rewards")
+local types = require("scripts.missions.types")
 
 local gui = {}
 
@@ -36,10 +37,6 @@ end
 
 local function orbit_sprite()
   return "duo-stars-mission-orbit-" .. (math.floor(game.tick / 15) % ORBIT_FRAMES + 1)
-end
-
-local function item_name(item)
-  return prototypes.item[item].localised_name
 end
 
 -- ------------------------------------------------------------ top button
@@ -83,14 +80,16 @@ local function add_goal(parent, mission, view)
   local row = parent.add{type = "flow", direction = "horizontal"}
   row.style.vertical_align = "center"
   row.style.horizontal_spacing = 12
+  local handler = types.get(mission)
   local slot = row.add{type = "frame", style = "duo_stars_mission_slot_frame"}
-  sized_sprite(slot, "item/" .. mission.item, 48, item_name(mission.item))
+  sized_sprite(slot, handler.sprite(mission), 48)
   local text = row.add{type = "flow", direction = "vertical"}
   text.style.vertical_spacing = 2
-  text.add{type = "label", style = "duo_stars_mission_goal_label",
-    caption = {"duo-stars-mission.goal-production", mission.target, mission.item, item_name(mission.item)}}
-  text.add{type = "label", style = "duo_stars_mission_text_label",
-    caption = {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE)}}
+  local goal = text.add{type = "label", style = "duo_stars_mission_goal_label", caption = handler.goal(mission)}
+  goal.style.single_line = false
+  goal.style.maximal_width = WIDTH - 110
+  local where = text.add{type = "label", style = "duo_stars_mission_text_label", caption = handler.where(mission)}
+  where.style.maximal_width = WIDTH - 110
   if mission.new_line then
     text.add{type = "label", style = "duo_stars_mission_timer_label", caption = {"duo-stars-mission.new-line"},
       tooltip = {"duo-stars-mission.new-line-tooltip"}}
@@ -228,7 +227,7 @@ local function open_hud(player)
   top.style.vertical_align = "center"
   top.style.horizontal_spacing = 6
   if not collapsed then
-    sized_sprite(top, "item/" .. mission.item, 24, item_name(mission.item))
+    sized_sprite(top, types.get(mission).sprite(mission), 24, types.get(mission).goal(mission))
     view.goal_count = top.add{type = "label", style = "duo_stars_mission_reward_label"}
     local spacer = top.add{type = "empty-widget"}
     spacer.style.horizontally_stretchable = true
@@ -301,7 +300,7 @@ local function fill(view, mission, progress, remaining)
   if not view then return end
   if view.goal_bar and view.goal_bar.valid then view.goal_bar.value = math.min(1, progress / mission.target) end
   if view.goal_count and view.goal_count.valid then
-    view.goal_count.caption = {"duo-stars-mission.progress", progress, mission.target}
+    view.goal_count.caption = types.get(mission).progress_text(mission, progress)
   end
   if view.time_bar and view.time_bar.valid then view.time_bar.value = remaining / mission.duration end
   if view.time_label and view.time_label.valid then view.time_label.caption = clock(remaining) end

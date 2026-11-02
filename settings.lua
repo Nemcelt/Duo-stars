@@ -82,5 +82,12 @@ data:extend({
     minimum_value = 0,
     maximum_value = 600,
     order = "m-d"
+  },
+  {
+    type = "bool-setting",
+    name = "duo-stars-missions-defense",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "m-e"
   }
 })
