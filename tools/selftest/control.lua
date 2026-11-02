@@ -98,8 +98,10 @@ end)
 -- Missions size their goal from what Nauvis produced lately: fake some gears
 -- during the run, before the checks below.
 script.on_nth_tick(60, function()
+  -- Plates and cables too, with no circuits: circuits become a "new line".
   if game.tick < 300 then
-    game.forces.player.get_item_production_statistics(game.surfaces.nauvis).on_flow("iron-gear-wheel", 600)
+    local statistics = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)
+    for _, item in pairs({"iron-gear-wheel", "iron-plate", "copper-cable"}) do statistics.on_flow(item, 600) end
   end
 end)
 
@@ -129,12 +131,42 @@ script.on_nth_tick(300, function()
     .. " in " .. mission.duration / 3600 .. " min") or " (nothing produced?)"))
   if mission then
     report(remote.call("duo-stars", "mission_start") == "active", "the announced mission starts")
-    local nauvis = game.surfaces.nauvis
-    local before = nauvis.count_entities_filtered{name = "crude-oil"}
-    report(remote.call("duo-stars", "mission_succeed") == "waiting", "a completed mission goes back to waiting")
-    local after = nauvis.count_entities_filtered{name = "crude-oil"}
-    report(after > before, "the oil field reward places wells (" .. before .. " -> " .. after .. ")")
+    report(remote.call("duo-stars", "mission_succeed") == "waiting",
+      "a completed mission goes back to waiting (reward: " .. mission.reward.kind .. ")")
   end
+  remote.call("duo-stars", "mission_end_bonuses")
+
+  local new_lines = {}
+  for _, option in pairs(remote.call("duo-stars", "mission_options", 20)) do
+    if option.new_line then table.insert(new_lines, option.target .. " x " .. option.item) end
+  end
+  report(#new_lines > 0, "items made from plates and gears are offered as new lines (" .. table.concat(new_lines, ", ") .. ")")
+
+  -- Every reward, granted directly.
+  local nauvis = game.surfaces.nauvis
+  local force = game.forces.player
+  local before = nauvis.count_entities_filtered{name = "crude-oil"}
+  remote.call("duo-stars", "mission_reward", {kind = "deposit", resource = "crude-oil"})
+  local after = nauvis.count_entities_filtered{name = "crude-oil"}
+  report(after > before, "the oil field reward places wells (" .. before .. " -> " .. after .. ")")
+
+  local gears = force.recipes["iron-gear-wheel"]
+  local productivity, lab = gears.productivity_bonus, force.laboratory_speed_modifier
+  report(remote.call("duo-stars", "mission_reward", {kind = "production", duration = 3600}) == 1, "doubled production starts a bonus")
+  report(gears.productivity_bonus >= productivity + 0.99 and force.laboratory_speed_modifier >= lab + 0.99,
+    "doubled production adds +100 % productivity and lab speed")
+  report(remote.call("duo-stars", "mission_end_bonuses") == 0 and math.abs(gears.productivity_bonus - productivity) < 0.001
+    and math.abs(force.laboratory_speed_modifier - lab) < 0.001, "doubled production is fully removed at its end")
+
+  local generators_before = nauvis.count_entities_filtered{name = "duo-stars-sync-generator"}
+  remote.call("duo-stars", "mission_reward", {kind = "power", duration = 3600})
+  local generators_during = nauvis.count_entities_filtered{name = "duo-stars-sync-generator"}
+  report(generators_during > generators_before, "free power covers the electric networks (" .. generators_during - generators_before .. ")")
+  remote.call("duo-stars", "mission_end_bonuses")
+  report(nauvis.count_entities_filtered{name = "duo-stars-sync-generator"} == generators_before, "free power is removed at its end")
+
+  local ok_turret, turret_error = pcall(remote.call, "duo-stars", "mission_reward", {kind = "turret", item = "duo-stars-laser-turret-6"})
+  report(ok_turret, "the tier 6 turret reward runs" .. (ok_turret and "" or (": " .. tostring(turret_error))))
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

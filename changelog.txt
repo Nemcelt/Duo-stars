@@ -2,7 +2,9 @@
 Version: 0.7.0
 Date: 2026-11-02
   Features:
-    - Missions (first step): now and then a production mission is announced on Nauvis, sized to what the base made in the last 10 minutes. Its timer starts once every connected player votes Ready; everyone voting Ignore drops it. No penalty for failing. Reward: a rich oil field marked on the map.
+    - Missions (first step): now and then a production mission is announced on Nauvis, sized to what the base made in the last 10 minutes. Its timer starts once every connected player votes Ready; everyone voting Ignore drops it. No penalty for failing.
+    - Missions can also ask for a new production line: an item never made on Nauvis whose ingredients all are.
+    - Mission rewards, one per mission, shown before it starts: a rich oil field marked on the map, doubled production (+100 % productivity on every recipe, lab speed and mining productivity) or free electricity on Nauvis for as long as the mission lasted, or a tier 6 laser, plasma or Tesla turret for each player. A HUD shows running bonuses and their timer.
     - Mission settings (map settings, changeable during a game): enable, minimum and maximum wait between missions, delay before the first one.
   Changes:
     - One tier research per building instead of grouped research. Still grouped: belts and loaders, personal equipment, steam power (boiler and steam engine), green power (solar panel and accumulator).

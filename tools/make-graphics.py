@@ -1032,6 +1032,61 @@ def oil_deposit(size=128):
     return supersample(size, draw)
 
 
+def reward_disc(img, k, col):
+    """Soft coloured glow behind a reward illustration."""
+    S = img.size[0]
+    img.alpha_composite(glow_blob(S, S / 2, S / 2, S * 0.42, col, 0.55))
+
+
+def double_production(size=128):
+    """Two gears turning together, with a rising x2 arrow."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, GOLD)
+        d = ImageDraw.Draw(img)
+        clear = (0, 0, 0, 0)
+        gear(d, 38 * u, 58 * u, 26 * u, 20 * u, 10, (214, 168, 70, 255), 8 * u, clear)
+        gear(d, 66 * u, 36 * u, 19 * u, 14 * u, 8, (246, 214, 130, 255), 6 * u, clear)
+        d.polygon([(66 * u, 60 * u), (90 * u, 60 * u), (90 * u, 86 * u), (82 * u, 78 * u), (64 * u, 96 * u), (56 * u, 88 * u), (74 * u, 70 * u)],
+                  fill=(120, 230, 120, 255))
+    return supersample(size, draw)
+
+
+def free_power(size=128):
+    """A lightning bolt in a glowing ring."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (110, 200, 255))
+        d = ImageDraw.Draw(img)
+        d.ellipse((14 * u, 14 * u, 86 * u, 86 * u), outline=(150, 210, 255, 255), width=int(5 * u))
+        bolt = [(56 * u, 12 * u), (28 * u, 56 * u), (48 * u, 56 * u), (40 * u, 90 * u), (74 * u, 42 * u), (53 * u, 42 * u), (64 * u, 12 * u)]
+        d.polygon([(x + 2 * u, y + 2 * u) for x, y in bolt], fill=(30, 60, 110, 160))
+        d.polygon(bolt, fill=(255, 226, 90, 255))
+        d.polygon([(56 * u, 16 * u), (34 * u, 52 * u), (44 * u, 52 * u), (58 * u, 20 * u)], fill=(255, 250, 210, 255))
+    return supersample(size, draw)
+
+
+def tier_turret(size=128):
+    """A turret head on a base, crowned with six tier stars."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (176, 128, 255))
+        d = ImageDraw.Draw(img)
+        d.polygon([(22 * u, 88 * u), (78 * u, 88 * u), (70 * u, 70 * u), (30 * u, 70 * u)], fill=(92, 96, 112, 255))
+        d.rectangle((30 * u, 66 * u, 70 * u, 72 * u), fill=(140, 146, 162, 255))
+        d.pieslice((28 * u, 40 * u, 72 * u, 84 * u), 180, 360, fill=(170, 176, 196, 255))
+        d.pieslice((34 * u, 46 * u, 66 * u, 78 * u), 200, 260, fill=(220, 226, 240, 255))
+        d.line([(58 * u, 52 * u), (84 * u, 34 * u)], fill=(120, 126, 146, 255), width=int(9 * u))
+        d.ellipse((80 * u, 28 * u, 92 * u, 40 * u), fill=(200, 160, 255, 255))
+        for i in range(6):
+            x = 20 * u + i * 12 * u
+            d.polygon(star_polygon(x, 16 * u, 5.5 * u, 2.4 * u), fill=GOLD + (255,))
+    return supersample(size, draw)
+
+
 def make_missions():
     save(emblem(128), "gui/mission-emblem.png", "mission emblem")
     save(emblem(128, alert=True), "gui/mission-emblem-alert.png", "mission alert")
@@ -1047,6 +1102,9 @@ def make_missions():
     ]), "gui/mission-panels.png", "panels")
     save(stopwatch(64), "gui/mission-clock.png", "clock")
     save(oil_deposit(128), "gui/reward-deposit.png", "reward deposit")
+    save(double_production(128), "gui/reward-production.png", "reward production")
+    save(free_power(128), "gui/reward-power.png", "reward power")
+    save(tier_turret(128), "gui/reward-turret.png", "reward turret")
     save(disc_icon(32, (60, 170, 80), "check"), "gui/vote-ready.png", "vote ready")
     save(disc_icon(32, (200, 140, 40), "hourglass"), "gui/vote-waiting.png", "vote waiting")
     save(disc_icon(32, (110, 116, 130), "cross"), "gui/vote-ignore.png", "vote ignore")

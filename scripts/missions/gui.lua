@@ -91,6 +91,10 @@ local function add_goal(parent, mission, view)
     caption = {"duo-stars-mission.goal-production", mission.target, mission.item, item_name(mission.item)}}
   text.add{type = "label", style = "duo_stars_mission_text_label",
     caption = {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE)}}
+  if mission.new_line then
+    text.add{type = "label", style = "duo_stars_mission_timer_label", caption = {"duo-stars-mission.new-line"},
+      tooltip = {"duo-stars-mission.new-line-tooltip"}}
+  end
 
   if state.root().phase ~= "active" then return end
   local progress = parent.add{type = "flow", direction = "horizontal"}
@@ -116,8 +120,8 @@ local function add_reward(parent, reward)
   local text = card.add{type = "flow", direction = "vertical"}
   text.style.vertical_spacing = 2
   text.add{type = "label", caption = {"duo-stars-mission.reward-title"}, style = "caption_label"}
-  text.add{type = "label", caption = {"duo-stars-mission.reward-" .. reward.kind}, style = "duo_stars_mission_reward_label"}
-  local description = text.add{type = "label", caption = {"duo-stars-mission.reward-" .. reward.kind .. "-description"},
+  text.add{type = "label", caption = rewards.title(reward), style = "duo_stars_mission_reward_label"}
+  local description = text.add{type = "label", caption = rewards.description(reward),
     style = "duo_stars_mission_text_label"}
   description.style.maximal_width = WIDTH - 140
 end
@@ -241,6 +245,56 @@ local function open_hud(player)
   gui.update_values(player)
 end
 
+-- ---------------------------------------------------------- bonus HUD
+
+local BONUS = "duo_stars_mission_bonus"
+
+local function bonus_remaining(bonus)
+  return math.max(0, bonus.ends - game.tick)
+end
+
+local function open_bonuses(player)
+  if player.gui.left[BONUS] then player.gui.left[BONUS].destroy() end
+  refs(player).bonuses = nil
+  local list = rewards.active()
+  if #list == 0 then return end
+  local outer = player.gui.left.add{type = "frame", name = BONUS, style = "duo_stars_mission_hud_frame"}
+  local column = outer.add{type = "flow", direction = "vertical"}
+  column.style.vertical_spacing = 6
+  local views = {}
+  for _, bonus in pairs(list) do
+    local row = column.add{type = "flow", direction = "horizontal"}
+    row.style.vertical_align = "center"
+    row.style.horizontal_spacing = 8
+    sized_sprite(row, rewards.SPRITES[bonus.kind], 40, rewards.description(bonus))
+    local text = row.add{type = "flow", direction = "vertical"}
+    text.style.vertical_spacing = 2
+    text.style.width = 214
+    local top = text.add{type = "flow", direction = "horizontal"}
+    top.add{type = "label", caption = rewards.title(bonus), style = "duo_stars_mission_reward_label"}
+    local spacer = top.add{type = "empty-widget"}
+    spacer.style.horizontally_stretchable = true
+    local view = {bonus = bonus}
+    view.time_label = top.add{type = "label", style = "duo_stars_mission_timer_label"}
+    view.time_bar = text.add{type = "progressbar", style = bonus.kind == "power" and "duo_stars_mission_time_bar" or "duo_stars_mission_goal_bar"}
+    table.insert(views, view)
+  end
+  refs(player).bonuses = views
+  gui.update_bonuses_for(player)
+end
+
+function gui.update_bonuses_for(player)
+  for _, view in pairs(refs(player).bonuses or {}) do
+    local remaining = bonus_remaining(view.bonus)
+    if view.time_bar.valid then view.time_bar.value = remaining / view.bonus.duration end
+    if view.time_label.valid then view.time_label.caption = clock(remaining) end
+  end
+end
+
+function gui.update_bonuses()
+  for _, player in pairs(game.connected_players) do gui.update_bonuses_for(player) end
+end
+
 -- -------------------------------------------------------------- updates
 
 local function fill(view, mission, progress, remaining)
@@ -286,6 +340,7 @@ end
 function gui.refresh(player)
   update_button(player)
   open_hud(player)
+  open_bonuses(player)
   if player.gui.screen[WINDOW] then open_window(player) end
 end
 

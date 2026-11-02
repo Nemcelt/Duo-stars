@@ -48,4 +48,9 @@ remote.add_interface("duo-stars", {
   mission_announce = missions.force_announce,
   mission_start = missions.force_start,
   mission_succeed = missions.force_succeed,
+  --- Missions: grant a reward now, end all bonuses (both return the active bonus count),
+  --- list the missions the base could get now.
+  mission_reward = missions.force_reward,
+  mission_end_bonuses = missions.force_end_bonuses,
+  mission_options = missions.options,
 })

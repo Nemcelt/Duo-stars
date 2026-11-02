@@ -51,9 +51,10 @@ local function start()
   gui.refresh_all()
 end
 
-local function finish(message, sounds)
+local function finish(message, sounds, reward)
   state.force().print(message)
   play(sounds)
+  if reward then rewards.apply(reward, state.force()) end
   state.schedule_next()
   state.root().progress = nil
   gui.refresh_all()
@@ -61,9 +62,8 @@ end
 
 local function succeed()
   local mission = state.root().mission
-  finish({"duo-stars-mission.success", {"duo-stars-mission.reward-" .. mission.reward.kind}},
-    {"utility/research_completed", "utility/new_objective"})
-  rewards.apply(mission.reward, state.force())
+  finish({"duo-stars-mission.success", rewards.title(mission.reward)},
+    {"utility/research_completed", "utility/new_objective"}, mission.reward)
 end
 
 --- Starts or drops the mission once every connected player agrees.
@@ -98,6 +98,8 @@ end
 
 local function tick()
   local root = state.root()
+  -- Bonuses already won run to their end, even with missions disabled.
+  if rewards.update() then gui.refresh_all() else gui.update_bonuses() end
   if not state.enabled() then return end
   if root.phase == "waiting" then
     if game.tick >= (root.next_tick or 0) then announce() end
@@ -183,6 +185,26 @@ function missions.force_announce()
   state.root().next_tick = game.tick
   announce()
   return state.root().mission
+end
+
+--- For tools/selftest: grants a reward directly.
+function missions.force_reward(reward)
+  rewards.apply(reward, state.force())
+  gui.refresh_all()
+  return #rewards.active()
+end
+
+--- For tools/selftest: ends every running bonus now.
+function missions.force_end_bonuses()
+  for _, bonus in pairs(rewards.active()) do bonus.ends = game.tick end
+  rewards.update()
+  gui.refresh_all()
+  return #rewards.active()
+end
+
+--- For tools/selftest: the missions the base could get now.
+function missions.options(minutes)
+  return generator.options(minutes)
 end
 
 --- For tools/selftest: starts the announced mission without votes.
