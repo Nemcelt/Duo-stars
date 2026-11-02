@@ -16,8 +16,8 @@ config.size_class = {
 -- Materials added to every tier N recipe (on top of one tier N-1 building).
 -- Amounts are per "small" building; medium and large multiply them.
 config.materials = {
-  [2] = {{"steel-plate", 1}, {"electronic-circuit", 1}},
-  [3] = {{"advanced-circuit", 1}, {"plastic-bar", 1}},
+  [2] = {{"steel-plate", 1}, {"electronic-circuit", 1}, {"duo-stars-solder", 2}},
+  [3] = {{"advanced-circuit", 1}, {"plastic-bar", 1}, {"duo-stars-silicon-wafer", 1}},
   [4] = {{"processing-unit", 1}, {"low-density-structure", 1}},
   [5] = {{"processing-unit", 2}, {"low-density-structure", 2}},
   [6] = {{"processing-unit", 3}, {"low-density-structure", 3}},

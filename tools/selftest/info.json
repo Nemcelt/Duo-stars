@@ -1,0 +1,9 @@
+{
+  "name": "duo-stars-selftest",
+  "version": "0.1.0",
+  "title": "Duo Stars self-test",
+  "author": "Duo Stars",
+  "description": "Test-only helper loaded by tools/test-load.ps1. Not published.",
+  "factorio_version": "2.1",
+  "dependencies": ["duo-stars"]
+}

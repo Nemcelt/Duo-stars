@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-11-02
+  Features:
+    - New Nauvis resources: lead, tin and quartz ores, natural gas and brine wells.
+    - New materials: lead and tin plates, solder, silicon, salt, silicon wafers. Tier 2 buildings need solder, tier 3 need silicon wafers.
+    - Difficulty cost multiplier on the total bill: raw resources consumed by recipes and science needed by technologies (x1.5 Hard, x3 Extreme).
+    - Enemy aggression by difficulty: bigger and more frequent attacks, faster evolution and expansion, tougher demolishers.
+  Testing:
+    - Self-test mod checking resource placement and that every recipe can be unlocked, difficulty selection in the load test, cost and locale reports.
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-11-02
   Features:

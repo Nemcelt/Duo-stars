@@ -5,14 +5,18 @@
   %LOCALAPPDATA%\duo-stars-test, so it never touches your own settings,
   mod list or saves. Close Factorio before running it.
 
-  1. Dumps the prototype data (data-raw-dump.json) to check the data stage.
-  2. Creates a new map to check the control stage (on_init).
+  1. Dumps the prototype data to check the data stage. A copy is saved as
+     .test\data-raw-dump-<difficulty>.json for tools\cost-report.py.
+  2. Creates a new map to check the control stage; the self-test mod
+     (tools\selftest) checks the map and reports in the console.
   3. Runs that map for 600 ticks to exercise the periodic scripts.
   Player-driven features (GUIs, roles) still need a real game to test.
 
-  Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1
+  Usage: powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard]
 #>
 param(
+  [ValidateSet("normal", "hard", "extreme")]
+  [string]$Difficulty = "normal",
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe"
 )
 
@@ -25,12 +29,17 @@ $writeDir = Join-Path $testRoot "write-data"
 $configPath = Join-Path $testRoot "config.ini"
 $logPath = Join-Path $writeDir "factorio-current.log"
 
-New-Item -ItemType Directory -Force $modsDir, $writeDir | Out-Null
+New-Item -ItemType Directory -Force $modsDir, $writeDir, (Join-Path $repo ".test") | Out-Null
 
 # Link the repository into the test mods folder (a junction needs no admin rights).
 $link = Join-Path $modsDir "duo-stars"
 if (-not (Test-Path $link)) {
   New-Item -ItemType Junction -Path $link -Target $repo | Out-Null
+}
+# Test-only helper mod with map checks (tools/selftest).
+$selftestLink = Join-Path $modsDir "duo-stars-selftest"
+if (-not (Test-Path $selftestLink)) {
+  New-Item -ItemType Junction -Path $selftestLink -Target (Join-Path $repo "tools\selftest") | Out-Null
 }
 
 @"
@@ -45,9 +54,48 @@ $modList = @{ mods = @(
   @{ name = "quality"; enabled = $true },
   @{ name = "recycler"; enabled = $true },
   @{ name = "space-age"; enabled = $true },
-  @{ name = "duo-stars"; enabled = $true }
+  @{ name = "duo-stars"; enabled = $true },
+  @{ name = "duo-stars-selftest"; enabled = $true }
 ) }
 $modList | ConvertTo-Json -Depth 3 | Set-Content -Encoding ascii (Join-Path $modsDir "mod-list.json")
+
+# mod-settings.dat is a binary "property tree". Only the difficulty (a string
+# setting) is written; every other setting keeps its default value.
+function Write-ModSettings([string]$Path, [hashtable]$StartupStrings) {
+  $bytes = New-Object System.Collections.Generic.List[byte]
+  function Add-UInt16([int]$v) { $bytes.AddRange([BitConverter]::GetBytes([uint16]$v)) }
+  function Add-UInt32([int]$v) { $bytes.AddRange([BitConverter]::GetBytes([uint32]$v)) }
+  function Add-String([string]$s) {
+    if ($s -eq "") { $bytes.Add(1); return }
+    $data = [Text.Encoding]::UTF8.GetBytes($s)
+    $bytes.Add(0)
+    if ($data.Length -lt 255) { $bytes.Add([byte]$data.Length) } else { $bytes.Add(255); Add-UInt32 $data.Length }
+    $bytes.AddRange($data)
+  }
+  function Add-Dictionary([int]$count) { $bytes.Add(5); $bytes.Add(0); Add-UInt32 $count }
+
+  2, 1, 24, 0 | ForEach-Object { Add-UInt16 $_ }  # game version
+  $bytes.Add(0)
+  Add-Dictionary 3
+  Add-String "startup"
+  Add-Dictionary $StartupStrings.Count
+  foreach ($name in $StartupStrings.Keys) {
+    Add-String $name
+    Add-Dictionary 1
+    Add-String "value"
+    $bytes.Add(3); $bytes.Add(0); Add-String $StartupStrings[$name]
+  }
+  Add-String "runtime-global"; Add-Dictionary 0
+  Add-String "runtime-per-user"; Add-Dictionary 0
+  [IO.File]::WriteAllBytes($Path, $bytes.ToArray())
+}
+
+$settingsPath = Join-Path $modsDir "mod-settings.dat"
+Remove-Item $settingsPath -ErrorAction SilentlyContinue
+if ($Difficulty -ne "normal") {
+  Write-ModSettings $settingsPath @{ "duo-stars-difficulty" = $Difficulty }
+}
+Write-Host "Difficulty: $Difficulty"
 
 function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
   $allArgs = @("--config", "`"$configPath`"", "--mod-directory", "`"$modsDir`"") + $FactorioArgs
@@ -63,8 +111,16 @@ function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
 }
 
 Invoke-Factorio @("--dump-data") "data stage (dump-data)"
-$map = Join-Path $testRoot "test-map.zip"
-Invoke-Factorio @("--create", "`"$map`"") "control stage (new map)"
-Invoke-Factorio @("--benchmark", "`"$map`"", "--benchmark-ticks", "600", "--disable-audio") "runtime (600 ticks)"
+Copy-Item (Join-Path $writeDir "script-output\data-raw-dump.json") (Join-Path $repo ".test\data-raw-dump-$Difficulty.json") -Force
 
-Write-Host "Prototype dump: $(Join-Path $writeDir 'script-output\data-raw-dump.json')"
+$map = Join-Path $testRoot "test-map.zip"
+$selftestReport = Join-Path $writeDir "script-output\duo-stars-selftest.txt"
+Remove-Item $selftestReport -ErrorAction SilentlyContinue
+Invoke-Factorio @("--create", "`"$map`"", "--map-gen-seed", "123456") "control stage (new map)"
+
+$report = Get-Content $selftestReport -ErrorAction SilentlyContinue
+if (-not $report) { Write-Host "FAILED: self-test report missing" -ForegroundColor Red; exit 1 }
+$report | ForEach-Object { Write-Host "  $_" }
+if ($report | Where-Object { $_ -like "FAIL*" }) { Write-Host "FAILED: self-test" -ForegroundColor Red; exit 1 }
+
+Invoke-Factorio @("--benchmark", "`"$map`"", "--benchmark-ticks", "600", "--disable-audio") "runtime (600 ticks)"

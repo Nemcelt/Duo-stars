@@ -1,6 +1,9 @@
 -- New prototypes are created in data.lua so that the recycler mod, which runs
 -- its data-updates after us, generates their recycling recipes.
+-- Materials come before the tier generator: tier technologies look up which
+-- technology unlocks each ingredient.
 
+require("prototypes.nauvis-resources")
 require("prototypes.inserters")
 require("prototypes.tiers.generator")
 require("prototypes.roles")

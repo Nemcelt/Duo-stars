@@ -13,6 +13,7 @@ local welcome = {
 events.register({
   welcome,
   require("scripts.starter-kit"),
+  require("scripts.enemies"),
   require("scripts.adjustable-inserter"),
   require("scripts.duo.bonuses"),
   require("scripts.duo.roles-gui"),
