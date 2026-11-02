@@ -13,6 +13,8 @@ end
 local techs = {}
 -- Extra prerequisites per technology: extra[group][science_tier] = {tech = true}.
 local extra = {}
+-- Highest building tier each technology unlocks, shown in its name.
+local top_tier = {}
 
 -- Which vanilla technology unlocks each recipe.
 local unlocked_by = {}
@@ -24,7 +26,9 @@ end
 
 -- Registers the recipe in its technology, which also requires the
 -- technologies that unlock each ingredient.
-local function add_unlock(group, science_tier, recipe)
+local function add_unlock(group, science_tier, recipe, tier)
+  top_tier[group] = top_tier[group] or {}
+  top_tier[group][science_tier] = math.max(top_tier[group][science_tier] or 0, tier)
   techs[group] = techs[group] or {}
   techs[group][science_tier] = techs[group][science_tier] or {}
   table.insert(techs[group][science_tier], {type = "unlock-recipe", recipe = recipe.name})
@@ -151,13 +155,28 @@ for _, line in pairs(lines) do
         end
         data:extend({make_item(line, tier, name, proto, icons), recipe})
       end
-      add_unlock(line.group, science_tier, recipe)
+      add_unlock(line.group, science_tier, recipe, tier)
     end
 
     ::next_tier::
   end
 
   ::continue::
+end
+
+-- A group made of a single line is named after the line; shared groups
+-- (belts and loaders, equipment, steam power, green power) have their own name.
+local line_ids = {}
+for _, line in pairs(lines) do line_ids[line.id] = true end
+local function group_label(group)
+  if line_ids[group] then return {"duo-stars-line." .. group} end
+  return {"duo-stars-group." .. group}
+end
+
+-- Technology names do not end with a number: Factorio would read
+-- "duo-stars-plasma-turret-4" as level 4 of the "duo-stars-plasma-turret" research.
+local function tech_name(group, science_tier)
+  return "duo-stars-tier-" .. science_tier .. "-" .. group
 end
 
 -- One technology per group and science tier.
@@ -167,7 +186,7 @@ for group, by_tier in pairs(techs) do
     local prerequisites = table.deepcopy(config.prerequisites[science_tier])
     for lower = science_tier - 1, 1, -1 do
       if by_tier[lower] then
-        table.insert(prerequisites, "duo-stars-" .. group .. "-" .. lower)
+        table.insert(prerequisites, tech_name(group, lower))
         break
       end
     end
@@ -181,8 +200,8 @@ for group, by_tier in pairs(techs) do
     local first_recipe = data.raw.recipe[effects[1].recipe]
     data:extend({{
       type = "technology",
-      name = "duo-stars-" .. group .. "-" .. science_tier,
-      localised_name = {"duo-stars.tier-technology", {"duo-stars-group." .. group}, tostring(science_tier)},
+      name = tech_name(group, science_tier),
+      localised_name = {"duo-stars.tier-technology", group_label(group), tostring(top_tier[group][science_tier])},
       localised_description = {"duo-stars.tier-technology-description"},
       icons = table.deepcopy(find_item(first_recipe.name).icons),
       effects = effects,

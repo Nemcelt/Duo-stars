@@ -49,9 +49,9 @@ config.prerequisites = {
   [6] = {"cryogenic-science-pack"},
 }
 
--- Technology groups: one technology per group and tier.
-config.groups = {"production", "logistics", "inserters", "electricity", "defense", "energy", "robots",
-  "equipment", "lightning", "tesla-turret", "foundry", "electromagnetic-plant", "biochamber", "cryogenic-plant"}
+-- Technology groups: one technology per group and tier. Each line is its own
+-- group (its "group" in lines.lua is its id) except these shared ones.
+config.groups = {"logistics", "equipment", "steam-power", "green-power"}
 
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}

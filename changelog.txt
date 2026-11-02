@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.7.0
+Date: 2026-11-02
+  Changes:
+    - One tier research per building instead of grouped research. Still grouped: belts and loaders, personal equipment, steam power (boiler and steam engine), green power (solar panel and accumulator).
+    - Tier research names show the highest building tier they unlock.
+    - Existing saves: research whose recipes were already unlocked counts as researched.
+  Bugfixes:
+    - Missing names for the Link, Mastery and Duo energy research ("Unknown key").
+---------------------------------------------------------------------------------------------------
 Version: 0.6.0
 Date: 2026-11-02
   Features:

@@ -34,7 +34,7 @@ end
 local lines = {
   ---------------------------------------------------------------- production
   {
-    id = "assembling-machine", group = "production", size = "medium", type = "assembling-machine",
+    id = "assembling-machine", group = "assembling-machine", size = "medium", type = "assembling-machine",
     chain = {"assembling-machine-1", "assembling-machine-2", "assembling-machine-3"},
     stats = function(proto, base, tier)
       proto.crafting_speed = ({0.5, 0.75, 1.25, 1.75, 2.25, 3})[tier]
@@ -43,7 +43,7 @@ local lines = {
     end,
   },
   {
-    id = "electric-furnace", group = "production", size = "medium", type = "furnace", min_science = 3,
+    id = "electric-furnace", group = "electric-furnace", size = "medium", type = "furnace", min_science = 3,
     chain = {"electric-furnace"},
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -52,7 +52,7 @@ local lines = {
     end,
   },
   {
-    id = "electric-mining-drill", group = "production", size = "medium", type = "mining-drill",
+    id = "electric-mining-drill", group = "electric-mining-drill", size = "medium", type = "mining-drill",
     chain = {"electric-mining-drill"},
     stats = function(proto, base, tier)
       proto.mining_speed = base.mining_speed * m[tier]
@@ -61,7 +61,7 @@ local lines = {
     end,
   },
   {
-    id = "pump", group = "production", size = "small", type = "pump",
+    id = "pump", group = "pump", size = "small", type = "pump",
     chain = {"pump"},
     stats = function(proto, base, tier)
       proto.pumping_speed = base.pumping_speed * m[tier]
@@ -70,7 +70,7 @@ local lines = {
     end,
   },
   {
-    id = "lab", group = "production", size = "medium", type = "lab",
+    id = "lab", group = "lab", size = "medium", type = "lab",
     chain = {"lab"},
     stats = function(proto, base, tier)
       proto.researching_speed = (base.researching_speed or 1) * m[tier]
@@ -130,7 +130,7 @@ local lines = {
 
   ---------------------------------------------------------------- inserters
   {
-    id = "inserter", group = "inserters", size = "small", type = "inserter",
+    id = "inserter", group = "inserter", size = "small", type = "inserter",
     chain = {"inserter", "fast-inserter"},
     stats = function(proto, base, tier)
       proto.rotation_speed = ({0.014, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
@@ -138,7 +138,7 @@ local lines = {
     end,
   },
   {
-    id = "bulk-inserter", group = "inserters", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
+    id = "bulk-inserter", group = "bulk-inserter", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
     chain = {"bulk-inserter", "stack-inserter"},
     stats = function(proto, base, tier)
       proto.rotation_speed = ({0.04, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
@@ -149,7 +149,7 @@ local lines = {
 
   ---------------------------------------------------------------- electricity
   {
-    id = "medium-electric-pole", group = "electricity", size = "small", type = "electric-pole",
+    id = "medium-electric-pole", group = "medium-electric-pole", size = "small", type = "electric-pole",
     chain = {"medium-electric-pole"},
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 2 * (tier - 1))
@@ -157,14 +157,14 @@ local lines = {
     end,
   },
   {
-    id = "big-electric-pole", group = "electricity", size = "small", type = "electric-pole",
+    id = "big-electric-pole", group = "big-electric-pole", size = "small", type = "electric-pole",
     chain = {"big-electric-pole"},
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 6 * (tier - 1))
     end,
   },
   {
-    id = "substation", group = "electricity", size = "medium", type = "electric-pole", min_science = 3,
+    id = "substation", group = "substation", size = "medium", type = "electric-pole", min_science = 3,
     chain = {"substation"},
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 4 * (tier - 1))
@@ -174,7 +174,7 @@ local lines = {
 
   ---------------------------------------------------------------- defense
   {
-    id = "gun-turret", group = "defense", size = "medium", type = "ammo-turret",
+    id = "gun-turret", group = "gun-turret", size = "medium", type = "ammo-turret",
     chain = {"gun-turret"},
     stats = function(proto, base, tier)
       proto.attack_parameters.cooldown = base.attack_parameters.cooldown / m[tier]
@@ -183,7 +183,7 @@ local lines = {
     end,
   },
   {
-    id = "laser-turret", group = "defense", size = "medium", type = "electric-turret", min_science = 3,
+    id = "laser-turret", group = "laser-turret", size = "medium", type = "electric-turret", min_science = 3,
     chain = {"laser-turret"},
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -203,12 +203,12 @@ local lines = {
     end,
   },
   {
-    id = "stone-wall", group = "defense", size = "small", type = "wall",
+    id = "stone-wall", group = "stone-wall", size = "small", type = "wall",
     chain = {"stone-wall"},
     stats = function(proto, base, tier) scale_health(proto, base, tier) end,
   },
   {
-    id = "radar", group = "defense", size = "medium", type = "radar",
+    id = "radar", group = "radar", size = "medium", type = "radar",
     chain = {"radar"},
     stats = function(proto, base, tier)
       proto.max_distance_of_sector_revealed = base.max_distance_of_sector_revealed + 3 * (tier - 1)
@@ -219,12 +219,12 @@ local lines = {
 
   ---------------------------------------------------------------- energy
   {
-    id = "solar-panel", group = "energy", size = "medium", type = "solar-panel",
+    id = "solar-panel", group = "green-power", size = "medium", type = "solar-panel",
     chain = {"solar-panel"},
     stats = function(proto, base, tier) proto.production = energy.scale(base.production, m[tier]) end,
   },
   {
-    id = "accumulator", group = "energy", size = "medium", type = "accumulator",
+    id = "accumulator", group = "green-power", size = "medium", type = "accumulator",
     chain = {"accumulator"},
     stats = function(proto, base, tier)
       local source = proto.energy_source
@@ -234,24 +234,24 @@ local lines = {
     end,
   },
   {
-    id = "boiler", group = "energy", size = "medium", type = "boiler",
+    id = "boiler", group = "steam-power", size = "medium", type = "boiler",
     chain = {"boiler"},
     stats = function(proto, base, tier) proto.energy_consumption = energy.scale(base.energy_consumption, m[tier]) end,
   },
   {
-    id = "steam-engine", group = "energy", size = "medium", type = "generator",
+    id = "steam-engine", group = "steam-power", size = "medium", type = "generator",
     chain = {"steam-engine"},
     stats = function(proto, base, tier) proto.fluid_usage_per_tick = base.fluid_usage_per_tick * m[tier] end,
   },
   {
-    id = "nuclear-reactor", group = "energy", size = "large", type = "reactor", min_science = 3,
+    id = "nuclear-reactor", group = "nuclear-reactor", size = "large", type = "reactor", min_science = 3,
     chain = {"nuclear-reactor"},
     stats = function(proto, base, tier) proto.consumption = energy.scale(base.consumption, m[tier]) end,
   },
 
   ---------------------------------------------------------------- robots
   {
-    id = "roboport", group = "robots", size = "large", type = "roboport", min_science = 3,
+    id = "roboport", group = "roboport", size = "large", type = "roboport", min_science = 3,
     chain = {"roboport"},
     stats = function(proto, base, tier)
       proto.logistics_radius = base.logistics_radius + 5 * (tier - 1)
@@ -260,7 +260,7 @@ local lines = {
     end,
   },
   {
-    id = "construction-robot", group = "robots", size = "small", type = "construction-robot", min_science = 3,
+    id = "construction-robot", group = "construction-robot", size = "small", type = "construction-robot", min_science = 3,
     chain = {"construction-robot"},
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]
@@ -268,7 +268,7 @@ local lines = {
     end,
   },
   {
-    id = "logistic-robot", group = "robots", size = "small", type = "logistic-robot", min_science = 3,
+    id = "logistic-robot", group = "logistic-robot", size = "small", type = "logistic-robot", min_science = 3,
     chain = {"logistic-robot"},
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]
@@ -279,7 +279,7 @@ local lines = {
 
   ---------------------------------------------------------------- new turrets
   {
-    id = "plasma-turret", group = "defense", size = "medium", type = "electric-turret",
+    id = "plasma-turret", group = "plasma-turret", size = "medium", type = "electric-turret",
     chain = {"duo-stars-plasma-turret-1"}, min_science = 4,
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -289,7 +289,7 @@ local lines = {
     end,
   },
   {
-    id = "repair-turret", group = "defense", size = "medium", type = "roboport",
+    id = "repair-turret", group = "repair-turret", size = "medium", type = "roboport",
     chain = {"duo-stars-repair-turret-1"}, min_science = 3,
     stats = function(proto, base, tier)
       proto.construction_radius = base.construction_radius + 4 * (tier - 1)
@@ -297,7 +297,7 @@ local lines = {
     end,
   },
   {
-    id = "lightning-rod", group = "lightning", size = "medium", type = "lightning-attractor",
+    id = "lightning-rod", group = "lightning-rod", size = "medium", type = "lightning-attractor",
     chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
     stats = function(proto, base, tier, source)
       proto.range_elongation = source.range_elongation + 5 * (tier - 2)

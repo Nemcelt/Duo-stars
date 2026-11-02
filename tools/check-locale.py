@@ -8,6 +8,7 @@ Usage: python tools/check-locale.py
 import configparser
 import json
 import os
+import re
 import sys
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -73,7 +74,9 @@ def main():
             section = section_for(proto_type, proto)
             if not section:
                 continue
-            key = f"{section}.{name}"
+            # Factorio names "x-1", "x-2"... technologies with the key "x".
+            key_name = re.sub(r"-\d+$", "", name) if proto_type == "technology" else name
+            key = f"{section}.{key_name}"
             for language, keys in locales.items():
                 if key not in keys:
                     missing.append(f"{language}: {key}")
