@@ -2,6 +2,7 @@
 -- tinted, and place them on a planet's map generation.
 
 local resource_autoplace = require("resource-autoplace")
+local graphics = require("lib.graphics")
 
 local resources = {}
 
@@ -30,9 +31,11 @@ local function autoplace_control(name, order)
   }
 end
 
---- A solid ore: resource entity (tinted iron ore), its item and an autoplace
---- control, placed on `params.planet` (nauvis by default).
----   name, tint, map_color, base_density, spots_per_km2, starting, order, planet,
+--- A solid ore: resource entity (iron ore rules, own graphics from
+--- tools/make-graphics.py), its item and an autoplace control, placed on
+--- `params.planet` (nauvis by default).
+---   name, tint (mining visualisation), map_color, base_density, spots_per_km2,
+---   starting, order, planet, glow (true: uranium-like glowing ore),
 ---   autoplace (optional: replaces the default resource autoplace settings)
 function resources.ore(params)
   local name = params.name
@@ -44,12 +47,22 @@ function resources.ore(params)
   local ore = table.deepcopy(data.raw.resource["iron-ore"])
   ore.name = name
   ore.icon = nil
-  ore.icons = {{icon = "__base__/graphics/icons/iron-ore.png", icon_size = 64, tint = params.tint}}
+  ore.icons = graphics.icon(name)
   ore.map_color = params.map_color
   ore.mining_visualisation_tint = params.tint
   ore.minable = {mining_particle = "iron-ore-particle", mining_time = params.mining_time or 1, result = name}
   ore.factoriopedia_simulation = nil
-  ore.stages.sheet.tint = params.tint
+  ore.stages.sheet.filename = graphics.path("entity/" .. name .. "/" .. name .. ".png")
+  if params.glow then
+    local uranium = data.raw.resource["uranium-ore"]
+    ore.stages_effect = table.deepcopy(uranium.stages_effect)
+    ore.stages_effect.sheet.filename = graphics.path("entity/" .. name .. "/" .. name .. "-glow.png")
+    ore.effect_animation_period = uranium.effect_animation_period
+    ore.effect_animation_period_deviation = uranium.effect_animation_period_deviation
+    ore.effect_darkness_multiplier = uranium.effect_darkness_multiplier
+    ore.min_effect_alpha = uranium.min_effect_alpha
+    ore.max_effect_alpha = uranium.max_effect_alpha
+  end
   ore.autoplace = params.autoplace or resource_autoplace.resource_autoplace_settings{
     name = name,
     order = params.order or "b",
@@ -63,8 +76,11 @@ function resources.ore(params)
   local item = table.deepcopy(data.raw.item["iron-ore"])
   item.name = name
   item.icon = nil
-  item.icons = {{icon = "__base__/graphics/icons/iron-ore.png", icon_size = 64, tint = params.tint}}
-  item.pictures = nil
+  item.icons = graphics.icon(name)
+  item.pictures = {}
+  for _, suffix in pairs({"", "-1", "-2", "-3"}) do
+    table.insert(item.pictures, {size = 64, filename = graphics.path("icons/" .. name .. suffix .. ".png"), scale = 0.5, mipmap_count = 4})
+  end
   item.order = "e[" .. name .. "]"
 
   data:extend({ore, item, autoplace_control(name, "a-z-" .. name)})
@@ -85,8 +101,8 @@ function resources.fluid_well(params)
   well.map_color = params.map_color
   well.factoriopedia_simulation = nil
   well.minable.results = {{type = "fluid", name = params.fluid, amount = 10}}
-  require("lib.graphics").tint_sprites(well.stages, params.tint)
-  require("lib.graphics").tint_sprites(well.stateless_visualisation, params.tint)
+  graphics.tint_sprites(well.stages, params.tint)
+  graphics.tint_sprites(well.stateless_visualisation, params.tint)
   well.autoplace = resource_autoplace.resource_autoplace_settings{
     name = name,
     order = "c",

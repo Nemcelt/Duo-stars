@@ -33,7 +33,13 @@ end
 local function add_role_card(parent, role, selected, kind, enabled)
   local card = parent.add{type = "frame", direction = "vertical", style = "inside_shallow_frame_with_padding"}
   card.style.width = 220
-  card.add{type = "label", caption = {"duo-stars-role." .. role}, style = "caption_label"}
+  local header = card.add{type = "flow", direction = "horizontal"}
+  header.style.vertical_align = "center"
+  local badge = header.add{type = "sprite", sprite = "duo-stars-role-" .. role}
+  badge.style.width = 48
+  badge.style.height = 48
+  badge.style.stretch_image_to_widget_size = true
+  header.add{type = "label", caption = {"duo-stars-role." .. role}, style = "caption_label"}
   local description = card.add{type = "label", caption = {"duo-stars-role-description." .. role}}
   description.style.single_line = false
   card.add{
@@ -120,7 +126,7 @@ local function choose(player, role, kind)
     record.role = role
     if record.support_role == role then record.support_role = nil end
     if record.second_role == role then record.second_role = nil end
-    player.force.print({"duo-stars-gui.role-chosen", player.name, {"duo-stars-role." .. role}})
+    player.force.print({"duo-stars-gui.role-chosen", player.name, {"", "[img=duo-stars-role-" .. role .. "] ", {"duo-stars-role." .. role}}})
   end
   bonuses.apply(player)
   roles_gui.open(player)

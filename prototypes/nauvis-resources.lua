@@ -2,15 +2,16 @@
 -- wells, and the materials made from them (used by building tiers 2 and 3).
 
 local resources = require("lib.resources")
+local graphics = require("lib.graphics")
 
+-- Mining visualisation, fluid and well colours (icons and ore sprites come
+-- from tools/make-graphics.py).
 local tints = {
   lead = {r = 0.55, g = 0.58, b = 0.70, a = 1},
   tin = {r = 0.90, g = 0.90, b = 0.85, a = 1},
   quartz = {r = 1.00, g = 0.85, b = 0.95, a = 1},
   gas = {r = 0.75, g = 0.95, b = 0.55, a = 1},
   brine = {r = 0.85, g = 0.95, b = 1.00, a = 1},
-  silicon = {r = 0.45, g = 0.50, b = 0.65, a = 1},
-  salt = {r = 1.00, g = 1.00, b = 1.00, a = 1},
 }
 
 resources.ore{name = "duo-stars-lead-ore", tint = tints.lead, map_color = {0.35, 0.37, 0.50}, base_density = 6, starting = true}
@@ -25,7 +26,7 @@ local function fluid(name, source, tint)
   local proto = table.deepcopy(data.raw.fluid[source])
   proto.name = name
   proto.icon = nil
-  proto.icons = {{icon = data.raw.fluid[source].icon, icon_size = data.raw.fluid[source].icon_size or 64, tint = tint}}
+  proto.icons = graphics.icon(name)
   proto.base_color = tint
   proto.flow_color = tint
   proto.order = "z[" .. name .. "]"
@@ -33,11 +34,11 @@ local function fluid(name, source, tint)
   return proto
 end
 
-local function item(name, icon, tint, order)
+local function item(name, order)
   return {
     type = "item",
     name = name,
-    icons = {{icon = icon, icon_size = 64, tint = tint}},
+    icons = graphics.icon(name),
     subgroup = "raw-material",
     order = "z[duo-stars]-" .. order,
     stack_size = 100,
@@ -66,12 +67,12 @@ data:extend({
   fluid("duo-stars-natural-gas", "petroleum-gas", tints.gas),
   fluid("duo-stars-brine", "water", tints.brine),
 
-  item("duo-stars-lead-plate", "__base__/graphics/icons/iron-plate.png", tints.lead, "a"),
-  item("duo-stars-tin-plate", "__base__/graphics/icons/iron-plate.png", tints.tin, "b"),
-  item("duo-stars-solder", "__base__/graphics/icons/copper-cable.png", tints.tin, "c"),
-  item("duo-stars-silicon", "__base__/graphics/icons/stone-brick.png", tints.silicon, "d"),
-  item("duo-stars-salt", "__base__/graphics/icons/sulfur.png", tints.salt, "e"),
-  item("duo-stars-silicon-wafer", "__base__/graphics/icons/plastic-bar.png", tints.silicon, "f"),
+  item("duo-stars-lead-plate", "a"),
+  item("duo-stars-tin-plate", "b"),
+  item("duo-stars-solder", "c"),
+  item("duo-stars-silicon", "d"),
+  item("duo-stars-salt", "e"),
+  item("duo-stars-silicon-wafer", "f"),
 
   {
     type = "recipe", name = "duo-stars-lead-plate", categories = {"smelting"}, energy_required = 3.2, enabled = true,
@@ -116,7 +117,10 @@ data:extend({
   },
   {
     type = "recipe", name = "duo-stars-gas-processing", categories = {"chemistry"}, energy_required = 2, enabled = false,
-    icons = {{icon = data.raw.fluid["petroleum-gas"].icon, icon_size = 64, tint = tints.gas}},
+    icons = {
+      {icon = graphics.path("icons/duo-stars-natural-gas.png"), icon_size = 64},
+      {icon = data.raw.fluid["petroleum-gas"].icon, icon_size = 64, scale = 0.25, shift = {8, 8}},
+    },
     subgroup = "fluid-recipes",
     ingredients = {{type = "fluid", name = "duo-stars-natural-gas", amount = 40}},
     results = {{type = "fluid", name = "petroleum-gas", amount = 30}},
@@ -132,4 +136,4 @@ data:extend({
 })
 
 -- The gas technology shows the gas, not salt.
-data.raw.technology["duo-stars-natural-gas"].icons = {{icon = data.raw.fluid["petroleum-gas"].icon, icon_size = 64, tint = tints.gas}}
+data.raw.technology["duo-stars-natural-gas"].icons = graphics.icon("duo-stars-natural-gas")

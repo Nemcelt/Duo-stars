@@ -1,6 +1,7 @@
 -- Prototypes behind the duo roles (see scripts/roles.lua).
 
 local energy = require("lib.energy")
+local graphics = require("lib.graphics")
 
 -- Pilot: a character that is immune to train and vehicle impacts.
 local pilot = table.deepcopy(data.raw.character.character)
@@ -31,11 +32,22 @@ for name, equipment in pairs(data.raw["roboport-equipment"]) do
 end
 data:extend(variants)
 
+-- Role badges shown in the role window and chat (tools/make-graphics.py).
+for _, role in pairs({"engineer", "logistician", "pilot"}) do
+  data:extend({{
+    type = "sprite",
+    name = "duo-stars-role-" .. role,
+    filename = graphics.path("gui/role-" .. role .. ".png"),
+    size = 128,
+    flags = {"gui-icon"},
+  }})
+end
+
 data:extend({
   {
     type = "technology",
     name = "duo-stars-retraining",
-    icon = "__base__/graphics/technology/toolbelt.png",
+    icon = graphics.path("technology/duo-stars-retraining.png"),
     icon_size = 256,
     effects = {{type = "nothing", effect_description = {"duo-stars.retraining-effect"}}},
     prerequisites = {"logistic-science-pack"},

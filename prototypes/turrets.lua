@@ -4,26 +4,18 @@
 
 local graphics = require("lib.graphics")
 
+-- Graphics from tools/make-graphics.py: the plasma turret is a recoloured
+-- laser turret, the repair turret a lattice tower of its own. The projectile
+-- and beam keep a tint.
 local plasma_tint = {r = 0.85, g = 0.45, b = 1.00, a = 1}
 local repair_tint = {r = 0.55, g = 1.00, b = 0.60, a = 1}
-
-local function scale_sprites(t, factor)
-  if type(t) ~= "table" then return end
-  if t.filename or t.filenames or t.stripes then
-    t.scale = (t.scale or 1) * factor
-    if t.shift then t.shift = {t.shift[1] * factor, t.shift[2] * factor} end
-  end
-  for key, value in pairs(t) do
-    if type(value) == "table" and key ~= "shift" then scale_sprites(value, factor) end
-  end
-end
 
 ---------------------------------------------------------------- plasma turret
 
 local plasma = table.deepcopy(data.raw["electric-turret"]["laser-turret"])
 plasma.name = "duo-stars-plasma-turret-1"
 plasma.icon = nil
-plasma.icons = {{icon = "__base__/graphics/icons/laser-turret.png", icon_size = 64, tint = plasma_tint}}
+plasma.icons = graphics.icon("duo-stars-plasma-turret")
 plasma.minable.result = plasma.name
 plasma.fast_replaceable_group = "duo-stars-plasma-turret"
 plasma.next_upgrade = nil
@@ -46,7 +38,8 @@ plasma.attack_parameters = {
     },
   },
 }
-graphics.tint_sprites(plasma, plasma_tint)
+graphics.redirect(plasma, "__base__/graphics/entity/laser-turret/", graphics.path("entity/plasma-turret/"),
+  {"laser-turret-base", "laser-turret-raising", "laser-turret-shooting"})
 
 local ball = table.deepcopy(data.raw.projectile.laser)
 ball.name = "duo-stars-plasma-ball"
@@ -68,13 +61,13 @@ ball.final_action = {
 graphics.tint_sprites(ball, plasma_tint)
 
 ---------------------------------------------------------------- repair turret
--- A small roboport: its single material slot holds repair packs, and it
--- extends the construction area like a roboport.
+-- A small roboport drawn as a lattice tower: its single material slot holds
+-- repair packs, and it extends the construction area like a roboport.
 
 local repair = table.deepcopy(data.raw.roboport.roboport)
 repair.name = "duo-stars-repair-turret-1"
 repair.icon = nil
-repair.icons = {{icon = "__base__/graphics/icons/roboport.png", icon_size = 64, tint = repair_tint}}
+repair.icons = graphics.icon("duo-stars-repair-turret")
 repair.minable.result = repair.name
 repair.fast_replaceable_group = "duo-stars-repair-turret"
 repair.next_upgrade = nil
@@ -88,8 +81,27 @@ repair.construction_radius = 20
 repair.charging_offsets = {}
 repair.charging_station_count = 0
 repair.surface_conditions = nil
-scale_sprites(repair, 0.5)
-graphics.tint_sprites(repair, repair_tint)
+repair.drawing_box_vertical_extension = 2.5
+
+-- Shifts put the tower's ground centre on the entity (64 px per tile at
+-- scale 0.5, canvases from make-graphics.py).
+local tower_dir = graphics.path("entity/repair-turret/")
+local empty = {filename = tower_dir .. "empty.png", size = 1, frame_count = 1}
+repair.base = {layers = {
+  {filename = tower_dir .. "repair-tower.png", width = 192, height = 352, shift = {0.1875, -1.625}, scale = 0.5},
+  {filename = tower_dir .. "repair-tower-shadow.png", width = 448, height = 224, shift = {2, -0.25}, scale = 0.5,
+    draw_as_shadow = true},
+}}
+repair.base_patch = empty
+repair.base_animation = {
+  filename = tower_dir .. "repair-tower-glow.png", width = 48, height = 48, frame_count = 8, animation_speed = 0.25,
+  shift = {0, -3.36}, scale = 0.5, draw_as_glow = true, blend_mode = "additive",
+}
+repair.door_animation_up = empty
+repair.door_animation_down = empty
+repair.frozen_patch = nil
+repair.corpse = "medium-remnants"  -- not the roboport wreck
+repair.water_reflection = nil
 
 local beam = table.deepcopy(data.raw.beam["laser-beam"])
 beam.name = "duo-stars-repair-beam"

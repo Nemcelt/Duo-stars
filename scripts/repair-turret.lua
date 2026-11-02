@@ -42,8 +42,9 @@ local function repair(turret)
         local amount = math.min(heal, missing)
         target.health = target.health + amount
         pack.drain_durability(amount)
+        -- The beam leaves from the emitter on top of the tower.
         turret.surface.create_entity{name = "duo-stars-repair-beam", position = turret.position,
-          source = turret, target = target, duration = 40}
+          source = turret, source_offset = {0, -3.36}, target = target, duration = 40}
         budget = budget - 1
       end
     end

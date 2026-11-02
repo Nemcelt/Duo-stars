@@ -7,6 +7,13 @@ Date: 2026-11-02
     - Existing saves: research whose recipes were already unlocked counts as researched.
   Bugfixes:
     - Missing names for the Link, Mastery and Duo energy research ("Unknown key").
+  Graphics:
+    - Own graphics instead of tinted vanilla sprites for the new content, made by tools/make-graphics.py: icons and ground sprites for the 8 new ores (glowing mutanium and cryonite), icons for the materials and fluids, gold, silver and mutanium ingots, silicon wafer.
+    - Each satellite has its own planet render (icon and star map) and survey data icon.
+    - Plasma and twin turrets: only their painted parts are recoloured, the metal keeps its vanilla look.
+    - Repair turret: a lattice tower of its own with a green emitter on top and a repair sign; the repair beam leaves from the emitter.
+    - Role badges for Engineer, Logistician and Pilot in the role window and in the chat message, and on the Retraining research.
+    - Duo research icon.
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0
 Date: 2026-11-02

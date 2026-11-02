@@ -28,7 +28,7 @@ local function duo_tech(name, icons, prerequisites, count, packs, description_ke
   }
 end
 
-local duo_icon = icon("__base__/graphics/technology/toolbelt.png")
+local duo_icon = icon(graphics.path("technology/duo-stars-duo.png"))
 
 ---------------------------------------------------------------- duo research
 local link_packs = {
@@ -158,16 +158,19 @@ data:extend({
 ---------------------------------------------------------------- twin turret
 -- A gun turret that fires harder while both players stand near it: the
 -- script swaps it with its boosted twin (same graphics, 2.5x damage).
-local twin_tint = {r = 1.00, g = 0.85, b = 0.40, a = 1}
+-- Recoloured gun turret graphics from tools/make-graphics.py.
 local twin = table.deepcopy(data.raw["ammo-turret"]["gun-turret"])
 twin.name = "duo-stars-twin-turret"
 twin.icon = nil
-twin.icons = {{icon = "__base__/graphics/icons/gun-turret.png", icon_size = 64, tint = twin_tint}}
+twin.icons = graphics.icon("duo-stars-twin-turret")
 twin.minable.result = twin.name
 twin.fast_replaceable_group = "duo-stars-twin-turret"
 twin.next_upgrade = nil
 twin.max_health = 800
-graphics.tint_sprites(twin, twin_tint)
+graphics.redirect(twin, "__base__/graphics/entity/gun-turret/", graphics.path("entity/twin-turret/"), {
+  "gun-turret-base", "gun-turret-raising",
+  "gun-turret-shooting-1", "gun-turret-shooting-2", "gun-turret-shooting-3", "gun-turret-shooting-4",
+})
 
 local boosted = table.deepcopy(twin)
 boosted.name = "duo-stars-twin-turret-boosted"

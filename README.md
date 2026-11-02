@@ -28,7 +28,8 @@ Cahier des charges : Duo Stars – Cahier des charges.
 | `settings.lua` | Réglages de démarrage |
 | `data.lua`, `data-final-fixes.lua`, `prototypes/` | Prototypes ; `prototypes/tiers/config.lua` est la table d'équilibrage des niveaux |
 | `control.lua`, `scripts/` | Scripts en jeu (rôles, actions, tourelles, satellites) |
-| `lib/` | Fonctions partagées (difficulté, graphismes teintés, satellites, énergie) |
+| `lib/` | Fonctions partagées (difficulté, graphismes, satellites, énergie) |
+| `graphics/` | Graphismes du mod, générés par `tools/make-graphics.py` |
 | `locale/en`, `locale/fr` | Tous les textes |
 | `tools/` | Tests et outils, non publiés |
 
@@ -44,6 +45,7 @@ Fermer Factorio avant de lancer les tests.
 | `python tools\merge-locale.py` | Fusionne les sections en double des fichiers de traduction |
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
+| `python tools\make-graphics.py [--preview apercu.png]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles) à partir des sprites de Factorio ; demande `pip install pillow numpy` |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.
 

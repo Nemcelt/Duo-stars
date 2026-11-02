@@ -4,6 +4,7 @@
 -- pack) that the parent planet's discovery requires.
 
 local resources = require("lib.resources")
+local graphics = require("lib.graphics")
 
 local satellite = {}
 
@@ -55,7 +56,7 @@ local function technology(params)
   }
 end
 
---- params: name, id, parent, orientation, tint, tiles, ore, product, pack_ingredients,
+--- params: name, id, parent, orientation, tiles, ore, product, pack_ingredients,
 ---   discovery_prerequisites, discovery_packs, connections = {{from, to, length, asteroids}},
 ---   surface_properties
 function satellite.create(params)
@@ -66,9 +67,10 @@ function satellite.create(params)
   planet.name = name
   planet.order = parent.order .. "-ds"
   planet.icon = nil
-  planet.icons = {{icon = parent.icon, icon_size = parent.icon_size or 64, tint = params.tint}}
-  planet.starmap_icon = nil
-  planet.starmap_icons = {{icon = parent.starmap_icon, icon_size = parent.starmap_icon_size or 512, tint = params.tint}}
+  planet.icons = {{icon = graphics.path("planets/" .. name .. ".png"), icon_size = 64}}
+  planet.starmap_icon = graphics.path("planets/starmap-" .. name .. ".png")
+  planet.starmap_icon_size = 512
+  planet.starmap_icons = nil
   planet.origin = parent_position(parent)
   planet.distance = 2.2
   planet.orientation = params.orientation
@@ -88,6 +90,7 @@ function satellite.create(params)
   resources.ore{
     name = params.ore.name,
     tint = params.ore.tint,
+    glow = params.ore.glow,
     map_color = params.ore.map_color,
     planet = name,
     starting = true,
@@ -101,7 +104,7 @@ function satellite.create(params)
     {
       type = "item",
       name = product.name,
-      icons = {{icon = product.icon, icon_size = 64, tint = product.tint}},
+      icons = graphics.icon(product.name),
       subgroup = "raw-material",
       order = "z[duo-stars]-s" .. params.id,
       stack_size = 100,
@@ -119,7 +122,7 @@ function satellite.create(params)
     {
       type = "item",
       name = pack,
-      icons = {{icon = "__base__/graphics/icons/space-science-pack.png", icon_size = 64, tint = params.tint}},
+      icons = graphics.icon(pack),
       subgroup = "science-pack",
       order = "z[duo-stars]-" .. params.id,
       stack_size = 200,
@@ -149,7 +152,7 @@ function satellite.create(params)
     }})
   end
 
-  local icons = {{icon = parent.starmap_icon, icon_size = parent.starmap_icon_size or 512, tint = params.tint}}
+  local icons = {{icon = planet.starmap_icon, icon_size = 512}}
   data:extend({
     technology{
       name = name .. "-discovery",
