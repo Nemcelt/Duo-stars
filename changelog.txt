@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-11-02
+  Features:
+    - Difficulty presets (Normal, Hard, Extreme, Custom) chosen at game start.
+    - Configurable maximum stack size, 2000 by default.
+    - Starter kit for each player, scaled by difficulty.
+  Locale:
+    - English and French.
