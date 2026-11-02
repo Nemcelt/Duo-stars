@@ -128,8 +128,14 @@ def assemble(name, preview=None):
             }
             if render_pass == "color":
                 previews.append((animation, [images[(d, 0)].crop(box) for d in directions]))
+        mouth_file = os.path.join(build, animation, "mouth.json")
+        if os.path.exists(mouth_file):  # projectile start per direction, as {orientation, shift}
+            with open(mouth_file, encoding="utf-8") as f:
+                mouth = json.load(f)
+            layers["mouth"] = [[int(d) / 16, mouth[d]] for d in sorted(mouth, key=int)]
         result[animation] = layers
-        print(f"{animation}: " + ", ".join(f"{p} {l['width']}x{l['height']} x{l['frame_count']}" for p, l in layers.items()))
+        print(f"{animation}: " + ", ".join(f"{p} {l['width']}x{l['height']} x{l['frame_count']}"
+                                           for p, l in layers.items() if p in PASSES))
 
     lua_dir = os.path.join(REPO, "prototypes", "creatures")
     os.makedirs(lua_dir, exist_ok=True)

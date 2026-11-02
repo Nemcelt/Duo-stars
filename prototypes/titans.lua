@@ -71,7 +71,29 @@ end
 -- Titans rendered from a 3D model replace the tinted vanilla animations
 -- once tools/creatures has produced their sprites.
 local BITER_MODEL = graphics.creature("rhino-beetle")
-local BITER_DISTANCE_PER_FRAME = 0.2 -- tiles walked per run frame, so the feet do not slide
+local SPITTER_MODEL = graphics.creature("worm-monster")
+
+--- Run, attack and corpse animations from a rendered model.
+--- `distance_per_frame`: tiles walked per run frame, so the feet do not slide.
+local function use_model(unit, dead, model, distance_per_frame)
+  if not (model and model.run and model.attack and model.die) then return end
+  unit.run_animation = graphics.creature_animation(model, "run")
+  unit.attack_parameters.animation = graphics.creature_animation(model, "attack")
+  if model.attack.mouth then
+    unit.attack_parameters.projectile_creation_parameters = model.attack.mouth
+  end
+  unit.distance_per_frame = distance_per_frame
+  unit.water_reflection = nil
+  unit.alternative_attacking_frame_sequence = nil -- indexes the vanilla spitter frames
+  -- the dead body does not glow
+  local animation = graphics.creature_animation(model, "die")
+  for i = #animation.layers, 1, -1 do
+    if animation.layers[i].draw_as_glow then table.remove(animation.layers, i) end
+  end
+  dead.animation = animation
+  dead.decay_animation = nil
+  dead.use_decay_layer = false
+end
 
 -- ------------------------------------------------------------------- biter
 
@@ -102,12 +124,6 @@ biter.vision_distance = 35
 biter.absorptions_to_join_attack = {pollution = 1000}
 biter.buildable_entities = {"biter-spawner", "spitter-spawner", "behemoth-worm-turret", WORM}
 biter.corpse = BITER .. "-corpse"
-if BITER_MODEL then
-  biter.run_animation = graphics.creature_animation(BITER_MODEL, "run")
-  biter.attack_parameters.animation = graphics.creature_animation(BITER_MODEL, "attack")
-  biter.distance_per_frame = BITER_DISTANCE_PER_FRAME
-  biter.water_reflection = nil
-end
 
 -- ----------------------------------------------------------------- spitter
 
@@ -178,23 +194,12 @@ local distance = math.floor(8 + (level.titan.start - 0.8) * 20 + 0.5)
 worm.autoplace = enemy_autoplace.enemy_worm_autoplace("enemy_autoplace_base(" .. distance .. ", 6)")
 
 local biter_corpse = corpse("behemoth-biter-corpse", BITER .. "-corpse", BITER_SCALE, BODY, ACCENT, add_biter_die_animation)
-if BITER_MODEL then
-  -- the dead body does not glow
-  local animation = graphics.creature_animation(BITER_MODEL, "die")
-  for i = #animation.layers, 1, -1 do
-    if animation.layers[i].draw_as_glow then table.remove(animation.layers, i) end
-  end
-  biter_corpse.animation = animation
-  biter_corpse.decay_animation = nil
-  biter_corpse.use_decay_layer = false
-end
+local spitter_corpse = corpse("behemoth-spitter-corpse", SPITTER .. "-corpse", SPITTER_SCALE, SPITTER_BODY,
+  SPITTER_ACCENT, add_spitter_die_animation)
+use_model(biter, biter_corpse, BITER_MODEL, 0.2)
+use_model(spitter, spitter_corpse, SPITTER_MODEL, 0.12)
 
-data:extend{
-  biter, spitter, worm,
-  biter_corpse,
-  corpse("behemoth-spitter-corpse", SPITTER .. "-corpse", SPITTER_SCALE, SPITTER_BODY, SPITTER_ACCENT,
-    add_spitter_die_animation),
-}
+data:extend{biter, spitter, worm, biter_corpse, spitter_corpse}
 
 -- ------------------------------------------------------------------ spawning
 -- Vanilla units weigh 0.8 in total at evolution 1 in both nests.

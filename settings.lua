@@ -89,5 +89,20 @@ data:extend({
     setting_type = "runtime-global",
     default_value = false,
     order = "m-e"
+  },
+  {
+    type = "bool-setting",
+    name = "duo-stars-missions-boss",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "m-f"
+  },
+  -- Enemies: map setting, so it can be turned off during a game.
+  {
+    type = "bool-setting",
+    name = "duo-stars-enemy-quality",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "e-a"
   }
 })

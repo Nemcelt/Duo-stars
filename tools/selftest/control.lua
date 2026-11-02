@@ -215,6 +215,32 @@ script.on_nth_tick(300, function()
     remote.call("duo-stars", "mission_fail")
   end
 
+  -- Boss: the Colossus wakes up, calls for help, rages, and its death completes the mission.
+  mission = remote.call("duo-stars", "mission_announce", "boss")
+  report(mission ~= nil and mission.reward.kind == "binary", "a boss mission is announced with the best reward ("
+    .. (mission and mission.reward.kind or "none") .. ")")
+  if mission then
+    remote.call("duo-stars", "mission_start")
+    mission = remote.call("duo-stars", "mission_update")
+    local boss = mission and mission.boss
+    report(boss and boss.valid and boss.max_health >= 150000 and #mission.escort > 0,
+      "the Colossus wakes up with an escort (" .. (boss and boss.valid and (boss.max_health .. " health, " .. boss.quality.name) or "none")
+      .. ", " .. (mission and mission.escort and #mission.escort or 0) .. " escorts)")
+    if boss and boss.valid then
+      local escorts = #mission.escort
+      boss.health = boss.max_health * 0.5
+      mission = remote.call("duo-stars", "mission_update")
+      report(mission.called and #mission.escort > escorts, "under 2/3 of its health it calls more enemies")
+      boss.health = boss.max_health * 0.2
+      mission = remote.call("duo-stars", "mission_update")
+      report(mission.raging and #boss.stickers > 0, "under 1/3 it rages")
+      boss.die()
+      report(remote.call("duo-stars", "mission_progress") == 1, "the Colossus' death completes the mission")
+    end
+    for _, unit in pairs(mission and mission.escort or {}) do if unit.valid then unit.destroy() end end
+    remote.call("duo-stars", "mission_fail")
+  end
+
   local new_lines = {}
   for _, option in pairs(remote.call("duo-stars", "mission_options", 20)) do
     if option.new_line then table.insert(new_lines, option.target .. " x " .. option.item) end
@@ -271,6 +297,18 @@ script.on_nth_tick(300, function()
     report(titan ~= nil and titan.max_health > 3000, name .. " spawns (" .. (titan and titan.max_health or 0) .. " health)")
     if titan then titan.destroy() end
   end
+
+  -- Enemy quality: none early, some at full progress; quality gives more health.
+  local early, late = 0, 0
+  for _ = 1, 400 do
+    if remote.call("duo-stars", "enemy_quality_roll", nauvis, 0.2) then early = early + 1 end
+    if remote.call("duo-stars", "enemy_quality_roll", nauvis, 1) then late = late + 1 end
+  end
+  report(early == 0 and late > 40, "enemy quality grows with progress (" .. early .. " then " .. late .. " / 400)")
+  local rare_spot = nauvis.find_non_colliding_position("duo-stars-titan-biter", {x = 400, y = 440}, 50, 1)
+  local rare = rare_spot and nauvis.create_entity{name = "duo-stars-titan-biter", position = rare_spot, force = "enemy", quality = "rare"}
+  report(rare ~= nil and rare.max_health > 10000, "a rare titan has more health (" .. (rare and rare.max_health or 0) .. ")")
+  if rare then rare.destroy() end
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

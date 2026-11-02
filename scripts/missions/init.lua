@@ -111,6 +111,7 @@ local function tick()
   elseif root.phase == "active" then
     local mission = root.mission
     local handler = types.get(mission)
+    if handler.update then handler.update(mission) end
     root.progress = handler.progress(mission)
     mission.progress = root.progress
     if handler.lost and handler.lost(mission) then
@@ -223,6 +224,15 @@ function missions.progress()
   local root = state.root()
   if root.phase ~= "active" then return nil end
   return types.get(root.mission).progress(root.mission)
+end
+
+--- For tools/selftest: runs the running mission's update now, as if its wait was over.
+function missions.force_update()
+  local mission = state.root().mission
+  if state.root().phase ~= "active" or not types.get(mission).update then return nil end
+  mission.wake_tick = game.tick
+  types.get(mission).update(mission)
+  return mission
 end
 
 --- For tools/selftest: abandons the running mission.

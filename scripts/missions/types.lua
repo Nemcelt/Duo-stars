@@ -7,8 +7,11 @@
 --   finish(mission, won)   clean-up when the mission ends, won or not
 --   goal(mission), where(mission), sprite(mission), progress_text(mission, n)
 -- Optional: minutes (fixed durations), lost(mission) (failed early), hold
--- (reaching the end of the timer is a success).
+-- (reaching the end of the timer is a success), update(mission) (every
+-- second while active, before progress), reward(duration) (instead of a
+-- random reward).
 
+local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
 local generator = require("scripts.missions.generator")
 local rewards = require("scripts.missions.rewards")
@@ -356,11 +359,196 @@ types.defense = {
   progress_text = count_of,
 }
 
+-- ------------------------------------------------------------------ boss
+-- The Colossus wakes up at a nest away from the base and marches on it with
+-- an escort. Won when it dies before the timer ends; it sinks back into the
+-- ground otherwise. Under 2/3 of its health it calls more enemies, under 1/3
+-- it rages (faster), and every few seconds its stomp hurts what stands
+-- around it. It flattens trees, rocks and cliffs on its way.
+
+local BOSS = "duo-stars-boss"
+local BOSS_MINUTES = 20
+local BOSS_EVOLUTION = 0.5          -- not before this evolution on Nauvis
+local BOSS_COOLDOWN = 4 * 60 * state.MINUTE
+local BOSS_WAKE = 90                -- ticks between the wake-up animation and the boss
+local BOSS_WAKE_FRAMES = 16
+local BOSS_WAKE_SPEED = BOSS_WAKE_FRAMES / BOSS_WAKE
+local BOSS_ESCORT = 8
+local BOSS_CALL = 10                -- enemies called under 2/3 of its health
+local BOSS_STOMP = {every = 5, radius = 6, damage = 250}  -- every 5 updates (seconds)
+-- Quality by aggression level (index in QUALITIES), one step up with two planets discovered.
+local BOSS_QUALITY = {low = 1, medium = 2, high = 3, relentless = 4}
+local QUALITIES = {"normal", "uncommon", "rare", "epic", "legendary"}
+local PLANETS = {"vulcanus", "fulgora", "gleba", "aquilo"}
+
+local function escort_names()
+  local evolution = game.forces.enemy.get_evolution_factor(state.surface())
+  local names = {}
+  for _, name in pairs(evolution >= 0.85 and {"duo-stars-titan-biter", "behemoth-biter", "duo-stars-titan-spitter"}
+    or {"behemoth-biter", "big-biter", "behemoth-spitter"}) do
+    if prototypes.entity[name] then table.insert(names, name) end
+  end
+  return names
+end
+
+local function attack_base(mission, unit)
+  unit.commandable.set_command{type = defines.command.attack_area, destination = mission.target_position,
+    radius = 60, distraction = defines.distraction.by_anything}
+end
+
+local function spawn_escort(mission, around, count)
+  local surface = state.surface()
+  local names = escort_names()
+  mission.escort = mission.escort or {}
+  for i = 1, count do
+    local name = names[(i - 1) % #names + 1]
+    local position = surface.find_non_colliding_position(name, around, 20, 1)
+    local unit = position and surface.create_entity{name = name, position = position, force = "enemy"}
+    if unit then
+      attack_base(mission, unit)
+      table.insert(mission.escort, unit)
+    end
+  end
+end
+
+local function boss_quality()
+  local level = BOSS_QUALITY[difficulty.get().aggression] or 1
+  local planets = 0
+  for _, planet in pairs(PLANETS) do
+    local technology = state.force().technologies["planet-discovery-" .. planet]
+    if technology and technology.researched then planets = planets + 1 end
+  end
+  if planets >= 2 then level = level + 1 end
+  local name = QUALITIES[math.min(level, #QUALITIES)]
+  return prototypes.quality[name] and name or "normal"
+end
+
+local function wake(mission)
+  local surface = state.surface()
+  local position = surface.find_non_colliding_position(BOSS, mission.origin, 40, 1) or mission.origin
+  local boss = surface.create_entity{name = BOSS, position = position, force = "enemy", quality = boss_quality()}
+  if not boss then return end
+  mission.boss = boss
+  attack_base(mission, boss)
+  spawn_escort(mission, position, BOSS_ESCORT)
+  state.force().print({"duo-stars-mission.boss-awake", gps(position)})
+end
+
+local function flatten(boss)
+  local surface = boss.surface
+  for _, obstacle in pairs(surface.find_entities_filtered{position = boss.position, radius = 3.5,
+    type = {"tree", "simple-entity"}}) do
+    obstacle.die()
+  end
+  for _, cliff in pairs(surface.find_entities_filtered{position = boss.position, radius = 3, type = "cliff"}) do
+    cliff.destroy{do_cliff_correction = true}
+  end
+end
+
+local function stomp(boss)
+  local surface = boss.surface
+  surface.create_entity{name = "big-artillery-explosion", position = boss.position}
+  for _, entity in pairs(surface.find_entities_filtered{position = boss.position, radius = BOSS_STOMP.radius,
+    force = state.force()}) do
+    if entity.valid and entity.is_entity_with_health and entity.health then
+      entity.damage(BOSS_STOMP.damage, "enemy", "physical", boss)
+    end
+  end
+end
+
+types.boss = {
+  minutes = BOSS_MINUTES,
+  available = function()
+    if not settings.global["duo-stars-missions-boss"].value or not prototypes.entity[BOSS] then return false end
+    local root = state.root()
+    if root.boss_tick and game.tick < root.boss_tick + BOSS_COOLDOWN then return false end
+    if game.forces.enemy.get_evolution_factor(state.surface()) < BOSS_EVOLUTION then return false end
+    return state.surface().count_entities_filtered{type = TURRET_TYPES, force = state.force(), limit = 1} > 0
+  end,
+  create = function()
+    return {target = 1, minutes = BOSS_MINUTES}
+  end,
+  reward = function() return rewards.best() end,
+  start = function(mission)
+    local surface, force = state.surface(), state.force()
+    local spawn = force.get_spawn_position(surface)
+    local origin, best
+    -- the nearest nest at least 150 tiles from the spawn
+    for _, nest in pairs(surface.find_entities_filtered{type = "unit-spawner", force = "enemy", position = spawn, radius = 1000}) do
+      local dx, dy = nest.position.x - spawn.x, nest.position.y - spawn.y
+      local distance = math.sqrt(dx * dx + dy * dy)
+      if distance >= 150 and (not best or distance < best) then
+        origin, best = {x = nest.position.x, y = nest.position.y}, distance
+      end
+    end
+    if not origin then
+      local angle = state.rng()() * 2 * math.pi
+      origin = {x = spawn.x + 200 * math.cos(angle), y = spawn.y + 200 * math.sin(angle)}
+    end
+    mission.origin = origin
+    mission.target_position = {x = spawn.x, y = spawn.y}
+    mission.wake_tick = game.tick + BOSS_WAKE
+    mission.updates = 0
+    state.root().boss_tick = game.tick
+    if helpers.is_valid_animation_path(BOSS .. "-wake") then
+      rendering.draw_animation{animation = BOSS .. "-wake", target = origin, surface = surface,
+        animation_speed = BOSS_WAKE_SPEED, animation_offset = -(game.tick * BOSS_WAKE_SPEED) % BOSS_WAKE_FRAMES,
+        time_to_live = BOSS_WAKE}
+    end
+    surface.create_entity{name = "big-artillery-explosion", position = origin}
+  end,
+  update = function(mission)
+    if not mission.boss then
+      if game.tick >= mission.wake_tick then wake(mission) end
+      return
+    end
+    local boss = mission.boss
+    if not boss.valid then return end
+    mission.updates = mission.updates + 1
+    flatten(boss)
+    if mission.updates % BOSS_STOMP.every == 0 then stomp(boss) end
+    if not boss.commandable.has_command then attack_base(mission, boss) end
+    local share = boss.health / boss.max_health
+    if share < 2 / 3 and not mission.called then
+      mission.called = true
+      spawn_escort(mission, boss.position, BOSS_CALL)
+      state.force().print({"duo-stars-mission.boss-call"})
+    end
+    if share < 1 / 3 and not mission.raging then
+      mission.raging = true
+      boss.surface.create_entity{name = BOSS .. "-rage", position = boss.position, target = boss}
+      state.force().print({"duo-stars-mission.boss-rage"})
+    end
+  end,
+  progress = function(mission)
+    if mission.boss and not mission.boss.valid then return 1 end
+    return 0
+  end,
+  finish = function(mission, won)
+    if not won and mission.boss and mission.boss.valid then
+      mission.boss.surface.create_entity{name = "big-artillery-explosion", position = mission.boss.position}
+      mission.boss.destroy()
+    end
+  end,
+  goal = function() return {"duo-stars-mission.goal-boss"} end,
+  where = function(mission)
+    if mission.origin then return {"duo-stars-mission.where-boss", gps(mission.origin)} end
+    return {"duo-stars-mission.where-boss-pending", BOSS_MINUTES}
+  end,
+  sprite = function() return "entity/" .. BOSS end,
+  progress_text = function(mission)
+    local boss = mission.boss
+    if not boss then return {"duo-stars-mission.boss-waking"} end
+    if not boss.valid then return {"duo-stars-mission.boss-health", 0} end
+    return {"duo-stars-mission.boss-health", math.ceil(boss.health / boss.max_health * 100)}
+  end,
+}
+
 types.TURRET_TYPES = TURRET_TYPES
 
 -- ---------------------------------------------------------------- choice
 
-local WEIGHTS = {{"production", 3}, {"delivery", 1}, {"clear", 1}, {"build", 1}, {"research", 1}, {"defense", 1}}
+local WEIGHTS = {{"production", 3}, {"delivery", 1}, {"clear", 1}, {"build", 1}, {"research", 1}, {"defense", 1}, {"boss", 1}}
 
 function types.get(mission)
   return types[mission.type]
@@ -376,7 +564,7 @@ function types.make(name)
   mission.minutes = nil
   mission.type = name
   mission.duration = minutes * state.MINUTE
-  mission.reward = rewards.pick(mission.duration)
+  mission.reward = handler.reward and handler.reward(mission.duration) or rewards.pick(mission.duration)
   return mission
 end
 

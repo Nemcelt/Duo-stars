@@ -27,6 +27,7 @@ import os
 import sys
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -164,17 +165,50 @@ def ramp(nodes, stops):
     return node
 
 
+def math_node(nodes, links, operation, a, b=None):
+    node = nodes.new("ShaderNodeMath")
+    node.operation = operation
+    for socket, value in ((node.inputs[0], a), (node.inputs[1], b)):
+        if value is None:
+            continue
+        if isinstance(value, (int, float)):
+            socket.default_value = value
+        else:
+            links.new(value, socket)
+    return node.outputs[0]
+
+
+def procedural_luminance(nodes, links, cracks, target):
+    """For models without a texture: mottled plates (noise) split by bright
+    cracks (Voronoi cell edges), on the UV map so the pattern follows the
+    animation. `cracks`: {"scale", "width", "noise"}."""
+    uv = nodes.new("ShaderNodeTexCoord").outputs["UV"]
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = cracks.get("noise", 12)
+    noise.inputs["Detail"].default_value = 6
+    links.new(uv, noise.inputs["Vector"])
+    voronoi = nodes.new("ShaderNodeTexVoronoi")
+    voronoi.feature = "DISTANCE_TO_EDGE"
+    voronoi.inputs["Scale"].default_value = cracks.get("scale", 18)
+    links.new(uv, voronoi.inputs["Vector"])
+    # crack = 1 on a cell edge, 0 past `width`
+    edge = math_node(nodes, links, "DIVIDE", voronoi.outputs["Distance"], cracks.get("width", 0.06))
+    crack = math_node(nodes, links, "SUBTRACT", 1.0, math_node(nodes, links, "MINIMUM", edge, 1.0))
+    plates = math_node(nodes, links, "MULTIPLY", noise.outputs["Fac"], 0.75)
+    links.new(math_node(nodes, links, "MAXIMUM", plates, crack), target)
+
+
 def restyle_material(material, look, albedo=None):
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
     principled = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
-    output = next((n for n in nodes if n.type == "OUTPUT_MATERIAL"), None)
-    if output is None:
-        output = nodes.new("ShaderNodeOutputMaterial")
+    outputs = [n for n in nodes if n.type == "OUTPUT_MATERIAL"] or [nodes.new("ShaderNodeOutputMaterial")]
 
     luminance = nodes.new("ShaderNodeRGBToBW")
     base = principled.inputs["Base Color"] if principled else None
-    if albedo:
+    if look.get("cracks"):
+        procedural_luminance(nodes, links, look["cracks"], luminance.inputs[0])
+    elif albedo:
         texture = nodes.new("ShaderNodeTexImage")
         texture.image = bpy.data.images.load(albedo, check_existing=True)
         links.new(texture.outputs[0], luminance.inputs[0])
@@ -216,9 +250,10 @@ def restyle_material(material, look, albedo=None):
     switch.name = "duo_glow_switch"
     links.new(lit.outputs[0], switch.inputs[1])
     links.new(emission.outputs[0], switch.inputs[2])
-    for link in list(output.inputs["Surface"].links):
-        links.remove(link)
-    links.new(switch.outputs[0], output.inputs["Surface"])
+    for output in outputs:  # old files may have one output per render engine
+        for link in list(output.inputs["Surface"].links):
+            links.remove(link)
+        links.new(switch.outputs[0], output.inputs["Surface"])
 
 
 def set_glow_pass(on):
@@ -233,8 +268,6 @@ class Rig:
     def __init__(self, scene, config, objects):
         self.scene = scene
         self.config = config
-        meshes = [o for o in objects if o.type == "MESH"]
-        self.meshes = meshes
 
         # stretched world > direction > normalised model
         self.stretch = empty("duo_stretch")
@@ -242,6 +275,13 @@ class Rig:
         self.turn = empty("duo_turn", self.stretch)
         self.roll = empty("duo_roll", self.turn)  # extra roll for deaths, around the body centre
         self.norm = empty("duo_norm", self.roll)
+        excluded = set(config.get("exclude", []))
+        for obj in list(objects):
+            if obj.name in excluded:
+                bpy.data.objects.remove(obj)
+                objects.remove(obj)
+        meshes = [o for o in objects if o.type == "MESH"]
+        self.meshes = meshes
         for obj in objects:
             if obj.parent is None:
                 obj.parent = self.norm
@@ -311,6 +351,14 @@ class Rig:
         yaw = self.config.get("yaw_offset", 0.0) - direction * 360.0 / DIRECTIONS
         self.turn.rotation_euler = (0, 0, math.radians(yaw))
 
+    def screen_shift(self, rig_object, bone):
+        """Where the tail of `bone` is drawn, in tiles from the ground centre."""
+        point = rig_object.matrix_world @ rig_object.pose.bones[bone].tail
+        view = world_to_camera_view(self.scene, self.camera, point)
+        width, height = self.config["frame"]
+        size = max(width, height)
+        return [round((view.x - 0.5) * size / PX_PER_TILE, 4), round((0.5 - view.y) * size / PX_PER_TILE, 4)]
+
     def set_roll(self, degrees):
         self.roll.rotation_euler = (0, math.radians(degrees), 0)
 
@@ -341,9 +389,21 @@ def main():
         times = frame_times(action, spec["frames"], spec.get("mode", "loop"), spec.get("window"))
         if probe:
             times = times[:1]
+        # "mouth_bone": where projectiles leave from, per direction, at "mouth_at" of the animation
+        if spec.get("mouth_bone") and not probe:
+            set_time(scene, times[int(spec.get("mouth_at", 0.6) * (len(times) - 1))])
+            mouth = {}
+            for direction in directions:
+                rig.face(direction)
+                bpy.context.view_layer.update()
+                mouth[direction] = rig.screen_shift(rig.rigs[0], spec["mouth_bone"])
+            os.makedirs(os.path.join(out, animation), exist_ok=True)
+            with open(os.path.join(out, animation, "mouth.json"), "w", encoding="utf-8") as f:
+                json.dump(mouth, f)
         for render_pass in passes:
             rig.setup_pass(render_pass)
-            for direction in directions:
+            # "directions": only these (e.g. [8] for an animation always seen facing south)
+            for direction in ([0] if probe else spec.get("directions", directions)):
                 rig.face(direction)
                 for index, t in enumerate(times):
                     set_time(scene, t)

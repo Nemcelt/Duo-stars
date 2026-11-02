@@ -3,6 +3,7 @@ local difficulty = require("lib.difficulty")
 local actions = require("scripts.duo.actions")
 local repair_turret = require("scripts.repair-turret")
 local missions = require("scripts.missions.init")
+local enemy_quality = require("scripts.enemy-quality")
 
 local welcome = {
   events = {
@@ -19,6 +20,7 @@ events.register({
   welcome,
   require("scripts.starter-kit"),
   require("scripts.enemies"),
+  enemy_quality,
   require("scripts.satellites"),
   repair_turret,
   require("scripts.twin-turret"),
@@ -59,4 +61,8 @@ remote.add_interface("duo-stars", {
   mission_current = missions.current,
   mission_progress = missions.progress,
   mission_fail = missions.force_fail,
+  mission_update = missions.force_update,
+  --- Enemy quality: game progress (0 to 1) on `surface`, and a quality rolled at `progress`.
+  enemy_progress = enemy_quality.progress,
+  enemy_quality_roll = enemy_quality.roll,
 })

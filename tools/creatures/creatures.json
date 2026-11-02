@@ -175,5 +175,225 @@
         "roll": 165
       }
     }
+  },
+  "worm-monster": {
+    "model": "model/Emaristen.fbx",
+    "length": 4.2,
+    "frame": [
+      384,
+      384
+    ],
+    "yaw_offset": 180,
+    "look": {
+      "albedo": "textures/Emaristen.tga.png",
+      "gamma": 0.4545,
+      "range": [
+        0.02,
+        0.5
+      ],
+      "body": [
+        [
+          0,
+          [
+            8,
+            5,
+            9
+          ]
+        ],
+        [
+          0.35,
+          [
+            44,
+            22,
+            20
+          ]
+        ],
+        [
+          0.7,
+          [
+            130,
+            52,
+            14
+          ]
+        ],
+        [
+          1,
+          [
+            255,
+            170,
+            50
+          ]
+        ]
+      ],
+      "glow": [
+        [
+          0,
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          0.62,
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          0.85,
+          [
+            200,
+            70,
+            10
+          ]
+        ],
+        [
+          1,
+          [
+            255,
+            160,
+            40
+          ]
+        ]
+      ]
+    },
+    "animations": {
+      "run": {
+        "action": "WALK",
+        "frames": 16
+      },
+      "attack": {
+        "action": "ATTACK",
+        "frames": 11,
+        "mouth_bone": "Bone.019",
+        "mouth_at": 0.6
+      },
+      "die": {
+        "action": "DEATH",
+        "frames": 17,
+        "mode": "once"
+      }
+    }
+  },
+  "beetle-golem": {
+    "length": 3.0,
+    "frame": [
+      768,
+      768
+    ],
+    "yaw_offset": 0,
+    "exclude": [
+      "Plane"
+    ],
+    "look": {
+      "cracks": {
+        "scale": 14,
+        "width": 0.07,
+        "noise": 10
+      },
+      "body": [
+        [
+          0,
+          [
+            6,
+            4,
+            8
+          ]
+        ],
+        [
+          0.4,
+          [
+            30,
+            20,
+            28
+          ]
+        ],
+        [
+          0.7,
+          [
+            70,
+            36,
+            30
+          ]
+        ],
+        [
+          0.9,
+          [
+            200,
+            70,
+            10
+          ]
+        ],
+        [
+          1,
+          [
+            255,
+            190,
+            80
+          ]
+        ]
+      ],
+      "glow": [
+        [
+          0,
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          0.8,
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          0.92,
+          [
+            230,
+            80,
+            10
+          ]
+        ],
+        [
+          1,
+          [
+            255,
+            200,
+            90
+          ]
+        ]
+      ],
+      "glow_in_color": 1.5
+    },
+    "animations": {
+      "run": {
+        "action": "Walk",
+        "frames": 16
+      },
+      "attack": {
+        "action": "Attack1",
+        "frames": 16
+      },
+      "die": {
+        "action": "Death",
+        "frames": 24,
+        "mode": "once"
+      },
+      "wake": {
+        "action": "Sleep_End",
+        "frames": 16,
+        "mode": "once",
+        "directions": [
+          8
+        ]
+      }
+    }
   }
 }

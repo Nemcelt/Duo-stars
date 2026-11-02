@@ -57,6 +57,17 @@ function rewards.pick(duration)
   return options[state.rng()(1, #options)]
 end
 
+--- The best reward: a Binary turret while fewer than 4 exist, else a tier 6 turret.
+function rewards.best()
+  if rewards.binaries() < BINARY_LIMIT then return {kind = "binary"} end
+  local turrets = {}
+  for _, name in pairs(TURRETS) do
+    if prototypes.item[name] then table.insert(turrets, name) end
+  end
+  if #turrets == 0 then return {kind = "deposit", resource = "crude-oil"} end
+  return {kind = "turret", item = turrets[state.rng()(1, #turrets)]}
+end
+
 function rewards.title(reward)
   if reward.kind == "turret" then return {"duo-stars-mission.reward-turret", prototypes.item[reward.item].localised_name} end
   return {"duo-stars-mission.reward-" .. reward.kind}
