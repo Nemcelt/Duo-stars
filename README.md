@@ -13,6 +13,7 @@ Cahier des charges : Duo Stars – Cahier des charges.
 | Difficulté | Normal, Difficile (coûts ×1,5), Extrême (coûts ×3), Personnalisé. Le multiplicateur porte sur la facture totale de minerai et de recherche. Les ennemis attaquent plus souvent et plus fort ; les tempêtes de Fulgora s'intensifient. Titans (mordeur, cracheur, ver) au-dessus des behemoths, plus tôt et plus nombreux selon la difficulté ; ennemis de qualité, de plus en plus fréquents. |
 | Bâtiments | 6 niveaux par famille. Les bâtiments du jeu deviennent les premiers niveaux ; le niveau N+1 se fabrique avec le niveau N et le remplace avec le planificateur d'amélioration. |
 | Logistique | Convoyeurs souterrains de 50 à 75 cases, chargeurs 1×1 par niveau de convoyeur, bras réglables (prise et dépôt à 1, 2 ou 3 cases), piles de 2000 (réglable). |
+| Alliages et pièces | Four à alliage : bronze (cuivre + étain), silicium (quartz + charbon). Fil d'étain, engrenages et tuyaux en bronze, verre, lentilles, blindage en plomb. Les bâtiments de niveau 2 et 3 se font avec un châssis et une carte de commande de leur niveau. Beaucoup de recettes du jeu de base demandent ces matériaux. |
 | Ressources | Nauvis : plomb, étain, quartz, gaz naturel, saumure. Satellites : titane (Lumen), or (Cendre), argent (Ion), mutanium (Muta), cryonite (Givre). |
 | Satellites | Lumen ouvre le premier voyage ; chaque autre satellite doit être relevé avant d'atterrir sur sa planète. Carte de 1024 cases, ressource raffinée sur place. |
 | Défense | Tourelle plasma, tourelle réparatrice, tourelle jumelée, niveaux de paratonnerres. |
@@ -47,6 +48,7 @@ Fermer Factorio avant de lancer les tests.
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
 | `python tools\make-graphics.py [--preview apercu.png] [--only missions\|tiers]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, Titans, interface des missions, peinture des niveaux) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; `--only tiers` ne refait que la peinture des niveaux, d'après le dump du test de chargement (à relancer quand une famille de bâtiments change) ; demande `pip install pillow numpy imagequant` |
+| `python tools\models\make.py [modèle ...] [--preview apercu.png]` | Rend avec Blender 5.2 les modèles 3D procéduraux de `tools/models/render.py` (alliages, pièces, four à alliage) en icônes, images de recherche et sprites ; relancer ensuite `make-graphics.py --only tiers` |
 | `python tools\creatures\make.py <créature> [--quick] [--only <anim>] [--resume]` | Rend une créature 3D (`art-sources/`, non versionné) en planches de sprites avec Blender 5.2 ; réglages dans `tools/creatures/creatures.json`, licences des modèles dans `CREDITS.md` ; `pip install imagequant` pour des planches 3 fois plus légères (256 couleurs) |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.

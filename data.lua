@@ -4,6 +4,8 @@
 -- technology unlocks each ingredient.
 
 require("prototypes.nauvis-resources")
+require("prototypes.materials")
+require("prototypes.vanilla-recipes")
 require("prototypes.satellites")
 require("prototypes.turrets")
 require("prototypes.inserters")

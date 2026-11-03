@@ -16,8 +16,8 @@ config.size_class = {
 -- Materials added to every tier N recipe (on top of one tier N-1 building).
 -- Amounts are per "small" building; medium and large multiply them.
 config.materials = {
-  [2] = {{"steel-plate", 1}, {"electronic-circuit", 1}, {"duo-stars-solder", 2}},
-  [3] = {{"advanced-circuit", 1}, {"plastic-bar", 1}, {"duo-stars-silicon-wafer", 1}},
+  [2] = {{"duo-stars-frame-2", 1}, {"duo-stars-board-2", 1}},
+  [3] = {{"duo-stars-frame-3", 1}, {"duo-stars-board-3", 1}},
   [4] = {{"processing-unit", 1}, {"low-density-structure", 1}, {"duo-stars-titanium-plate", 2}},
   [5] = {{"processing-unit", 2}, {"duo-stars-gold-plate", 2}, {"duo-stars-silver-plate", 2}, {"duo-stars-mutanium-bar", 2}},
   [6] = {{"quantum-processor", 1}, {"low-density-structure", 3}, {"duo-stars-cryonite-crystal", 2}},
@@ -51,7 +51,7 @@ config.prerequisites = {
 
 -- Technology groups: one technology per group and tier. Each line is its own
 -- group (its "group" in lines.lua is its id) except these shared ones.
-config.groups = {"logistics", "equipment", "steam-power", "green-power"}
+config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power"}
 
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}

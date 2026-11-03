@@ -74,7 +74,8 @@ data:extend({
   },
   infinite{
     name = "duo-stars-material-productivity", icons = icon_of("duo-stars-silicon-wafer"),
-    effects = productivity({"duo-stars-lead-plate", "duo-stars-tin-plate", "duo-stars-solder", "duo-stars-silicon", "duo-stars-silicon-wafer"}),
+    effects = productivity({"duo-stars-lead-plate", "duo-stars-tin-plate", "duo-stars-solder", "duo-stars-silicon", "duo-stars-silicon-wafer",
+      "duo-stars-tin-wire", "duo-stars-glass", "duo-stars-lens", "duo-stars-bronze", "duo-stars-bronze-gear-wheel", "duo-stars-bronze-pipe"}),
     prerequisites = {"duo-stars-silicon-wafer", "production-science-pack", "utility-science-pack", "space-science-pack"}, packs = nauvis_packs,
   },
   infinite{

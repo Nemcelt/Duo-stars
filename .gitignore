@@ -11,3 +11,6 @@ dist/
 # 3D models (CC licences, credited in CREDITS.md) and intermediate renders
 art-sources/
 tools/creatures/build/
+
+# Blender renders of tools/models (intermediate)
+tools/models/build/

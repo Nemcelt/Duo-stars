@@ -65,10 +65,11 @@ function graphics.tier_icons(proto, tier, size)
   return icons
 end
 
--- Files that never get paint: shadows, lights, masks.
+-- Files that never get paint: shadows, lights, masks, glowing heat.
 local function paintable(filename)
   return not (string.find(filename, "shadow") or string.find(filename, "light")
-    or string.find(filename, "mask") or string.find(filename, "glow") or string.find(filename, "reflection"))
+    or string.find(filename, "mask") or string.find(filename, "glow") or string.find(filename, "reflection")
+    or string.find(filename, "heated"))
 end
 
 -- Paint layer of one sprite: the same frames from the file made by

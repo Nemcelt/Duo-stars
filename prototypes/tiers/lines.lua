@@ -61,6 +61,15 @@ local lines = {
     end,
   },
   {
+    id = "alloy-furnace", group = "alloy-furnace", size = "medium", type = "assembling-machine",
+    chain = {"duo-stars-alloy-furnace"},
+    stats = function(proto, base, tier)
+      proto.crafting_speed = base.crafting_speed * m[tier]
+      scale_energy_usage(proto, base, tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
     id = "pump", group = "pump", size = "small", type = "pump",
     chain = {"pump"},
     stats = function(proto, base, tier)
@@ -248,9 +257,28 @@ local lines = {
     stats = function(proto, base, tier) proto.fluid_usage_per_tick = base.fluid_usage_per_tick * m[tier] end,
   },
   {
-    id = "nuclear-reactor", group = "nuclear-reactor", size = "large", type = "reactor", min_science = 3,
+    id = "nuclear-reactor", group = "nuclear-power", size = "large", type = "reactor", min_science = 3,
     chain = {"nuclear-reactor"},
     stats = function(proto, base, tier) proto.consumption = energy.scale(base.consumption, m[tier]) end,
+  },
+  {
+    -- A stronger reactor needs exchangers, turbines and heat pipes that keep up.
+    id = "heat-exchanger", group = "nuclear-power", size = "medium", type = "boiler", min_science = 3,
+    chain = {"heat-exchanger"},
+    stats = function(proto, base, tier) proto.energy_consumption = energy.scale(base.energy_consumption, m[tier]) end,
+  },
+  {
+    id = "steam-turbine", group = "nuclear-power", size = "large", type = "generator", min_science = 3,
+    chain = {"steam-turbine"},
+    stats = function(proto, base, tier) proto.fluid_usage_per_tick = base.fluid_usage_per_tick * m[tier] end,
+  },
+  {
+    id = "heat-pipe", group = "nuclear-power", size = "small", type = "heat-pipe", min_science = 3,
+    chain = {"heat-pipe"},
+    stats = function(proto, base, tier)
+      proto.heat_buffer.specific_heat = energy.scale(base.heat_buffer.specific_heat, m[tier])
+      proto.heat_buffer.max_transfer = energy.scale(base.heat_buffer.max_transfer, m[tier])
+    end,
   },
 
   ---------------------------------------------------------------- robots
