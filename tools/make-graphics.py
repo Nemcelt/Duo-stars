@@ -201,12 +201,15 @@ PAL = {
     "solder":    [(0, (34, 36, 40)), (0.4, (120, 124, 130)), (0.8, (200, 204, 208)), (1, (250, 250, 250))],
     "gas":       [(0, (24, 34, 10)), (0.45, (110, 150, 50)), (0.8, (190, 220, 110)), (1, (245, 255, 210))],
     "brine":     [(0, (8, 32, 34)), (0.45, (40, 126, 120)), (0.8, (130, 206, 190)), (1, (236, 255, 250))],
+    "regolith":  [(0, (22, 20, 28)), (0.45, (92, 86, 104)), (0.8, (164, 156, 176)), (1, (226, 220, 236))],
+    "light":     [(0, (40, 30, 30)), (0.4, (170, 140, 120)), (0.75, (246, 222, 170)), (1, (255, 252, 240))],
 }
 
 # Glow sheets: black stays black (additive), brights take the colour.
 GLOW = {
     "mutanium": [(0, (0, 0, 0)), (0.5, (110, 40, 170)), (1, (220, 255, 160))],
     "cryonite": [(0, (0, 0, 0)), (0.5, (30, 120, 200)), (1, (220, 250, 255))],
+    "light": [(0, (0, 0, 0)), (0.5, (220, 150, 60)), (1, (255, 246, 210))],
 }
 
 
@@ -223,11 +226,15 @@ ORES = {
     "duo-stars-mutanium-ore": ("mutanium", "base", "uranium-ore", 1.0, "mutanium"),
     "duo-stars-cryonite-ore": ("cryonite", "space-age", "tungsten-ore", 0.9, "cryonite"),
     "duo-stars-ice-deposit":  ("ice", "base", "stone", 1.0, None),
+    "duo-stars-regolith":     ("regolith", "base", "stone", 1.0, None),
+    "duo-stars-light-crystal": ("light", "base", "uranium-ore", 0.9, "light"),
 }
 
 
-def make_ores():
+def make_ores(names=None):
     for name, (pal, mod, base, gamma, glow) in ORES.items():
+        if names and name not in names:
+            continue
         icon_ref = vanilla(f"{mod}/graphics/icons/{base}.png")
         for suffix in ("", "-1", "-2", "-3"):
             path = f"{mod}/graphics/icons/{base}{suffix}.png"
@@ -400,8 +407,9 @@ def duo_icon(size=256):
 
 SATELLITES = {
     # name: palette ramp on height, emissive colour, emissive pattern, crater count, rim colour, seed
-    "duo-stars-lumen": dict(ramp=[(0, (52, 52, 64)), (0.5, (128, 128, 142)), (0.8, (182, 184, 198)), (1, (226, 228, 238))],
-                            emissive=None, craters=60, rim=(170, 190, 255), seed=11),
+    # Lumen: pearl and lavender dust, gold light crystals shining on the night side.
+    "duo-stars-lumen": dict(ramp=[(0, (70, 64, 92)), (0.45, (150, 142, 176)), (0.8, (214, 206, 230)), (1, (250, 244, 236))],
+                            emissive=((255, 214, 130), "crystals"), craters=18, rim=(255, 220, 150), seed=11),
     "duo-stars-cendre": dict(ramp=[(0, (26, 16, 14)), (0.5, (70, 44, 36)), (0.8, (120, 78, 58)), (1, (170, 120, 90))],
                              emissive=((255, 120, 30), "cracks"), craters=25, rim=(255, 140, 80), seed=22),
     "duo-stars-ion": dict(ramp=[(0, (20, 22, 44)), (0.5, (56, 62, 104)), (0.8, (100, 110, 160)), (1, (160, 172, 220))],
@@ -466,6 +474,12 @@ def planet(params, S=512):
         elif pattern == "spots":
             sp = n3.fbm(px * 7 + 5, py * 7, pz * 7, octaves=2)
             e[inside] = smoothstep(0.66, 0.74, sp) * 0.7
+        elif pattern == "crystals":
+            # scattered facets of light, denser along glowing ridges
+            fine = n3.fbm(px * 48 + 2, py * 48, pz * 48, octaves=2)
+            ridge = 1 - np.abs(n3.fbm(px * 3 + 6, py * 3, pz * 3, octaves=3) * 2 - 1)
+            e[inside] = (smoothstep(0.7, 0.8, fine) * 0.9 * (0.4 + 0.6 * smoothstep(0.6, 0.9, ridge))
+                         + smoothstep(0.93, 0.99, ridge) * 0.35)
         elif pattern == "ice":
             ridge = 1 - np.abs(n3.fbm(px * 3 + 8, py * 3, pz * 3, octaves=4) * 2 - 1)
             e[inside] = smoothstep(0.9, 0.98, ridge) * 0.55
@@ -537,6 +551,175 @@ def make_procedural_icons():
     save(ingot("mutanium", glow=(190, 255, 120), seed=3), "icons/duo-stars-mutanium-bar.png", "mutanium-bar")
     save(wafer(), "icons/duo-stars-silicon-wafer.png", "silicon-wafer")
     save(duo_icon(256), "technology/duo-stars-duo.png", "duo (tech)")
+
+
+# ------------------------------------------------------------ satellite silos
+# Light effects of the satellite silos (prototypes/satellite-economy/silo-look.lua).
+# All are additive: black is transparent, brightness is light. Drawn at
+# scale 1 (blurry light needs no high resolution), so the files stay small.
+
+WHITE = np.array([1.0, 1.0, 1.0])
+LUMEN_GOLD = np.array([1.0, 0.80, 0.46])
+
+
+def additive(rgb):
+    """rgb (h, w, 3) in 0..1 -> RGBA image whose alpha follows brightness."""
+    rgb = np.clip(rgb, 0, 1)
+    out = np.zeros(rgb.shape[:2] + (4,), np.float32)
+    out[..., :3] = rgb
+    out[..., 3] = rgb.max(axis=2)
+    return to_img(out)
+
+
+def sheet_of(frames, line_length):
+    w, h = frames[0].size
+    rows = (len(frames) + line_length - 1) // line_length
+    sheet = Image.new("RGBA", (w * line_length, h * rows), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame, ((i % line_length) * w, (i // line_length) * h))
+    return sheet
+
+
+def light_dot(S=32):
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32)
+    r = np.hypot(x - S / 2 + 0.5, y - S / 2 + 0.5) / (S / 2)
+    g = np.exp(-(r * 2.2) ** 2)
+    return additive(g[..., None] * WHITE)
+
+
+def lumen_beam(frames=8, W=128, H=384):
+    """The rocket's flame as a beam of light: a white core and a gold halo
+    from the nozzle (top) fading downwards, with flickering rays."""
+    rng = np.random.default_rng(7)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    out = []
+    for f in range(frames):
+        phase = f / frames * 2 * math.pi
+        t = y / H
+        flicker = 1 + 0.12 * np.sin(t * 40 + phase * 3) + 0.06 * np.sin(t * 97 - phase * 5)
+        width = (6 + 22 * t) * flicker
+        dx = np.abs(x - W / 2)
+        fall = np.exp(-t * 2.4) * smoothstep(0.0, 0.04, t)
+        core = np.exp(-(dx / (width * 0.25)) ** 2) * fall
+        halo = np.exp(-(dx / width) ** 2) * fall * 0.7
+        rays = np.zeros_like(x)
+        for k in range(5):
+            cx = W / 2 + rng.normal() * 10
+            rays += np.exp(-((x - cx) / 1.6) ** 2) * np.exp(-t * (3 + k)) * 0.35 * (0.5 + 0.5 * math.sin(phase + k))
+        rgb = core[..., None] * WHITE + (halo + rays)[..., None] * LUMEN_GOLD
+        out.append(additive(rgb))
+    return sheet_of(out, 4)
+
+
+def lumen_pillar(frames=16, W=96, H=640):
+    """A pillar of light shooting from the silo into the sky: it grows in a
+    few frames, shines, then thins out and fades."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    h = 1 - y / H  # 0 at the silo (bottom), 1 at the top
+    dx = np.abs(x - W / 2)
+    streaks = 0.75 + 0.25 * np.sin(x * 0.9) * np.sin(x * 0.37 + 1.0)
+    out = []
+    for f in range(frames):
+        t = f / (frames - 1)
+        reach = smoothstep(0.0, 0.3, t)                # top of the pillar rises
+        strength = smoothstep(0.0, 0.12, t) * (1 - smoothstep(0.45, 1.0, t))
+        width = 40 * (1 - 0.6 * smoothstep(0.4, 1.0, t))
+        head = smoothstep(reach, reach - 0.08, h)       # soft top
+        along = head * (0.55 + 0.45 * (1 - h)) * strength
+        core = np.exp(-(dx / (width * 0.22)) ** 2) * along
+        halo = np.exp(-(dx / width) ** 2) * along * 0.8 * streaks
+        base = np.exp(-(dx / (width * 1.2)) ** 2) * np.exp(-h * 30) * strength  # glow at the foot
+        rgb = (core + base * 0.6)[..., None] * WHITE + (halo + base)[..., None] * LUMEN_GOLD
+        out.append(additive(rgb))
+    return sheet_of(out, 8)
+
+
+def lumen_ring(frames=12, W=256, H=160):
+    """A ring of light on the ground, spreading from the silo and fading."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2))
+    out = []
+    for f in range(frames):
+        t = f / (frames - 1)
+        radius = 0.25 + 0.7 * t
+        fade = (1 - t) ** 1.5
+        ring = np.exp(-((r - radius) / 0.05) ** 2) * fade
+        fill = np.exp(-(r / radius) ** 2 * 3) * fade * 0.35
+        rgb = (ring * 0.5)[..., None] * WHITE + (ring + fill)[..., None] * LUMEN_GOLD
+        out.append(additive(rgb))
+    return sheet_of(out, 6)
+
+
+def lumen_sparkles(frames=24, W=80, H=286):
+    """Light motes drifting and twinkling: replaces the rocket smoke (same
+    frame size as the vanilla smoke, so its positions still fit)."""
+    rng = np.random.default_rng(3)
+    n = 70
+    px, py = rng.uniform(10, W - 10, n), rng.uniform(10, H - 30, n)
+    vx, vy = rng.normal(0, 0.6, n), rng.uniform(0.5, 2.5, n)
+    size, offset = rng.uniform(1.0, 2.6, n), rng.uniform(0, 2 * math.pi, n)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    out = []
+    for f in range(frames):
+        t = f / frames
+        a = np.zeros((H, W), np.float32)
+        for i in range(n):
+            cx, cy = px[i] + vx[i] * f, py[i] + vy[i] * f
+            if not (0 <= cx < W and 0 <= cy < H):
+                continue
+            twinkle = 0.5 + 0.5 * math.sin(offset[i] + t * 4 * math.pi)
+            fade = 1 - t
+            d2 = (x - cx) ** 2 + (y - cy) ** 2
+            a += np.exp(-d2 / (2 * size[i] ** 2)) * twinkle * fade
+            # a small cross: sparkles, not dust
+            a += (np.exp(-((x - cx) / 0.7) ** 2 - ((y - cy) / (size[i] * 3)) ** 2)
+                  + np.exp(-((y - cy) / 0.7) ** 2 - ((x - cx) / (size[i] * 3)) ** 2)) * 0.4 * twinkle * fade
+        out.append(additive(np.clip(a, 0, 1)[..., None] * WHITE))
+    return sheet_of(out, 8)
+
+
+SILO_ICON = {
+    # satellite: palette of its silo icon
+    "duo-stars-lumen": [(0, (16, 14, 26)), (0.45, (74, 70, 104)), (0.8, (170, 162, 206)), (0.95, (255, 226, 160)), (1, (255, 246, 220))],
+}
+
+# Light of each satellite's silo: the vanilla hole light, rocket glow, glare
+# and engine emission are orange; tints cannot whiten them, so they are
+# remapped through the satellite's light ramp.
+SILO_LIGHT = {
+    "duo-stars-lumen": [(0, (0, 0, 0)), (0.35, (150, 100, 40)), (0.7, (255, 214, 140)), (1, (255, 255, 240))],
+}
+SILO_LIGHT_FILES = {
+    "hole-light": "01-rocket-silo-hole-light.png",
+    "rocket-glow": "03-rocket-over-glow.png",
+    "rocket-glare": "03-rocket-over-glare.png",
+    "rocket-emission": "rocket-static-emission.png",
+}
+
+
+def make_satellite_silos():
+    for name, pal in SILO_LIGHT.items():
+        key = name.replace("duo-stars-", "")
+        for file, source in SILO_LIGHT_FILES.items():
+            mapped = gradient_map(vanilla("base/graphics/entity/rocket-silo/" + source), pal, lo=0, hi=100)
+            save(mapped, f"entity/satellite-silo/{key}-{file}.png")
+    save(light_dot(), "entity/satellite-silo/light-dot.png")
+    save(lumen_beam(), "entity/satellite-silo/lumen-beam.png", "lumen-beam")
+    save(lumen_pillar(), "entity/satellite-silo/lumen-pillar.png", "lumen-pillar")
+    save(lumen_ring(), "entity/satellite-silo/lumen-ring.png", "lumen-ring")
+    save(lumen_sparkles(), "entity/satellite-silo/lumen-sparkles.png", "lumen-sparkles")
+    for name, pal in SILO_ICON.items():
+        save(gradient_map(vanilla("base/graphics/icons/rocket-silo.png"), pal), f"icons/{name}-silo.png", name + "-silo")
+
+
+SATELLITE_ORES = ["duo-stars-regolith", "duo-stars-light-crystal"]
+
+
+def make_satellite_graphics():
+    """Everything the satellites' own economies need (--only satellites)."""
+    make_ores(SATELLITE_ORES)
+    make_satellites()
+    make_satellite_silos()
 
 
 # ------------------------------------------------------------------- turrets
@@ -1409,7 +1592,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
-    ap.add_argument("--only", choices=["missions", "tiers"], help="build one group only (missions needs no Factorio data)")
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites"],
+                    help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
     if args.only == "missions":
@@ -1421,6 +1605,12 @@ def main():
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
+    if args.only == "satellites":
+        make_satellite_graphics()
+        if args.preview:
+            make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
     if args.only == "tiers":
         make_tiers()
         if args.preview:
@@ -1431,6 +1621,7 @@ def main():
     make_mapped_icons()
     make_procedural_icons()
     make_satellites()
+    make_satellite_silos()
     make_turrets()
     make_titans()
     make_repair_tower()

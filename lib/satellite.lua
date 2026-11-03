@@ -22,22 +22,28 @@ end
 local function on_site(id)
   return {{property = SURFACE_PROPERTY, min = id, max = id}}
 end
+--- Surface conditions: only on the satellite `id`.
+satellite.on_site = on_site
 
 local function parent_position(parent)
   local angle = parent.orientation * 2 * math.pi
   return {x = parent.distance * math.sin(angle), y = -parent.distance * math.cos(angle)}
 end
 
--- Map generation: Nauvis land tiles only (no water), rocks, the satellite ore.
-local function map_gen(tiles, ore)
+-- Map generation: the given land tiles only (no water), rocks (or the
+-- satellite's own decoratives and entities), the satellite ore.
+local function map_gen(params)
   local settings = table.deepcopy(data.raw.planet.nauvis.map_gen_settings)
   settings.autoplace_controls = {rocks = {}}
   local tile_settings = {}
-  for _, tile in pairs(tiles) do tile_settings[tile] = {} end
+  for _, tile in pairs(params.tiles) do tile_settings[tile] = {} end
+  local decoratives, entities = {}, {}
+  for _, name in pairs(params.decoratives or {"medium-rock", "small-rock", "tiny-rock"}) do decoratives[name] = {} end
+  for _, name in pairs(params.entities or {"big-rock", "huge-rock"}) do entities[name] = {} end
   settings.autoplace_settings = {
     tile = {settings = tile_settings},
-    decorative = {settings = {["medium-rock"] = {}, ["small-rock"] = {}, ["tiny-rock"] = {}}},
-    entity = {settings = {["big-rock"] = {}, ["huge-rock"] = {}}},
+    decorative = {settings = decoratives},
+    entity = {settings = entities},
   }
   settings.cliff_settings = nil
   return settings
@@ -56,7 +62,7 @@ local function technology(params)
   }
 end
 
---- params: name, id, parent, orientation, tiles, ore, product, pack_ingredients,
+--- params: name, id, parent, orientation, tiles, decoratives, entities, ore, product, pack_ingredients,
 ---   discovery_prerequisites, discovery_packs, connections = {{from, to, length, asteroids}},
 ---   surface_properties, weather
 function satellite.create(params)
@@ -78,7 +84,7 @@ function satellite.create(params)
   planet.magnitude = 0.45
   planet.gravity_pull = 5
   planet.map_seed_offset = 1000 * params.id
-  planet.map_gen_settings = map_gen(params.tiles, params.ore.name)
+  planet.map_gen_settings = map_gen(params)
   planet.pollutant_type = nil
   -- weather: keep the parent's falling snow or dust around the player.
   if not params.weather then

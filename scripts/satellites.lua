@@ -1,9 +1,53 @@
 -- Satellites are small worlds: their map is limited so that a visit stays
--- short (2 to 3 hours the first time).
+-- short. What is made on a satellite stays there: exclusive items are too
+-- heavy for rockets (lib/satellite-economy.lua), and a player who leaves
+-- drops them at the silo.
 
 local satellites = {}
 
 local MAP_SIZE = 1024 -- tiles, square
+
+-- item name -> satellite name, from the data stage.
+local function exclusives()
+  local data = prototypes.mod_data["duo-stars-exclusive-items"]
+  return data and data.data or {}
+end
+
+local function satellite_of(surface)
+  return surface and surface.planet and surface.planet.name
+end
+
+-- Every inventory a player carries items in.
+local function carried(player, character)
+  local list = {}
+  if character and character.valid then
+    for _, index in pairs({defines.inventory.character_main, defines.inventory.character_trash}) do
+      local inventory = character.get_inventory(index)
+      if inventory then table.insert(list, inventory) end
+    end
+  end
+  return list
+end
+
+--- Takes from `player` every exclusive item that does not belong to
+--- `here` (a satellite name, or nil). Calls `drop(stack)` for each stack and
+--- returns the number of items taken.
+local function strip(player, character, here, drop)
+  local items = exclusives()
+  local taken = 0
+  local function check(stack)
+    if stack and stack.valid_for_read and items[stack.name] and items[stack.name] ~= here then
+      taken = taken + stack.count
+      drop(stack)
+      stack.clear()
+    end
+  end
+  check(player.cursor_stack)
+  for _, inventory in pairs(carried(player, character)) do
+    for i = 1, #inventory do check(inventory[i]) end
+  end
+  return taken
+end
 
 satellites.events = {
   [defines.events.on_surface_created] = function(event)
@@ -13,6 +57,30 @@ satellites.events = {
     settings.width = MAP_SIZE
     settings.height = MAP_SIZE
     surface.map_gen_settings = settings
+  end,
+
+  -- Leaving a satellite in a rocket: its materials stay at the silo.
+  [defines.events.on_cargo_pod_started_ascending] = function(event)
+    local pod = event.cargo_pod
+    local player = event.player_index and game.get_player(event.player_index)
+    if not (player and pod and pod.valid) then return end
+    local surface = pod.surface
+    local here = satellite_of(surface)
+    local position = pod.position
+    local taken = strip(player, pod.get_passenger(), nil, function(stack)
+      if here and exclusives()[stack.name] == here then
+        surface.spill_item_stack{position = position, stack = stack, enable_looted = true, allow_belts = false}
+      end
+    end)
+    if taken > 0 then player.print({"duo-stars.exclusive-left", {"space-location-name." .. (here or "nauvis")}}) end
+  end,
+
+  -- Any other way off a satellite: what does not belong here fades away.
+  [defines.events.on_player_changed_surface] = function(event)
+    local player = game.get_player(event.player_index)
+    if not (player and player.character) then return end
+    local taken = strip(player, player.character, satellite_of(player.surface), function() end)
+    if taken > 0 then player.print({"duo-stars.exclusive-faded"}) end
   end,
 }
 

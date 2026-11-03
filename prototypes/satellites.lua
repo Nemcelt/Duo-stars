@@ -16,7 +16,11 @@ satellite.create{
   id = 1,
   parent = "nauvis",
   orientation = 0.6,
-  tiles = {"sand-1", "sand-2", "sand-3", "dirt-1", "dirt-2", "dry-dirt"},
+  -- Pearl and gold crystalline dust, covered in glowing light crystals
+  -- (prototypes/satellite-economy/lumen.lua).
+  tiles = {"duo-stars-lumen-dust-flat", "duo-stars-lumen-dust-crests", "duo-stars-lumen-dust-lumpy", "duo-stars-lumen-dust-patchy"},
+  decoratives = {"duo-stars-light-crystal-shards", "small-rock", "tiny-rock"},
+  entities = {"duo-stars-light-crystal-cluster", "big-rock"},
   ore = {name = "duo-stars-titanium-ore", tint = {r = 0.70, g = 0.75, b = 0.85, a = 1}, map_color = {0.55, 0.60, 0.70}},
   product = {name = "duo-stars-titanium-plate"},
   pack_ingredients = {

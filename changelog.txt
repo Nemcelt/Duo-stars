@@ -2,6 +2,8 @@
 Version: 0.7.0
 Date: 2026-11-02
   Features:
+    - Satellites are self-sufficient: land with an empty inventory and leave in a rocket built from what is found there. Each satellite has its own resources, its own buildings, recipes that replace the Nauvis chains, and a satellite silo whose rocket takes 10 local parts. What is made on a satellite stays there: its materials are too heavy for rockets and a player who leaves drops them at the silo. Only the satellite metal and its survey data travel.
+    - Lumen, the moon of light: pearl and golden dust covered in light crystals that glow at night. Regolith (smelted into iron, refined into iron, copper and stone), light crystals, titanium and coal. The Prism refracts crystals into light flux, then makes electronic circuits, photonic processors, photonic matrices and photonic fuel; the flux lantern makes electricity without water. The Lumen silo is dark at rest; at launch a ring of light wakes it, a pillar of light shoots into the sky and the rocket climbs on a beam of light, trailing sparkles.
     - Missions (first step): now and then a production mission is announced on Nauvis, sized to what the base made in the last 10 minutes. Its timer starts once every connected player votes Ready; everyone voting Ignore drops it. No penalty for failing.
     - Missions can also ask for a new production line: an item never made on Nauvis whose ingredients all are.
     - Five more mission types: delivery into a golden mission chest (after Lumen), clearing the nearest group of nests (marked on the map), building more of a machine the base uses, finishing a research the labs can reach in time, and repelling an enemy wave without losing a turret (off by default, map setting "Missions: Defense missions").

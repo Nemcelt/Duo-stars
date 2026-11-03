@@ -34,7 +34,13 @@ ICON_SIZE = 512
 BUILDINGS = {
     # scale: the model is built 3 tiles wide, the building is 2x2.
     "alloy-furnace": {"frame": (320, 384), "shift": (0.5, -0.8), "scale": 2 / 3},
+    # Lumen: the Prism (3x3), the flux lantern (2x2), crystal clusters and shards.
+    "prism": {"frame": (352, 416), "shift": (0.5, -1.25)},
+    "flux-lantern": {"frame": (224, 320), "shift": (0.4, -1.0)},
 }
+for _k in range(1, 5):
+    BUILDINGS[f"light-crystal-cluster-{_k}"] = {"frame": (192, 256), "shift": (0, -0.9)}
+    BUILDINGS[f"light-crystal-shards-{_k}"] = {"frame": (96, 96), "shift": (0, -0.2)}
 
 
 # ---------------------------------------------------------------- scene
@@ -614,6 +620,170 @@ def model_alloy_furnace(p):
     cylinder(0.07, 0.9, (-1.05, -0.55, 0.42), p["bronze"], rotation=(math.pi / 2, 0, 0))
 
 
+# ---------------------------------------------------------------- Lumen
+# Light crystals: pale, half clear, glowing gold from inside. In buildings
+# they glow in the glow pass (drawn at night and while working); in icons
+# they always shine.
+
+def lumen_palette(p):
+    p["lumen_crystal"] = material("lumen_crystal", (0.40, 0.30, 0.78), 0.0, 0.12, transmission=0.1,
+                                  glow=(1.0, 0.74, 0.34), cold=(0.36, 0.27, 0.72), emit=((1.0, 0.70, 0.30), 0.25))
+    p["lumen_core"] = material("lumen_core", (1.0, 0.9, 0.7), 0.0, 0.1,
+                               glow=(1.0, 0.88, 0.58), cold=(0.86, 0.72, 0.46), emit=((1.0, 0.82, 0.5), 0.6))
+    p["lumen_icon_crystal"] = material("lumen_icon_crystal", (0.40, 0.30, 0.80), 0.0, 0.1, transmission=0.1,
+                                       emit=((1.0, 0.70, 0.30), 0.4))
+    p["lumen_icon_light"] = material("lumen_icon_light", (1.0, 0.8, 0.45), 0.0, 0.2, emit=((1.0, 0.72, 0.30), 1.2))
+    p["pearl"] = material("pearl", (0.42, 0.40, 0.52), 0.3, 0.4, noise=0.25, film=320)
+    p["night_metal"] = material("night_metal", (0.16, 0.15, 0.22), 0.85, 0.4, noise=0.25)
+    return p
+
+
+def crystal(base, length, radius, tilt=0.0, yaw=0.0, mat=None):
+    """Hexagonal crystal standing on `base`, leaning by `tilt` towards `yaw`."""
+    direction = Vector((math.sin(tilt) * math.cos(yaw), math.sin(tilt) * math.sin(yaw), math.cos(tilt)))
+    body = length * 0.78
+    centre = Vector(base) + direction * (body / 2)
+    rotation = direction.to_track_quat("Z", "Y").to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=body, location=centre, rotation=rotation, vertices=6)
+    finish(bpy.context.active_object, mat, 0.006)
+    tip = Vector(base) + direction * (body + length * 0.11)
+    bpy.ops.mesh.primitive_cone_add(radius1=radius, radius2=0, depth=length * 0.22, location=tip, rotation=rotation,
+                                    vertices=6)
+    finish(bpy.context.active_object, mat, 0.004)
+
+
+def model_crystal_cluster(seed, small=False):
+    """A cluster of light crystals growing from a pale rock."""
+    def build_model(p):
+        import random
+        lumen_palette(p)
+        rng = random.Random(seed)
+        scale = 0.32 if small else 1.0
+        if not small:
+            for k in range(5):  # rock it grows from
+                sphere(rng.uniform(0.25, 0.4), (rng.uniform(-0.45, 0.45), rng.uniform(-0.3, 0.3), 0.02), p["pearl"],
+                       scale=(1.3, 1.0, 0.45))
+        count = 4 if small else rng.randint(7, 10)
+        for k in range(count):
+            a = rng.uniform(0, 2 * math.pi)
+            r = rng.uniform(0, 0.45) * scale
+            main = k == 0
+            crystal((r * math.cos(a), r * math.sin(a), 0.05 * scale),
+                    (rng.uniform(1.3, 1.9) if main else rng.uniform(0.5, 1.2)) * scale,
+                    (rng.uniform(0.13, 0.17) if main else rng.uniform(0.06, 0.11)) * scale,
+                    tilt=(rng.uniform(0, 0.15) if main else rng.uniform(0.25, 0.7)), yaw=a,
+                    mat=p["lumen_crystal"])
+    return build_model
+
+
+def model_prism(p):
+    """The Prism, 3x3: a great light crystal floats between four pearl
+    pillars over a lens; burner doors at the front, flux trays around."""
+    lumen_palette(p)
+    octagon = [(1.42 * math.cos(math.pi / 8 + k * math.pi / 4), 1.42 * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    prism(octagon, 0, 0, 0.24, (0, 0, 0), p["night_metal"], bevel=0.03)
+    inner = [(1.15 * math.cos(math.pi / 8 + k * math.pi / 4), 1.15 * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    prism(inner, 0, 0.24, 0.36, (0, 0, 0), p["pearl"], bevel=0.02)
+    # lens dish under the crystal
+    cylinder(0.62, 0.08, (0, 0.1, 0.42), p["titanium"])
+    sphere(0.55, (0, 0.1, 0.47), p["lumen_core"], scale=(1, 1, 0.12))
+    # four pillars with crystal caps and arms holding the ring
+    for x, y in ((-0.95, -0.85), (0.95, -0.85), (-0.95, 1.05), (0.95, 1.05)):
+        box((0.26, 0.26, 1.9), (x, y, 1.3), p["pearl"], 0.04, taper=0.8)
+        box((0.32, 0.32, 0.12), (x, y, 0.42), p["night_metal"], 0.02)
+        crystal((x, y, 2.25), 0.5, 0.09, mat=p["lumen_crystal"])
+        arm = Vector((-x, 0.1 - y, 0)) * 0.55
+        mid = Vector((x, y, 1.95)) + arm / 2
+        cylinder(0.035, arm.length, tuple(mid), p["titanium"], rotation=arm.to_track_quat("Z", "Y").to_euler(), vertices=12)
+    torus(0.55, 0.05, (0, 0.1, 1.95), p["titanium"])
+    torus(0.55, 0.02, (0, 0.1, 1.95), p["lumen_core"])
+    # the great crystal: double-pointed, floating
+    for direction in (1, -1):
+        bpy.ops.mesh.primitive_cone_add(radius1=0.46, radius2=0, depth=1.1 if direction > 0 else 0.7,
+                                        location=(0, 0.1, 1.55 + direction * (0.55 if direction > 0 else 0.35)),
+                                        rotation=(0 if direction > 0 else math.pi, 0, 0.3), vertices=6)
+        finish(bpy.context.active_object, p["lumen_crystal"], 0.01)
+    sphere(0.16, (0, 0.1, 1.55), p["lumen_core"])
+    # burner doors at the front, flux trays on the sides
+    box((0.9, 0.12, 0.42), (0, -1.2, 0.55), p["night_metal"], 0.03)
+    box((0.6, 0.04, 0.2), (0, -1.27, 0.55), p["lumen_core"], 0.01)
+    for side in (-1, 1):
+        box((0.45, 0.6, 0.12), (side * 1.05, 0.15, 0.42), p["titanium"], 0.02)
+        for k in range(3):
+            crystal((side * 1.05 + (k - 1) * 0.12, 0.1 + 0.08 * k, 0.48), 0.28, 0.05, tilt=0.4, yaw=k * 2.0,
+                    mat=p["lumen_crystal"])
+
+
+def model_flux_lantern(p):
+    """Flux lantern, 2x2: a burner base under a cage holding a crystal of
+    light, a copper coil on top."""
+    lumen_palette(p)
+    box((1.85, 1.85, 0.2), (0, 0, 0.1), p["night_metal"], 0.03)
+    box((1.4, 1.4, 0.55), (0, 0.05, 0.47), p["pearl"], 0.04)
+    box((0.6, 0.06, 0.24), (0, -0.66, 0.42), p["lumen_core"], 0.01)  # fire door
+    box((0.72, 0.08, 0.06), (0, -0.67, 0.58), p["night_metal"], 0.01)
+    for k in range(6):  # cage bars
+        a = 2 * math.pi * k / 6
+        cylinder(0.03, 1.2, (0.45 * math.cos(a), 0.05 + 0.45 * math.sin(a), 1.35), p["titanium"], vertices=12)
+    torus(0.46, 0.04, (0, 0.05, 0.78), p["titanium"])
+    torus(0.46, 0.04, (0, 0.05, 1.95), p["titanium"])
+    crystal((0, 0.05, 0.8), 1.05, 0.2, mat=p["lumen_crystal"])
+    sphere(0.14, (0, 0.05, 1.25), p["lumen_core"])
+    cylinder(0.32, 0.12, (0, 0.05, 2.05), p["night_metal"])
+    for k in range(5):
+        torus(0.2, 0.035, (0, 0.05, 2.15 + 0.07 * k), p["copper"])
+    cylinder(0.05, 0.5, (0, 0.05, 2.35), p["steel"], vertices=12)
+    sphere(0.08, (0, 0.05, 2.62), p["lumen_core"])
+    for x in (-0.75, 0.75):  # insulators
+        cylinder(0.07, 0.3, (x, 0.65, 0.9), p["white"], vertices=16)
+
+
+def model_light_flux(p):
+    """A mote of light caught in a ring of small crystals."""
+    lumen_palette(p)
+    sphere(0.22, (0, 0, 0.3), p["lumen_icon_light"])
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        crystal((0.33 * math.cos(a), 0.33 * math.sin(a), 0.0), 0.5, 0.06, tilt=0.5, yaw=a + math.pi, mat=p["lumen_icon_crystal"])
+
+
+def model_photonic_fuel(p):
+    """A titanium canister with glowing windows."""
+    lumen_palette(p)
+    cylinder(0.3, 0.9, (0, 0, 0.45), p["night_metal"])
+    for z in (0.12, 0.78):
+        torus(0.3, 0.04, (0, 0, z), p["titanium"])
+    for k in range(3):
+        a = 2 * math.pi * k / 3 - 0.6
+        box((0.12, 0.05, 0.5), (0.29 * math.cos(a), 0.29 * math.sin(a), 0.45), p["lumen_icon_light"], 0.02, (0, 0, a + math.pi / 2))
+    cylinder(0.12, 0.12, (0, 0, 0.95), p["titanium"])
+
+
+def model_photonic_processor(p):
+    """A dark chip with traces of light and a crystal at its heart."""
+    lumen_palette(p)
+    box((0.8, 0.8, 0.1), (0, 0, 0.05), p["night_metal"], 0.02)
+    for k in range(4):
+        box((0.6, 0.025, 0.012), (0, -0.27 + k * 0.18, 0.106), p["lumen_icon_light"], 0)
+    box((0.3, 0.3, 0.06), (0, 0, 0.13), p["titanium"], 0.02)
+    crystal((0, 0, 0.15), 0.22, 0.07, mat=p["lumen_icon_crystal"])
+    for k in range(5):
+        for side in (-1, 1):
+            box((0.05, 0.12, 0.02), (-0.3 + k * 0.15, side * 0.44, 0.03), p["gold"], 0.005)
+
+
+def model_photonic_matrix(p):
+    """A titanium frame holding a lattice of light crystals over a chip."""
+    lumen_palette(p)
+    box((0.95, 0.95, 0.1), (0, 0, 0.05), p["night_metal"], 0.02)
+    for side in (-1, 1):
+        box((0.95, 0.08, 0.16), (0, side * 0.44, 0.13), p["titanium"], 0.02)
+        box((0.08, 0.95, 0.16), (side * 0.44, 0, 0.13), p["titanium"], 0.02)
+    for i in range(3):
+        for j in range(3):
+            crystal(((i - 1) * 0.26, (j - 1) * 0.26, 0.1), 0.32, 0.06, mat=p["lumen_icon_crystal"])
+    sphere(0.08, (0, 0, 0.42), p["lumen_icon_light"])
+
 MODELS = {
     "duo-stars-bronze": model_ingots("bronze"),
     "duo-stars-titacier": model_ingots("titacier"),
@@ -634,7 +804,16 @@ MODELS = {
     "duo-stars-mutanium-rod": model_mutanium_rod,
     "duo-stars-lead-shielding": model_lead_shielding,
     "duo-stars-alloy-furnace": model_alloy_furnace,
+    "duo-stars-prism": model_prism,
+    "duo-stars-flux-lantern": model_flux_lantern,
+    "duo-stars-light-flux": model_light_flux,
+    "duo-stars-photonic-fuel": model_photonic_fuel,
+    "duo-stars-photonic-processor": model_photonic_processor,
+    "duo-stars-photonic-matrix": model_photonic_matrix,
 }
+for _k in range(1, 5):
+    MODELS[f"duo-stars-light-crystal-cluster-{_k}"] = model_crystal_cluster(100 + _k)
+    MODELS[f"duo-stars-light-crystal-shards-{_k}"] = model_crystal_cluster(200 + _k, small=True)
 for _tier in range(2, 7):
     MODELS[f"duo-stars-frame-{_tier}"] = (lambda t: lambda p: model_frame(p, t))(_tier)
     MODELS[f"duo-stars-board-{_tier}"] = (lambda t: lambda p: model_board(p, t))(_tier)
@@ -649,6 +828,10 @@ ICON_VIEW = {
     "duo-stars-silver-paste": (0, 50),
     "duo-stars-duo-alloy": (20, 50),
     "duo-stars-alloy-furnace": (0, 45),
+    "duo-stars-prism": (0, 40),
+    "duo-stars-flux-lantern": (0, 40),
+    "duo-stars-photonic-processor": (-20, 55),
+    "duo-stars-photonic-matrix": (-20, 55),
 }
 for _tier in range(2, 7):
     ICON_VIEW[f"duo-stars-board-{_tier}"] = (-20, 55)

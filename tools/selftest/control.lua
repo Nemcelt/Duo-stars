@@ -44,6 +44,74 @@ script.on_init(function()
     end
   end
 
+  -- Satellite economies: from what can be mined on the satellite and the
+  -- recipes allowed there, the rocket home and the basic buildings can be made.
+  local function allowed_on(conditions, planet)
+    local properties = planet.prototype.surface_properties or {}
+    for _, condition in pairs(conditions or {}) do
+      local value = properties[condition.property]
+      if value == nil then value = prototypes.surface_property[condition.property].default_value end
+      if (condition.min and value < condition.min) or (condition.max and value > condition.max) then return false end
+    end
+    return true
+  end
+  local AUTONOMY = {
+    ["duo-stars-lumen"] = {"duo-stars-lumen-silo", "rocket-part", "duo-stars-lumen-data", "duo-stars-prism",
+      "duo-stars-flux-lantern", "stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt",
+      "inserter", "assembling-machine-1", "medium-electric-pole", "steel-furnace"},
+  }
+  for name, needed in pairs(AUTONOMY) do
+    local planet = game.planets[name]
+    local surface = planet.surface
+    local have = {}
+    local mined = {}
+    for _, entity in pairs(surface.find_entities_filtered{type = {"resource", "simple-entity"}}) do
+      mined[entity.name] = true
+    end
+    for entity_name in pairs(mined) do
+      for _, product in pairs(prototypes.entity[entity_name].mineable_properties.products or {}) do
+        if product.type == "item" then have[product.name] = true end
+      end
+    end
+    local sources = {}
+    for item in pairs(have) do table.insert(sources, item) end
+    table.sort(sources)
+    local changed = true
+    while changed do
+      changed = false
+      for recipe_name, recipe in pairs(prototypes.recipe) do
+        if not string.find(recipe_name, "%-recycling$") and not recipe.parameter
+          and allowed_on(recipe.surface_conditions, planet) then
+          local ok = true
+          for _, ingredient in pairs(recipe.ingredients) do
+            if not have[ingredient.name] then ok = false break end
+          end
+          if ok then
+            for _, product in pairs(recipe.products) do
+              if not have[product.name] then have[product.name] = true changed = true end
+            end
+          end
+        end
+      end
+    end
+    local missing = {}
+    for _, item in pairs(needed) do
+      if not have[item] then table.insert(missing, item) end
+    end
+    report(#missing == 0, name .. " is self-sufficient from " .. table.concat(sources, ", ")
+      .. (#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or ""))
+  end
+
+  -- Exclusive items are too heavy for rockets.
+  local exclusive = prototypes.mod_data["duo-stars-exclusive-items"].data
+  local light = true
+  for item_name in pairs(exclusive) do
+    if prototypes.item[item_name].weight <= 1000000 then light = false end
+  end
+  report(light and table_size(exclusive) > 0, "satellite items cannot be sent by rocket (" .. table_size(exclusive) .. " items)")
+  report(game.surfaces["duo-stars-lumen"].count_entities_filtered{name = "duo-stars-light-crystal-cluster"} > 20,
+    "duo-stars-lumen is covered in light crystals")
+
   -- Every Duo Stars recipe must be reachable through a technology or enabled at start.
   local unlocked = {}
   for _, technology in pairs(prototypes.technology) do
