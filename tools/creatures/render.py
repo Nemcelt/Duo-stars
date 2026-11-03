@@ -19,6 +19,7 @@ Direction 0 faces north (up the screen), then clockwise in 16 steps.
 --probe lists the actions and the model size, and renders direction 0 of the
 first frame of each animation to build/<creature>/probe/, to check facing,
 size and palette before a full render. --quick renders 4 directions only.
+--resume keeps the frames already rendered (after an interrupted render).
 """
 
 import json
@@ -43,7 +44,7 @@ def arguments():
     if not argv:
         sys.exit("usage: blender -b -P render.py -- <creature> [--probe] [--quick]")
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
-    return argv[0], "--probe" in argv, "--quick" in argv, only
+    return argv[0], "--probe" in argv, "--quick" in argv, only, "--resume" in argv
 
 
 # -------------------------------------------------------------------- scene
@@ -373,7 +374,7 @@ class Rig:
 
 
 def main():
-    name, probe, quick, only = arguments()
+    name, probe, quick, only, resume = arguments()
     with open(os.path.join(HERE, "creatures.json"), encoding="utf-8") as f:
         config = json.load(f)[name]
     config["name"] = name
@@ -416,6 +417,8 @@ def main():
                     rig.set_roll(spec.get("roll", 0) * progress * progress * (3 - 2 * progress))
                     folder = os.path.join(out, "probe") if probe else os.path.join(out, animation, render_pass)
                     file = f"{animation}.png" if probe else f"d{direction:02d}_f{index:02d}.png"
+                    if resume and os.path.isfile(os.path.join(folder, file)):
+                        continue
                     rig.render(os.path.join(folder, file))
     print("done:", out)
 
