@@ -9,6 +9,9 @@ graphics/entity/<creature>/<animation>[-shadow|-glow].png, split over several
 files when a sheet would pass 8192 px. The sizes, shifts and file lists go to
 prototypes/creatures/<creature>.lua, which the creature prototype reads.
 The glow layer shares the colour layer's box.
+"downscale" in creatures.json ({pass: factor}) shrinks a pass's sheets, with a
+larger sprite scale to keep the same size in game (a big creature at 32 px
+per tile instead of 64 keeps the mod small).
 """
 
 import argparse
@@ -35,6 +38,13 @@ def frames(folder):
         m = re.match(r"d(\d+)_f(\d+)\.png", os.path.basename(path))
         found[(int(m[1]), int(m[2]))] = path
     return found
+
+
+def fit(box, factor):
+    """Grows a box so its sizes divide by 2 * factor (whole pixels once shrunk)."""
+    x0, y0, x1, y1 = box
+    step = 2 * factor
+    return (x0 - (-(x1 - x0)) % step, y0 - (-(y1 - y0)) % step, x1, y1)
 
 
 def union_box(images, threshold=4):
@@ -73,6 +83,11 @@ def lua(value, indent=""):
 def assemble(name, preview=None):
     build = os.path.join(HERE, "build", name)
     out_dir = os.path.join(REPO, "graphics", "entity", name)
+    with open(os.path.join(HERE, "creatures.json"), encoding="utf-8") as f:
+        downscale = json.load(f)[name].get("downscale", {})
+    if os.path.isdir(out_dir):  # sheets of an earlier render may be split differently
+        for old in glob.glob(os.path.join(out_dir, "*.png")):
+            os.remove(old)
     os.makedirs(out_dir, exist_ok=True)
     result = {}
     previews = []
@@ -89,13 +104,17 @@ def assemble(name, preview=None):
             count = max(f for _, f in found) + 1
             images = {key: Image.open(path).convert("RGBA") for key, path in found.items()}
             size = next(iter(images.values())).size
+            factor = downscale.get(render_pass, 1)
             if render_pass == "glow":
                 box = color_box
             else:
                 box = union_box(images.values(), 4 if render_pass == "color" else 16)
                 if render_pass == "color":
+                    box = fit(box, max(factor, downscale.get("glow", 1)))
                     color_box = box
-            w, h = box[2] - box[0], box[3] - box[1]
+                else:
+                    box = fit(box, factor)
+            w, h = (box[2] - box[0]) // factor, (box[3] - box[1]) // factor
             per_file = max(1, MAX_SHEET // h)
             files = []
             for start in range(0, len(directions), per_file):
@@ -104,7 +123,10 @@ def assemble(name, preview=None):
                 for r, d in enumerate(rows):
                     for f in range(count):
                         if (d, f) in images:
-                            sheet.paste(images[(d, f)].crop(box), (f * w, r * h))
+                            frame = images[(d, f)].crop(box)
+                            if factor > 1:
+                                frame = frame.resize((w, h), Image.LANCZOS)
+                            sheet.paste(frame, (f * w, r * h))
                 part = "" if len(directions) <= per_file else f"-{start // per_file + 1}"
                 file = f"{animation}{suffix}{part}.png"
                 if render_pass == "shadow":  # only the alpha matters
@@ -125,6 +147,7 @@ def assemble(name, preview=None):
                 "width": w,
                 "height": h,
                 "shift": [round(centre[0] / PX_PER_TILE, 4), round(centre[1] / PX_PER_TILE, 4)],
+                "scale": 0.5 * factor,
             }
             if render_pass == "color":
                 previews.append((animation, [images[(d, 0)].crop(box) for d in directions]))

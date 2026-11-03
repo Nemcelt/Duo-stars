@@ -28,6 +28,7 @@ Date: 2026-11-02
     - Titans: the vanilla animations at a larger scale with an obsidian body, molten orange markings that glow in the dark, and their own icons.
     - Titan biter rendered from a 3D rhino beetle (aaadragon, CC BY 4.0, see CREDITS.md): 16 directions, walk, attack and a death where it rolls onto its back, with its own shadow and glowing joints.
     - Titan spitter rendered from a 3D worm monster (CR!STALLL, CC BY 4.0): obsidian body with lava veins, acid spat from its mouth in every direction.
+    - Colossus rendered from the Beetle Golem (killyoverdrive and Dm3d, CC-BY-SA 3.0): obsidian plates split by glowing lava cracks, walk, smash attack and collapse in 16 directions, and a wake-up animation where it rises from the ground.
     - Mission interface: Duo emblem button, mission window with a starry banner, drawn Ready and Ignore buttons, vote badges, reward card, and a HUD with an orbiting emblem and draining timer.
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0

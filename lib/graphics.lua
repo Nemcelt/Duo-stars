@@ -98,7 +98,7 @@ function graphics.creature_animation(sprites, animation, extra)
     local sheet = sprites[animation][pass]
     if sheet then
       local layer = table.deepcopy(sheet)
-      layer.scale = 0.5
+      layer.scale = layer.scale or 0.5
       layer.usage = "enemy"
       for key, value in pairs(settings[pass]) do layer[key] = value end
       for key, value in pairs(extra or {}) do layer[key] = value end

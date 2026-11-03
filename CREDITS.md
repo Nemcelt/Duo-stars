@@ -8,3 +8,4 @@ creature sprites below are rendered from third-party 3D models with
 | --- | --- | --- | --- | --- |
 | Titan biter | [A Rhino beetle](https://sketchfab.com/3d-models/a-rhino-beetle-83b3e7f2c3d84678a06d68d360efac50) | aaadragon | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Recoloured, rendered to sprites |
 | Titan spitter | [Worm Monster](https://sketchfab.com/3d-models/worm-monster-5563066315694125b741901681d387c5) | CR!STALLL | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Recoloured, rendered to sprites |
+| Boss (Colossus) | [Beetle Golem](https://opengameart.org/content/beetle-golem) | killyoverdrive (model), Dm3d (animations) | [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | New lava-crack material, rendered to sprites; the derived sprites in `graphics/entity/beetle-golem` are under CC-BY-SA 3.0 too |

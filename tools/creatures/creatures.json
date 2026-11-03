@@ -280,6 +280,7 @@
   },
   "beetle-golem": {
     "length": 5.0,
+    "downscale": {"color": 2, "glow": 4, "shadow": 4},
     "frame": [
       768,
       1024
