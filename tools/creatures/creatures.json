@@ -269,9 +269,9 @@
       },
       "attack": {
         "action": "ATTACK",
-        "frames": 11,
+        "frames": 22,
         "mouth_bone": "Bone.019",
-        "mouth_at": 0.6
+        "mouth_at": 0.81
       },
       "die": {
         "action": "DEATH",
@@ -388,14 +388,6 @@
         "action": "Death",
         "frames": 24,
         "mode": "once"
-      },
-      "wake": {
-        "action": "Sleep_End",
-        "frames": 16,
-        "mode": "once",
-        "directions": [
-          8
-        ]
       }
     }
   }

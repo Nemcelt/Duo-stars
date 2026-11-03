@@ -73,6 +73,24 @@ end
 local BITER_MODEL = graphics.creature("rhino-beetle")
 local SPITTER_MODEL = graphics.creature("worm-monster")
 
+-- The worm's 22 attack frames hold two strikes; its attack plays the second,
+-- like the vanilla spitter: it rears up during the warmup (11-16), spits
+-- while lunging (17-19, where its mouth point is measured, see
+-- tools/creatures/creatures.json) and rears back before walking again.
+local WORM_ATTACK = {
+  warmup_frame_sequence = {11, 12, 13, 14, 15, 16},
+  warmup2_frame_sequence = {16, 16, 16, 16, 16, 16},
+  attacking_frame_sequence = {16, 17, 18, 19, 19, 18, 19, 19, 18, 17},
+  cooldown_frame_sequence = {16},
+  prepared_frame_sequence = {16},
+  back_to_walk_frame_sequence = {16, 15, 14, 13, 12, 11},
+  warmup_animation_speed = 1 / 6 * 0.4,
+  attacking_animation_speed = 1 / 10 * 0.4,
+  cooldown_animation_speed = 0.4 * 0.125,
+  prepared_animation_speed = 0.5 * 0.4,
+  back_to_walk_animation_speed = 1 / 6 * 0.4,
+}
+
 --- Run, attack and corpse animations from a rendered model.
 --- `distance_per_frame`: tiles walked per run frame, so the feet do not slide.
 local function use_model(unit, dead, model, distance_per_frame)
@@ -198,6 +216,9 @@ local spitter_corpse = corpse("behemoth-spitter-corpse", SPITTER .. "-corpse", S
   SPITTER_ACCENT, add_spitter_die_animation)
 use_model(biter, biter_corpse, BITER_MODEL, 0.2)
 use_model(spitter, spitter_corpse, SPITTER_MODEL, 0.12)
+if SPITTER_MODEL and SPITTER_MODEL.attack and SPITTER_MODEL.attack.color.frame_count == 22 then
+  spitter.alternative_attacking_frame_sequence = WORM_ATTACK
+end
 
 data:extend{biter, spitter, worm, biter_corpse, spitter_corpse}
 

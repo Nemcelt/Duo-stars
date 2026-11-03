@@ -3,38 +3,38 @@ return {
   attack = {
     color = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/attack.png"},
-      lines_per_file = 29,
-      line_length = 11,
-      frame_count = 11,
+      lines_per_file = 28,
+      line_length = 22,
+      frame_count = 22,
       direction_count = 16,
-      width = 256,
-      height = 276,
-      shift = {0, -0.8594},
+      width = 240,
+      height = 284,
+      shift = {0, -0.7812},
       scale = 0.5
     },
     shadow = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/attack-shadow.png"},
-      lines_per_file = 60,
-      line_length = 11,
-      frame_count = 11,
+      lines_per_file = 64,
+      line_length = 22,
+      frame_count = 22,
       direction_count = 16,
-      width = 138,
-      height = 136,
-      shift = {0.8438, 0.3594},
+      width = 142,
+      height = 128,
+      shift = {0.7812, 0.3438},
       scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/attack-glow.png"},
-      lines_per_file = 29,
-      line_length = 11,
-      frame_count = 11,
+      lines_per_file = 28,
+      line_length = 22,
+      frame_count = 22,
       direction_count = 16,
-      width = 256,
-      height = 276,
-      shift = {0, -0.8594},
+      width = 240,
+      height = 284,
+      shift = {0, -0.7812},
       scale = 0.5
     },
-    mouth = {{0, {-0.0403, -2.2938}}, {0.0625, {0.3423, -2.2338}}, {0.125, {0.6727, -2.0319}}, {0.1875, {0.9007, -1.7189}}, {0.25, {0.9916, -1.3425}}, {0.3125, {0.9316, -0.96}}, {0.375, {0.7297, -0.6295}}, {0.4375, {0.4167, -0.4015}}, {0.5, {0.0403, -0.3106}}, {0.5625, {-0.3423, -0.3706}}, {0.625, {-0.6727, -0.5725}}, {0.6875, {-0.9007, -0.8855}}, {0.75, {-0.9916, -1.2619}}, {0.8125, {-0.9316, -1.6445}}, {0.875, {-0.7297, -1.9749}}, {0.9375, {-0.4167, -2.2029}}}
+    mouth = {{0, {-0.0171, -2.3767}}, {0.0625, {0.5804, -2.2647}}, {0.125, {1.0895, -1.9325}}, {0.1875, {1.4328, -1.4308}}, {0.25, {1.5579, -0.8359}}, {0.3125, {1.4459, -0.2384}}, {0.375, {1.1137, 0.2707}}, {0.4375, {0.612, 0.614}}, {0.5, {0.0171, 0.7391}}, {0.5625, {-0.5804, 0.627}}, {0.625, {-1.0895, 0.2949}}, {0.6875, {-1.4328, -0.2069}}, {0.75, {-1.5579, -0.8017}}, {0.8125, {-1.4459, -1.3992}}, {0.875, {-1.1137, -1.9084}}, {0.9375, {-0.612, -2.2516}}}
   },
   die = {
     color = {
