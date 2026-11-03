@@ -24,10 +24,17 @@ for tech_name, technology in pairs(data.raw.technology) do
   end
 end
 
+-- Line whose highest tier gives each technology its icon: icon_line[group][science_tier].
+local icon_line = {}
+
 -- Registers the recipe in its technology, which also requires the
 -- technologies that unlock each ingredient.
-local function add_unlock(group, science_tier, recipe, tier)
+local function add_unlock(group, science_tier, recipe, tier, line)
   top_tier[group] = top_tier[group] or {}
+  icon_line[group] = icon_line[group] or {}
+  if tier > (top_tier[group][science_tier] or 0) or not icon_line[group][science_tier] then
+    icon_line[group][science_tier] = line
+  end
   top_tier[group][science_tier] = math.max(top_tier[group][science_tier] or 0, tier)
   techs[group] = techs[group] or {}
   techs[group][science_tier] = techs[group][science_tier] or {}
@@ -98,7 +105,14 @@ for _, line in pairs(lines) do
   end
 
   for tier = 1, 6 do
-    if line.chain[tier] then goto next_tier end
+    if line.chain[tier] then
+      -- Lines flagged stats_on_chain also apply their stats to vanilla tiers.
+      if line.stats_on_chain and entities[line.chain[tier]] then
+        local vanilla = entities[line.chain[tier]]
+        line.stats(vanilla, base, tier, vanilla)
+      end
+      goto next_tier
+    end
 
     -- A tier is never unlocked before the vanilla building it is crafted from.
     local science_tier = line.science_tier and line.science_tier(tier) or math.max(tier, line.min_science or 1)
@@ -118,8 +132,8 @@ for _, line in pairs(lines) do
       proto.name = name
       proto.localised_name = localised_name
       proto.localised_description = nil
-      graphics.tint_sprites(proto, graphics.tier_tints[tier])
       line.stats(proto, base, tier, source)
+      graphics.paint_tier(proto, tier)
 
       local recipe = make_recipe(line, tier, name)
       if kind == "armor" then
@@ -155,7 +169,7 @@ for _, line in pairs(lines) do
         end
         data:extend({make_item(line, tier, name, proto, icons), recipe})
       end
-      add_unlock(line.group, science_tier, recipe, tier)
+      add_unlock(line.group, science_tier, recipe, tier, line)
     end
 
     ::next_tier::
@@ -171,6 +185,22 @@ for _, line in pairs(lines) do line_ids[line.id] = true end
 local function group_label(group)
   if line_ids[group] then return {"duo-stars-line." .. group} end
   return {"duo-stars-group." .. group}
+end
+
+-- Research icon: the vanilla research of the line's building (the big
+-- picture), repainted in the tier colour; the item icon when there is none.
+local function technology_icons(line, tier, fallback_item)
+  local candidates = {line.technology_icon}
+  for i = #line.chain, 1, -1 do table.insert(candidates, unlocked_by[line.chain[i]]) end
+  for _, candidate in ipairs(candidates) do
+    local technology = data.raw.technology[candidate]
+    if technology then
+      local icons = technology.icons and table.deepcopy(technology.icons)
+        or {{icon = technology.icon, icon_size = technology.icon_size or 256}}
+      return graphics.tier_icons({icons = icons}, tier, 256)
+    end
+  end
+  return table.deepcopy(find_item(fallback_item).icons)
 end
 
 -- Technology names do not end with a number: Factorio would read
@@ -203,7 +233,7 @@ for group, by_tier in pairs(techs) do
       name = tech_name(group, science_tier),
       localised_name = {"duo-stars.tier-technology", group_label(group), tostring(top_tier[group][science_tier])},
       localised_description = {"duo-stars.tier-technology-description"},
-      icons = table.deepcopy(find_item(first_recipe.name).icons),
+      icons = technology_icons(icon_line[group][science_tier], top_tier[group][science_tier], first_recipe.name),
       effects = effects,
       prerequisites = prerequisites,
       unit = {count = science.count, time = science.time, ingredients = ingredients},

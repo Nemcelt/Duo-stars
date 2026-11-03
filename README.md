@@ -12,14 +12,14 @@ Cahier des charges : Duo Stars – Cahier des charges.
 | --- | --- |
 | Difficulté | Normal, Difficile (coûts ×1,5), Extrême (coûts ×3), Personnalisé. Le multiplicateur porte sur la facture totale de minerai et de recherche. Les ennemis attaquent plus souvent et plus fort ; les tempêtes de Fulgora s'intensifient. Titans (mordeur, cracheur, ver) au-dessus des behemoths, plus tôt et plus nombreux selon la difficulté ; ennemis de qualité, de plus en plus fréquents. |
 | Bâtiments | 6 niveaux par famille. Les bâtiments du jeu deviennent les premiers niveaux ; le niveau N+1 se fabrique avec le niveau N et le remplace avec le planificateur d'amélioration. |
-| Logistique | Chargeurs 1×1 par niveau de convoyeur, bras réglables (prise et dépôt à 1, 2 ou 3 cases), piles de 2000 (réglable). |
+| Logistique | Convoyeurs souterrains de 50 à 75 cases, chargeurs 1×1 par niveau de convoyeur, bras réglables (prise et dépôt à 1, 2 ou 3 cases), piles de 2000 (réglable). |
 | Ressources | Nauvis : plomb, étain, quartz, gaz naturel, saumure. Satellites : titane (Lumen), or (Cendre), argent (Ion), mutanium (Muta), cryonite (Givre). |
 | Satellites | Lumen ouvre le premier voyage ; chaque autre satellite doit être relevé avant d'atterrir sur sa planète. Carte de 1024 cases, ressource raffinée sur place. |
 | Défense | Tourelle plasma, tourelle réparatrice, tourelle jumelée, niveaux de paratonnerres. |
 | Équipement | 6 niveaux pour batteries, boucliers, exosquelettes, lasers, roboports, panneaux et réacteurs portatifs ; deux armures supplémentaires. |
 | Duo | Rôles (Ingénieur, Logisticien, Pilote), synergie, relais d'absence, Reconversion, Lien, Maîtrise, Relève, Sacoche commune, Double compétence. |
 | Actions combinées | Surcharge, Forage tandem, Eurêka, Bouclier jumelé, Cri de ralliement, Frappe combinée, Réacteur synchronisé : déclenchées à deux, avec une réserve de charges. |
-| Recherches infinies | Productivité par recette, dégâts plasma, cadence de tir, labos, robots, bras, personnage. |
+| Recherches infinies | Productivité par recette, dégâts plasma, cadence de tir, labos, robots, bras, personnage. Pièces de fusée jusqu'à 50 % moins chères, 10 % par satellite relevé. |
 | Missions | De temps en temps, une mission de production sur Nauvis, calibrée sur le rythme de la base. Le minuteur part quand tous les joueurs sont prêts ; aucune pénalité en cas d'échec. Missions de boss : le Colosse marche sur la base avec une escorte. Réglages de carte « Missions » ; conception : Duo Stars – Missions. |
 
 ## Structure
@@ -40,13 +40,13 @@ Fermer Factorio avant de lancer les tests.
 
 | Commande | Rôle |
 | --- | --- |
-| `powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard] [-FromZip]` | Charge le mod dans un Factorio isolé, génère une carte, vérifie ressources, satellites et actions, puis simule 600 ticks |
+| `powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard] [-FromZip]` | Charge le mod dans un Factorio isolé, vérifie que chaque image du mod existe, génère une carte, vérifie ressources, satellites et actions, puis simule 600 ticks |
 | `python tools\cost-report.py` | Coût en matières premières de chaque science, par difficulté |
 | `python tools\check-locale.py` | Traductions manquantes en anglais ou en français |
 | `python tools\merge-locale.py` | Fusionne les sections en double des fichiers de traduction |
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
-| `python tools\make-graphics.py [--preview apercu.png] [--only missions]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, Titans, interface des missions) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; demande `pip install pillow numpy` |
+| `python tools\make-graphics.py [--preview apercu.png] [--only missions\|tiers]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, Titans, interface des missions, peinture des niveaux) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; `--only tiers` ne refait que la peinture des niveaux, d'après le dump du test de chargement (à relancer quand une famille de bâtiments change) ; demande `pip install pillow numpy imagequant` |
 | `python tools\creatures\make.py <créature> [--quick] [--only <anim>] [--resume]` | Rend une créature 3D (`art-sources/`, non versionné) en planches de sprites avec Blender 5.2 ; réglages dans `tools/creatures/creatures.json`, licences des modèles dans `CREDITS.md` ; `pip install imagequant` pour des planches 3 fois plus légères (256 couleurs) |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.

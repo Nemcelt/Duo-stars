@@ -54,6 +54,27 @@ script.on_init(function()
   end
   report(#orphans == 0, "every Duo Stars recipe is unlockable" .. (#orphans > 0 and (": " .. table.concat(orphans, ", ")) or ""))
 
+  -- Underground belts: 50 tiles at tier 1, 5 more per tier.
+  local undergrounds = {"underground-belt", "fast-underground-belt", "express-underground-belt", "turbo-underground-belt",
+    "duo-stars-underground-belt-5", "duo-stars-underground-belt-6"}
+  local ranges = {}
+  local ranges_ok = true
+  for tier, name in pairs(undergrounds) do
+    local range = prototypes.entity[name].max_underground_distance
+    table.insert(ranges, tostring(range))
+    if range ~= 45 + 5 * tier then ranges_ok = false end
+  end
+  report(ranges_ok, "underground belt ranges are 50 to 75 (" .. table.concat(ranges, ", ") .. ")")
+
+  -- Rocket part cost levels add up to +100 % productivity, i.e. half price.
+  local rocket_bonus = 0
+  for level = 1, 5 do
+    for _, effect in pairs(prototypes.technology["duo-stars-rocket-cost-" .. level].effects) do
+      if effect.type == "change-recipe-productivity" then rocket_bonus = rocket_bonus + effect.change end
+    end
+  end
+  report(math.abs(rocket_bonus - 1) < 0.001, "rocket cost levels give +100 % productivity (" .. rocket_bonus .. ")")
+
   -- Combined actions, run directly through the remote interface (no players
   -- on a test map). Effects that need a few ticks are checked in on_nth_tick.
   local force = game.forces.player

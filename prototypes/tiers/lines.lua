@@ -72,6 +72,8 @@ local lines = {
   {
     id = "lab", group = "lab", size = "medium", type = "lab",
     chain = {"lab"},
+    -- The lab comes with "Electronics", whose picture is a circuit board.
+    technology_icon = "research-speed-1",
     stats = function(proto, base, tier)
       proto.researching_speed = (base.researching_speed or 1) * m[tier]
       scale_energy_usage(proto, base, tier)
@@ -91,9 +93,11 @@ local lines = {
   {
     id = "underground-belt", group = "logistics", size = "small", type = "underground-belt",
     chain = {"underground-belt", "fast-underground-belt", "express-underground-belt", "turbo-underground-belt"},
+    -- Range 50 at tier 1, 5 more per tier: the vanilla tiers are changed too.
+    stats_on_chain = true,
     stats = function(proto, base, tier)
       proto.speed = belt_speed[tier]
-      proto.max_distance = 3 + 2 * tier
+      proto.max_distance = 45 + 5 * tier
     end,
   },
   {

@@ -1,14 +1,15 @@
--- Data-stage helpers for the "tinted vanilla graphics" look.
+-- Data-stage helpers for graphics: tier paint, icons, generated files.
 
 local graphics = {}
 
-graphics.tier_tints = {
-  [1] = nil,                                   -- vanilla look
-  [2] = {r = 1.00, g = 0.45, b = 0.40, a = 1},  -- red
-  [3] = {r = 0.45, g = 0.70, b = 1.00, a = 1},  -- blue
-  [4] = {r = 0.45, g = 1.00, b = 0.55, a = 1},  -- green
-  [5] = {r = 0.80, g = 0.50, b = 1.00, a = 1},  -- purple
-  [6] = {r = 1.00, g = 1.00, b = 1.00, a = 1},  -- white (brightened below)
+-- Paint colour of each building tier (tier 1 keeps the vanilla look). The
+-- same colours are in tools/make-graphics.py (TIER_COLORS).
+graphics.tier_colors = {
+  [2] = {r = 1.00, g = 0.32, b = 0.25, a = 1},  -- red
+  [3] = {r = 0.30, g = 0.60, b = 1.00, a = 1},  -- blue
+  [4] = {r = 0.40, g = 0.90, b = 0.40, a = 1},  -- green
+  [5] = {r = 0.75, g = 0.40, b = 1.00, a = 1},  -- purple
+  [6] = {r = 1.00, g = 0.82, b = 0.35, a = 1},  -- gold
 }
 
 -- Shadows, lights and glows keep their own colours: tinting them looks wrong.
@@ -35,20 +36,127 @@ function graphics.base_icons(proto)
   return {{icon = proto.icon, icon_size = proto.icon_size or 64}}
 end
 
---- Tinted icon with the tier number in the bottom-right corner.
-function graphics.tier_icons(proto, tier)
+-- Where tools/make-graphics.py writes the derived copy of a game or mod file:
+-- "__base__/graphics/entity/x.png" -> "__duo-stars__/graphics/<folder>/base/entity/x.png".
+-- Engine files (__core__) are left alone.
+local function derived(path, folder)
+  local mod, rest = string.match(path or "", "^__([%w%-_]+)__/graphics/(.+)$")
+  if not mod or mod == "core" then return nil end
+  return graphics.path(folder .. "/" .. mod .. "/" .. rest)
+end
+
+--- Icon layers repainted in the tier colour (only the painted parts change,
+--- the metal keeps its look), with the tier number in the bottom-right corner.
+--- `size` is the icon size the badge is drawn for (64 for items, 256 for research).
+function graphics.tier_icons(proto, tier, size)
   local icons = graphics.base_icons(proto)
-  local tint = graphics.tier_tints[tier]
-  if tint then
-    for _, layer in pairs(icons) do layer.tint = tint end
+  if graphics.tier_colors[tier] then
+    for _, layer in pairs(icons) do
+      layer.icon = derived(layer.icon, "tiers/" .. tier) or layer.icon
+    end
   end
+  local badge = (size or 64) / 64
   table.insert(icons, {
     icon = "__base__/graphics/icons/signal/signal_" .. tier .. ".png",
     icon_size = 64,
-    scale = 0.25,
-    shift = {8, 8},
+    scale = 0.25 * badge,
+    shift = {8 * badge, 8 * badge},
   })
   return icons
+end
+
+-- Files that never get paint: shadows, lights, masks.
+local function paintable(filename)
+  return not (string.find(filename, "shadow") or string.find(filename, "light")
+    or string.find(filename, "mask") or string.find(filename, "glow") or string.find(filename, "reflection"))
+end
+
+-- Paint layer of one sprite: the same frames from the file made by
+-- tools/make-graphics.py, which keeps only the painted pixels as grey shades,
+-- tinted here. Nil when the sprite has nothing to paint.
+local function paint_layer(sprite, tint)
+  if is_untinted_layer(sprite) or (sprite.blend_mode and sprite.blend_mode ~= "normal") then return nil end
+  local layer = table.deepcopy(sprite)
+  layer.tint = tint
+  layer.apply_runtime_tint = nil
+  layer.tint_as_overlay = nil
+  if layer.filename then
+    if not paintable(layer.filename) then return nil end
+    layer.filename = derived(layer.filename, "paint")
+    if not layer.filename then return nil end
+  end
+  for i, filename in pairs(layer.filenames or {}) do
+    if not paintable(filename) then return nil end
+    layer.filenames[i] = derived(filename, "paint")
+    if not layer.filenames[i] then return nil end
+  end
+  for _, stripe in pairs(layer.stripes or {}) do
+    if not paintable(stripe.filename) then return nil end
+    stripe.filename = derived(stripe.filename, "paint")
+    if not stripe.filename then return nil end
+  end
+  return layer
+end
+
+local function is_sprite(t)
+  return type(t) == "table" and (t.filename or t.filenames or t.stripes) ~= nil
+end
+
+-- Keys whose sprites are not drawn on the building itself.
+local unpainted_keys = {icons = true, water_reflection = true, circuit_connector = true, circuit_connector_sprites = true,
+  collision_mask = true}
+
+--- Repaints a building in the tier colour: a paint layer is drawn over every
+--- sprite. The vanilla files are untouched, and the paint files only hold the
+--- painted pixels, so the mod stays light.
+function graphics.paint_tier(t, tier)
+  local tint = graphics.tier_colors[tier]
+  if not tint then return end
+  -- Prototypes share some tables (pipe pictures): each is painted once.
+  local seen = {}
+  local function walk(node, node_key)
+    if seen[node] then return end
+    seen[node] = true
+    -- Keys are replaced after the loop: adding keys while iterating is undefined.
+    local replaced = {}
+    for key, value in pairs(node) do
+      if type(value) == "table" and not unpainted_keys[key] then
+        if (key == "layers" or key == "sheets") and type(value[1]) == "table" then
+          local painted = {}
+          for _, layer in ipairs(value) do
+            table.insert(painted, layer)
+            if is_sprite(layer) then
+              local paint = paint_layer(layer, tint)
+              if paint then table.insert(painted, paint) end
+            else
+              walk(layer, key)
+            end
+          end
+          replaced[key] = painted
+        elseif is_sprite(value) then
+          local paint = paint_layer(value, tint)
+          if paint then
+            if key == "sheet" then
+              -- Only the 4-way sprites of belts and loaders take several
+              -- sheets; other sheets (variations) stay unpainted.
+              if string.find(tostring(node_key), "^direction_") then
+                replaced.sheet = false
+                replaced.sheets = {value, paint}
+              end
+            else
+              replaced[key] = {layers = {value, paint}}
+            end
+          end
+        else
+          walk(value, key)
+        end
+      end
+    end
+    for key, value in pairs(replaced) do
+      node[key] = value or nil
+    end
+  end
+  walk(t)
 end
 
 --- Path of a file generated by tools/make-graphics.py.

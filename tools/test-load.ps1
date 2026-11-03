@@ -120,7 +120,19 @@ function Invoke-Factorio([string[]]$FactorioArgs, [string]$Step) {
 }
 
 Invoke-Factorio @("--dump-data") "data stage (dump-data)"
-Copy-Item (Join-Path $writeDir "script-output\data-raw-dump.json") (Join-Path $repo ".test\data-raw-dump-$Difficulty.json") -Force
+$dumpPath = Join-Path $repo ".test\data-raw-dump-$Difficulty.json"
+Copy-Item (Join-Path $writeDir "script-output\data-raw-dump.json") $dumpPath -Force
+
+# Headless runs do not load sprites: check that every mod file the
+# prototypes point to exists (tier paint is made by tools\make-graphics.py).
+$missing = Select-String -Path $dumpPath -Pattern '__duo-stars__/([^"]+)' -AllMatches |
+  ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique |
+  Where-Object { -not (Test-Path (Join-Path $repo $_)) }
+if ($missing) {
+  Write-Host "FAILED: $(@($missing).Count) graphics files missing (run python tools\make-graphics.py --only tiers), first: $(@($missing)[0])" -ForegroundColor Red
+  exit 1
+}
+Write-Host "OK: every mod file exists" -ForegroundColor Green
 
 $map = Join-Path $testRoot "test-map.zip"
 $selftestReport = Join-Path $writeDir "script-output\duo-stars-selftest.txt"

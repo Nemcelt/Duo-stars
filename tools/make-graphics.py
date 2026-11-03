@@ -19,10 +19,16 @@ The output is deterministic; re-run after changing a palette.
 import argparse
 import math
 import os
+import re
 import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+try:
+    import imagequant
+except ImportError:
+    imagequant = None
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "graphics")
@@ -554,6 +560,75 @@ def make_turrets():
         for f in files:
             save(selective_recolor(vanilla(f"base/graphics/entity/{base}/{f}.png"), hue, sat, source_hue=src_hue, spread=spread),
                  f"entity/{name}/{f}.png")
+
+
+# ---------------------------------------------------------------- tier paint
+# Generated building tiers keep the vanilla look; only the painted parts take
+# the tier colour, like vanilla belts and assemblers. lib/graphics.lua points
+# the prototypes to the files below; the list of files to make is read from
+# the prototype dump of tools/test-load.ps1 (.test/data-raw-dump-normal.json):
+#   paint/<mod>/<path>: for each building sprite, the painted pixels only, as
+#     grey shades (alpha = how painted). Drawn over the vanilla sprite and
+#     tinted in game, so one file serves every tier;
+#   tiers/<tier>/<mod>/<path>: icons and research pictures, repainted.
+
+# Same colours as graphics.tier_colors in lib/graphics.lua.
+TIER_COLORS = {2: (1.00, 0.32, 0.25), 3: (0.30, 0.60, 1.00), 4: (0.40, 0.90, 0.40),
+               5: (0.75, 0.40, 1.00), 6: (1.00, 0.82, 0.35)}
+PAINT_SATURATION = (0.15, 0.35)  # below: bare metal; above: paint
+PAINT_BOOST = 1.15  # paint shades are a bit brighter than the original
+DUMP = os.path.join(REPO, ".test", "data-raw-dump-normal.json")
+
+
+def source_file(mod, rest):
+    if mod == "duo-stars":
+        return os.path.join(OUT, rest)
+    return os.path.join(DATA, mod, "graphics", rest)
+
+
+def paint_weight(a):
+    _, s, v = rgb_to_hsv(a[..., :3])
+    return smoothstep(*PAINT_SATURATION, s) * a[..., 3], v
+
+
+def paint_layer(img):
+    a = to_arr(img)
+    w, v = paint_weight(a)
+    w = np.where(w < 0.03, 0, w)  # fully clear where unpainted: smaller files
+    grey = np.clip(v * PAINT_BOOST, 0, 1)
+    layer = Image.fromarray((np.stack([grey, grey, grey, w], -1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    if imagequant:  # grey and alpha only: a 128-colour palette is enough, files 3 times smaller
+        layer = imagequant.quantize_pil_image(layer, dithering_level=0.5, max_colors=128, min_quality=0, max_quality=100)
+    return layer
+
+
+def repaint(img, tier):
+    a = to_arr(img)
+    w, v = paint_weight(a)
+    color = np.clip(v * PAINT_BOOST, 0, 1)[..., None] * np.array(TIER_COLORS[tier], dtype=np.float32)
+    out = a.copy()
+    out[..., :3] = a[..., :3] * (1 - w[..., None]) + color * w[..., None]
+    img = to_img(out)
+    if imagequant:  # 256 dithered colours, like the creature sheets: no visible change
+        img = imagequant.quantize_pil_image(img, dithering_level=1.0, max_colors=256, min_quality=0, max_quality=100)
+    return img
+
+
+def make_tiers():
+    if not os.path.exists(DUMP):
+        sys.exit("prototype dump missing: run tools/test-load.ps1 first (" + DUMP + ")")
+    with open(DUMP, encoding="utf-8") as f:
+        refs = set(re.findall(r'__duo-stars__/graphics/((?:paint|tiers/\d)/[^"]+?\.png)', f.read()))
+    for ref in sorted(refs):
+        parts = ref.split("/")
+        if parts[0] == "paint":
+            mod, rest = parts[1], "/".join(parts[2:])
+            save(paint_layer(Image.open(source_file(mod, rest)).convert("RGBA")), ref)
+        else:
+            tier, mod, rest = int(parts[1]), parts[2], "/".join(parts[3:])
+            label = rest.split("/")[-1][:-4] + " " + str(tier) if rest.startswith("technology/") else None
+            save(repaint(Image.open(source_file(mod, rest)).convert("RGBA"), tier), ref, label)
+    print(len(refs), "tier files")
 
 
 # --------------------------------------------------------------------- titans
@@ -1313,6 +1388,7 @@ def make_preview(path):
     sheet = Image.new("RGBA", (cols * cell * 2, rows * (cell + 16)), (46, 46, 50, 255))
     d = ImageDraw.Draw(sheet)
     for i, (label, img) in enumerate(PREVIEW):
+        img = img.convert("RGBA")
         x, y = (i % cols) * cell * 2, (i // cols) * (cell + 16)
         if img.size[0] == img.size[1] * 120 // 64 and img.size[1] in (64, 256):
             img = first_mip(img)
@@ -1331,7 +1407,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
-    ap.add_argument("--only", choices=["missions"], help="build one group only (needs no Factorio data)")
+    ap.add_argument("--only", choices=["missions", "tiers"], help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
     if args.only == "missions":
@@ -1343,6 +1419,12 @@ def main():
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
+    if args.only == "tiers":
+        make_tiers()
+        if args.preview:
+            make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
     make_ores()
     make_mapped_icons()
     make_procedural_icons()
@@ -1353,6 +1435,7 @@ def main():
     make_roles()
     make_missions()
     make_binary()
+    make_tiers()
     if args.preview:
         make_preview(args.preview)
     print("graphics written to", OUT)
