@@ -11,5 +11,9 @@ data:extend({{
 }})
 
 require("prototypes.satellite-economy.lumen")
+require("prototypes.satellite-economy.cendre")
+require("prototypes.satellite-economy.ion")
+require("prototypes.satellite-economy.muta")
+require("prototypes.satellite-economy.givre")
 
 require("lib.satellite-economy").finish()

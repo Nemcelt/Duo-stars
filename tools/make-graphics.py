@@ -202,6 +202,14 @@ PAL = {
     "gas":       [(0, (24, 34, 10)), (0.45, (110, 150, 50)), (0.8, (190, 220, 110)), (1, (245, 255, 210))],
     "brine":     [(0, (8, 32, 34)), (0.45, (40, 126, 120)), (0.8, (130, 206, 190)), (1, (236, 255, 250))],
     "regolith":  [(0, (22, 20, 28)), (0.45, (92, 86, 104)), (0.8, (164, 156, 176)), (1, (226, 220, 236))],
+    "slag":      [(0, (18, 10, 8)), (0.45, (78, 52, 44)), (0.8, (140, 100, 84)), (1, (200, 160, 140))],
+    "ember":     [(0, (30, 8, 4)), (0.4, (120, 40, 12)), (0.75, (240, 120, 40)), (1, (255, 230, 170))],
+    "debris":    [(0, (14, 16, 22)), (0.45, (70, 76, 92)), (0.8, (140, 150, 170)), (1, (210, 220, 240))],
+    "ion":       [(0, (6, 20, 34)), (0.4, (30, 100, 150)), (0.75, (110, 210, 250)), (1, (230, 250, 255))],
+    "silt":      [(0, (20, 16, 10)), (0.45, (86, 74, 50)), (0.8, (150, 136, 100)), (1, (210, 200, 170))],
+    "biomass":   [(0, (10, 24, 8)), (0.4, (50, 110, 30)), (0.75, (140, 220, 80)), (1, (230, 255, 200))],
+    "moraine":   [(0, (20, 26, 34)), (0.45, (88, 102, 120)), (0.8, (156, 172, 192)), (1, (220, 232, 246))],
+    "methane":   [(0, (20, 34, 46)), (0.4, (100, 150, 190)), (0.75, (190, 230, 250)), (1, (250, 255, 255))],
     "light":     [(0, (40, 30, 30)), (0.4, (170, 140, 120)), (0.75, (246, 222, 170)), (1, (255, 252, 240))],
 }
 
@@ -210,6 +218,10 @@ GLOW = {
     "mutanium": [(0, (0, 0, 0)), (0.5, (110, 40, 170)), (1, (220, 255, 160))],
     "cryonite": [(0, (0, 0, 0)), (0.5, (30, 120, 200)), (1, (220, 250, 255))],
     "light": [(0, (0, 0, 0)), (0.5, (220, 150, 60)), (1, (255, 246, 210))],
+    "ember": [(0, (0, 0, 0)), (0.5, (230, 80, 10)), (1, (255, 210, 120))],
+    "ion": [(0, (0, 0, 0)), (0.5, (30, 140, 230)), (1, (210, 250, 255))],
+    "biomass": [(0, (0, 0, 0)), (0.5, (70, 190, 40)), (1, (220, 255, 170))],
+    "methane": [(0, (0, 0, 0)), (0.5, (90, 170, 230)), (1, (235, 250, 255))],
 }
 
 
@@ -228,6 +240,14 @@ ORES = {
     "duo-stars-ice-deposit":  ("ice", "base", "stone", 1.0, None),
     "duo-stars-regolith":     ("regolith", "base", "stone", 1.0, None),
     "duo-stars-light-crystal": ("light", "base", "uranium-ore", 0.9, "light"),
+    "duo-stars-slag":          ("slag", "base", "stone", 1.0, None),
+    "duo-stars-ember-ash":     ("ember", "base", "uranium-ore", 0.9, "ember"),
+    "duo-stars-ion-debris":    ("debris", "base", "iron-ore", 1.0, None),
+    "duo-stars-ion-crystal":   ("ion", "base", "uranium-ore", 0.9, "ion"),
+    "duo-stars-silt":          ("silt", "base", "stone", 1.0, None),
+    "duo-stars-biomass":       ("biomass", "base", "uranium-ore", 0.9, "biomass"),
+    "duo-stars-moraine":       ("moraine", "base", "stone", 1.0, None),
+    "duo-stars-frozen-methane": ("methane", "space-age", "tungsten-ore", 0.9, "methane"),
 }
 
 
@@ -243,11 +263,16 @@ def make_ores(names=None):
                  name if suffix == "" else None)
         sheet = vanilla(f"{mod}/graphics/entity/{base}/{base}.png")
         mapped = gradient_map(sheet, PAL[pal], gamma)
+        if name in SATELLITE_ORES and imagequant:
+            mapped = imagequant.quantize_pil_image(mapped, dithering_level=1.0, max_colors=256)
         save(mapped, f"entity/{name}/{name}.png")
         PREVIEW.append((name + " (sol)", mapped.crop((0, 896, 512, 1024)).resize((256, 64))))
         if glow:
             g = vanilla("base/graphics/entity/uranium-ore/uranium-ore-glow.png")
-            save(gradient_map(g, GLOW[glow], lo=0, hi=100), f"entity/{name}/{name}-glow.png")
+            glow_sheet = gradient_map(g, GLOW[glow], lo=0, hi=100)
+            if name in SATELLITE_ORES and imagequant:
+                glow_sheet = imagequant.quantize_pil_image(glow_sheet, dithering_level=1.0, max_colors=128)
+            save(glow_sheet, f"entity/{name}/{name}-glow.png")
 
 
 # ------------------------------------------------------------- mapped icons
@@ -681,6 +706,10 @@ def lumen_sparkles(frames=24, W=80, H=286):
 SILO_ICON = {
     # satellite: palette of its silo icon
     "duo-stars-lumen": [(0, (16, 14, 26)), (0.45, (74, 70, 104)), (0.8, (170, 162, 206)), (0.95, (255, 226, 160)), (1, (255, 246, 220))],
+    "duo-stars-cendre": [(0, (20, 12, 10)), (0.45, (92, 62, 52)), (0.8, (170, 120, 96)), (0.95, (255, 150, 60)), (1, (255, 220, 160))],
+    "duo-stars-ion": [(0, (12, 14, 24)), (0.45, (62, 70, 96)), (0.8, (140, 156, 196)), (0.95, (110, 220, 255)), (1, (220, 250, 255))],
+    "duo-stars-muta": [(0, (14, 18, 10)), (0.45, (66, 80, 50)), (0.8, (140, 160, 110)), (0.95, (190, 120, 255)), (1, (235, 210, 255))],
+    "duo-stars-givre": [(0, (24, 34, 46)), (0.45, (100, 124, 150)), (0.8, (180, 204, 226)), (0.95, (150, 225, 255)), (1, (240, 252, 255))],
 }
 
 # Light of each satellite's silo: the vanilla hole light, rocket glow, glare
@@ -688,6 +717,10 @@ SILO_ICON = {
 # remapped through the satellite's light ramp.
 SILO_LIGHT = {
     "duo-stars-lumen": [(0, (0, 0, 0)), (0.35, (150, 100, 40)), (0.7, (255, 214, 140)), (1, (255, 255, 240))],
+    "duo-stars-cendre": [(0, (0, 0, 0)), (0.35, (170, 50, 10)), (0.7, (255, 140, 50)), (1, (255, 230, 170))],
+    "duo-stars-ion": [(0, (0, 0, 0)), (0.35, (20, 90, 160)), (0.7, (100, 210, 255)), (1, (230, 250, 255))],
+    "duo-stars-muta": [(0, (0, 0, 0)), (0.35, (90, 30, 150)), (0.7, (190, 120, 255)), (1, (240, 225, 255))],
+    "duo-stars-givre": [(0, (0, 0, 0)), (0.35, (40, 110, 170)), (0.7, (150, 220, 255)), (1, (245, 252, 255))],
 }
 SILO_LIGHT_FILES = {
     "hole-light": "01-rocket-silo-hole-light.png",
@@ -712,7 +745,9 @@ def make_satellite_silos():
         save(gradient_map(vanilla("base/graphics/icons/rocket-silo.png"), pal), f"icons/{name}-silo.png", name + "-silo")
 
 
-SATELLITE_ORES = ["duo-stars-regolith", "duo-stars-light-crystal"]
+SATELLITE_ORES = ["duo-stars-regolith", "duo-stars-light-crystal", "duo-stars-slag", "duo-stars-ember-ash",
+                  "duo-stars-ion-debris", "duo-stars-ion-crystal", "duo-stars-silt", "duo-stars-biomass",
+                  "duo-stars-moraine", "duo-stars-frozen-methane"]
 
 
 def make_satellite_graphics():

@@ -60,6 +60,20 @@ script.on_init(function()
       "duo-stars-flux-lantern", "stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt",
       "inserter", "assembling-machine-1", "medium-electric-pole", "steel-furnace"},
   }
+  local basics = {"stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt", "inserter",
+    "assembling-machine-1", "medium-electric-pole"}
+  for satellite_name, own in pairs({
+    ["duo-stars-cendre"] = {"duo-stars-ash-crucible", "duo-stars-ember-hearth"},
+    ["duo-stars-ion"] = {"duo-stars-ion-coil", "duo-stars-ion-dynamo", "lightning-rod"},
+    ["duo-stars-muta"] = {"duo-stars-mutation-vat", "duo-stars-spore-burner"},
+    ["duo-stars-givre"] = {"duo-stars-cryo-forge", "duo-stars-methane-engine", "duo-stars-methane-brazier"},
+  }) do
+    local needed = {satellite_name .. "-silo", "rocket-part", satellite_name .. "-data"}
+    for _, list in pairs({own, basics}) do
+      for _, item in pairs(list) do table.insert(needed, item) end
+    end
+    AUTONOMY[satellite_name] = needed
+  end
   for name, needed in pairs(AUTONOMY) do
     local planet = game.planets[name]
     local surface = planet.surface

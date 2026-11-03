@@ -48,7 +48,11 @@ satellite.create{
   id = 2,
   parent = "vulcanus",
   orientation = 0.35,
-  tiles = {"red-desert-0", "red-desert-1", "red-desert-2", "red-desert-3"},
+  -- Vulcanus' ash and pumice, without lava.
+  tiles = {"volcanic-ash-flats", "volcanic-ash-light", "volcanic-ash-dark", "volcanic-pumice-stones",
+    "volcanic-cracks", "volcanic-cracks-warm", "volcanic-soil-dark", "volcanic-soil-light", "volcanic-folds"},
+  decoratives = {"small-volcanic-rock", "tiny-volcanic-rock", "vulcanus-sand-decal", "vulcanus-dune-decal"},
+  entities = {"duo-stars-cendre-rock"},
   ore = {name = "duo-stars-gold-ore", tint = {r = 1.00, g = 0.85, b = 0.30, a = 1}, map_color = {0.90, 0.75, 0.20}},
   product = {name = "duo-stars-gold-plate"},
   pack_ingredients = {
@@ -70,7 +74,10 @@ satellite.create{
   id = 3,
   parent = "fulgora",
   orientation = 0.85,
-  tiles = {"dirt-4", "dirt-5", "dirt-6", "dirt-7"},
+  -- Fulgora's dunes and rock, without the oil sea.
+  tiles = {"fulgoran-dust", "fulgoran-dunes", "fulgoran-sand", "fulgoran-rock"},
+  decoratives = {"small-rock", "tiny-rock"},
+  entities = {"duo-stars-ion-rock"},
   ore = {name = "duo-stars-silver-ore", tint = {r = 0.92, g = 0.94, b = 1.00, a = 1}, map_color = {0.80, 0.82, 0.90}},
   product = {name = "duo-stars-silver-plate"},
   pack_ingredients = {
@@ -92,7 +99,11 @@ satellite.create{
   id = 4,
   parent = "gleba",
   orientation = 0.1,
-  tiles = {"grass-1", "grass-2", "grass-3", "grass-4"},
+  -- Gleba's lichens, crusts and blubber, without the wetlands.
+  tiles = {"midland-cracked-lichen", "midland-cracked-lichen-dark", "midland-turquoise-bark", "midland-yellow-crust",
+    "highland-dark-rock", "highland-yellow-rock", "lowland-olive-blubber", "lowland-pale-green", "lowland-cream-red"},
+  decoratives = {"small-rock", "tiny-rock"},
+  entities = {"duo-stars-muta-rock"},
   ore = {name = "duo-stars-mutanium-ore", glow = true, tint = {r = 0.70, g = 0.40, b = 0.90, a = 1}, map_color = {0.55, 0.30, 0.75}},
   product = {name = "duo-stars-mutanium-bar"},
   pack_ingredients = {
@@ -121,6 +132,7 @@ satellite.create{
   orientation = 0.55,
   -- Frozen like Aquilo: snow and ice, falling snow, buildings need heating.
   tiles = {"snow-flat", "snow-crests", "snow-lumpy", "snow-patchy", "ice-rough", "ice-smooth"},
+  entities = {"duo-stars-givre-rock", "big-rock"},
   weather = true,
   ore = {name = "duo-stars-cryonite-ore", glow = true, tint = {r = 0.55, g = 0.90, b = 1.00, a = 1}, map_color = {0.45, 0.80, 0.95}},
   product = {name = "duo-stars-cryonite-crystal"},

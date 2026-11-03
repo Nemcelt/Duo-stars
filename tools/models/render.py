@@ -38,6 +38,11 @@ BUILDINGS = {
     "prism": {"frame": (352, 416), "shift": (0.5, -1.25)},
     "flux-lantern": {"frame": (224, 320), "shift": (0.4, -1.0)},
 }
+# Cendre, Ion, Muta, Givre: a building (3x3) and a generator (2x2) each.
+for _key in ("ash-crucible", "ion-coil", "mutation-vat", "cryo-forge"):
+    BUILDINGS[_key] = {"frame": (352, 416), "shift": (0.5, -1.25)}
+for _key in ("ember-hearth", "ion-dynamo", "spore-burner", "methane-engine"):
+    BUILDINGS[_key] = {"frame": (224, 320), "shift": (0.4, -1.0)}
 for _k in range(1, 5):
     BUILDINGS[f"light-crystal-cluster-{_k}"] = {"frame": (192, 256), "shift": (0, -0.9)}
     BUILDINGS[f"light-crystal-shards-{_k}"] = {"frame": (96, 96), "shift": (0, -0.2)}
@@ -784,6 +789,175 @@ def model_photonic_matrix(p):
             crystal(((i - 1) * 0.26, (j - 1) * 0.26, 0.1), 0.32, 0.06, mat=p["lumen_icon_crystal"])
     sphere(0.08, (0, 0, 0.42), p["lumen_icon_light"])
 
+# ---------------------------------------------------------------- Cendre, Ion, Muta, Givre
+# Each satellite: a building of its own, a generator and three items sharing
+# one shape, painted in the satellite's colours.
+
+SAT_STYLE = {
+    # body colour, accent light, metal material, dark accent (cold glow)
+    "cendre": dict(body=(0.17, 0.12, 0.11), accent=(1.0, 0.45, 0.12), metal="gold", cold=(0.35, 0.12, 0.05)),
+    "ion": dict(body=(0.15, 0.17, 0.23), accent=(0.35, 0.85, 1.0), metal="silver", cold=(0.08, 0.22, 0.32)),
+    "muta": dict(body=(0.18, 0.22, 0.14), accent=(0.70, 0.38, 1.0), metal="mutanium", cold=(0.22, 0.10, 0.32)),
+    "givre": dict(body=(0.46, 0.56, 0.66), accent=(0.55, 0.88, 1.0), metal="cryonite", cold=(0.25, 0.45, 0.6)),
+}
+
+
+def sat_palette(p, key):
+    style = SAT_STYLE[key]
+    p["sat_body"] = material(key + "_body", style["body"], 0.7, 0.45, noise=0.3)
+    p["sat_glow"] = material(key + "_glow", style["cold"], 0.0, 0.2, glow=style["accent"], cold=style["cold"],
+                             emit=(style["accent"], 0.3))
+    p["sat_light"] = material(key + "_light", style["accent"], 0.0, 0.2, emit=(style["accent"], 1.5))
+    p["sat_metal"] = p[style["metal"]]
+    return style
+
+
+def model_sat_processor(key):
+    def build_model(p):
+        sat_palette(p, key)
+        box((0.8, 0.8, 0.1), (0, 0, 0.05), p["sat_body"], 0.02)
+        for k in range(4):
+            box((0.6, 0.025, 0.012), (0, -0.27 + k * 0.18, 0.106), p["sat_light"], 0)
+        box((0.32, 0.32, 0.08), (0, 0, 0.14), p["sat_metal"], 0.02)
+        for k in range(5):
+            for side in (-1, 1):
+                box((0.05, 0.12, 0.02), (-0.3 + k * 0.15, side * 0.44, 0.03), p["gold"], 0.005)
+    return build_model
+
+
+def model_sat_core(key):
+    def build_model(p):
+        sat_palette(p, key)
+        sphere(0.24, (0, 0, 0.3), p["sat_light"])
+        for rot in ((0, 0, 0), (math.pi / 2, 0, 0), (0, math.pi / 2, 0)):
+            torus(0.38, 0.045, (0, 0, 0.3), p["sat_metal"], rotation=rot)
+        cylinder(0.3, 0.06, (0, 0, 0.0), p["sat_body"])
+    return build_model
+
+
+def model_sat_fuel(key):
+    def build_model(p):
+        sat_palette(p, key)
+        cylinder(0.3, 0.9, (0, 0, 0.45), p["sat_body"])
+        for z in (0.12, 0.78):
+            torus(0.3, 0.04, (0, 0, z), p["sat_metal"])
+        for k in range(3):
+            a = 2 * math.pi * k / 3 - 0.6
+            box((0.12, 0.05, 0.5), (0.29 * math.cos(a), 0.29 * math.sin(a), 0.45), p["sat_light"], 0.02,
+                (0, 0, a + math.pi / 2))
+        cylinder(0.12, 0.12, (0, 0, 0.95), p["sat_metal"])
+    return build_model
+
+
+def model_bioplastic(p):
+    green = material("bioplastic", (0.45, 0.85, 0.35), 0.0, 0.25, transmission=0.3, emit=((0.5, 1.0, 0.3), 0.3))
+    for k in range(3):
+        box((0.85, 0.6, 0.07), (0.03 * k - 0.03, -0.02 * k, 0.08 * k), green, 0.03, (0, 0, 0.1 * k - 0.1))
+
+
+def model_sat_generator(key):
+    """A generator, 2x2: a fire box under a housing with a glowing ring and a coil."""
+    def build_model(p):
+        sat_palette(p, key)
+        box((1.85, 1.85, 0.2), (0, 0, 0.1), p["dark_steel"], 0.03)
+        box((1.4, 1.4, 0.5), (0, 0.05, 0.45), p["sat_body"], 0.04)
+        box((0.6, 0.06, 0.24), (0, -0.66, 0.42), p["sat_glow"], 0.01)
+        cylinder(0.5, 0.9, (0, 0.05, 1.1), p["sat_body"])
+        torus(0.5, 0.06, (0, 0.05, 1.2), p["sat_glow"])
+        torus(0.52, 0.04, (0, 0.05, 0.75), p["sat_metal"])
+        torus(0.52, 0.04, (0, 0.05, 1.5), p["sat_metal"])
+        for k in range(5):
+            torus(0.22, 0.035, (0, 0.05, 1.65 + 0.07 * k), p["copper"])
+        cylinder(0.05, 0.4, (0, 0.05, 2.05), p["steel"], vertices=12)
+        sphere(0.09, (0, 0.05, 2.3), p["sat_glow"])
+        for x in (-0.75, 0.75):
+            cylinder(0.07, 0.3, (x, 0.65, 0.9), p["white"], vertices=16)
+    return build_model
+
+
+def sat_base(p):
+    octagon = [(1.42 * math.cos(math.pi / 8 + k * math.pi / 4), 1.42 * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    prism(octagon, 0, 0, 0.24, (0, 0, 0), p["dark_steel"], bevel=0.03)
+    inner = [(1.18 * math.cos(math.pi / 8 + k * math.pi / 4), 1.18 * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    prism(inner, 0, 0.24, 0.34, (0, 0, 0), p["sat_body"], bevel=0.02)
+    box((0.9, 0.12, 0.42), (0, -1.2, 0.5), p["dark_steel"], 0.03)
+    box((0.6, 0.04, 0.2), (0, -1.27, 0.5), p["sat_glow"], 0.01)
+
+
+def model_ash_crucible(p):
+    """Cendre's ash crucible: a great bowl of embers on gold legs, a chimney."""
+    sat_palette(p, "cendre")
+    sat_base(p)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        cylinder(0.07, 1.1, (0.7 * math.cos(a), 0.1 + 0.7 * math.sin(a), 0.85), p["gold"], vertices=16)
+    cone(0.45, 0.95, 0.75, (0, 0.1, 1.55), p["sat_body"])
+    torus(0.95, 0.07, (0, 0.1, 1.93), p["gold"])
+    cylinder(0.88, 0.04, (0, 0.1, 1.9), p["sat_glow"], bevel=0)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        sphere(0.12, (0.45 * math.cos(a), 0.1 + 0.45 * math.sin(a), 1.95), p["sat_glow"], scale=(1, 1, 0.6))
+    cylinder(0.18, 2.3, (0.95, 0.9, 1.4), p["sat_body"])
+    torus(0.18, 0.03, (0.95, 0.9, 2.5), p["gold"])
+    cylinder(0.12, 0.02, (0.95, 0.9, 2.56), p["sat_glow"], bevel=0)
+
+
+def model_ion_coil(p):
+    """Ion's coil: a tall silver column of rings around a cyan sphere."""
+    sat_palette(p, "ion")
+    sat_base(p)
+    cylinder(0.25, 2.0, (0, 0.1, 1.3), p["sat_body"])
+    for k in range(7):
+        torus(0.42 - 0.03 * k, 0.05, (0, 0.1, 0.6 + 0.25 * k), p["silver"])
+    sphere(0.34, (0, 0.1, 2.55), p["sat_glow"])
+    torus(0.5, 0.04, (0, 0.1, 2.55), p["silver"], rotation=(math.pi / 2, 0, 0.4))
+    for x, y in ((-0.95, -0.8), (0.95, -0.8), (-0.95, 1.0), (0.95, 1.0)):
+        cylinder(0.12, 0.7, (x, y, 0.65), p["sat_body"], vertices=16)
+        for k in range(3):
+            torus(0.13, 0.03, (x, y, 0.5 + 0.15 * k), p["copper"])
+        sphere(0.09, (x, y, 1.05), p["sat_glow"])
+
+
+def model_mutation_vat(p):
+    """Muta's mutation vat: a glass dome over a glowing living brew."""
+    sat_palette(p, "muta")
+    sat_base(p)
+    cylinder(0.95, 0.5, (0, 0.1, 0.6), p["sat_body"])
+    cylinder(0.85, 0.5, (0, 0.1, 1.05), p["sat_glow"])
+    sphere(0.9, (0, 0.1, 1.3), p["glass"], scale=(1, 1, 0.9))
+    torus(0.92, 0.06, (0, 0.1, 0.85), p["mutanium"])
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + 0.3
+        sphere(0.14, (0.45 * math.cos(a), 0.1 + 0.45 * math.sin(a), 1.4 + 0.1 * k), material("spore", (0.55, 1.0, 0.35), 0.0, 0.3, glow=(0.55, 1.0, 0.35), cold=(0.25, 0.5, 0.15)))
+    for side in (-1, 1):
+        cylinder(0.08, 1.4, (side * 1.1, 0.6, 0.9), material("bio_tube", (0.35, 0.6, 0.25), 0.2, 0.4), vertices=16)
+
+
+def model_cryo_forge(p):
+    """Givre's cryo-forge: ice blocks around a glowing cryonite cluster."""
+    sat_palette(p, "givre")
+    sat_base(p)
+    ice = material("ice_block", (0.72, 0.86, 0.96), 0.0, 0.1, transmission=0.3)
+    for x, y, h in ((-0.85, -0.6, 1.0), (0.85, -0.6, 0.8), (-0.85, 0.9, 1.3), (0.85, 0.9, 1.1)):
+        box((0.55, 0.55, h), (x, y, 0.34 + h / 2), ice, 0.06)
+    cylinder(0.6, 0.2, (0, 0.15, 0.44), p["titanium"])
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        lean = 0 if k == 0 else 0.45
+        r = 0 if k == 0 else 0.22
+        base = (r * math.cos(a), 0.15 + r * math.sin(a), 0.5)
+        length = 1.6 if k == 0 else 0.8
+        direction = Vector((math.sin(lean) * math.cos(a), math.sin(lean) * math.sin(a), math.cos(lean)))
+        rotation = direction.to_track_quat("Z", "Y").to_euler()
+        centre = Vector(base) + direction * length * 0.4
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.12 if k == 0 else 0.07, depth=length * 0.8, location=centre,
+                                            rotation=rotation, vertices=6)
+        finish(bpy.context.active_object, p["sat_glow"], 0.005)
+        bpy.ops.mesh.primitive_cone_add(radius1=0.12 if k == 0 else 0.07, radius2=0, depth=length * 0.25,
+                                        location=Vector(base) + direction * length * 0.92, rotation=rotation, vertices=6)
+        finish(bpy.context.active_object, p["sat_glow"], 0.004)
+
+
 MODELS = {
     "duo-stars-bronze": model_ingots("bronze"),
     "duo-stars-titacier": model_ingots("titacier"),
@@ -811,6 +985,21 @@ MODELS = {
     "duo-stars-photonic-processor": model_photonic_processor,
     "duo-stars-photonic-matrix": model_photonic_matrix,
 }
+MODELS["duo-stars-ash-crucible"] = model_ash_crucible
+MODELS["duo-stars-ion-coil"] = model_ion_coil
+MODELS["duo-stars-mutation-vat"] = model_mutation_vat
+MODELS["duo-stars-cryo-forge"] = model_cryo_forge
+MODELS["duo-stars-bioplastic"] = model_bioplastic
+for _key, _names in {
+    "cendre": ("duo-stars-gold-circuit", "duo-stars-ember-core", "duo-stars-ember-fuel", "duo-stars-ember-hearth"),
+    "ion": ("duo-stars-ion-capacitor", "duo-stars-silver-core", "duo-stars-ion-cell", "duo-stars-ion-dynamo"),
+    "muta": ("duo-stars-mutant-neuron", "duo-stars-mutant-cortex", "duo-stars-biofuel", "duo-stars-spore-burner"),
+    "givre": ("duo-stars-cryo-chip", "duo-stars-frost-core", "duo-stars-liquid-methane", "duo-stars-methane-engine"),
+}.items():
+    MODELS[_names[0]] = model_sat_processor(_key)
+    MODELS[_names[1]] = model_sat_core(_key)
+    MODELS[_names[2]] = model_sat_fuel(_key)
+    MODELS[_names[3]] = model_sat_generator(_key)
 for _k in range(1, 5):
     MODELS[f"duo-stars-light-crystal-cluster-{_k}"] = model_crystal_cluster(100 + _k)
     MODELS[f"duo-stars-light-crystal-shards-{_k}"] = model_crystal_cluster(200 + _k, small=True)
@@ -831,6 +1020,14 @@ ICON_VIEW = {
     "duo-stars-prism": (0, 40),
     "duo-stars-flux-lantern": (0, 40),
     "duo-stars-photonic-processor": (-20, 55),
+    "duo-stars-gold-circuit": (-20, 55),
+    "duo-stars-ion-capacitor": (-20, 55),
+    "duo-stars-mutant-neuron": (-20, 55),
+    "duo-stars-cryo-chip": (-20, 55),
+    "duo-stars-ash-crucible": (0, 40),
+    "duo-stars-ion-coil": (0, 40),
+    "duo-stars-mutation-vat": (0, 40),
+    "duo-stars-cryo-forge": (0, 40),
     "duo-stars-photonic-matrix": (-20, 55),
 }
 for _tier in range(2, 7):

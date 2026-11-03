@@ -126,6 +126,7 @@ function economy.building(params)
   machine.collision_box = {{-half + 0.3, -half + 0.3}, {half - 0.3, half - 0.3}}
   machine.selection_box = {{-half, -half}, {half, half}}
   machine.max_health = params.health or 350
+  machine.heating_energy = nil -- never freezes, even on Givre
   machine.crafting_categories = params.categories
   machine.crafting_speed = params.speed or 1
   machine.energy_source = params.energy_source
