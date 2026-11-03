@@ -8,8 +8,8 @@
 --   goal(mission), where(mission), sprite(mission), progress_text(mission, n)
 -- Optional: minutes (fixed durations), lost(mission) (failed early), hold
 -- (reaching the end of the timer is a success), update(mission) (every
--- second while active, before progress), reward(duration) (instead of a
--- random reward).
+-- second while active, before progress), fast_update(mission) (every 10
+-- ticks while active), reward(duration) (instead of a random reward).
 
 local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
@@ -370,9 +370,7 @@ local BOSS = "duo-stars-boss"
 local BOSS_MINUTES = 20
 local BOSS_EVOLUTION = 0.5          -- not before this evolution on Nauvis
 local BOSS_COOLDOWN = 4 * 60 * state.MINUTE
-local BOSS_WAKE = 90                -- ticks between the wake-up animation and the boss
-local BOSS_WAKE_FRAMES = 16
-local BOSS_WAKE_SPEED = BOSS_WAKE_FRAMES / BOSS_WAKE
+local BOSS_WAKE = 90                -- ticks between the ground bursting open and the boss
 local BOSS_ESCORT = 8
 local BOSS_CALL = 10                -- enemies called under 2/3 of its health
 local BOSS_STOMP = {every = 5, radius = 6, damage = 250}  -- every 5 updates (seconds)
@@ -434,13 +432,17 @@ local function wake(mission)
   state.force().print({"duo-stars-mission.boss-awake", gps(position)})
 end
 
+-- Trees, rocks and cliffs do not block it (prototypes/boss-collision.lua):
+-- they fall in front of it, a little ahead of its body.
 local function flatten(boss)
   local surface = boss.surface
-  for _, obstacle in pairs(surface.find_entities_filtered{position = boss.position, radius = 3.5,
+  local angle = boss.orientation * 2 * math.pi
+  local ahead = {x = boss.position.x + 1.5 * math.sin(angle), y = boss.position.y - 1.5 * math.cos(angle)}
+  for _, obstacle in pairs(surface.find_entities_filtered{position = ahead, radius = 3.5,
     type = {"tree", "simple-entity"}}) do
     obstacle.die()
   end
-  for _, cliff in pairs(surface.find_entities_filtered{position = boss.position, radius = 3, type = "cliff"}) do
+  for _, cliff in pairs(surface.find_entities_filtered{position = ahead, radius = 3, type = "cliff"}) do
     cliff.destroy{do_cliff_correction = true}
   end
 end
@@ -490,11 +492,6 @@ types.boss = {
     mission.wake_tick = game.tick + BOSS_WAKE
     mission.updates = 0
     state.root().boss_tick = game.tick
-    if helpers.is_valid_animation_path(BOSS .. "-wake") then
-      rendering.draw_animation{animation = BOSS .. "-wake", target = origin, surface = surface,
-        animation_speed = BOSS_WAKE_SPEED, animation_offset = -(game.tick * BOSS_WAKE_SPEED) % BOSS_WAKE_FRAMES,
-        time_to_live = BOSS_WAKE}
-    end
     surface.create_entity{name = "big-artillery-explosion", position = origin}
   end,
   update = function(mission)
@@ -505,7 +502,6 @@ types.boss = {
     local boss = mission.boss
     if not boss.valid then return end
     mission.updates = mission.updates + 1
-    flatten(boss)
     if mission.updates % BOSS_STOMP.every == 0 then stomp(boss) end
     if not boss.commandable.has_command then attack_base(mission, boss) end
     local share = boss.health / boss.max_health
@@ -519,6 +515,9 @@ types.boss = {
       boss.surface.create_entity{name = BOSS .. "-rage", position = boss.position, target = boss}
       state.force().print({"duo-stars-mission.boss-rage"})
     end
+  end,
+  fast_update = function(mission)
+    if mission.boss and mission.boss.valid then flatten(mission.boss) end
   end,
   progress = function(mission)
     if mission.boss and not mission.boss.valid then return 1 end

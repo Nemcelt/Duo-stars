@@ -3,7 +3,6 @@
 -- tools/creatures (obsidian plates split by glowing lava cracks); without
 -- those sprites it falls back to a huge tinted behemoth.
 -- Its health follows the aggression level; the mission adds quality on top.
--- The wake-up animation is played by the mission where the boss appears.
 
 local graphics = require("lib.graphics")
 local difficulty = require("lib.difficulty")
@@ -58,12 +57,14 @@ boss.resistances = resistances{
   acid = {0, 50}, poison = {0, 80}, impact = {0, 50},
 }
 boss.collision_box = {{-1, -1}, {1, 1}}
+-- its own layer (prototypes/boss-collision.lua) to cross forests; trigger_target so shells still hit it
+boss.collision_mask = {layers = {[NAME] = true, trigger_target = true}}
 boss.selection_box = {{-2, -4}, {2, 0.5}}
 boss.sticker_box = {{-1.5, -2.5}, {1.5, 0}}
 boss.attack_parameters.range = 3
 boss.attack_parameters.cooldown = 90
 boss.attack_parameters.ammo_type = smash(900, 250, 4)
-boss.movement_speed = 0.11
+boss.movement_speed = 0.132
 boss.distance_per_frame = 0.18
 boss.vision_distance = 40
 boss.absorptions_to_join_attack = nil
@@ -110,15 +111,4 @@ local rage = {
   target_movement_modifier = 1.6,
 }
 
-data:extend{boss, corpse, rage}
-
--- Wake-up, played where it appears (rendered facing south only).
-if MODEL and MODEL.wake then
-  local layers = graphics.creature_animation(MODEL, "wake").layers
-  for _, layer in pairs(layers) do
-    layer.filename = layer.filenames[1]
-    layer.filenames, layer.lines_per_file, layer.direction_count = nil, nil, nil
-    layer.animation_speed = 0.25
-  end
-  data:extend{{type = "animation", name = NAME .. "-wake", layers = layers}}
-end
+data:extend{{type = "collision-layer", name = NAME}, boss, corpse, rage}

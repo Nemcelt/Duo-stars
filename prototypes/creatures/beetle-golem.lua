@@ -104,40 +104,5 @@ return {
       shift = {-0.0156, -2.3438},
       scale = 2
     }
-  },
-  wake = {
-    color = {
-      filenames = {"__duo-stars__/graphics/entity/beetle-golem/wake.png"},
-      lines_per_file = 30,
-      line_length = 16,
-      frame_count = 16,
-      direction_count = 1,
-      width = 192,
-      height = 268,
-      shift = {-0.125, -3.0156},
-      scale = 1
-    },
-    shadow = {
-      filenames = {"__duo-stars__/graphics/entity/beetle-golem/wake-shadow.png"},
-      lines_per_file = 95,
-      line_length = 16,
-      frame_count = 16,
-      direction_count = 1,
-      width = 128,
-      height = 86,
-      shift = {2, 0.2812},
-      scale = 2
-    },
-    glow = {
-      filenames = {"__duo-stars__/graphics/entity/beetle-golem/wake-glow.png"},
-      lines_per_file = 61,
-      line_length = 16,
-      frame_count = 16,
-      direction_count = 1,
-      width = 96,
-      height = 134,
-      shift = {-0.125, -3.0156},
-      scale = 2
-    }
   }
 }

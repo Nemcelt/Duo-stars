@@ -126,6 +126,13 @@ local function tick()
   end
 end
 
+local function fast_tick()
+  local root = state.root()
+  if root.phase ~= "active" then return end
+  local handler = types.get(root.mission)
+  if handler.fast_update then handler.fast_update(root.mission) end
+end
+
 local function setting_changed()
   local root = state.root()
   if state.enabled() then
@@ -150,6 +157,7 @@ end
 missions.on_nth_tick = {
   [60] = tick,
   [15] = gui.animate,
+  [10] = fast_tick,
 }
 
 local died_filters = {{filter = "name", name = "duo-stars-binary-turret"}}

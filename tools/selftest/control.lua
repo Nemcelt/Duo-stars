@@ -227,6 +227,16 @@ script.on_nth_tick(300, function()
       "the Colossus wakes up with an escort (" .. (boss and boss.valid and (boss.max_health .. " health, " .. boss.quality.name) or "none")
       .. ", " .. (mission and mission.escort and #mission.escort or 0) .. " escorts)")
     if boss and boss.valid then
+      -- it walks through trees like a bulldozer, not through walls
+      local surface, spot = boss.surface, {x = boss.position.x + 30, y = boss.position.y + 30}
+      local tree = surface.create_entity{name = "tree-01", position = spot}
+      local through_tree = surface.can_place_entity{name = "duo-stars-boss", position = spot, force = "enemy"}
+      tree.destroy()
+      local wall = surface.create_entity{name = "stone-wall", position = spot, force = "player"}
+      local through_wall = surface.can_place_entity{name = "duo-stars-boss", position = spot, force = "enemy"}
+      wall.destroy()
+      report(through_tree and not through_wall, "the Colossus crosses trees but not walls ("
+        .. tostring(through_tree) .. ", " .. tostring(through_wall) .. ")")
       local escorts = #mission.escort
       boss.health = boss.max_health * 0.5
       mission = remote.call("duo-stars", "mission_update")
