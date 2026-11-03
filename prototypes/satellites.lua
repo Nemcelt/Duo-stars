@@ -115,7 +115,9 @@ satellite.create{
   id = 5,
   parent = "aquilo",
   orientation = 0.55,
-  tiles = {"sand-1", "sand-2", "sand-3", "dry-dirt"},
+  -- Frozen like Aquilo: snow and ice, falling snow, buildings need heating.
+  tiles = {"snow-flat", "snow-crests", "snow-lumpy", "snow-patchy", "ice-rough", "ice-smooth"},
+  weather = true,
   ore = {name = "duo-stars-cryonite-ore", glow = true, tint = {r = 0.55, g = 0.90, b = 1.00, a = 1}, map_color = {0.45, 0.80, 0.95}},
   product = {name = "duo-stars-cryonite-crystal"},
   pack_ingredients = {
@@ -131,4 +133,16 @@ satellite.create{
     {from = "duo-stars-givre", to = "aquilo", length = 2000, asteroids = "gleba-aquilo"},
   },
   surface_properties = {["day-night-cycle"] = 3 * minute, ["solar-power"] = 2, pressure = 100, gravity = 2},
+}
+
+-- Ice on Givre: melted into water for steam, warmed by heating towers.
+require("lib.resources").ore{
+  name = "duo-stars-ice-deposit",
+  result = "ice",
+  planet = "duo-stars-givre",
+  tint = {r = 0.85, g = 0.95, b = 1.00, a = 1},
+  map_color = {0.80, 0.90, 0.98},
+  starting = true,
+  base_density = 8,
+  spots_per_km2 = 5,
 }

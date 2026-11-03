@@ -35,6 +35,12 @@ script.on_init(function()
       report(ores > 0, name .. " has resources (" .. ores .. " tiles)")
       report(void == 0, name .. " has no holes in its terrain (" .. void .. " void tiles)")
       report(surface.map_gen_settings.width == 1024, name .. " map is limited to 1024 tiles")
+      if name == "duo-stars-givre" then
+        local frozen = surface.count_tiles_filtered{area = {{-160, -160}, {160, 160}},
+          name = {"snow-flat", "snow-crests", "snow-lumpy", "snow-patchy", "ice-rough", "ice-smooth"}}
+        report(frozen > 320 * 320 * 0.9, name .. " is covered in snow and ice (" .. frozen .. " tiles)")
+        report(surface.count_entities_filtered{name = "duo-stars-ice-deposit"} > 0, name .. " has ice to melt")
+      end
     end
   end
 

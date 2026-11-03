@@ -76,7 +76,7 @@ silicon.ingredients = {
 }
 
 ---------------------------------------------------------------- alloy furnace
--- Two crucibles pour into one casting furnace. An assembling machine, since
+-- Two crucibles pour into one casting furnace, 2x2. An assembling machine, since
 -- furnaces only take one ingredient.
 local furnace = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-2"])
 furnace.name = "duo-stars-alloy-furnace"
@@ -84,6 +84,8 @@ furnace.icon = nil
 furnace.icons = graphics.icon("duo-stars-alloy-furnace")
 furnace.minable = {mining_time = 0.2, result = furnace.name}
 furnace.fast_replaceable_group = "duo-stars-alloy-furnace"
+furnace.collision_box = {{-0.7, -0.7}, {0.7, 0.7}}
+furnace.selection_box = {{-1, -1}, {1, 1}}
 furnace.next_upgrade = nil
 furnace.corpse = "steel-furnace-remnants"
 furnace.crafting_categories = {ALLOYING}
@@ -101,7 +103,7 @@ local function sprite(file, extra)
   local layer = {
     filename = graphics.path("entity/alloy-furnace/" .. file .. ".png"),
     -- Frame size and shift: BUILDINGS in tools/models/render.py.
-    width = 768, height = 896, scale = 0.5, shift = {0.6, -1.0},
+    width = 320, height = 384, scale = 0.5, shift = {0.5, -0.8},
   }
   for key, value in pairs(extra or {}) do layer[key] = value end
   return layer
@@ -117,7 +119,7 @@ furnace.graphics_set = {
     animation = sprite("alloy-furnace-glow", {draw_as_glow = true, blend_mode = "additive"}),
   }, {
     fadeout = true,
-    light = {intensity = 0.5, size = 9, shift = {0, 0.4}, color = {r = 1, g = 0.55, b = 0.2}},
+    light = {intensity = 0.5, size = 6, shift = {0, 0.3}, color = {r = 1, g = 0.55, b = 0.2}},
   }},
 }
 furnace.graphics_set_flipped = nil

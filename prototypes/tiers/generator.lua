@@ -54,6 +54,11 @@ local function find_item(name)
   end
 end
 
+-- Rocket capacity of the line's items: a rocket lifts 1000 kg.
+local function set_weight(item, line, tier)
+  if item and line.rocket_capacity then item.weight = 1000000 / line.rocket_capacity[tier] end
+end
+
 local function make_recipe(line, tier, name)
   local size = config.size_class[line.size]
   local ingredients = {}
@@ -106,11 +111,11 @@ for _, line in pairs(lines) do
 
   for tier = 1, 6 do
     if line.chain[tier] then
-      -- Lines flagged stats_on_chain also apply their stats to vanilla tiers.
-      if line.stats_on_chain and entities[line.chain[tier]] then
-        local vanilla = entities[line.chain[tier]]
-        line.stats(vanilla, base, tier, vanilla)
+      -- Some lines also change their vanilla tiers (belt speed).
+      if line.chain_stats and entities[line.chain[tier]] then
+        line.chain_stats(entities[line.chain[tier]], tier)
       end
+      set_weight(find_item(line.chain[tier]), line, tier)
       goto next_tier
     end
 
@@ -167,7 +172,9 @@ for _, line in pairs(lines) do
         if previous and previous.fast_replaceable_group and previous.fast_replaceable_group == proto.fast_replaceable_group then
           previous.next_upgrade = name
         end
-        data:extend({make_item(line, tier, name, proto, icons), recipe})
+        local item = make_item(line, tier, name, proto, icons)
+        set_weight(item, line, tier)
+        data:extend({item, recipe})
       end
       add_unlock(line.group, science_tier, recipe, tier, line)
     end

@@ -77,6 +77,8 @@ repair.selection_box = {{-1, -1}, {1, 1}}
 repair.robot_slots_count = 0
 repair.material_slots_count = 1
 repair.logistics_radius = 2
+-- Links to other turrets and roboports up to 50 tiles away, 25 more per tier.
+repair.logistics_connection_distance = 50
 repair.construction_radius = 20
 repair.charging_offsets = {}
 repair.charging_station_count = 0

@@ -8,7 +8,7 @@ glowing parts are Blender materials, lit like Factorio's art (sun from the top
 left, soft sky). Writes to tools/models/build/:
   icons/<model>.png              512 px, transparent, seen from above at an angle
   entity/<model>/<pass>.png      buildings only: color, shadow and glow passes,
-                                 seen with Factorio's projection (128 px per tile)
+                                 seen with Factorio's projection (64 px per tile)
 
 Projection (as in tools/creatures/render.py): Factorio draws the ground without
 foreshortening and heights straight up. An orthographic camera pitched 45
@@ -26,13 +26,14 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, "build")
-PX_PER_TILE = 128  # high resolution sprites, drawn at scale 0.5
+PX_PER_TILE = 64  # high resolution sprites: 64 px per tile, drawn at scale 0.5
 ICON_SIZE = 512
 
 # Building frames: size in pixels and where the frame centre is from the
 # building centre, in tiles (the Factorio sprite shift). Read by make.py too.
 BUILDINGS = {
-    "alloy-furnace": {"frame": (768, 896), "shift": (0.6, -1.0)},
+    # scale: the model is built 3 tiles wide, the building is 2x2.
+    "alloy-furnace": {"frame": (320, 384), "shift": (0.5, -0.8), "scale": 2 / 3},
 }
 
 
@@ -709,6 +710,7 @@ def render_building(name):
     key = name.replace("duo-stars-", "")
     spec = BUILDINGS[key]
     root = build(name)
+    root.scale = (spec.get("scale", 1),) * 3
     scene = bpy.context.scene
     stretch = bpy.data.objects.new("stretch", None)
     scene.collection.objects.link(stretch)

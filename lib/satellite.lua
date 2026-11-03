@@ -58,7 +58,7 @@ end
 
 --- params: name, id, parent, orientation, tiles, ore, product, pack_ingredients,
 ---   discovery_prerequisites, discovery_packs, connections = {{from, to, length, asteroids}},
----   surface_properties
+---   surface_properties, weather
 function satellite.create(params)
   local name = params.name
   local parent = data.raw.planet[params.parent]
@@ -80,8 +80,11 @@ function satellite.create(params)
   planet.map_seed_offset = 1000 * params.id
   planet.map_gen_settings = map_gen(params.tiles, params.ore.name)
   planet.pollutant_type = nil
-  planet.player_effects = nil
-  planet.ticks_between_player_effects = nil
+  -- weather: keep the parent's falling snow or dust around the player.
+  if not params.weather then
+    planet.player_effects = nil
+    planet.ticks_between_player_effects = nil
+  end
   planet.surface_properties = params.surface_properties
   planet.surface_properties[SURFACE_PROPERTY] = params.id
   data:extend({planet})

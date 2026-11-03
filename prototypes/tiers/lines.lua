@@ -17,7 +17,9 @@ local function scale_health(proto, base, tier)
   if base.max_health then proto.max_health = math.floor(base.max_health * m[tier]) end
 end
 
-local belt_speed = {0.03125, 0.0625, 0.09375, 0.125, 0.15625, 0.1875}
+-- Belt speed in tiles per tick: 15, 30, 60, 90, 120 and 150 items per second
+-- (one belt carries 480 times its speed in items per second).
+local belt_speed = {15 / 480, 30 / 480, 60 / 480, 90 / 480, 120 / 480, 150 / 480}
 
 -- Science tier used for each building tier of the Space Age lines: their
 -- buildings only exist once the planets are reached.
@@ -94,6 +96,9 @@ local lines = {
   {
     id = "transport-belt", group = "logistics", size = "small", type = "transport-belt",
     chain = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt"},
+    -- Items per rocket for each tier (sets the item weight).
+    rocket_capacity = {2000, 2000, 2000, 1000, 500, 250},
+    chain_stats = function(proto, tier) proto.speed = belt_speed[tier] end,
     stats = function(proto, base, tier)
       proto.speed = belt_speed[tier]
       proto.related_underground_belt = "duo-stars-underground-belt-" .. tier
@@ -102,8 +107,12 @@ local lines = {
   {
     id = "underground-belt", group = "logistics", size = "small", type = "underground-belt",
     chain = {"underground-belt", "fast-underground-belt", "express-underground-belt", "turbo-underground-belt"},
+    rocket_capacity = {250, 250, 250, 100, 100, 100},
     -- Range 50 at tier 1, 5 more per tier: the vanilla tiers are changed too.
-    stats_on_chain = true,
+    chain_stats = function(proto, tier)
+      proto.speed = belt_speed[tier]
+      proto.max_distance = 45 + 5 * tier
+    end,
     stats = function(proto, base, tier)
       proto.speed = belt_speed[tier]
       proto.max_distance = 45 + 5 * tier
@@ -112,6 +121,8 @@ local lines = {
   {
     id = "splitter", group = "logistics", size = "small", type = "splitter",
     chain = {"splitter", "fast-splitter", "express-splitter", "turbo-splitter"},
+    rocket_capacity = {100, 100, 100, 50, 50, 50},
+    chain_stats = function(proto, tier) proto.speed = belt_speed[tier] end,
     stats = function(proto, base, tier)
       proto.speed = belt_speed[tier]
     end,
@@ -325,6 +336,7 @@ local lines = {
     chain = {"duo-stars-repair-turret-1"}, min_science = 3,
     stats = function(proto, base, tier)
       proto.construction_radius = base.construction_radius + 4 * (tier - 1)
+      proto.logistics_connection_distance = base.logistics_connection_distance + 25 * (tier - 1)
       scale_health(proto, base, tier)
     end,
   },

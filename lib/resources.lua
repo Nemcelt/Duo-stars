@@ -36,7 +36,8 @@ end
 --- `params.planet` (nauvis by default).
 ---   name, tint (mining visualisation), map_color, base_density, spots_per_km2,
 ---   starting, order, planet, glow (true: uranium-like glowing ore),
----   autoplace (optional: replaces the default resource autoplace settings)
+---   autoplace (optional: replaces the default resource autoplace settings),
+---   result (optional: an existing item mined instead of an ore of its own)
 function resources.ore(params)
   local name = params.name
   local planet = params.planet or "nauvis"
@@ -50,7 +51,7 @@ function resources.ore(params)
   ore.icons = graphics.icon(name)
   ore.map_color = params.map_color
   ore.mining_visualisation_tint = params.tint
-  ore.minable = {mining_particle = "iron-ore-particle", mining_time = params.mining_time or 1, result = name}
+  ore.minable = {mining_particle = "iron-ore-particle", mining_time = params.mining_time or 1, result = params.result or name}
   ore.factoriopedia_simulation = nil
   ore.stages.sheet.filename = graphics.path("entity/" .. name .. "/" .. name .. ".png")
   if params.glow then
@@ -72,6 +73,12 @@ function resources.ore(params)
     regular_rq_factor_multiplier = 1,
     starting_rq_factor_multiplier = 1,
   }
+
+  if params.result then  -- mines an existing item: no item of its own
+    data:extend({ore, autoplace_control(name, "a-z-" .. name)})
+    add_to_planet(planet, name, true)
+    return
+  end
 
   local item = table.deepcopy(data.raw.item["iron-ore"])
   item.name = name

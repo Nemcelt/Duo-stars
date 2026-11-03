@@ -99,3 +99,27 @@ recipes.change({
   [agricultural] = {add = {{"duo-stars-mutanium-rod", 1}}},
   [cryogenic] = {add = {{"duo-stars-cryonite-lens", 1}}},
 })
+
+-- Turbo belts are tier 4, the titanium tier: crafted anywhere with titanium
+-- gears and lubricant instead of in a Vulcanus foundry with tungsten.
+for _, name in pairs({"turbo-transport-belt", "turbo-underground-belt", "turbo-splitter"}) do
+  local belt = data.raw.recipe[name]
+  if belt then
+    belt.categories = {"crafting-with-fluid"}
+    belt.surface_conditions = nil
+  end
+end
+recipes.change({
+  ["turbo-transport-belt"] = {replace = {["tungsten-plate"] = "duo-stars-titanium-gear-wheel"}},
+  ["turbo-underground-belt"] = {replace = {["tungsten-plate"] = "duo-stars-titanium-gear-wheel"}},
+  ["turbo-splitter"] = {replace = {["tungsten-plate"] = "duo-stars-titanium-gear-wheel"}},
+})
+local turbo = data.raw.technology["turbo-transport-belt"]
+if turbo then
+  for i = #turbo.prerequisites, 1, -1 do
+    if turbo.prerequisites[i] == metallurgic then table.remove(turbo.prerequisites, i) end
+  end
+  for _, ingredient in pairs(turbo.unit.ingredients) do
+    if ingredient[1] == metallurgic then ingredient[1] = "duo-stars-lumen-data" end
+  end
+end
