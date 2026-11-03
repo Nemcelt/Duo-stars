@@ -18,25 +18,27 @@ config.size_class = {
 config.materials = {
   [2] = {{"duo-stars-frame-2", 1}, {"duo-stars-board-2", 1}},
   [3] = {{"duo-stars-frame-3", 1}, {"duo-stars-board-3", 1}},
-  [4] = {{"processing-unit", 1}, {"low-density-structure", 1}, {"duo-stars-titanium-plate", 2}},
-  [5] = {{"processing-unit", 2}, {"duo-stars-gold-plate", 2}, {"duo-stars-silver-plate", 2}, {"duo-stars-mutanium-bar", 2}},
-  [6] = {{"quantum-processor", 1}, {"low-density-structure", 3}, {"duo-stars-cryonite-crystal", 2}},
+  [4] = {{"duo-stars-frame-4", 1}, {"duo-stars-board-4", 1}},
+  [5] = {{"duo-stars-frame-5", 1}, {"duo-stars-board-5", 1}},
+  [6] = {{"duo-stars-frame-6", 1}, {"duo-stars-board-6", 1}},
 }
 
--- Science for the technology that unlocks tier N.
+-- Science for the technology that unlocks tier N. From tier 4, the data of
+-- the satellites that tier is made from.
 config.science = {
   [1] = {count = 50, time = 10, packs = {"automation-science-pack"}},
   [2] = {count = 100, time = 15, packs = {"automation-science-pack", "logistic-science-pack"}},
   [3] = {count = 250, time = 30, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
   [4] = {count = 500, time = 30, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
-    "production-science-pack", "utility-science-pack", "space-science-pack"}},
+    "production-science-pack", "utility-science-pack", "space-science-pack", "duo-stars-lumen-data"}},
   [5] = {count = 750, time = 45, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
     "production-science-pack", "utility-science-pack", "space-science-pack",
-    "metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack"}},
+    "metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack",
+    "duo-stars-cendre-data", "duo-stars-ion-data", "duo-stars-muta-data"}},
   [6] = {count = 1000, time = 60, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
     "production-science-pack", "utility-science-pack", "space-science-pack",
     "metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack",
-    "cryogenic-science-pack"}},
+    "cryogenic-science-pack", "duo-stars-givre-data"}},
 }
 
 -- Vanilla technologies a tier N technology always depends on.

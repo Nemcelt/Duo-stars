@@ -4,6 +4,7 @@
 -- Graphics are rendered by tools/models.
 
 local graphics = require("lib.graphics")
+local recipes = require("lib.recipes")
 
 local auto, logistic, chemical =
   "automation-science-pack", "logistic-science-pack", "chemical-science-pack"
@@ -17,49 +18,7 @@ data:extend({
   {type = "item-subgroup", name = "duo-stars-components", group = "intermediate-products", order = "a-ds3"},
 })
 
-local function item(name, subgroup, order, stack_size)
-  return {
-    type = "item",
-    name = name,
-    icons = graphics.icon(name),
-    subgroup = subgroup,
-    order = order,
-    stack_size = stack_size or 100,
-  }
-end
-
---- recipe{name, ingredients = {{name, amount}...}, result = amount, time, category, enabled}
-local function recipe(params)
-  local ingredients = {}
-  for _, ingredient in pairs(params.ingredients) do
-    table.insert(ingredients, {type = "item", name = ingredient[1], amount = ingredient[2]})
-  end
-  return {
-    type = "recipe",
-    name = params.name,
-    categories = params.category and {params.category} or nil,
-    energy_required = params.time or 0.5,
-    enabled = params.enabled or false,
-    allow_productivity = true,
-    ingredients = ingredients,
-    results = {{type = "item", name = params.name, amount = params.result or 1}},
-  }
-end
-
-local function technology(name, prerequisites, count, packs, recipes)
-  local ingredients = {}
-  for _, pack in pairs(packs) do table.insert(ingredients, {pack, 1}) end
-  local effects = {}
-  for _, unlocked in pairs(recipes) do table.insert(effects, {type = "unlock-recipe", recipe = unlocked}) end
-  return {
-    type = "technology",
-    name = name,
-    icons = {{icon = graphics.path("technology/" .. name .. ".png"), icon_size = 256}},
-    prerequisites = prerequisites,
-    effects = effects,
-    unit = {count = count, time = 15, ingredients = ingredients},
-  }
-end
+local item, recipe = recipes.item, recipes.recipe
 
 ---------------------------------------------------------------- items
 data:extend({
@@ -187,15 +146,14 @@ data:extend({
 })
 
 ---------------------------------------------------------------- research
-data:extend({
-  technology(ALLOYING, {"logistic-science-pack", "steel-processing"}, 75, {auto, logistic},
-    {"duo-stars-alloy-furnace", "duo-stars-bronze", "duo-stars-bronze-gear-wheel", "duo-stars-bronze-pipe"}),
-  technology("duo-stars-tier-2-components", {ALLOYING, "duo-stars-solder"}, 100, {auto, logistic},
-    {"duo-stars-frame-2", "duo-stars-board-2"}),
-  technology("duo-stars-tier-3-components",
-    {"duo-stars-tier-2-components", "duo-stars-silicon-wafer", "advanced-circuit"}, 200, {auto, logistic, chemical},
-    {"duo-stars-frame-3", "duo-stars-board-3"}),
-})
-
 table.insert(data.raw.technology["duo-stars-silicon"].prerequisites, ALLOYING)
-table.insert(data.raw.technology["nuclear-power"].effects, {type = "unlock-recipe", recipe = "duo-stars-lead-shielding"})
+
+recipes.technology{name = ALLOYING, count = 75, time = 15, packs = {auto, logistic},
+  prerequisites = {"logistic-science-pack"},
+  recipes = {"duo-stars-alloy-furnace", "duo-stars-bronze", "duo-stars-bronze-gear-wheel", "duo-stars-bronze-pipe"}}
+recipes.technology{name = "duo-stars-tier-2-components", count = 100, time = 15, packs = {auto, logistic},
+  recipes = {"duo-stars-frame-2", "duo-stars-board-2"}}
+recipes.technology{name = "duo-stars-tier-3-components", count = 200, time = 15, packs = {auto, logistic, chemical},
+  recipes = {"duo-stars-frame-3", "duo-stars-board-3"}}
+
+recipes.unlock("nuclear-power", {"duo-stars-lead-shielding"})

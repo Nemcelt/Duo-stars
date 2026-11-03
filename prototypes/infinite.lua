@@ -81,7 +81,9 @@ data:extend({
   infinite{
     name = "duo-stars-satellite-productivity", icons = icon_of("duo-stars-titanium-plate"),
     effects = productivity({"duo-stars-titanium-plate", "duo-stars-gold-plate", "duo-stars-silver-plate",
-      "duo-stars-mutanium-bar", "duo-stars-cryonite-crystal"}),
+      "duo-stars-mutanium-bar", "duo-stars-cryonite-crystal", "duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe",
+      "duo-stars-gold-wire", "duo-stars-silver-paste", "duo-stars-mutanium-rod", "duo-stars-cryonite-lens",
+      "duo-stars-titacier", "duo-stars-argenfer", "duo-stars-goldanium", "duo-stars-cryolithe"}),
     prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey"}, packs = planet_packs,
   },
   infinite{

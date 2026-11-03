@@ -35,8 +35,13 @@ BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 # Research pictures made from a model's render.
 TECHNOLOGIES = {
     "duo-stars-alloying": "duo-stars-alloy-furnace",
+    "duo-stars-goldanium": "duo-stars-goldanium",
+    "duo-stars-duo-alloy": "duo-stars-duo-alloy",
     "duo-stars-tier-2-components": "duo-stars-board-2",
     "duo-stars-tier-3-components": "duo-stars-board-3",
+    "duo-stars-tier-4-components": "duo-stars-board-4",
+    "duo-stars-tier-5-components": "duo-stars-board-5",
+    "duo-stars-tier-6-components": "duo-stars-board-6",
 }
 
 

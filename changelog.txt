@@ -15,6 +15,11 @@ Date: 2026-11-02
     - New Nauvis parts: tin wire, glass (smelted quartz), lenses, lead shielding.
     - Building tiers 2 and 3 are made of a frame and a control board of their tier (tier 3 frames contain a tier 2 frame).
     - Vanilla recipes use the new materials: tin wire in electronic circuits, silicon wafers in advanced circuits and processing units, solder in advanced circuits, bronze gears in engines, fast belts and assembling machines 2, bronze pipes in pumps, glass in lamps and solar panels, lenses in radars and laser turrets, lead in batteries and fuel cells, lead shielding in nuclear reactors. Blue science now costs about 40 % more raw resources.
+    - Satellite alloys, made in the alloy furnace: Titacier (steel and titanium), Argenfer (iron and silver), Goldanium (gold and mutanium), Cryolithe (cryonite and silicon), and the Duo alloy, made of all four: the five satellite metals in one alloy.
+    - Satellite parts: titanium gears and pipes, gold wire, silver paste, mutanium rods, cryonite lenses. Each satellite's discovery unlocks its parts and alloy.
+    - Building tiers 4, 5 and 6 are made of a frame and a control board of their tier, each containing the one of the tier below. Tier 6 frames hold the Duo alloy.
+    - Tier 4 to 6 research also needs the data of the satellites the tier is made from.
+    - Planet science needs the neighbouring satellite: gold wire in metallurgic science, silver paste in electromagnetic science, mutanium rods in agricultural science, cryonite lenses in cryogenic science.
     - Heat exchanger, steam turbine and heat pipe tiers, with the nuclear reactor in one "Nuclear power" research per tier.
     - Cheaper rocket parts: 5 research levels, one per satellite (Lumen, Cendre, Ion, Muta, Givre), researched with that satellite's data. Each level makes rocket parts 10 % cheaper, down to half the cost at level 5 (shown as productivity, up to +100 %).
   Changes:
@@ -25,7 +30,7 @@ Date: 2026-11-02
   Bugfixes:
     - Missing names for the Link, Mastery and Duo energy research ("Unknown key").
   Graphics:
-    - New items and the alloy furnace rendered in 3D with Blender from procedural models (tools/models): bronze ingots, gears and pipes, tin wire spool, glass, lens, lead shielding, frames and control boards; the furnace has two crucibles of glowing metal, a casting furnace and a chimney.
+    - New items and the alloy furnace rendered in 3D with Blender from procedural models (tools/models): the alloy ingots (the Duo alloy: a gold and a blue ingot joined by a star), gears, pipes, wire spools, glass, lenses, silver paste, glowing mutanium rods and cryonite lenses, lead shielding, frames and control boards in their tier colour; the furnace has two crucibles of glowing metal, a casting furnace and a chimney.
     - Building tiers repainted instead of tinted: only the painted parts take the tier colour (red, blue, green, purple, gold), the metal, glass and lights keep their vanilla look. Tier research shows the large vanilla research picture, repainted, instead of a blurry item icon.
     - Own graphics instead of tinted vanilla sprites for the new content, made by tools/make-graphics.py: icons and ground sprites for the 8 new ores (glowing mutanium and cryonite), icons for the materials and fluids, gold, silver and mutanium ingots, silicon wafer.
     - Each satellite has its own planet render (icon and star map) and survey data icon.

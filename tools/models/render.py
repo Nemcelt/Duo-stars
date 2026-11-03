@@ -107,9 +107,14 @@ def sun(energy=4.0, travel=(0.7, -0.25, -0.7), softness=6):
 MATERIALS = {}
 
 
-def material(name, color, metallic=0.0, roughness=0.5, glow=None, transmission=0.0, noise=0.0, cold=None):
-    """`glow`: emission colour of glowing parts. They are drawn cold (`cold`
-    colour) in the colour pass and lit in the glow pass. `noise` adds grime."""
+def material(name, color, metallic=0.0, roughness=0.5, glow=None, transmission=0.0, noise=0.0, cold=None,
+             emit=None, film=0.0, coat=None, veins=None):
+    """`glow`: emission colour of glowing parts of buildings. They are drawn
+    cold (`cold` colour) in the colour pass and lit in the glow pass.
+    `emit`: (colour, strength) of a part that always glows (icons).
+    `noise` adds grime; `film` is a thin film thickness in nm (iridescence);
+    `coat`: tint of a clear coat (a metal with a sheen of another colour);
+    `veins`: colour of veins running through the metal (an alloy of two metals)."""
     if name in MATERIALS:
         return MATERIALS[name]
     mat = bpy.data.materials.new(name)
@@ -122,6 +127,27 @@ def material(name, color, metallic=0.0, roughness=0.5, glow=None, transmission=0
     bsdf.inputs["Transmission Weight"].default_value = transmission
     if transmission:
         bsdf.inputs["IOR"].default_value = 1.45
+    if emit:
+        bsdf.inputs["Emission Color"].default_value = (*emit[0], 1)
+        bsdf.inputs["Emission Strength"].default_value = emit[1]
+    if veins:
+        texture = nodes.new("ShaderNodeTexNoise")
+        texture.inputs["Scale"].default_value = 7
+        texture.inputs["Detail"].default_value = 3
+        ramp = nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.52
+        ramp.color_ramp.elements[0].color = (*color, 1)
+        ramp.color_ramp.elements[1].position = 0.6
+        ramp.color_ramp.elements[1].color = (*veins, 1)
+        links.new(texture.outputs["Fac"], ramp.inputs[0])
+        links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    if coat:
+        bsdf.inputs["Coat Weight"].default_value = 1.0
+        bsdf.inputs["Coat Tint"].default_value = (*coat, 1)
+        bsdf.inputs["Coat Roughness"].default_value = 0.1
+    if film:
+        bsdf.inputs["Thin Film Thickness"].default_value = film
+        bsdf.inputs["Thin Film IOR"].default_value = 1.6
     if noise:
         texture = nodes.new("ShaderNodeTexNoise")
         texture.inputs["Scale"].default_value = 18
@@ -232,6 +258,16 @@ def palette():
         "solder": material("solder", (0.70, 0.72, 0.74), 1.0, 0.3),
         "yellow": material("yellow", (0.95, 0.70, 0.08), 0.0, 0.45),
         "white": material("white", (0.85, 0.85, 0.82), 0.0, 0.55),
+        "titanium": material("titanium", (0.36, 0.38, 0.43), 1.0, 0.35, noise=0.2),
+        "silver": material("silver", (0.92, 0.93, 0.95), 1.0, 0.18),
+        "mutanium": material("mutanium", (0.30, 0.08, 0.45), 0.3, 0.3, emit=((0.62, 0.15, 1.0), 0.7)),
+        "cryonite": material("cryonite", (0.15, 0.70, 1.0), 0.0, 0.05, transmission=0.5, emit=((0.1, 0.7, 1.0), 0.45)),
+        "titacier": material("titacier", (0.25, 0.38, 0.62), 1.0, 0.25, noise=0.15),
+        "argenfer": material("argenfer", (0.85, 0.85, 0.82), 1.0, 0.2, noise=0.6),
+        "goldanium": material("goldanium", (1.0, 0.80, 0.38), 1.0, 0.3, veins=(0.62, 0.30, 1.0)),
+        "cryolithe": material("cryolithe", (0.45, 0.85, 1.0), 0.0, 0.06, transmission=0.5, emit=((0.2, 0.75, 1.0), 0.3)),
+        "duo_blue": material("duo_blue", (0.16, 0.28, 0.85), 1.0, 0.25),
+        "star": material("star", (1.0, 0.92, 0.6), 0.0, 0.3, emit=((1.0, 0.85, 0.45), 3.0)),
         "molten": material("molten", (0.1, 0.05, 0.03), 0.0, 0.8, glow=(1.0, 0.36, 0.05), cold=(0.16, 0.06, 0.03)),
     }
 
@@ -357,41 +393,61 @@ def gear(teeth, r_out, thickness, location, mat, rotation=(0, 0, 0), hole=0.25):
 # ---------------------------------------------------------------- models
 # Each model builds its objects around the origin, in tiles.
 
-def ingot(p, location, rotation=0.0, mat=None):
-    box((0.62, 0.3, 0.16), location, mat or p["bronze"], 0.025, (0, 0, rotation), taper=0.82)
+def ingot(location, mat, rotation=0.0):
+    box((0.62, 0.3, 0.16), location, mat, 0.025, (0, 0, rotation), taper=0.82)
 
 
-def model_bronze(p):
-    for x, y, z, r in ((-0.17, 0.1, 0.08, 0.0), (0.17, 0.1, 0.08, 0.0), (0.0, -0.22, 0.08, 0.0), (0.0, -0.05, 0.24, 0.2)):
-        ingot(p, (x, y, z), r)
+def model_ingots(mat):
+    def build_model(p):
+        for x, y, z, r in ((-0.17, 0.1, 0.08, 0.0), (0.17, 0.1, 0.08, 0.0), (0.0, -0.22, 0.08, 0.0), (0.0, -0.05, 0.24, 0.2)):
+            ingot((x, y, z), p[mat], r)
+    return build_model
 
 
-def model_tin_wire(p):
-    cylinder(0.14, 0.62, (0, 0, 0), p["dark_steel"], rotation=(0, math.pi / 2, 0))
-    for x in (-0.31, 0.31):
-        cylinder(0.36, 0.05, (x, 0, 0), p["steel"], rotation=(0, math.pi / 2, 0))
-    for k in range(9):  # wound wire, two layers
-        x = -0.25 + k * 0.0625
-        torus(0.2, 0.034, (x, 0, 0), p["tin"], rotation=(0, math.pi / 2, 0))
-        torus(0.265, 0.034, (x + 0.03, 0, 0), p["tin"], rotation=(0, math.pi / 2, 0))
-    cylinder(0.03, 0.4, (0.15, -0.32, -0.12), p["tin"], rotation=(0.3, math.pi / 2, 0.5))
+def star_points(r_out, r_in, n=5):
+    return [((r_out if k % 2 == 0 else r_in) * math.cos(math.pi / 2 + k * math.pi / n),
+             (r_out if k % 2 == 0 else r_in) * math.sin(math.pi / 2 + k * math.pi / n)) for k in range(2 * n)]
 
 
-def model_bronze_gear(p):
-    gear(14, 0.5, 0.14, (0, 0, 0), p["bronze"], hole=0.3)
-    cylinder(0.2, 0.17, (0, 0, 0), p["bronze"])
-    cylinder(0.11, 0.2, (0, 0, 0), p["black"])
+def model_duo_alloy(p):
+    """Two ingots, gold and blue, joined by a star."""
+    ingot((-0.17, 0.0, 0.08), p["goldanium"])
+    ingot((0.17, 0.0, 0.08), p["duo_blue"])
+    prism(star_points(0.2, 0.085), 0, 0, 0.05, (0, 0, 0.17), p["star"], (0.2, 0, 0.15), bevel=0.01)
 
 
-def model_bronze_pipe(p):
-    rot = (0, math.pi / 2, 0)
-    cylinder(0.16, 0.95, (0, 0, 0), p["bronze"], rotation=rot)
-    for x in (-0.46, 0.46):
-        cylinder(0.22, 0.07, (x, 0, 0), p["bronze"], rotation=rot)
-        for k in range(6):
-            a = 2 * math.pi * k / 6
-            cylinder(0.025, 0.09, (x, 0.18 * math.cos(a), 0.18 * math.sin(a)), p["steel"], rotation=rot, vertices=12)
-    cylinder(0.12, 0.02, (0.5, 0, 0), p["black"], rotation=rot)
+def model_spool(wire):
+    def build_model(p):
+        cylinder(0.14, 0.62, (0, 0, 0), p["dark_steel"], rotation=(0, math.pi / 2, 0))
+        for x in (-0.31, 0.31):
+            cylinder(0.36, 0.05, (x, 0, 0), p["steel"], rotation=(0, math.pi / 2, 0))
+        for k in range(9):  # wound wire, two layers
+            x = -0.25 + k * 0.0625
+            torus(0.2, 0.034, (x, 0, 0), p[wire], rotation=(0, math.pi / 2, 0))
+            torus(0.265, 0.034, (x + 0.03, 0, 0), p[wire], rotation=(0, math.pi / 2, 0))
+        cylinder(0.03, 0.4, (0.15, -0.32, -0.12), p[wire], rotation=(0.3, math.pi / 2, 0.5))
+    return build_model
+
+
+def model_gear(metal, teeth=14):
+    def build_model(p):
+        gear(teeth, 0.5, 0.14, (0, 0, 0), p[metal], hole=0.3)
+        cylinder(0.2, 0.17, (0, 0, 0), p[metal])
+        cylinder(0.11, 0.2, (0, 0, 0), p["black"])
+    return build_model
+
+
+def model_pipe(metal, bolts="steel"):
+    def build_model(p):
+        rot = (0, math.pi / 2, 0)
+        cylinder(0.16, 0.95, (0, 0, 0), p[metal], rotation=rot)
+        for x in (-0.46, 0.46):
+            cylinder(0.22, 0.07, (x, 0, 0), p[metal], rotation=rot)
+            for k in range(6):
+                a = 2 * math.pi * k / 6
+                cylinder(0.025, 0.09, (x, 0.18 * math.cos(a), 0.18 * math.sin(a)), p[bolts], rotation=rot, vertices=12)
+        cylinder(0.12, 0.02, (0.5, 0, 0), p["black"], rotation=rot)
+    return build_model
 
 
 def model_glass(p):
@@ -402,6 +458,28 @@ def model_glass(p):
 def model_lens(p):
     sphere(0.42, (0, 0, 0), p["glass"], scale=(1, 1, 0.28))
     torus(0.42, 0.045, (0, 0, 0), p["bronze"])
+
+
+def model_cryonite_lens(p):
+    sphere(0.4, (0, 0, 0), p["cryonite"], scale=(1, 1, 0.3))
+    torus(0.42, 0.05, (0, 0, 0), p["titanium"])
+    for k in range(3):  # claws holding the crystal
+        a = 2 * math.pi * k / 3 + 0.5
+        box((0.07, 0.14, 0.2), (0.44 * math.cos(a), 0.44 * math.sin(a), 0), p["titanium"], 0.02, (0, 0, a))
+
+
+def model_silver_paste(p):
+    cylinder(0.34, 0.36, (0, 0, 0), p["steel"])
+    cylinder(0.31, 0.37, (0, 0, 0.005), p["dark_steel"])
+    sphere(0.3, (0, 0, 0.17), p["silver"], scale=(1, 1, 0.3))
+    box((0.07, 0.62, 0.02), (0.18, -0.18, 0.3), p["steel"], 0.01, (0.5, 0, 0.6))  # spatula
+
+
+def model_mutanium_rod(p):
+    for x, z in ((-0.12, 0), (0.12, 0), (0, 0.2)):
+        cylinder(0.11, 1.0, (0, x, z), p["mutanium"], rotation=(0, math.pi / 2, 0))
+    for x in (-0.3, 0.3):
+        torus(0.24, 0.03, (x, 0, 0.07), p["dark_steel"], rotation=(0, math.pi / 2, 0))
 
 
 def model_lead_shielding(p):
@@ -417,49 +495,71 @@ def model_lead_shielding(p):
         prism(pts, 0, 0, 0.012, (0.05, 0.02, top), p["black"], (0, 0, 0.08), bevel=0)
 
 
-TIER_PAINT = {2: (0.85, 0.16, 0.10), 3: (0.10, 0.35, 0.90)}
+# Tier colours, as in lib/graphics.lua: 2 red, 3 blue, 4 green, 5 purple, 6 gold.
+TIER_PAINT = {2: (0.85, 0.16, 0.10), 3: (0.10, 0.35, 0.90), 4: (0.15, 0.70, 0.20), 5: (0.55, 0.18, 0.85), 6: (1.0, 0.72, 0.15)}
+# Frame beams and gears per tier.
+FRAME_METALS = {2: ("steel", "bronze"), 3: ("steel", "bronze"), 4: ("titacier", "titanium"),
+                5: ("argenfer", "goldanium"), 6: ("titacier", "goldanium")}
 
 
 def model_frame(p, tier):
     paint = material(f"paint{tier}", TIER_PAINT[tier], 0.3, 0.45)
+    beam, cog = (p[m] for m in FRAME_METALS[tier])
     s, t = 0.42, 0.06
     for x in (-s, s):
         for y in (-s, s):
-            box((t, t, 2 * s + t), (x, y, 0), p["steel"], 0.01)
+            box((t, t, 2 * s + t), (x, y, 0), beam, 0.01)
     for z in (-s, s):
         for x in (-s, s):
-            box((t, 2 * s, t), (x, 0, z), p["steel"], 0.01)
+            box((t, 2 * s, t), (x, 0, z), beam, 0.01)
         for y in (-s, s):
-            box((2 * s, t, t), (0, y, z), p["steel"], 0.01)
+            box((2 * s, t, t), (0, y, z), beam, 0.01)
     for x in (-s, s):  # painted corner brackets
         for y in (-s, s):
             for z in (-s, s):
                 box((0.13, 0.13, 0.13), (x, y, z), paint, 0.015)
-    gear(12, 0.26, 0.07, (0, 0, -0.1), p["bronze"], rotation=(math.pi / 2, 0, 0))
-    gear(10, 0.18, 0.07, (0.24, 0.04, 0.12), p["bronze"], rotation=(math.pi / 2, 0, 0))
-    if tier == 3:
+    if tier == 6:  # the Duo alloy core: a glowing star
+        prism(star_points(0.26, 0.11), 0, -0.04, 0.04, (0, 0, 0), p["star"], (math.pi / 2, 0, 0), bevel=0.015)
+    else:
+        gear(12, 0.26, 0.07, (0, 0, -0.1), cog, rotation=(math.pi / 2, 0, 0))
+        gear(10, 0.18, 0.07, (0.24, 0.04, 0.12), cog, rotation=(math.pi / 2, 0, 0))
+    if tier >= 3:
         for x in (-s, s):
             box((0.012, 2 * s, 2 * s), (x, 0, 0), p["glass"], 0)
         box((2 * s, 2 * s, 0.03), (0, 0, -s), p["white"], 0.01)
+    if tier == 5:  # mutanium rods along the bottom
+        for y in (-0.15, 0.15):
+            cylinder(0.035, 0.8, (0, y, -s + 0.06), p["mutanium"], rotation=(0, math.pi / 2, 0))
+
+
+PCB = {2: (0.42, 0.05, 0.04), 3: (0.03, 0.12, 0.42), 4: (0.03, 0.30, 0.08), 5: (0.26, 0.05, 0.40), 6: (0.04, 0.04, 0.05)}
 
 
 def model_board(p, tier):
-    pcb = material(f"pcb{tier}", {2: (0.42, 0.05, 0.04), 3: (0.03, 0.12, 0.42)}[tier], 0.0, 0.5)
+    pcb = material(f"pcb{tier}", PCB[tier], 0.0, 0.5)
+    trace = p["gold"] if tier >= 5 else p["copper"]
     box((1.0, 0.72, 0.045), (0, 0, 0), pcb, 0.008)
     for k in range(7):  # gold contacts on the edge
         box((0.06, 0.09, 0.012), (-0.36 + k * 0.12, -0.33, 0.028), p["gold"], 0.003)
-    for k in range(5):  # copper traces
-        box((0.6, 0.016, 0.006), (0.05, -0.2 + k * 0.08, 0.025), p["copper"], 0.0)
+    for k in range(5):  # traces
+        box((0.6, 0.016, 0.006), (0.05, -0.2 + k * 0.08, 0.025), trace, 0.0)
     box((0.26, 0.26, 0.05), (-0.18, 0.08, 0.045), p["black"], 0.01)
     box((0.16, 0.12, 0.04), (0.22, 0.12, 0.04), p["black"], 0.008)
     for k in range(6):  # chip pins
         box((0.02, 0.05, 0.01), (-0.28 + k * 0.04, -0.07, 0.03), p["solder"], 0)
         box((0.02, 0.05, 0.01), (-0.28 + k * 0.04, 0.23, 0.03), p["solder"], 0)
     for x, y in ((0.36, -0.12), (0.36, 0.0), (0.42, 0.26), (-0.42, 0.28)):
-        cylinder(0.025, 0.03, (x, y, 0.035), p["solder"], vertices=16, bevel=0)
-    if tier == 3:  # silicon die
+        cylinder(0.025, 0.03, (x, y, 0.035), p["silver"] if tier >= 5 else p["solder"], vertices=16, bevel=0)
+    if tier >= 3:  # silicon die
         die = material("die", (0.25, 0.20, 0.55), 0.6, 0.15)
         box((0.18, 0.18, 0.015), (-0.18, 0.08, 0.075), die, 0.004)
+    if tier >= 4:  # processor with a titanium heat spreader
+        box((0.2, 0.2, 0.05), (0.22, 0.12, 0.08), p["titanium"], 0.01)
+    if tier == 5:  # gold bond wires
+        for k in range(4):
+            cylinder(0.008, 0.2, (-0.25 + 0.05 * k, -0.06, 0.09), p["gold"], rotation=(math.pi / 2, 0, 0), vertices=8, bevel=0)
+    if tier == 6:  # quantum core under a cryonite lens
+        sphere(0.09, (-0.18, 0.08, 0.13), p["cryonite"], scale=(1, 1, 0.6))
     cylinder(0.05, 0.12, (0.3, -0.12, 0.08), material("capacitor", (0.15, 0.25, 0.55), 0.3, 0.4), vertices=24)
 
 
@@ -514,29 +614,43 @@ def model_alloy_furnace(p):
 
 
 MODELS = {
-    "duo-stars-bronze": model_bronze,
-    "duo-stars-tin-wire": model_tin_wire,
-    "duo-stars-bronze-gear-wheel": model_bronze_gear,
-    "duo-stars-bronze-pipe": model_bronze_pipe,
+    "duo-stars-bronze": model_ingots("bronze"),
+    "duo-stars-titacier": model_ingots("titacier"),
+    "duo-stars-argenfer": model_ingots("argenfer"),
+    "duo-stars-goldanium": model_ingots("goldanium"),
+    "duo-stars-cryolithe": model_ingots("cryolithe"),
+    "duo-stars-duo-alloy": model_duo_alloy,
+    "duo-stars-tin-wire": model_spool("tin"),
+    "duo-stars-gold-wire": model_spool("gold"),
+    "duo-stars-bronze-gear-wheel": model_gear("bronze"),
+    "duo-stars-titanium-gear-wheel": model_gear("titanium", 12),
+    "duo-stars-bronze-pipe": model_pipe("bronze"),
+    "duo-stars-titanium-pipe": model_pipe("titanium", "dark_steel"),
     "duo-stars-glass": model_glass,
     "duo-stars-lens": model_lens,
+    "duo-stars-cryonite-lens": model_cryonite_lens,
+    "duo-stars-silver-paste": model_silver_paste,
+    "duo-stars-mutanium-rod": model_mutanium_rod,
     "duo-stars-lead-shielding": model_lead_shielding,
-    "duo-stars-frame-2": lambda p: model_frame(p, 2),
-    "duo-stars-frame-3": lambda p: model_frame(p, 3),
-    "duo-stars-board-2": lambda p: model_board(p, 2),
-    "duo-stars-board-3": lambda p: model_board(p, 3),
     "duo-stars-alloy-furnace": model_alloy_furnace,
 }
+for _tier in range(2, 7):
+    MODELS[f"duo-stars-frame-{_tier}"] = (lambda t: lambda p: model_frame(p, t))(_tier)
+    MODELS[f"duo-stars-board-{_tier}"] = (lambda t: lambda p: model_board(p, t))(_tier)
 
 # Icon view per model: yaw of the model and camera pitch from horizontal.
 ICON_VIEW = {
     "duo-stars-bronze-gear-wheel": (0, 62),
-    "duo-stars-board-2": (-20, 55),
-    "duo-stars-board-3": (-20, 55),
+    "duo-stars-titanium-gear-wheel": (0, 62),
     "duo-stars-glass": (-15, 55),
     "duo-stars-lens": (0, 50),
+    "duo-stars-cryonite-lens": (0, 50),
+    "duo-stars-silver-paste": (0, 50),
+    "duo-stars-duo-alloy": (20, 50),
     "duo-stars-alloy-furnace": (0, 45),
 }
+for _tier in range(2, 7):
+    ICON_VIEW[f"duo-stars-board-{_tier}"] = (-20, 55)
 
 
 # ---------------------------------------------------------------- rendering
