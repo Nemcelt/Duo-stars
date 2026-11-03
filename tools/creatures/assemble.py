@@ -12,6 +12,8 @@ The glow layer shares the colour layer's box.
 "downscale" in creatures.json ({pass: factor}) shrinks a pass's sheets, with a
 larger sprite scale to keep the same size in game (a big creature at 32 px
 per tile instead of 64 keeps the mod small).
+Sheets are saved with a 256-colour palette when imagequant is installed
+(pip install imagequant), full colour otherwise.
 """
 
 import argparse
@@ -23,6 +25,11 @@ import re
 
 import numpy as np
 from PIL import Image
+
+try:
+    import imagequant
+except ImportError:
+    imagequant = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -38,6 +45,15 @@ def frames(folder):
         m = re.match(r"d(\d+)_f(\d+)\.png", os.path.basename(path))
         found[(int(m[1]), int(m[2]))] = path
     return found
+
+
+def save(sheet, path, colors=256, dither=1.0):
+    """256 dithered colours (libimagequant, like pngquant): about 3 times smaller, no visible change.
+    Shadows need far fewer levels, without dithering (its noise does not compress)."""
+    if imagequant:
+        sheet = imagequant.quantize_pil_image(sheet.convert("RGBA"), dithering_level=dither, max_colors=colors,
+                                              min_quality=0, max_quality=100)
+    sheet.save(path, optimize=True)
 
 
 def fit(box, factor):
@@ -135,7 +151,10 @@ def assemble(name, preview=None):
                     sheet.putalpha(alpha)
                 elif render_pass == "glow":  # additive on black: no alpha needed
                     sheet = sheet.convert("RGB")
-                sheet.save(os.path.join(out_dir, file), optimize=True)
+                if render_pass == "shadow":
+                    save(sheet, os.path.join(out_dir, file), 32, 0)
+                else:
+                    save(sheet, os.path.join(out_dir, file))
                 files.append(f"__duo-stars__/graphics/entity/{name}/{file}")
             centre = ((box[0] + box[2]) / 2 - size[0] / 2, (box[1] + box[3]) / 2 - size[1] / 2)
             layers[render_pass] = {

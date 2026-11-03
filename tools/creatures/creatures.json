@@ -86,6 +86,7 @@
   },
   "rhino-beetle": {
     "length": 2.26,
+    "downscale": {"shadow": 2},
     "frame": [
       384,
       384
@@ -178,6 +179,7 @@
   },
   "worm-monster": {
     "model": "model/Emaristen.fbx",
+    "downscale": {"shadow": 2},
     "length": 2.97,
     "frame": [
       384,

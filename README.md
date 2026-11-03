@@ -47,7 +47,7 @@ Fermer Factorio avant de lancer les tests.
 | `powershell -ExecutionPolicy Bypass -File tools\package.ps1` | Construit `dist\duo-stars_<version>.zip` pour le portail |
 | `powershell -ExecutionPolicy Bypass -File tools\make-thumbnail.ps1` | Redessine `thumbnail.png` |
 | `python tools\make-graphics.py [--preview apercu.png] [--only missions]` | Régénère `graphics/` (minerais, matériaux, satellites, tourelles, Titans, interface des missions) à partir des sprites de Factorio ; `--only missions` ne refait que l'interface des missions, sans Factorio ; demande `pip install pillow numpy` |
-| `python tools\creatures\make.py <créature> [--quick] [--only <anim>] [--resume]` | Rend une créature 3D (`art-sources/`, non versionné) en planches de sprites avec Blender 5.2 ; réglages dans `tools/creatures/creatures.json`, licences des modèles dans `CREDITS.md` |
+| `python tools\creatures\make.py <créature> [--quick] [--only <anim>] [--resume]` | Rend une créature 3D (`art-sources/`, non versionné) en planches de sprites avec Blender 5.2 ; réglages dans `tools/creatures/creatures.json`, licences des modèles dans `CREDITS.md` ; `pip install imagequant` pour des planches 3 fois plus légères (256 couleurs) |
 
 Les tests automatiques ne remplacent pas une vraie partie : les fenêtres, les rôles et le déclenchement à deux des actions demandent des joueurs.
 

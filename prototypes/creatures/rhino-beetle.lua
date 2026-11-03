@@ -9,17 +9,19 @@ return {
       direction_count = 16,
       width = 196,
       height = 222,
-      shift = {0, -0.4844}
+      shift = {0, -0.4844},
+      scale = 0.5
     },
     shadow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/attack-shadow.png"},
-      lines_per_file = 40,
+      lines_per_file = 80,
       line_length = 11,
       frame_count = 11,
       direction_count = 16,
-      width = 258,
-      height = 202,
-      shift = {0.7656, 0.1875}
+      width = 130,
+      height = 102,
+      shift = {0.75, 0.1719},
+      scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/attack-glow.png"},
@@ -29,7 +31,8 @@ return {
       direction_count = 16,
       width = 196,
       height = 222,
-      shift = {0, -0.4844}
+      shift = {0, -0.4844},
+      scale = 0.5
     }
   },
   die = {
@@ -41,17 +44,19 @@ return {
       direction_count = 16,
       width = 178,
       height = 246,
-      shift = {0, -0.6875}
+      shift = {0, -0.6875},
+      scale = 0.5
     },
     shadow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/die-shadow.png"},
-      lines_per_file = 42,
+      lines_per_file = 85,
       line_length = 17,
       frame_count = 17,
       direction_count = 16,
-      width = 268,
-      height = 192,
-      shift = {0.9062, 0.2188}
+      width = 134,
+      height = 96,
+      shift = {0.9062, 0.2188},
+      scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/die-glow.png"},
@@ -61,7 +66,8 @@ return {
       direction_count = 16,
       width = 178,
       height = 246,
-      shift = {0, -0.6875}
+      shift = {0, -0.6875},
+      scale = 0.5
     }
   },
   run = {
@@ -73,17 +79,19 @@ return {
       direction_count = 16,
       width = 170,
       height = 210,
-      shift = {0, -0.3438}
+      shift = {0, -0.3438},
+      scale = 0.5
     },
     shadow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/run-shadow.png"},
-      lines_per_file = 46,
+      lines_per_file = 91,
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 242,
-      height = 178,
-      shift = {0.5781, 0.0625}
+      width = 122,
+      height = 90,
+      shift = {0.5625, 0.0469},
+      scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/rhino-beetle/run-glow.png"},
@@ -93,7 +101,8 @@ return {
       direction_count = 16,
       width = 170,
       height = 210,
-      shift = {0, -0.3438}
+      shift = {0, -0.3438},
+      scale = 0.5
     }
   }
 }
