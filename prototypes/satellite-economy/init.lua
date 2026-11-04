@@ -15,5 +15,6 @@ require("prototypes.satellite-economy.cendre")
 require("prototypes.satellite-economy.ion")
 require("prototypes.satellite-economy.muta")
 require("prototypes.satellite-economy.givre")
+require("prototypes.satellite-economy.tips")
 
 require("lib.satellite-economy").finish()
