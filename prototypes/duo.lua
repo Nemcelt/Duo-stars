@@ -166,7 +166,7 @@ data:extend({
 ---------------------------------------------------------------- twin turret
 -- A gun turret that fires harder while both players stand near it: the
 -- script swaps it with its boosted twin (same graphics, 2.5x damage).
--- Recoloured gun turret graphics from tools/make-graphics.py.
+-- A 3D model with two barrels (tools/models/make.py).
 local twin = table.deepcopy(data.raw["ammo-turret"]["gun-turret"])
 twin.name = "duo-stars-twin-turret"
 twin.icon = nil
@@ -175,10 +175,7 @@ twin.minable.result = twin.name
 twin.fast_replaceable_group = "duo-stars-twin-turret"
 twin.next_upgrade = nil
 twin.max_health = 800
-graphics.redirect(twin, "__base__/graphics/entity/gun-turret/", graphics.path("entity/twin-turret/"), {
-  "gun-turret-base", "gun-turret-raising",
-  "gun-turret-shooting-1", "gun-turret-shooting-2", "gun-turret-shooting-3", "gun-turret-shooting-4",
-})
+graphics.model_turret(twin, "twin-turret", 2)  -- two barrels firing in turn
 
 local boosted = table.deepcopy(twin)
 boosted.name = "duo-stars-twin-turret-boosted"

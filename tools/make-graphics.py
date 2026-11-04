@@ -1,12 +1,11 @@
 """
 Builds the mod's own graphics into graphics/ from scratch or from vanilla art.
 
-Three techniques, picked per asset:
+Two techniques, picked per asset (the 3D models, turrets among them, are
+rendered by tools/models/make.py):
   - gradient map: the luminance of a vanilla sprite is mapped through a
     colour ramp, so a gold ore gets real gold shades instead of a muddy
     multiplicative tint, while keeping Wube's shapes and shading;
-  - selective recolour: only the saturated (painted) parts of a sprite change
-    hue, the grey metal stays as it is (turrets);
   - procedural: drawn from nothing (satellites, ingots, wafer, survey data,
     repair tower, role badges, duo research icon).
 
@@ -129,23 +128,6 @@ def hsv_to_rgb(h, s, v):
         m = i == k
         out[m, 0], out[m, 1], out[m, 2] = cr[m], cg[m], cb[m]
     return out
-
-
-def selective_recolor(img, hue, sat_mul=1.0, val_mul=1.0, threshold=(0.15, 0.35), source_hue=None, spread=1.0):
-    """Rotates the hue of the painted parts only; greys keep their colour.
-    `spread` < 1 pulls the painted hues closer together around `hue`."""
-    a = to_arr(img)
-    h, s, v = rgb_to_hsv(a[..., :3])
-    w = smoothstep(threshold[0], threshold[1], s) * (a[..., 3] > 0)
-    if source_hue is None:  # dominant hue of the painted pixels (circular mean)
-        ang = h * 2 * math.pi
-        source_hue = (math.atan2((np.sin(ang) * w).sum(), (np.cos(ang) * w).sum()) / (2 * math.pi)) % 1
-    offset = (h - source_hue + 0.5) % 1.0 - 0.5
-    nh = (hue + offset * spread) % 1.0
-    recol = hsv_to_rgb(nh, np.clip(s * sat_mul, 0, 1), np.clip(v * val_mul, 0, 1))
-    out = a.copy()
-    out[..., :3] = a[..., :3] * (1 - w[..., None]) + recol * w[..., None]
-    return to_img(out)
 
 
 # ---------------------------------------------------------------------- noise
@@ -755,31 +737,6 @@ def make_satellite_graphics():
     make_ores(SATELLITE_ORES)
     make_satellites()
     make_satellite_silos()
-
-
-# ------------------------------------------------------------------- turrets
-# Only painted parts change colour: shadows, masks and lights are left alone.
-# (The plasma turret is a 3D model: tools/models/render.py.)
-
-TURRETS = {
-    # name: (vanilla entity, hue, saturation multiplier, hue spread, recoloured files)
-    "twin-turret": ("gun-turret", 0.57, 1.0, 1.0, ["gun-turret-base", "gun-turret-raising", "gun-turret-shooting-1",
-                                              "gun-turret-shooting-2", "gun-turret-shooting-3", "gun-turret-shooting-4"]),
-}
-
-
-def make_turrets():
-    for name, (base, hue, sat, spread, files) in TURRETS.items():
-        ref = vanilla(f"base/graphics/icons/{base}.png")
-        a = to_arr(ref)
-        hh, ss, _ = rgb_to_hsv(a[..., :3])
-        w = smoothstep(0.15, 0.35, ss) * (a[..., 3] > 0)
-        ang = hh * 2 * math.pi
-        src_hue = (math.atan2((np.sin(ang) * w).sum(), (np.cos(ang) * w).sum()) / (2 * math.pi)) % 1
-        save(selective_recolor(ref, hue, sat, source_hue=src_hue, spread=spread), f"icons/duo-stars-{name}.png", name)
-        for f in files:
-            save(selective_recolor(vanilla(f"base/graphics/entity/{base}/{f}.png"), hue, sat, source_hue=src_hue, spread=spread),
-                 f"entity/{name}/{f}.png")
 
 
 # ---------------------------------------------------------------- tier paint
@@ -1657,7 +1614,6 @@ def main():
     make_procedural_icons()
     make_satellites()
     make_satellite_silos()
-    make_turrets()
     make_titans()
     make_repair_tower()
     make_roles()

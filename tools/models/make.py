@@ -7,8 +7,9 @@ Models are built in tools/models/render.py (no model files needed). Writes:
   graphics/icons/<model>.png               64 px icon with mipmaps
   graphics/technology/<research>.png       256 px research picture (TECHNOLOGIES)
   graphics/entity/<building>/<building>[-shadow|-glow].png   buildings
-  graphics/entity/plasma-turret/plasma-turret-<base|head|raising>[-shadow|-glow].png
-  tools/models/build/plasma-turret-preview.png   the turret as drawn in game
+  graphics/entity/<turret>/<turret>-<base|head|raising>[-shadow|-glow].png
+  graphics/entity/<turret>/<turret>-shooting-<n>.png   turrets with barrels: rest and recoil frames
+  tools/models/build/<turret>-preview.png   the turret as drawn in game
 Needs Blender 5.2, Pillow, numpy, and imagequant for smaller files.
 After a building changes, re-run python tools/make-graphics.py --only tiers
 (its tier paint is made from these files).
@@ -142,7 +143,7 @@ def loader_files(model):
     save(sheets["glow"], f"entity/loader/loader-{tier}-glow.png", colors=64)
 
 
-# Plasma turret: frame sizes and shifts as TURRET in render.py (and prototypes/turrets.lua).
+# Turrets: frame sizes and shifts as TURRET in render.py (and graphics.turret_frames in lib/graphics.lua).
 TURRET = {
     "base": ((160, 176), (0, -0.3)),
     "base-shadow": ((224, 160), (0.45, 0.1)),
@@ -151,6 +152,9 @@ TURRET = {
 }
 TURRET_DIRECTIONS = 64
 TURRET_RAISING = 8
+TURRETS = ("plasma-turret", "twin-turret")
+TURRET_FRAMES = {"twin-turret": {"head": ((208, 224), (0, -0.75))}}  # as in render.py
+TURRET_STRIPES = 2  # shooting sheets of turrets with barrels: 64 directions in 2 files of 32 rows
 
 
 def shadow_frame(img):
@@ -186,13 +190,16 @@ def sheet(images, columns):
     return out
 
 
-def turret_files():
-    """Sheets of the plasma turret: base, head (64 directions, 8 across) and
-    raising (4 directions down, frames across)."""
-    folder = os.path.join(BUILD, "entity", "plasma-turret")
+def turret_files(key):
+    """Sheets of a turret: base, head (64 directions, 8 across) and raising
+    (4 directions down, frames across). A turret with barrels (fire frames) has
+    shooting sheets instead of the head colour sheet: one direction per row,
+    at rest then each barrel recoiling, in TURRET_STRIPES files."""
+    folder = os.path.join(BUILD, "entity", key)
     if not os.path.isdir(folder):
         return
-    rel = "entity/plasma-turret/plasma-turret-"
+    rel = f"entity/{key}/{key}-"
+    barrels = sorted({f.split("-")[2] for f in os.listdir(folder) if f.startswith("fire-")})
     groups = {
         "base": (["base"], 1),
         "head": ([f"head-{i}" for i in range(TURRET_DIRECTIONS)], 8),
@@ -200,25 +207,38 @@ def turret_files():
     }
     for group, (names, columns) in groups.items():
         frames = turret_frames(folder, names)
-        # light dithering: the metal stays clean at game zoom
-        save(sheet(frames["color"], columns), f"{rel}{group}.png", colors=256, dithering=0.5)
+        if not (group == "head" and barrels):
+            # light dithering: the metal stays clean at game zoom
+            save(sheet(frames["color"], columns), f"{rel}{group}.png", colors=256, dithering=0.5)
         save(sheet(frames["shadow"], columns), f"{rel}{group}-shadow.png", colors=32)
         save(sheet(frames["glow"], columns), f"{rel}{group}-glow.png", colors=128, dithering=0.5)
+    if barrels:
+        rows = TURRET_DIRECTIONS // TURRET_STRIPES
+        for stripe in range(TURRET_STRIPES):
+            images = []
+            for i in range(stripe * rows, (stripe + 1) * rows):
+                names = [f"head-{i}-color"] + [f"fire-{i}-{b}-color" for b in barrels]
+                images += [Image.open(os.path.join(folder, n + ".png")).convert("RGBA") for n in names]
+            save(sheet(images, 1 + len(barrels)), f"{rel}shooting-{stripe + 1}.png", colors=256, dithering=0.5)
 
 
-def turret_preview(icon, path):
+def turret_preview(key, icon, path):
     """The turret as the game draws it (shadows, base, head, glow), in several
-    directions and while rising, with its icon."""
-    folder = os.path.join(BUILD, "entity", "plasma-turret")
+    directions, firing (turrets with barrels) and while rising, with its icon."""
+    folder = os.path.join(BUILD, "entity", key)
     cell = 224  # 3.5 tiles at 64 px per tile
-    views = [f"head-{i}" for i in (0, 8, 16, 24, 32, 40, 48, 56)] + [f"raise-2-{f}" for f in (0, 3, TURRET_RAISING - 1)]
+    # (colour frame, shadow and glow frame)
+    views = [(f"head-{i}", f"head-{i}") for i in (0, 8, 16, 24, 32, 40, 48, 56)]
+    views += [(f[:-10], "head-" + f.split("-")[1]) for f in sorted(os.listdir(folder))
+              if f.startswith("fire-8-") and f.endswith("-color.png")]
+    views += [(f"raise-2-{f}",) * 2 for f in (0, 3, TURRET_RAISING - 1)]
     out = Image.new("RGBA", (cell * (len(views) + 1), cell), (72, 64, 52, 255))  # dirt-coloured ground
-    for k, view in enumerate(views):
+    for k, (view, lit) in enumerate(views):
         tile = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
         centre = (cell / 2, cell * 0.62)
 
         def put(img, part, mode="normal"):
-            (w, h), (sx, sy) = TURRET[part]
+            (w, h), (sx, sy) = TURRET_FRAMES.get(key, {}).get(part, TURRET[part])
             x = int(round(centre[0] + sx * 64 - w / 2))
             y = int(round(centre[1] + sy * 64 - h / 2))
             layer = Image.new("RGBA", tile.size, (0, 0, 0, 0))
@@ -237,11 +257,11 @@ def turret_preview(icon, path):
                 tile.alpha_composite(layer)
 
         put(shadow_frame(Image.open(os.path.join(folder, "base-shadow.png"))), "base-shadow", "shadow")
-        put(shadow_frame(Image.open(os.path.join(folder, f"{view}-shadow.png"))), "head-shadow", "shadow")
+        put(shadow_frame(Image.open(os.path.join(folder, f"{lit}-shadow.png"))), "head-shadow", "shadow")
         put(Image.open(os.path.join(folder, "base-color.png")).convert("RGBA"), "base")
         put(Image.open(os.path.join(folder, f"{view}-color.png")).convert("RGBA"), "head")
         put(glow_frame(Image.open(os.path.join(folder, "base-glow.png"))), "base", "add")
-        put(glow_frame(Image.open(os.path.join(folder, f"{view}-glow.png"))), "head", "add")
+        put(glow_frame(Image.open(os.path.join(folder, f"{lit}-glow.png"))), "head", "add")
         out.alpha_composite(tile, (k * cell, 0))
     out.alpha_composite(icon.resize((128, 128), Image.LANCZOS), (len(views) * cell + 48, 48))
     out.save(path)
@@ -274,9 +294,10 @@ def main():
         building_files(model)
         if model.startswith("duo-stars-loader-"):
             loader_files(model)
-        if model == "duo-stars-plasma-turret":
-            turret_files()
-            turret_preview(square, os.path.join(BUILD, "plasma-turret-preview.png"))
+        key = model.replace("duo-stars-", "")
+        if key in TURRETS:
+            turret_files(key)
+            turret_preview(key, square, os.path.join(BUILD, f"{key}-preview.png"))
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

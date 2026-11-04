@@ -275,4 +275,92 @@ function graphics.creature_animation(sprites, animation, extra)
   return {layers = layers}
 end
 
+-- Turrets rendered from 3D models by tools/models/make.py: frame size and
+-- shift of each sheet (TURRET in tools/models/render.py).
+local turret_frames = {
+  base = {width = 160, height = 176, shift = {0, -0.3}},
+  base_shadow = {width = 224, height = 160, shift = {0.45, 0.1}},
+  head = {width = 176, height = 224, shift = {0, -0.75}},
+  head_shadow = {width = 288, height = 224, shift = {0.8, 0.1}},
+}
+-- Frames of a turret that differ (TURRET_FRAMES in render.py).
+local turret_frames_of = {["twin-turret"] = {head = {width = 208, height = 224, shift = {0, -0.75}}}}
+local TURRET_RAISING = 8  -- raising frames, in 4 directions
+local TURRET_STRIPES = 2  -- shooting sheets: 64 directions in 2 files of 32 rows
+
+-- Colour, shadow and additive glow layers of one sheet ("base", "head" or
+-- "raising") of the turret `name`. `extra` goes in every layer; `color`
+-- replaces the colour layer's file (the shooting stripes).
+local function turret_layers(name, sheet, extra, color)
+  local prefix = graphics.path("entity/" .. name .. "/" .. name .. "-")
+  local frame = sheet == "base" and "base" or "head"
+  local layers = {}
+  for _, kind in ipairs({"", "-shadow", "-glow"}) do
+    local frame_key = frame .. (kind == "-shadow" and "_shadow" or "")
+    local size = (turret_frames_of[name] or {})[frame_key] or turret_frames[frame_key]
+    local layer = {
+      filename = prefix .. sheet .. kind .. ".png",
+      width = size.width, height = size.height, shift = size.shift, scale = 0.5,
+      draw_as_shadow = kind == "-shadow" or nil,
+      draw_as_glow = kind == "-glow" or nil,
+      blend_mode = kind == "-glow" and "additive" or nil,
+    }
+    for key, value in pairs(extra or {}) do layer[key] = value end
+    if kind == "" and color then
+      for key, value in pairs(color) do layer[key] = value end
+      if color.stripes then  -- the stripes give the layout; the other layers' repeat is not needed
+        layer.filename, layer.line_length, layer.repeat_count = nil, nil, nil
+      end
+    end
+    table.insert(layers, layer)
+  end
+  return {layers = layers}
+end
+
+--- Gives the turret `proto` the sheets of the 3D model `name` (fixed base,
+--- head in 64 directions, rising out of the base in 4). `barrels`: number of
+--- barrels firing in turn (shooting sheets: each direction at rest, then each
+--- barrel recoiling); without, the head does not move when it fires.
+function graphics.model_turret(proto, name, barrels)
+  local function raising(extra)
+    local layers = {direction_count = 4, frame_count = TURRET_RAISING, line_length = TURRET_RAISING}
+    for key, value in pairs(extra or {}) do layers[key] = value end
+    return turret_layers(name, "raising", layers)
+  end
+  proto.graphics_set = {base_visualisation = {animation = turret_layers(name, "base")}}
+  proto.folded_animation = raising({frame_count = 1, line_length = 1})
+  proto.preparing_animation = raising()
+  proto.folding_animation = raising({run_mode = "backward"})
+  local head = {direction_count = 64, line_length = 8}
+  if barrels then
+    local function stripes(frames)
+      local list = {}
+      for k = 1, TURRET_STRIPES do
+        table.insert(list, {
+          filename = graphics.path("entity/" .. name .. "/" .. name .. "-shooting-" .. k .. ".png"),
+          width_in_frames = frames, height_in_frames = 64 / TURRET_STRIPES,
+        })
+      end
+      return list
+    end
+    -- At rest, then each barrel in turn: 1, 2, 1, 3, ...
+    local sequence = {}
+    for k = 1, barrels do
+      table.insert(sequence, 1)
+      table.insert(sequence, k + 1)
+    end
+    proto.prepared_animation = turret_layers(name, "head", head, {stripes = stripes(1)})
+    local lit = {direction_count = 64, line_length = 8, repeat_count = #sequence}  -- shadow and lights stay put
+    proto.attacking_animation = turret_layers(name, "head", lit, {
+      stripes = stripes(barrels + 1), frame_count = barrels + 1, frame_sequence = sequence,
+    })
+  else
+    proto.prepared_animation = turret_layers(name, "head", head)
+    proto.attacking_animation = nil
+  end
+  -- The lights shine in every animation: no separate energy glow.
+  proto.energy_glow_animation = nil
+  proto.glow_light_intensity = nil
+end
+
 return graphics
