@@ -1396,186 +1396,6 @@ def tier_turret(size=128):
     return supersample(size, draw)
 
 
-# --------------------------------------------------------------- Binary turret
-# A heavy hexagonal base (3x3 tiles) with glowing blue and gold lines, and two
-# star cores orbiting above its pedestal. Entity sprites: 128 px per tile,
-# drawn at scale 0.5. The cores are a 16-frame sheet; base, shadow, glow and
-# light are separate layers.
-
-BINARY_PPT = 128
-BINARY_FRAMES = 16
-BINARY_CORE = 384            # core frame size in px
-BINARY_ORBIT_HEIGHT = 1.75   # tiles above the ground centre
-ORANGE = (255, 150, 60)
-
-
-def hex_points(cx, cy, r, squash, rot=0.0):
-    return [(cx + r * math.cos(rot + i * math.pi / 3), cy + r * squash * math.sin(rot + i * math.pi / 3)) for i in range(6)]
-
-
-BINARY_BASE = (640, 512)      # base canvas; the ground centre is at (256, 300)
-
-
-def binary_base(shadow=False, glow=False):
-    """Base canvas; ground centre at (256, 300), room on the right for the shadow."""
-    k = 2
-    W, S = BINARY_BASE[0] * k, BINARY_BASE[1] * k
-    cx, cy = 256 * k, 300 * k
-    R, squash, h = 1.45 * BINARY_PPT * k, 0.72, 0.36 * BINARY_PPT * k
-    img = Image.new("RGBA", (W, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    top = hex_points(cx, cy - h, R, squash)
-    final = BINARY_BASE
-    if shadow:
-        sh = [(x + 0.9 * BINARY_PPT * k, y + 0.25 * BINARY_PPT * k) for x, y in hex_points(cx, cy, R * 1.04, squash)]
-        d.polygon(sh, fill=(0, 0, 0, 200))
-        d.polygon([(cx - 0.4 * BINARY_PPT * k, cy - h), (cx + 0.4 * BINARY_PPT * k, cy - h),
-                   (cx + 2.2 * BINARY_PPT * k, cy + 0.5 * BINARY_PPT * k), (cx + 1.4 * BINARY_PPT * k, cy + 0.6 * BINARY_PPT * k)], fill=(0, 0, 0, 160))
-        return img.filter(ImageFilter.GaussianBlur(6 * k)).resize(final, Image.LANCZOS)
-    lines = []
-    for i, r in enumerate((0.78, 0.5)):
-        pts = hex_points(cx, cy - h, R * r, squash)
-        for j in range(6):
-            col = STAR_BLUE if (j + i) % 2 == 0 else GOLD
-            lines.append(((pts[j], pts[(j + 1) % 6]), col))
-    for j in range(6):
-        a = hex_points(cx, cy - h, R * 0.5, squash)[j]
-        b = hex_points(cx, cy - h, R * 0.94, squash)[j]
-        lines.append(((a, b), STAR_BLUE if j % 2 == 0 else GOLD))
-    if glow:
-        for (a, b), col in lines:
-            d.line([a, b], fill=col + (255,), width=int(5 * k))
-        d.ellipse((cx - 0.3 * BINARY_PPT * k, cy - h - 0.62 * BINARY_PPT * k - 0.3 * BINARY_PPT * k * 0.45,
-                   cx + 0.3 * BINARY_PPT * k, cy - h - 0.62 * BINARY_PPT * k + 0.3 * BINARY_PPT * k * 0.45), outline=(230, 220, 255, 255), width=int(5 * k))
-        g = img.filter(ImageFilter.GaussianBlur(5 * k))
-        g.alpha_composite(img)
-        return g.resize(final, Image.LANCZOS)
-    # Side faces facing the viewer (lower half), darker towards the ground.
-    bottom = hex_points(cx, cy, R, squash)
-    for j in range(6):
-        a, b = top[j], top[(j + 1) % 6]
-        if (a[1] + b[1]) / 2 < cy - h:
-            continue
-        shade_f = 0.55 + 0.25 * math.cos(j * math.pi / 3 + math.pi / 6 - 0.6)
-        col = tuple(int(c * shade_f) for c in (64, 68, 86))
-        d.polygon([a, b, bottom[(j + 1) % 6], bottom[j]], fill=col + (255,))
-        d.line([bottom[j], bottom[(j + 1) % 6]], fill=(18, 18, 24, 255), width=int(3 * k))
-    # Top face: dark metal with a soft radial sheen.
-    mask = Image.new("L", (W, S), 0)
-    ImageDraw.Draw(mask).polygon(top, fill=255)
-    yy, xx = np.mgrid[0:S, 0:W].astype(np.float32)
-    dx, dy = xx - (cx - R * 0.25), yy - (cy - h - R * 0.25 * squash)
-    r = np.sqrt(dx * dx + (dy / squash) ** 2) / (R * 1.2)
-    face = np.zeros((S, W, 4), np.float32)
-    face[..., :3] = ramp(np.clip(1 - r, 0, 1), [(0, (30, 32, 44)), (0.6, (58, 62, 80)), (1, (96, 102, 126))])
-    face[..., 3] = np.asarray(mask).astype(np.float32) / 255
-    img.alpha_composite(to_img(face))
-    d = ImageDraw.Draw(img)
-    d.line(top + [top[0]], fill=(150, 156, 176, 255), width=int(3 * k))
-    for i in range(6):  # armour plates: bolts at the corners
-        x, y = hex_points(cx, cy - h, R * 0.88, squash, math.pi / 6)[i]
-        d.ellipse((x - 5 * k, y - 4 * k, x + 5 * k, y + 4 * k), fill=(120, 124, 140, 255))
-    halo = Image.new("RGBA", (W, S), (0, 0, 0, 0))
-    hd = ImageDraw.Draw(halo)
-    for (a, b), col in lines:
-        hd.line([a, b], fill=col + (150,), width=int(10 * k))
-    img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(5 * k)))
-    d = ImageDraw.Draw(img)
-    for (a, b), col in lines:
-        d.line([a, b], fill=tuple(min(255, int(c * 1.05)) for c in col) + (255,), width=int(4 * k))
-    # Pedestal: a short column with a bright collar.
-    pr, ph, pz = 0.3 * BINARY_PPT * k, 0.62 * BINARY_PPT * k, cy - h
-    d.rectangle((cx - pr, pz - ph, cx + pr, pz), fill=(70, 74, 92, 255))
-    d.ellipse((cx - pr, pz - pr * 0.45, cx + pr, pz + pr * 0.45), fill=(70, 74, 92, 255))
-    shade_c = np.clip(0.5 + (xx - cx) / (pr * 2.2), 0, 1)
-    ca = np.zeros((S, W, 4), np.float32)
-    ca[..., :3] = ramp(1 - shade_c, [(0, (40, 42, 54)), (0.6, (100, 106, 128)), (1, (170, 176, 196))])
-    ca[..., 3] = ((np.abs(xx - cx) < pr) & (yy > pz - ph) & (yy < pz)).astype(np.float32)
-    img.alpha_composite(to_img(ca))
-    d = ImageDraw.Draw(img)
-    for off, col in ((-0.45, STAR_BLUE), (0.45, GOLD)):  # light strips up the column
-        x = cx + off * pr
-        d.line([(x, pz - ph * 0.85), (x, pz - ph * 0.15)], fill=col + (255,), width=int(4 * k))
-    d.ellipse((cx - pr, pz - ph - pr * 0.45, cx + pr, pz - ph + pr * 0.45), fill=(120, 124, 146, 255), outline=(230, 220, 255, 255), width=int(4 * k))
-    return img.resize(final, Image.LANCZOS)
-
-
-def binary_cores(frame, glow=False, dim=False):
-    """Core frame: orbit centre at the canvas centre."""
-    k = 2
-    S = BINARY_CORE * k
-    c = S / 2
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    R = (0.55 if dim else 0.85) * BINARY_PPT * k
-    squash, tilt = 0.42, math.radians(-14)
-    angle = 2 * math.pi * frame / BINARY_FRAMES
-    if not glow:
-        ring = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(ring).ellipse((c - R, c - R * squash, c + R, c + R * squash), outline=(220, 220, 255, 70 if dim else 110), width=int(2 * k))
-        img.alpha_composite(ring.rotate(-math.degrees(tilt), center=(c, c), resample=Image.BICUBIC))
-    cores = []
-    for a, size, col in ((angle, 0.3, ORANGE), (angle + math.pi, 0.24, STAR_BLUE)):
-        ex, ey = R * math.cos(a), R * squash * math.sin(a)
-        x = c + ex * math.cos(tilt) - ey * math.sin(tilt)
-        y = c + ex * math.sin(tilt) + ey * math.cos(tilt)
-        cores.append((ey, x, y, size * BINARY_PPT * k * (0.75 if dim else 1), col))
-    for _, x, y, r, col in sorted(cores):
-        if glow:
-            img.alpha_composite(glow_blob(S, x, y, r * 2.1, col, 0.45 if dim else 0.95))
-            continue
-        img.alpha_composite(glow_blob(S, x, y, r * 2.0, col, 0.35 if dim else 0.7))
-        dx, dy = radial(S, x - r * 0.35, y - r * 0.35)
-        dist = np.sqrt(dx * dx + dy * dy) / (r * 1.35)
-        sphere = np.zeros((S, S, 4), np.float32)
-        hot = tuple(min(255, int(v * 0.4 + 255 * 0.6)) for v in col)
-        sphere[..., :3] = ramp(np.clip(1 - dist, 0, 1), [(0, tuple(int(v * 0.6) for v in col)), (0.55, col), (1, hot)])
-        if dim:
-            sphere[..., :3] *= 0.7
-        ex, ey = radial(S, x, y)
-        sphere[..., 3] = np.clip((r - np.sqrt(ex * ex + ey * ey)) / (1.5 * k), 0, 1)
-        img.alpha_composite(to_img(sphere))
-    return img.resize((BINARY_CORE, BINARY_CORE), Image.LANCZOS)
-
-
-def binary_light():
-    """Ground halo, blue on one side and gold on the other (light layer)."""
-    S = 512
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    img.alpha_composite(glow_blob(S, S * 0.42, S * 0.5, S * 0.3, STAR_BLUE, 0.9))
-    img.alpha_composite(glow_blob(S, S * 0.58, S * 0.5, S * 0.3, ORANGE, 0.9))
-    return img
-
-
-def binary_composite(frame=2):
-    """Base and cores together (icon, reward illustration)."""
-    img = binary_base()
-    cores = binary_cores(frame)
-    img.alpha_composite(cores, (256 - BINARY_CORE // 2, int(300 - BINARY_ORBIT_HEIGHT * BINARY_PPT) - BINARY_CORE // 2))
-    return img
-
-
-def make_binary():
-    save(binary_base(), "entity/binary-turret/binary-base.png", "binary base")
-    save(binary_base(shadow=True), "entity/binary-turret/binary-base-shadow.png")
-    save(binary_base(glow=True), "entity/binary-turret/binary-base-glow.png")
-    save(binary_light(), "entity/binary-turret/binary-light.png")
-    for name, glow, dim in (("cores", False, False), ("cores-glow", True, False), ("cores-dim", False, True), ("cores-dim-glow", True, True)):
-        sheet = Image.new("RGBA", (BINARY_CORE * 4, BINARY_CORE * 4), (0, 0, 0, 0))
-        for i in range(BINARY_FRAMES):
-            sheet.alpha_composite(binary_cores(i, glow, dim), ((i % 4) * BINARY_CORE, (i // 4) * BINARY_CORE))
-        save(sheet, f"entity/binary-turret/binary-{name}.png", "binary " + name if name == "cores" else None)
-    full = binary_composite()
-    box = full.getbbox()
-    side = max(box[2] - box[0], box[3] - box[1])
-    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    square.alpha_composite(full.crop(box), ((side - (box[2] - box[0])) // 2, (side - (box[3] - box[1])) // 2))
-    save(mipmaps(square, 64), "icons/duo-stars-binary-turret.png", "binary turret")
-    reward = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
-    reward.alpha_composite(glow_blob(128, 64, 64, 54, (176, 128, 255), 0.55))
-    reward.alpha_composite(square.resize((120, 120), Image.LANCZOS), (4, 4))
-    save(reward, "gui/reward-binary.png", "reward binary")
-
-
 def make_missions():
     save(emblem(128), "gui/mission-emblem.png", "mission emblem")
     save(emblem(128, alert=True), "gui/mission-emblem-alert.png", "mission alert")
@@ -1633,7 +1453,6 @@ def main():
     DATA = args.factorio
     if args.only == "missions":
         make_missions()
-        make_binary()
         if args.preview:
             make_preview(args.preview)
         print("graphics written to", OUT)
@@ -1662,7 +1481,6 @@ def main():
     make_repair_tower()
     make_roles()
     make_missions()
-    make_binary()
     make_tiers()
     if args.preview:
         make_preview(args.preview)
