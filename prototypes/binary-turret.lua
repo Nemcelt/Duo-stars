@@ -7,7 +7,7 @@
 local graphics = require("lib.graphics")
 
 local NAME = "duo-stars-binary-turret"
-local RANGE = 64
+local RANGE = 74
 local CORE_HEIGHT = 1.75 -- tiles above the ground centre, where the cores orbit
 local ART = "entity/binary-turret/"
 
