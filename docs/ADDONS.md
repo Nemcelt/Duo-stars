@@ -121,5 +121,5 @@ Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellit
 
 | Planète | Mod | Place | Verrou | Clé |
 | --- | --- | --- | --- | --- |
-| Waxo | `wax-o` (mod « Waxo & Magneta ») | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Prévue : pièces coulées en titane → châssis de niveau 5 (jalon 8 de Waxo) |
-| Magneta | `wax-o` (jumelle de Waxo) | Départ (l'autre joueur) ; retour après Lumen | Maîtrise du champ → planètes intérieures et leurs satellites | — |
+| Waxo | `wax-o` (mod « Waxo & Magneta ») | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Pièce coulée en titane (`wax-o-titanium-casting`) ×2 → châssis de niveau 5 (`duo-stars-frame-5`) |
+| Magneta | `wax-o` (jumelle de Waxo) | Départ (l'autre joueur) ; retour après Lumen | Maîtrise du champ → planètes intérieures et leurs satellites | Inductance de précision (`magneta-precision-inductor`) ×2 → carte de commande de niveau 5 (`duo-stars-board-5`) |
