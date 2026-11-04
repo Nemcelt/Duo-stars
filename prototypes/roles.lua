@@ -63,4 +63,17 @@ data:extend({
     key_sequence = "CONTROL + ALT + V",
     consuming = "game-only",
   },
+  -- Duo at a distance (scripts/duo/distance.lua).
+  {
+    type = "custom-input",
+    name = "duo-stars-parcel",
+    key_sequence = "CONTROL + ALT + P",
+    consuming = "game-only",
+  },
+  {
+    type = "custom-input",
+    name = "duo-stars-eye",
+    key_sequence = "CONTROL + ALT + O",
+    consuming = "game-only",
+  },
 })

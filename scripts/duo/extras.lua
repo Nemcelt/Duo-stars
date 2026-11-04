@@ -27,7 +27,8 @@ extras.events = {
   [defines.events.on_pre_player_died] = function(event)
     local player = game.get_player(event.player_index)
     if not (player.character and state.researched(player.force, "duo-stars-relief")) then return end
-    state.player(player.index).death = {surface = player.surface.index, position = player.position, tick = game.tick}
+    state.player(player.index).death = {surface = state.physical_surface(player).index,
+      position = state.physical_position(player), tick = game.tick}
   end,
 
   [defines.events.on_player_respawned] = function(event)
@@ -58,8 +59,9 @@ extras.events = {
     -- Respawn next to the partner.
     local partner = state.partner(player)
     if partner and partner.connected and partner.character then
-      local position = partner.surface.find_non_colliding_position(player.character.name, partner.position, 10, 0.5)
-      if position then player.teleport(position, partner.surface) end
+      local surface = state.physical_surface(partner)
+      local position = surface.find_non_colliding_position(player.character.name, state.physical_position(partner), 10, 0.5)
+      if position then player.teleport(position, surface) end
     end
   end,
 }

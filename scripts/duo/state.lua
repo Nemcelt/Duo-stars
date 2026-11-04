@@ -87,4 +87,36 @@ function state.mastery_multiplier(force)
   return 1 + 0.5 * state.level(force, "duo-stars-mastery", 3)
 end
 
+---------------------------------------------------------------- distance
+
+-- Duo powers at a distance: the Link level that unlocks each one, its cost in
+-- duo energy and its cooldown in seconds (see scripts/duo/distance.lua).
+state.DISTANCE = {
+  remote_actions = {link = 1},             -- machine actions cast on another planet
+  eye = {link = 1, cost = 0, cooldown = 20},
+  parcel = {link = 1, cost = 1, cooldown = 60},
+  watch = {link = 2},                      -- Watch: Twin shield on the partner's base when it is attacked
+}
+state.DISTANCE_ORDER = {"eye", "parcel", "watch"}
+
+function state.distance_unlocked(force, power)
+  local entry = state.DISTANCE[power]
+  return entry ~= nil and state.level(force, "duo-stars-link", 5) >= entry.link
+end
+
+--- Where the player's body is: in remote view, `surface` and `position` are
+--- those of the view, `physical_surface` and `physical_position` stay home.
+function state.physical_surface(player)
+  return player.physical_surface or player.surface
+end
+
+function state.physical_position(player)
+  return player.physical_position or player.position
+end
+
+--- "[gps=x,y,surface]" rich text, clickable in chat.
+function state.gps(position, surface)
+  return string.format("[gps=%d,%d,%s]", math.floor(position.x), math.floor(position.y), surface.name)
+end
+
 return state

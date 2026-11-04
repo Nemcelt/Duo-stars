@@ -5,6 +5,7 @@ local state = require("scripts.duo.state")
 local bonuses = require("scripts.duo.bonuses")
 local actions = require("scripts.duo.actions")
 local extras = require("scripts.duo.extras")
+local distance = require("scripts.duo.distance")
 
 local roles_gui = {}
 
@@ -48,6 +49,63 @@ local function add_role_card(parent, role, selected, kind, enabled)
     enabled = enabled and not selected,
     tags = {duo_stars_role = role, kind = kind},
   }
+end
+
+local function wrapped_label(parent, caption)
+  local label = parent.add{type = "label", caption = caption}
+  label.style.single_line = false
+  label.style.maximal_width = 680
+  return label
+end
+
+--- "Duo at a distance": Duo's eye and Emergency parcel buttons, which actions
+--- also work from another planet, and whether Watch is on.
+local function add_distance_section(window, player)
+  local force = player.force
+  window.add{type = "label", caption = {"duo-stars-gui.distance-title"}, style = "caption_label"}
+  if not state.distance_unlocked(force, "remote_actions") then
+    wrapped_label(window, {"duo-stars-gui.distance-intro-locked", state.DISTANCE.remote_actions.link})
+    return
+  end
+
+  local row = window.add{type = "flow", direction = "horizontal"}
+  for _, power in pairs({"eye", "parcel"}) do
+    local entry = state.DISTANCE[power]
+    local wait = distance.wait(player, power)
+    local caption
+    if wait > 0 then
+      caption = {"duo-stars-gui.distance-button-wait", {"duo-stars-distance." .. power}, wait}
+    elseif entry.cost > 0 then
+      caption = {"duo-stars-gui.action-button", {"duo-stars-distance." .. power}, entry.cost}
+    else
+      caption = {"duo-stars-gui.distance-button-free", {"duo-stars-distance." .. power}}
+    end
+    row.add{
+      type = "button", caption = caption, enabled = wait == 0,
+      tooltip = {"duo-stars-distance-description." .. power, entry.cooldown, entry.cost},
+      tags = {duo_stars_distance = power},
+    }
+  end
+
+  -- Machine actions that work through remote view on the partner's planet.
+  local names = {""}
+  for _, name in pairs(actions.ORDER) do
+    if actions.DEFINITIONS[name].reach == "remote" and actions.unlocked(force, name) then
+      if #names > 1 then table.insert(names, ", ") end
+      table.insert(names, {"duo-stars-action." .. name})
+    end
+  end
+  if #names > 1 then
+    wrapped_label(window, {"duo-stars-gui.distance-actions", names})
+  end
+
+  if not state.distance_unlocked(force, "watch") then
+    wrapped_label(window, {"duo-stars-gui.watch-locked", state.DISTANCE.watch.link})
+  elseif not actions.unlocked(force, "twin-shield") then
+    wrapped_label(window, {"duo-stars-gui.watch-needs-shield"})
+  else
+    wrapped_label(window, {"duo-stars-gui.watch-on"})
+  end
 end
 
 function roles_gui.open(player)
@@ -98,7 +156,7 @@ function roles_gui.open(player)
         tools.add{
           type = "button",
           caption = {"duo-stars-gui.action-button", {"duo-stars-action." .. name}, actions.DEFINITIONS[name].cost},
-          tooltip = {"duo-stars-action-description." .. name},
+          tooltip = {"", {"duo-stars-action-description." .. name}, "\n", {"duo-stars-gui.reach-" .. actions.DEFINITIONS[name].reach}},
           tags = {duo_stars_action = name},
         }
       end
@@ -110,6 +168,8 @@ function roles_gui.open(player)
   if any_action then
     window.add{type = "label", caption = {"duo-stars-gui.charges", actions.charges(force), actions.max_charges(force)}}
   end
+
+  add_distance_section(window, player)
 
   window.add{type = "button", caption = {"duo-stars-gui.close"}, tags = {duo_stars_close = true}}
 end
@@ -152,6 +212,11 @@ roles_gui.events = {
       extras.open_satchel(player)
     elseif element.tags.duo_stars_action then
       -- Pressed in this window: actions.lua runs it; refresh the charges.
+      roles_gui.open(player)
+    elseif element.tags.duo_stars_distance == "eye" then
+      -- distance.lua opened remote view: get the window out of the way.
+      close(player)
+    elseif element.tags.duo_stars_distance then
       roles_gui.open(player)
     elseif element.tags.duo_stars_close then
       close(player)

@@ -59,6 +59,13 @@ DuoStars.register_world{
   variants = {
     {of = "rocket-part", recipe = "exemple-rocket-part-local"},
   },
+
+  -- Niveaux : Duo Stars fabrique les niveaux 2 à 6 des bâtiments de la planète
+  -- (voir « Les niveaux des bâtiments de la planète »).
+  tiers = {
+    {chain = {"wax-o-melter", "wax-o-induction-melter"}, group = "wax-o-candle-making"},
+    {chain = {"wax-o-lost-wax-foundry"}, group = "wax-o-lost-wax", science = {1, 4, 4, 5, 5, 6}},
+  },
 }
 ```
 
@@ -96,6 +103,35 @@ Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une 
 - Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche toute la famille du niveau N sans modifier chaque bâtiment, ou un pack scientifique.
 - Une clé ne vise jamais un niveau débloqué avant que la planète soit accessible.
 
+## Les niveaux des bâtiments de la planète
+
+Chaque famille de bâtiments de Duo Stars a 6 niveaux : le niveau N+1 se fabrique avec le niveau N, un châssis et une carte de commande de son niveau, et le remplace avec le planificateur d'amélioration. Les bâtiments d'une planète ont les mêmes niveaux avec le champ `tiers` : Duo Stars les fabrique dans son `data-final-fixes`, avec le même générateur, les mêmes tables (`prototypes/tiers/config.lua` : matériaux, tailles, sciences, prérequis, multiplicateurs) et les mêmes noms que ses propres familles.
+
+Chaque entrée de `tiers` est une famille :
+
+| Champ | Obligatoire | Sens |
+| --- | --- | --- |
+| `chain` | oui | Les bâtiments que l'extension fabrique elle-même, du plus bas au plus haut (au moins un, au plus cinq). Duo Stars fait les niveaux suivants en copiant le dernier. |
+| `type` | non | Type du prototype (`assembling-machine`, `furnace`…). Trouvé tout seul ; à donner seulement si deux prototypes portent le même nom. |
+| `size` | non | `small`, `medium` ou `large` (quantité de châssis et de cartes, temps de fabrication). Par défaut d'après la taille : 2 cases ou moins, 3, 4 et plus. |
+| `stats` | non | Ce qui monte avec le niveau : `crafting` (vitesse de fabrication, par défaut pour les machines et les fours), `mining` (foreuses), `research` (labos), `health` (la vie seulement), ou une fonction `function(proto, base, tier, source)` comme dans `lines.lua`. |
+| `group` | non | Les familles d'un même groupe partagent une recherche par niveau ; par défaut, chaque famille a la sienne. Le nom d'un groupe partagé se traduit dans la section `[duo-stars-group]` de l'extension. |
+| `id` | non | Nom de la famille (par défaut le premier bâtiment) : les niveaux s'appellent `duo-stars-<id>-<N>`. |
+| `label` | non | Nom affiché (par défaut celui du premier bâtiment) : « Fondoir 3 ». |
+| `min_science` | non | Niveau de science minimal des recherches (comme `min_science` dans `lines.lua`). |
+| `science` | non | Niveau de science de chaque niveau de bâtiment, par exemple `{1, 4, 4, 5, 5, 6}` pour un bâtiment qui n'existe qu'après Lumen (comme les familles de Space Age). |
+
+Les règles :
+
+- **Les statistiques suivent le dernier bâtiment de la chaîne** : avec `crafting`, la vitesse, la consommation et la vie sont celles du dernier bâtiment multipliées par le rapport des multiplicateurs de Duo Stars entre le niveau et ce bâtiment (`config.multiplier`). Le reste est copié : un bâtiment à combustible reste à combustible, ses catégories, ses fluides et ses modules ne changent pas.
+- **Les sciences sont celles de Duo Stars** (`config.science`) : le niveau 2 demande le pack vert, le niveau 4 les données de Lumen, et ainsi de suite. Une planète de départ n'a donc aucun niveau 2 avant Nauvis. Chaque recherche demande aussi celle qui débloque le bâtiment de la planète et celles des châssis et cartes, comme pour les familles de Duo Stars.
+- **Réservé** : un niveau copie son bâtiment, conditions de surface comprises. Un bâtiment de `local_only.entities` (ou qui a ses propres conditions) ne se pose donc, à tous ses niveaux, que là où il se pose. Si la recette du même nom qu'un bâtiment de la chaîne est dans `local_only.recipes`, les recettes de ses niveaux ne se fabriquent aussi que sur la planète.
+- **Graphismes** : Duo Stars ne fabrique pas de fichiers de peinture pour les graphismes d'une extension ; ses niveaux prennent une **teinte douce** de la couleur du niveau (sprites et icônes, ombres et lueurs à part), avec le numéro du niveau sur l'icône.
+- **Amélioration** : si les bâtiments de la chaîne ont la même taille, Duo Stars leur donne un groupe de remplacement rapide (le nom du premier) quand ils n'en ont pas, pour que le planificateur d'amélioration passe d'un niveau à l'autre.
+- Les recettes de recyclage des niveaux sont faites comme celles du jeu.
+- Les recherches s'appellent `duo-stars-tier-<science>-<groupe>`. Un nom de famille ou de groupe déjà pris (par Duo Stars ou une autre planète), un bâtiment inconnu ou un champ inconnu arrêtent le chargement avec un message qui nomme la planète. Une extension ne déclare donc que les bâtiments qui existent (un module absent : on retire la famille).
+- Un bâtiment piloté par un script qui le reconnaît par son nom ne doit pas avoir de niveaux : le script ne verrait pas les copies.
+
 ## Réserver à une planète (propriété de surface)
 
 Pour chaque planète déclarée, Duo Stars crée une propriété de surface cachée `duo-stars-world-<nom>`, qui vaut 1 sur la planète et 0 ailleurs.
@@ -109,7 +145,7 @@ Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellit
 
 1. `data.lua` de Duo Stars : crée la table globale `DuoStars` et `register_world`.
 2. `data.lua` / `data-updates.lua` des extensions : créent leurs prototypes et s'inscrivent.
-3. `data-final-fixes.lua` de Duo Stars : `lib/worlds.lua` applique toutes les fiches (verrous, clés, réservé, interdit, variantes) et vérifie la règle 3, avant la mise à l'échelle des coûts par la difficulté.
+3. `data-final-fixes.lua` de Duo Stars : `lib/worlds.lua` applique toutes les fiches (verrous, clés, réservé, variantes, niveaux des bâtiments, interdit) et vérifie la règle 3, avant la mise à l'échelle des coûts par la difficulté.
 4. `data-final-fixes.lua` des extensions : seulement pour des retouches qui ne concernent qu'elles.
 
 ## Tests

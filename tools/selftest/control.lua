@@ -228,6 +228,47 @@ script.on_init(function()
   remote.call("duo-stars", "run_action", "rally-cry", test.turret)
   report(force.get_ammo_damage_modifier("bullet") >= before + 0.49, "rally cry raises damage")
 
+  -- Duo at a distance: shortcuts, Link effects, reach table, and actions cast
+  -- on another surface (as a partner's planet seen through remote view).
+  report(prototypes.custom_input["duo-stars-parcel"] ~= nil and prototypes.custom_input["duo-stars-eye"] ~= nil,
+    "the Emergency parcel and Duo's eye shortcuts exist")
+  local link_effects = {}
+  for level = 1, 3 do table.insert(link_effects, #prototypes.technology["duo-stars-link-" .. level].effects) end
+  report(link_effects[1] == 2 and link_effects[2] == 2 and link_effects[3] == 2,
+    "Link 1 to 3 list their distance powers (" .. table.concat(link_effects, ", ") .. " effects)")
+  local distance = remote.call("duo-stars", "distance_powers")
+  report(distance.powers.eye.link == 1 and distance.powers.parcel.link == 1 and distance.powers.watch.link == 2
+    and distance.powers.remote_actions.link == 1, "distance powers are unlocked by Link 1 and 2")
+  report(distance.reach.overdrive == "remote" and distance.reach["twin-shield"] == "remote"
+    and distance.reach.synchro == "anywhere" and distance.reach["rally-cry"] == "together",
+    "each combined action says how far it works")
+
+  local far = game.create_surface("duo-stars-selftest-far")
+  far.request_to_generate_chunks({0, 0}, 2)
+  far.force_generate_chunk_requests()
+  local floor = {}
+  for x = -20, 20 do
+    for y = -10, 10 do table.insert(floor, {name = "concrete", position = {x, y}}) end
+  end
+  far.set_tiles(floor, true)
+  for _, entity in pairs(far.find_entities_filtered{area = {{-20, -10}, {20, 10}}}) do
+    if entity.valid and entity.type ~= "character" then entity.destroy() end
+  end
+  test.far_machine = far.create_entity{name = "assembling-machine-2", position = {-10, 0}, force = force}
+  test.far_machine.set_recipe("iron-gear-wheel")
+  report(remote.call("duo-stars", "run_action", "overdrive", test.far_machine)
+    and far.count_entities_filtered{name = "duo-stars-boost-beacon"} == 1, "overdrive works on another surface")
+  far.create_entity{name = "gun-turret", position = {10, 0}, force = force}
+  test.far_wall = far.create_entity{name = "stone-wall", position = {13, 0}, force = force}
+  local shielded = remote.call("duo-stars", "run_shield_at", far.name, {x = 10, y = 0}, force.name)
+  report(shielded >= 2 and not test.far_wall.destructible,
+    "Watch's Twin shield protects a spot on another surface (" .. shielded .. " buildings)")
+
+  local mining_before, labs_before = force.mining_drill_productivity_bonus, force.laboratory_speed_modifier
+  report(remote.call("duo-stars", "run_action", "synchro", test.machine)
+    and force.mining_drill_productivity_bonus >= mining_before + 0.49 and force.laboratory_speed_modifier >= labs_before + 0.49,
+    "synchro speeds up mining and labs")
+
   test.repair = place("duo-stars-repair-turret-1", {100, 40})
   test.repair.get_inventory(defines.inventory.roboport_material).insert{name = "repair-pack", count = 10}
   test.repair.energy = 1e9
@@ -270,6 +311,9 @@ script.on_nth_tick(300, function()
 
   report(test.machine.valid and test.machine.speed_bonus >= 0.99,
     "overdrive doubles the machine speed (speed bonus " .. (test.machine.valid and test.machine.speed_bonus or -1) .. ")")
+  report(test.far_machine.valid and test.far_machine.speed_bonus >= 0.99,
+    "overdrive on another surface doubles the machine speed (speed bonus "
+    .. (test.far_machine.valid and test.far_machine.speed_bonus or -1) .. ")")
   local generators = game.surfaces.nauvis.find_entities_filtered{name = "duo-stars-sync-generator"}
   report(#generators == 1 and generators[1].power_production > 0, "synced reactor generator produces power")
   local ok, err = pcall(remote.call, "duo-stars", "rescan_turrets")

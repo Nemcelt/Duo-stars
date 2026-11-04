@@ -5,18 +5,12 @@
 local config = require("prototypes.tiers.config")
 local energy = require("lib.energy")
 local graphics = require("lib.graphics")
+local stats = require("prototypes.tiers.stats")
 
 local m = config.multiplier
 
-local function scale_energy_usage(proto, base, tier, factor)
-  if base.energy_usage then
-    proto.energy_usage = energy.scale(base.energy_usage, factor or (1 + (m[tier] - 1) * 0.8))
-  end
-end
-
-local function scale_health(proto, base, tier)
-  if base.max_health then proto.max_health = math.floor(base.max_health * m[tier]) end
-end
+local scale_energy_usage = stats.scale_energy_usage
+local scale_health = stats.scale_health
 
 -- Belt speed in tiles per tick: 15, 30, 60, 90, 120 and 150 items per second
 -- (one belt carries 480 times its speed in items per second).

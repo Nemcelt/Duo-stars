@@ -1,6 +1,9 @@
+local util = require("util")
 local events = require("lib.events")
 local difficulty = require("lib.difficulty")
 local actions = require("scripts.duo.actions")
+local distance = require("scripts.duo.distance")
+local duo_state = require("scripts.duo.state")
 local repair_turret = require("scripts.repair-turret")
 local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
@@ -27,6 +30,7 @@ events.register({
   require("scripts.adjustable-inserter"),
   require("scripts.duo.bonuses"),
   actions,
+  distance,
   require("scripts.duo.extras"),
   require("scripts.duo.roles-gui"),
   require("scripts.duo.powers"),
@@ -38,6 +42,32 @@ remote.add_interface("duo-stars", {
   --- Runs a combined action's effect on `target` (an entity) without using charges.
   run_action = function(name, target)
     return actions.run_effect(name, target, target and target.force)
+  end,
+  --- Duo at a distance: the powers with their Link level, cost and cooldown,
+  --- and the reach of each combined action ("remote", "anywhere", "together", "local").
+  distance_powers = function()
+    local reach = {}
+    for name, definition in pairs(actions.DEFINITIONS) do reach[name] = definition.reach end
+    return {powers = util.table.deepcopy(duo_state.DISTANCE), reach = reach}
+  end,
+  --- Duo at a distance: Twin shield at `position` on `surface` for `force`, as
+  --- Watch casts it, without charges. Returns the number of shielded entities.
+  run_shield_at = function(surface, position, force)
+    -- Surface and force by name, index or object.
+    if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
+    if type(force) == "string" or type(force) == "number" then force = game.forces[force] end
+    local spot = {surface = surface, position = position, force = force}
+    if not actions.run_effect("twin-shield", spot, spot.force) then return 0 end
+    local count = 0
+    for _, entity in pairs(spot.surface.find_entities_filtered{position = position, radius = 20, force = spot.force}) do
+      if not entity.destructible then count = count + 1 end
+    end
+    return count
+  end,
+  --- Duo at a distance: true if the player is a remote caster for `target`
+  --- (on another surface than the player's body).
+  is_remote = function(player_index, target)
+    return actions.is_remote(game.get_player(player_index), target)
   end,
   --- Number of repair and twin turrets the scripts are tracking.
   rescan_turrets = function()

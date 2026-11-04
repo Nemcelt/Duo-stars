@@ -24,8 +24,10 @@ end
 local function together(a, b)
   if not (a.connected and b.connected and a.character and b.character) then return false end
   if state.link_everywhere(a.force) then return true end
-  if a.surface ~= b.surface then return false end
-  local dx, dy = a.position.x - b.position.x, a.position.y - b.position.y
+  -- Bodies, not remote views: looking at the partner's planet is not being there.
+  if state.physical_surface(a) ~= state.physical_surface(b) then return false end
+  local pa, pb = state.physical_position(a), state.physical_position(b)
+  local dx, dy = pa.x - pb.x, pa.y - pb.y
   local radius = state.link_radius(a.force)
   return dx * dx + dy * dy <= radius * radius
 end
@@ -206,7 +208,7 @@ end
 local function update_lab_bonus(force)
   local root = state.root()
   local players = force.connected_players
-  local apart = #players >= 2 and players[1].surface ~= players[2].surface
+  local apart = #players >= 2 and state.physical_surface(players[1]) ~= state.physical_surface(players[2])
   local applied = root.lab_bonus[force.index] or false
   if apart ~= applied then
     force.laboratory_speed_modifier = force.laboratory_speed_modifier + (apart and 0.2 or -0.2)

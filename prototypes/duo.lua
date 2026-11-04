@@ -41,10 +41,18 @@ local link_packs = {
 local link_prerequisites = {{"automation-science-pack"}, {"logistic-science-pack"}, {"chemical-science-pack"},
   {"space-science-pack"}, {"metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack"}}
 
+-- Duo powers at a distance unlocked by each Link level (state.DISTANCE and
+-- the Synchro action in scripts/duo): one more effect line in the tooltip.
+local link_distance = {[1] = true, [2] = true, [3] = true}
+
 for level = 1, 5 do
   local prerequisites = table.deepcopy(link_prerequisites[level])
   if level > 1 then table.insert(prerequisites, "duo-stars-link-" .. (level - 1)) end
-  data:extend({duo_tech("duo-stars-link-" .. level, duo_icon, prerequisites, 50 * level * level, link_packs[level])})
+  local technology = duo_tech("duo-stars-link-" .. level, duo_icon, prerequisites, 50 * level * level, link_packs[level])
+  if link_distance[level] then
+    table.insert(technology.effects, {type = "nothing", effect_description = {"duo-stars-effect.distance-link-" .. level}})
+  end
+  data:extend({technology})
 end
 
 local mastery_packs = {

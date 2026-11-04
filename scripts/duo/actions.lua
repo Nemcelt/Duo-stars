@@ -2,8 +2,12 @@
 -- press the same action within 10 seconds. They share a pool of charges that
 -- refills over time. Playing solo, an action triggers at once for double cost.
 --
+-- At a distance (Link 1): a machine action cast on another planet, through
+-- remote view, is a gift when the partner stands on that planet: it triggers
+-- at once, at its normal cost, without the partner pressing.
+--
 -- Machine actions are offered in a panel next to the machine's window; the
--- others (Rally cry, Combined strike) are in the Duo window.
+-- others (Rally cry, Combined strike, Synchro) are in the Duo window.
 
 local state = require("scripts.duo.state")
 
@@ -13,17 +17,26 @@ local WINDOW_SECONDS = 10
 local PANEL = "duo_stars_actions"
 
 -- name -> definition. `targets`: entity types the action applies to.
+-- `together`: both players must stand within 30 tiles. `link`: unlocked by
+-- that Link level instead of its own research. `reach`: how far it works,
+-- shown in the Duo window ("remote": also on the partner's planet through
+-- remote view, "anywhere": from anywhere, "together", "local": near you).
 local DEFINITIONS = {
-  overdrive = {cost = 1, targets = {["assembling-machine"] = true, furnace = true}},
-  ["tandem-drilling"] = {cost = 1, targets = {["mining-drill"] = true}},
-  eureka = {cost = 2, targets = {lab = true}},
-  ["twin-shield"] = {cost = 2, targets = {["ammo-turret"] = true, ["electric-turret"] = true, ["fluid-turret"] = true}},
-  ["synced-reactor"] = {cost = 1, targets = {boiler = true, reactor = true, generator = true, ["burner-generator"] = true}},
-  ["rally-cry"] = {cost = 1, together = true},
-  ["combined-strike"] = {cost = 3},
+  overdrive = {cost = 1, reach = "remote", targets = {["assembling-machine"] = true, furnace = true}},
+  ["tandem-drilling"] = {cost = 1, reach = "remote", targets = {["mining-drill"] = true}},
+  eureka = {cost = 2, reach = "remote", targets = {lab = true}},
+  ["twin-shield"] = {cost = 2, reach = "remote", targets = {["ammo-turret"] = true, ["electric-turret"] = true, ["fluid-turret"] = true}},
+  ["synced-reactor"] = {cost = 1, reach = "remote", targets = {boiler = true, reactor = true, generator = true, ["burner-generator"] = true}},
+  ["rally-cry"] = {cost = 1, reach = "together", together = true},
+  ["combined-strike"] = {cost = 3, reach = "local"},
+  synchro = {cost = 2, reach = "anywhere", link = 3},
 }
 actions.DEFINITIONS = DEFINITIONS
-actions.ORDER = {"overdrive", "tandem-drilling", "eureka", "twin-shield", "synced-reactor", "rally-cry", "combined-strike"}
+actions.ORDER = {"overdrive", "tandem-drilling", "eureka", "twin-shield", "synced-reactor", "rally-cry", "combined-strike", "synchro"}
+
+-- Synchro: both bases (one force) mine and research faster for a while.
+local SYNCHRO = {seconds = 180, mining_productivity = 0.5, lab_speed = 0.5}
+actions.SYNCHRO = SYNCHRO
 
 local DAMAGE_CATEGORIES = {"bullet", "shotgun-shell", "cannon-shell", "rocket", "flamethrower", "laser", "electric", "duo-stars-plasma"}
 
@@ -68,7 +81,22 @@ function actions.charges(force)
   return pool(force).charges
 end
 
+--- Takes `cost` charges if the pool has them. Prints a message otherwise.
+function actions.spend(force, cost)
+  local entry = pool(force)
+  if entry.charges < cost then
+    force.print({"duo-stars-gui.action-no-charge"})
+    return false
+  end
+  entry.charges = entry.charges - cost
+  return true
+end
+
 function actions.unlocked(force, name)
+  local definition = DEFINITIONS[name]
+  if definition and definition.link then
+    return state.level(force, "duo-stars-link", 5) >= definition.link
+  end
   return state.researched(force, "duo-stars-action-" .. name)
 end
 
@@ -101,6 +129,8 @@ EFFECTS.eureka = function(target)
   return true
 end
 
+-- `target` only needs surface, position and force: a turret, or a spot
+-- given by Watch ({surface = ..., position = ..., force = ...}).
 EFFECTS["twin-shield"] = function(target)
   local protected = {}
   for _, entity in pairs(target.surface.find_entities_filtered{position = target.position, radius = 20, force = target.force}) do
@@ -157,6 +187,13 @@ EFFECTS["combined-strike"] = function(_, force, player)
   return true
 end
 
+EFFECTS.synchro = function(_, force)
+  force.mining_drill_productivity_bonus = force.mining_drill_productivity_bonus + SYNCHRO.mining_productivity
+  force.laboratory_speed_modifier = force.laboratory_speed_modifier + SYNCHRO.lab_speed
+  add_timed({kind = "synchro", force = force, ends = game.tick + SYNCHRO.seconds * 60})
+  return true
+end
+
 local function end_timed(entry)
   if entry.kind == "entity" then
     if entry.entity.valid then entry.entity.destroy() end
@@ -170,14 +207,18 @@ local function end_timed(entry)
         entry.force.set_ammo_damage_modifier(category, entry.force.get_ammo_damage_modifier(category) - 0.5)
       end
     end
+  elseif entry.kind == "synchro" and entry.force.valid then
+    local force = entry.force
+    force.mining_drill_productivity_bonus = math.max(0, force.mining_drill_productivity_bonus - SYNCHRO.mining_productivity)
+    force.laboratory_speed_modifier = force.laboratory_speed_modifier - SYNCHRO.lab_speed
+    force.print({"duo-stars-gui.synchro-ended"})
   end
 end
 
 ---------------------------------------------------------------- triggering
 
 local function execute(name, target, force, player, cost)
-  local entry = pool(force)
-  if entry.charges < cost then
+  if pool(force).charges < cost then
     force.print({"duo-stars-gui.action-no-charge"})
     return false
   end
@@ -185,8 +226,25 @@ local function execute(name, target, force, player, cost)
     player.print({"duo-stars-gui.action-failed", {"duo-stars-action." .. name}})
     return false
   end
-  entry.charges = entry.charges - cost
-  force.print({"duo-stars-gui.action-done", {"duo-stars-action." .. name}, entry.charges})
+  actions.spend(force, cost)
+  force.print({"duo-stars-gui.action-done", {"duo-stars-action." .. name}, pool(force).charges})
+  return true
+end
+
+--- True if `target` is on another surface than the player's body (cast
+--- through remote view).
+function actions.is_remote(player, target)
+  return target ~= nil and target.surface ~= state.physical_surface(player)
+end
+
+--- A gift: `player` casts `name` on `target` for the partner, from afar, at
+--- the normal cost and without the partner pressing. Used by machine actions
+--- at a distance and by Watch.
+function actions.gift(player, partner, name, target)
+  local force = player.force
+  if not execute(name, target, force, player, DEFINITIONS[name].cost) then return false end
+  force.print({"duo-stars-gui.action-gift", player.name, {"duo-stars-action." .. name}, partner.name,
+    state.gps(target.position, target.surface)})
   return true
 end
 
@@ -197,6 +255,12 @@ function actions.press(player, name, target)
   local force = player.force
   if not (definition and actions.unlocked(force, name)) then return end
 
+  local remote = actions.is_remote(player, target)
+  if remote and not state.distance_unlocked(force, "remote_actions") then
+    player.print({"duo-stars-gui.remote-locked"})
+    return
+  end
+
   local partner = state.partner(player)
   if not (partner and partner.connected) then
     -- Solo, or partner away: trigger now at double cost.
@@ -204,10 +268,19 @@ function actions.press(player, name, target)
     return
   end
 
-  if definition.together and not (player.surface == partner.surface
-    and ((player.position.x - partner.position.x) ^ 2 + (player.position.y - partner.position.y) ^ 2) <= 900) then
-    player.print({"duo-stars-gui.action-together"})
+  -- From another planet onto the partner's: a gift, no need to wait.
+  if remote and state.physical_surface(partner) == target.surface then
+    actions.gift(player, partner, name, target)
     return
+  end
+
+  if definition.together then
+    local a, b = state.physical_position(player), state.physical_position(partner)
+    if not (state.physical_surface(player) == state.physical_surface(partner)
+      and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= 900) then
+      player.print({"duo-stars-gui.action-together"})
+      return
+    end
   end
 
   local root = state.root()
@@ -252,6 +325,16 @@ local function anchor_for(entity_type)
   end
 end
 
+--- One line for the panel when the machine is on another planet.
+local function remote_note(player, entity)
+  if not state.distance_unlocked(player.force, "remote_actions") then return {"duo-stars-gui.remote-locked"} end
+  local partner = state.partner(player)
+  if partner and partner.connected and state.physical_surface(partner) == entity.surface then
+    return {"duo-stars-gui.panel-gift", partner.name}
+  end
+  return {"duo-stars-gui.panel-remote"}
+end
+
 local function build_panel(player, entity)
   local relative = player.gui.relative
   if relative[PANEL] then relative[PANEL].destroy() end
@@ -272,11 +355,16 @@ local function build_panel(player, entity)
     anchor = {gui = anchor_gui, position = defines.relative_gui_position.right},
   }
   frame.add{type = "label", caption = {"duo-stars-gui.charges", actions.charges(player.force), actions.max_charges(player.force)}}
+  if actions.is_remote(player, entity) then
+    local note = frame.add{type = "label", caption = remote_note(player, entity)}
+    note.style.single_line = false
+    note.style.maximal_width = 220
+  end
   for _, name in pairs(available) do
     frame.add{
       type = "button",
       caption = {"duo-stars-gui.action-button", {"duo-stars-action." .. name}, DEFINITIONS[name].cost},
-      tooltip = {"duo-stars-action-description." .. name},
+      tooltip = {"", {"duo-stars-action-description." .. name}, "\n", {"duo-stars-gui.reach-" .. DEFINITIONS[name].reach}},
       tags = {duo_stars_action = name, on_entity = true},
     }
   end

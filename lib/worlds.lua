@@ -26,7 +26,11 @@ worlds.STEPS = {
 }
 
 local KNOWN_FIELDS = {name = true, start = true, visits = true, keys = true, local_only = true,
-                      forbidden = true, variants = true}
+                      forbidden = true, variants = true, tiers = true}
+
+-- Fields of one building line in `tiers`.
+local KNOWN_LINE_FIELDS = {chain = true, type = true, size = true, stats = true, id = true, group = true,
+                           label = true, min_science = true, science = true}
 
 --- Declare a planet add-on. See docs/ADDONS.md for the fields.
 function DuoStars.register_world(def)
@@ -101,6 +105,143 @@ local function placed_entity_type(item_name)
   end
 end
 
+-- Size class of a building from its footprint: 2 tiles or less is small,
+-- 3 is medium, 4 and more is large (like Duo Stars' own lines).
+local function size_class(entity)
+  local box = entity.selection_box or entity.collision_box
+  local function corner(c) return c[1] or c.x, c[2] or c.y end
+  local x1, y1 = corner(box[1] or box.left_top)
+  local x2, y2 = corner(box[2] or box.right_bottom)
+  local width = math.floor(math.max(x2 - x1, y2 - y1) + 0.5)
+  if width <= 2 then return "small" end
+  if width == 3 then return "medium" end
+  return "large"
+end
+
+-- Building lines of the world (`tiers`): checked and turned into lines that
+-- prototypes/tiers/generator.lua generates like Duo Stars' own.
+local function world_lines(world)
+  local config = require("prototypes.tiers.config")
+  local stats = require("prototypes.tiers.stats")
+  local generator = require("prototypes.tiers.generator")
+
+  -- names already taken: Duo Stars' own lines and groups, and other worlds' lines
+  DuoStars.tier_line_ids = DuoStars.tier_line_ids or {}
+  local taken = DuoStars.tier_line_ids
+  for _, line in pairs(require("prototypes.tiers.lines")) do
+    taken[line.id] = taken[line.id] or "Duo Stars"
+    taken[line.group] = taken[line.group] or "Duo Stars"
+  end
+
+  local lines = {}
+  for index, def in pairs(world.tiers or {}) do
+    local where = "tiers[" .. tostring(index) .. "]"
+    if type(def) ~= "table" then fail(world, where .. " must be a table") end
+    for field in pairs(def) do
+      if not KNOWN_LINE_FIELDS[field] then fail(world, where .. ": unknown field '" .. tostring(field) .. "'") end
+    end
+    local chain = def.chain
+    if type(chain) ~= "table" or #chain == 0 then fail(world, where .. ": 'chain' must list at least one building") end
+    if #chain >= config.max_tier then fail(world, where .. ": the chain already has every tier") end
+
+    -- every building of the chain exists, all of the same type
+    local kind = def.type
+    local entities = {}
+    for _, name in ipairs(chain) do
+      local found = entities_named(name)
+      if kind then
+        local entity = data.raw[kind] and data.raw[kind][name]
+        if not entity then fail(world, where .. ": no " .. kind .. " named '" .. tostring(name) .. "'") end
+        found = {entity}
+      end
+      if #found == 0 then fail(world, where .. ": building '" .. tostring(name) .. "' does not exist") end
+      if #found > 1 then fail(world, where .. ": several buildings are named '" .. name .. "', give its 'type'") end
+      kind = found[1].type
+      table.insert(entities, found[1])
+    end
+
+    local id = def.id or chain[1]
+    local group = def.group or id
+    if taken[id] then fail(world, where .. ": line '" .. id .. "' is already declared by " .. taken[id]) end
+    if group ~= id and taken[group] and taken[group] ~= world.name then
+      fail(world, where .. ": group '" .. group .. "' is already used by " .. taken[group])
+    end
+    taken[id] = world.name
+    taken[group] = world.name
+    for tier = #chain + 1, config.max_tier do
+      local name = "duo-stars-" .. id .. "-" .. tier
+      if data.raw[kind][name] or data.raw.recipe[name] then fail(world, where .. ": '" .. name .. "' already exists") end
+    end
+    for tier = 1, config.max_tier do
+      if data.raw.technology[generator.technology_name(group, tier)] then
+        fail(world, where .. ": technology '" .. generator.technology_name(group, tier) .. "' already exists")
+      end
+    end
+
+    local size = def.size or size_class(entities[#entities])
+    if not config.size_class[size] then fail(world, where .. ": unknown size '" .. tostring(size) .. "'") end
+
+    local rule = def.stats or stats.default_rule[kind]
+    local apply_stats
+    if type(rule) == "function" then
+      apply_stats = rule
+    elseif stats.rules[rule] then
+      local named = stats.rules[rule]
+      local length = #chain
+      apply_stats = function(proto, base, tier, source) named(proto, source, tier, length) end
+    else
+      fail(world, where .. ": unknown stats '" .. tostring(rule) .. "' (crafting, mining, research, health or a function)")
+    end
+
+    local science_tier
+    if def.science ~= nil then
+      if type(def.science) ~= "table" then fail(world, where .. ": 'science' must list a science tier per building tier") end
+      for tier = #chain + 1, config.max_tier do
+        if not config.science[def.science[tier]] then
+          fail(world, where .. ": science[" .. tier .. "] must be a science tier from 1 to " .. config.max_tier)
+        end
+      end
+      local science = def.science
+      science_tier = function(tier) return science[tier] end
+    end
+    if def.min_science ~= nil and not config.science[def.min_science] then
+      fail(world, where .. ": 'min_science' must be a science tier from 1 to " .. config.max_tier)
+    end
+
+    -- the upgrade planner replaces buildings of the same fast-replace group
+    local footprint = size_class(entities[1])
+    local same_size = true
+    for _, entity in pairs(entities) do
+      if size_class(entity) ~= footprint then same_size = false end
+    end
+    if same_size then
+      for _, entity in pairs(entities) do entity.fast_replaceable_group = entity.fast_replaceable_group or chain[1] end
+    end
+
+    local first = entities[1]
+    table.insert(lines, {
+      id = id, group = group, type = kind, size = size, chain = table.deepcopy(chain),
+      label = def.label or first.localised_name or {"entity-name." .. first.name},
+      min_science = def.min_science, science_tier = science_tier,
+      stats = apply_stats,
+      -- add-on graphics have no paint files in Duo Stars: a soft tier tint
+      paint = "tint",
+    })
+  end
+  return lines
+end
+
+-- Recycling recipes for prototypes made after the recycler mod made its own
+-- (in its data-updates).
+local function add_recycling(recipes)
+  if not mods["recycler"] then return end
+  local ok, recycling = pcall(require, "__recycler__.recycling")
+  if not ok or type(recycling) ~= "table" or not recycling.generate_recycling_recipe then return end
+  for _, name in pairs(recipes) do
+    if data.raw.recipe[name] then recycling.generate_recycling_recipe(data.raw.recipe[name]) end
+  end
+end
+
 local function apply(world)
   local property = worlds.property(world.name)
   local here = {property = property, min = 1}
@@ -141,6 +282,28 @@ local function apply(world)
         end
       end
     end
+  end
+
+  -- tiers 2 to 6 of the planet's own buildings, after `local_only`: a
+  -- generated tier copies its building, surface conditions included, and its
+  -- recipe is planet-only when the building's own recipe is
+  local lines = world_lines(world)
+  if #lines > 0 then
+    local created = require("prototypes.tiers.generator").generate(lines)
+    for _, line in pairs(lines) do
+      local planet_only = false
+      for _, name in pairs(line.chain) do
+        if local_recipes[name] then planet_only = true end
+      end
+      for tier = #line.chain + 1, 6 do
+        local recipe = data.raw.recipe["duo-stars-" .. line.id .. "-" .. tier]
+        if planet_only and recipe then
+          add_condition(recipe, here)
+          local_recipes[recipe.name] = true
+        end
+      end
+    end
+    add_recycling(created)
   end
 
   -- recipes that cannot be crafted on the planet
