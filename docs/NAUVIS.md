@@ -183,6 +183,21 @@ Un outil `tools/nauvis-report.py`, sur le modèle de `twin-report.py` de Waxo & 
 - l'acte II passe de 12 à 18 h à 18 à 25 h ;
 - pendant Lumen, le joueur de Nauvis a au moins autant de travail que celui de Lumen.
 
+Mesuré le 4 novembre 2026, avant la refonte (`python tools\nauvis-report.py`, dump Normal du jour, Duo Stars seul ; écrit `tools/build/nauvis-report.md`). Chaque recherche va au premier acte dont un jalon l'exige (II : `space-platform-thruster` ; II bis : `duo-stars-lumen-survey` ; IV : les relevés de Cendre, Ion et Muta et les packs métallurgique, électromagnétique et agricole ; V : relevé de Givre, Aquilo, pack cryogénique ; VI : pack prométhium), sinon, si aucun jalon ne l'exige, au premier acte où elle devient faisable. « Nauvis » : tous ses packs se font sur Nauvis ou en orbite ; « ailleurs » : aucun ; « mixte » : labos de Nauvis nourris de packs venus d'ailleurs. Artisanat : secondes de recette à vitesse 1 des packs, des déclencheurs et d'un exemplaire de chaque bâtiment débloqué, comptées sur l'astre qui fabrique.
+
+| Acte | Recherches Nauvis / mixtes / ailleurs | Labo Nauvis | Labo mixte | Labo ailleurs | Artisanat Nauvis | Artisanat ailleurs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| II | 99 / 0 / 0 | 635 k s | — | — | 3,37 M s | — |
+| II bis | 2 / 2 / 5 | 39 k s | 27 k s | 6 k s | 284 k s | 40 k s |
+| IV | 23 / 10 / 31 | 328 k s | 344 k s | 18 k s | 3,09 M s | 617 k s |
+| V | 121 / 84 / 9 | 1,30 M s | 3,54 M s | 6 k s | 94 M s | 9,8 M s |
+| VI | 17 / 54 / 0 | 382 k s | 3,54 M s | — | 80 M s | 10,5 M s |
+
+- **Pendant Lumen, Nauvis n'a presque rien de neuf.** Sur les 39 k s de labo « Nauvis » de l'acte II bis, 30 k s sont `duo-stars-lumen-discovery`, faite avant de partir ; il reste `duo-stars-shared-satchel` (9 k s) et deux recherches qui attendent les données de Lumen (`duo-stars-rocket-cost-1`, `duo-stars-tier-4-components`, 27 k s). Le joueur resté ne peut qu'avancer des recherches d'actes suivants déjà faisables (20, 124 k s, dont 90 k s pour les découvertes des trois satellites, qui attendent la fin du relevé de Lumen ; le reste, ce sont des recherches rouges et vertes bon marché comme `logistics`, `railway` ou `electric-mining-drill`, qu'aucun jalon n'exige avant l'acte IV et qu'on fait en vrai dès l'acte II) ou rattraper le facultatif de l'acte II (445 k s, niveaux 2 et 3). Lumen, lui, demande 6 k s de labo et environ 40 k s d'artisanat.
+- **À l'acte IV, Nauvis fabrique 83 % de l'artisanat, mais ce sont les packs du jeu de base** (rouge, vert, bleu, espace) des recherches de découverte et des recherches mixtes ; le chemin propre à Nauvis se réduit aux découvertes (180 k s pour les trois planètes, 90 k s pour les trois satellites). Les 31 recherches « ailleurs » sont presque toutes à déclencheur.
+- Les packs de production et d'utilité n'entrent qu'à l'acte V (découverte d'Aquilo) : c'est là que tombe tout le facultatif des niveaux 4 à 6, d'où les chiffres de V et VI.
+- Le modèle fait l'objet là où il peut se faire avec les ressources locales, sinon il l'importe (les satellites n'importent rien). Une recherche exigée par un acte suivant reste comptée dans cet acte, même si elle est faisable plus tôt (ligne « Déjà faisables » du rapport).
+
 ## Waxo & Magneta
 
 - **L'acte I ne change pas** : aucune science verte avant Nauvis, donc rien de la pétrochimie.

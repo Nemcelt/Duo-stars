@@ -14,3 +14,6 @@ tools/creatures/build/
 
 # Blender renders of tools/models (intermediate)
 tools/models/build/
+
+# Reports written by tools/nauvis-report.py
+tools/build/
