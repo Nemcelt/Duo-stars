@@ -6,7 +6,7 @@ Factorio 2.1 + Space Age overhaul for two players. See README.md for content, st
 
 Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes shared with other mods, or anything about another planet mod.
 
-- Planet mods (Wax-O first, more later) are add-ons that **depend on Duo Stars**. Duo Stars works alone and **never names an add-on** in its code (no `mods["wax-o"]` here).
+- Planet mods (Waxo & Magneta first, more later) are add-ons that **depend on Duo Stars**. Duo Stars works alone and **never names an add-on** in its code (no `mods["wax-o"]` here).
 - An add-on declares itself with `DuoStars.register_world{...}`: where it sits in the journey, its gate (a research that blocks the next step), its key (an item it exports into a Duo recipe), its planet-only recipes and entities, the Duo recipes forbidden there, and its local variants. Duo Stars applies every declaration in `data-final-fixes.lua`.
 - An installed planet is **mandatory**: the game cannot be finished without going there.
 - Without add-ons, Duo Stars must play exactly the same: `tools\test-load.ps1` must pass with no add-on.
@@ -20,5 +20,5 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 ## Related
 
-- Wax-O: `..\wax-o` (its own git repository).
+- Waxo & Magneta (mod `wax-o`, planets `wax-o` and `magneta`): `..\wax-o` (its own git repository).
 - Duo Stars spec: (private link)

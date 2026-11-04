@@ -1,6 +1,6 @@
 # Duo Stars et ses planètes : architecture des extensions
 
-Décidé le 4 novembre 2026. Ce document fait référence pour tout mod de planète qui s'ajoute à Duo Stars (Wax-O est le premier).
+Décidé le 4 novembre 2026. Ce document fait référence pour tout mod de planète qui s'ajoute à Duo Stars (Waxo & Magneta est le premier : deux planètes jumelles dans un seul mod).
 
 ## Le principe
 
@@ -121,5 +121,5 @@ Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellit
 
 | Planète | Mod | Place | Verrou | Clé |
 | --- | --- | --- | --- | --- |
-| Wax-O | `wax-o` | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Prévue : pièces coulées en titane → châssis de niveau 5 (jalon 8 de Wax-O) |
-| Magneta | `wax-o` (jumelle de Wax-O) | Départ (l'autre joueur) ; retour après Lumen | Maîtrise du champ → planètes intérieures et leurs satellites | — |
+| Waxo | `wax-o` (mod « Waxo & Magneta ») | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Prévue : pièces coulées en titane → châssis de niveau 5 (jalon 8 de Waxo) |
+| Magneta | `wax-o` (jumelle de Waxo) | Départ (l'autre joueur) ; retour après Lumen | Maîtrise du champ → planètes intérieures et leurs satellites | — |
