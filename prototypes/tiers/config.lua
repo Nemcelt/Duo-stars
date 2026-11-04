@@ -55,6 +55,17 @@ config.prerequisites = {
 -- group (its "group" in lines.lua is its id) except these shared ones.
 config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power"}
 
+-- Tier materials (graphics.material_tier): the kit of parts a generated tier
+-- gets from its footprint, the smaller side of its selection box in tiles.
+-- Smaller buildings (belts, inserters, poles, pipes, walls, pumps) and
+-- equipment only get the material mark on their icon. A line can choose with
+-- its `material` field: false for none, or a kit name.
+config.material_kits = {
+  {min_side = 4, kit = "large"},
+  {min_side = 3, kit = "medium"},
+  {min_side = 2, kit = "small"},
+}
+
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 

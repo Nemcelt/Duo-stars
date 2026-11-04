@@ -9,6 +9,8 @@
 --   label  localised name of the line (default {"duo-stars-line.<id>"})
 --   paint  "tint": a soft tier tint on the sprites and icons, for graphics
 --          whose paint files Duo Stars does not make (default: paint files)
+--   material  kit of tier material parts: false for none, "small", "medium"
+--          or "large" (default: from the footprint, config.material_kits)
 
 local config = require("prototypes.tiers.config")
 local graphics = require("lib.graphics")
@@ -32,6 +34,18 @@ end
 -- Rocket capacity of the line's items: a rocket lifts 1000 kg.
 local function set_weight(item, line, tier)
   if item and line.rocket_capacity then item.weight = 1000000 / line.rocket_capacity[tier] end
+end
+
+-- Kit of material parts for a tier of `line` (nil: none).
+local function material_kit(line, proto, kind)
+  if kind ~= "entity" then return nil end
+  if line.material ~= nil then return line.material or nil end
+  local box = proto.selection_box
+  if not box then return nil end
+  local side = math.min((box[2][1] or box[2].x) - (box[1][1] or box[1].x), (box[2][2] or box[2].y) - (box[1][2] or box[1].y))
+  for _, entry in ipairs(config.material_kits) do
+    if side >= entry.min_side - 0.01 then return entry.kit end
+  end
 end
 
 local function make_recipe(line, tier, name)
@@ -168,6 +182,8 @@ function generator.generate(lines)
         elseif not line.painted then
           graphics.paint_tier(proto, tier)
         end
+        local kit = material_kit(line, proto, kind)
+        if kit then graphics.material_tier(proto, tier, kit) end
 
         local recipe = make_recipe(line, tier, name)
         if kind == "armor" then

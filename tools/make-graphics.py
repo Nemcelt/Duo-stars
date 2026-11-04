@@ -16,6 +16,7 @@ The output is deterministic; re-run after changing a palette.
 """
 
 import argparse
+import json
 import math
 import os
 import re
@@ -794,8 +795,10 @@ def repaint(img, tier):
 def make_tiers():
     if not os.path.exists(DUMP):
         sys.exit("prototype dump missing: run tools/test-load.ps1 first (" + DUMP + ")")
+    make_material_kits()
     with open(DUMP, encoding="utf-8") as f:
-        refs = set(re.findall(r'__duo-stars__/graphics/((?:paint|tiers/\d)/[^"]+?\.png)', f.read()))
+        text = f.read()
+    refs = set(re.findall(r'__duo-stars__/graphics/((?:paint|tiers/\d)/[^"]+?\.png)', text))
     for ref in sorted(refs):
         parts = ref.split("/")
         if parts[0] == "paint":
@@ -806,6 +809,581 @@ def make_tiers():
             label = rest.split("/")[-1][:-4] + " " + str(tier) if rest.startswith("technology/") else None
             save(repaint(Image.open(source_file(mod, rest)).convert("RGBA"), tier), ref, label)
     print(len(refs), "tier files")
+    make_material_anchors(json.loads(text))
+
+
+# ------------------------------------------------------------ tier materials
+# On top of the paint, a generated tier shows what it is made of: small parts
+# drawn over the building by lib/graphics.lua (graphics.material_tier). One kit
+# per footprint class and tier, shared by every family:
+#   tiers/materials/<kit>-<tier>.png: three cells side by side, the parts of
+#     the front-left corner, the front-right corner and the top;
+#   tiers/materials/<kit>-<tier>-glow.png: their additive light (tiers 5, 6);
+#   icons/tier-material-<tier>.png: the mark in the corner of tier icons.
+# Parts are modelled as height fields and lit like the 3D art (light from the
+# top left), drawn at 4x then reduced. Where each part sits is read from the
+# sprite itself (the solid spot of the body nearest each corner) and written
+# to prototypes/tiers/material-anchors.lua; sprites missing there (planet
+# add-ons) fall back to the selection box.
+
+# Same values as graphics.material_kits in lib/graphics.lua: cell size and
+# the footprint of the corner and top parts, in sprite pixels (64 per tile).
+MATERIAL_KITS = {
+    "small": {"cell": 48, "corner": (21, 33), "top": (33, 16), "unit": 0.75},
+    "medium": {"cell": 64, "corner": (28, 44), "top": (44, 22), "unit": 1.0},
+    "large": {"cell": 88, "corner": (38, 60), "top": (60, 30), "unit": 1.36},
+}
+MATERIAL_TIERS = (2, 3, 4, 5, 6)
+MATERIAL_GLOW = (5, 6)  # tiers whose parts shine (same as lib/graphics.lua)
+MATERIAL_SLOTS = ("left", "right", "top")
+ANCHORS = os.path.join(REPO, "prototypes", "tiers", "material-anchors.lua")
+
+LIGHT = np.array([-0.55, -0.65, 0.75], np.float32)
+LIGHT /= np.linalg.norm(LIGHT)
+HALF = LIGHT + np.array([0, 0, 1], np.float32)
+HALF /= np.linalg.norm(HALF)
+
+M_BRONZE = {"color": (0.74, 0.47, 0.24), "spec": 0.55, "shin": 18}
+M_BRONZE_HEAD = {"color": (0.86, 0.58, 0.31), "spec": 0.7, "shin": 24}
+M_STEEL_DARK = {"color": (0.24, 0.26, 0.29), "spec": 0.3, "shin": 14}
+M_STEEL = {"color": (0.55, 0.58, 0.62), "spec": 0.6, "shin": 22}
+M_GLASS = {"color": (0.08, 0.30, 0.58), "spec": 1.1, "shin": 60, "emit": (0.02, 0.10, 0.20)}
+M_GLINT = {"color": (0.8, 0.9, 1.0), "spec": 1.0, "shin": 30, "emit": (0.4, 0.5, 0.6)}
+M_LAMP = {"color": (0.30, 0.62, 1.0), "spec": 0.8, "shin": 40, "emit": (0.22, 0.52, 0.95)}
+M_TITANIUM = {"color": (0.66, 0.69, 0.74), "spec": 0.65, "shin": 26, "brushed": True}
+M_TITANIUM_SCREW = {"color": (0.45, 0.47, 0.51), "spec": 0.5, "shin": 20}
+M_GOLD = {"color": (1.0, 0.74, 0.26), "spec": 0.95, "shin": 30}
+M_AMBER = {"color": (1.0, 0.55, 0.14), "spec": 1.0, "shin": 50, "emit": (0.55, 0.28, 0.04)}
+M_CRYONITE = {"color": (0.42, 0.80, 1.0), "spec": 0.9, "shin": 36, "emit": (0.10, 0.30, 0.48)}
+M_ROCK = {"color": (0.20, 0.23, 0.28), "spec": 0.15, "shin": 8}
+M_TOKEN = {"color": (0.07, 0.07, 0.08), "spec": 0.2, "shin": 10}
+M_AMBER_GLOW = (1.0, 0.56, 0.18)
+M_GOLD_GLOW = (0.30, 0.18, 0.04)
+M_CRYONITE_GLOW = (0.22, 0.58, 0.95)
+
+
+class Parts:
+    """Height field of one cell, in cell pixels centred on the cell (y down)."""
+
+    def __init__(self, size, ss=4, seed=1):
+        self.size, self.ss = size, ss
+        n = size * ss
+        c = (np.arange(n, dtype=np.float32) + 0.5) / ss - size / 2
+        self.x, self.y = np.meshgrid(c, c)
+        self.a = np.zeros((n, n), np.float32)
+        self.h = np.zeros((n, n), np.float32)
+        self.col = np.zeros((n, n, 3), np.float32)
+        self.spec = np.zeros((n, n), np.float32)
+        self.shin = np.ones((n, n), np.float32)
+        self.emit = np.zeros((n, n, 3), np.float32)
+        self.glow = np.zeros((n, n, 3), np.float32)
+        self.rng = np.random.default_rng(seed)
+
+    def put(self, inside, height, mat, glow=None, streaks=None):
+        """Paints a shape over what is already drawn."""
+        m = inside
+        if not m.any():
+            return
+        self.a[m] = 1
+        self.h[m] = height if np.isscalar(height) else height[m]
+        col = np.array(mat["color"], np.float32)
+        if mat.get("brushed"):
+            # brushed metal: fine streaks along `streaks` ("h" or "v")
+            n = self.x.shape[0]
+            line = np.convolve(self.rng.standard_normal(n + 8), np.ones(3) / 3, "same")[4:n + 4]
+            grain = line[None, :] if streaks == "v" else line[:, None]
+            shade = 1 + 0.07 * np.broadcast_to(grain, self.a.shape)
+            self.col[m] = col[None, :] * shade[m][:, None]
+        else:
+            self.col[m] = col
+        self.spec[m] = mat["spec"]
+        self.shin[m] = mat["shin"]
+        self.emit[m] = mat.get("emit", (0, 0, 0))
+        self.glow[m] = glow if glow is not None else (0, 0, 0)
+
+    def rrect(self, cx, cy, w, h, r=1.0):
+        """Signed distance to a rounded rectangle (negative inside)."""
+        qx = np.abs(self.x - cx) - (w / 2 - r)
+        qy = np.abs(self.y - cy) - (h / 2 - r)
+        return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+
+    def plate(self, sdf, z, bevel, height, mat, glow=None, streaks=None):
+        self.put(sdf <= 0, z + height * np.clip(-sdf / bevel, 0, 1), mat, glow, streaks)
+
+    def dome(self, cx, cy, r, z, height, mat, glow=None):
+        d = np.hypot(self.x - cx, self.y - cy) / r
+        self.put(d <= 1, z + height * np.sqrt(np.clip(1 - d * d, 0, 1)), mat, glow)
+
+    def ring(self, cx, cy, radius, r, z, mat):
+        d = (np.hypot(self.x - cx, self.y - cy) - radius) / r
+        self.put(np.abs(d) <= 1, z + r * np.sqrt(np.clip(1 - d * d, 0, 1)), mat)
+
+    def tube(self, p0, p1, r, z, mat, glow=None):
+        (x0, y0), (x1, y1) = p0, p1
+        vx, vy = x1 - x0, y1 - y0
+        t = np.clip(((self.x - x0) * vx + (self.y - y0) * vy) / max(vx * vx + vy * vy, 1e-6), 0, 1)
+        d = np.hypot(self.x - x0 - t * vx, self.y - y0 - t * vy) / r
+        self.put(d <= 1, z + r * np.sqrt(np.clip(1 - d * d, 0, 1)), mat, glow)
+
+    def ellipse(self, cx, cy, rx, ry, z, height, mat):
+        d = np.hypot((self.x - cx) / rx, (self.y - cy) / ry)
+        self.put(d <= 1, z + height * np.sqrt(np.clip(1 - d * d, 0, 1)), mat)
+
+    def crystal(self, base, tip, w, z, mat, glow=None):
+        """A faceted prism from `base` to its point at `tip`."""
+        (bx, by), (tx, ty) = base, tip
+        length = math.hypot(tx - bx, ty - by)
+        ax, ay = (tx - bx) / length, (ty - by) / length
+        t = (self.x - bx) * ax + (self.y - by) * ay
+        d = np.abs((self.x - bx) * -ay + (self.y - by) * ax)
+        hw = w / 2 * np.clip((length - t) / (0.32 * length), 0, 1)
+        facet = np.minimum(hw - d, 0.22 * w)  # flat front face between two bevels
+        self.put((t >= 0) & (d <= hw), z + 1.5 * facet, mat, glow)
+
+    def render(self):
+        """Lit RGBA image with a soft contact shadow, and the glow light (RGB)."""
+        ss, size = self.ss, self.size
+        gy, gx = np.gradient(self.h)
+        sx = np.clip(gx * ss, -3, 3)
+        sy = np.clip(gy * ss, -3, 3)
+        n = np.stack([-sx, -sy, np.ones_like(sx)], -1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        diffuse = np.clip(n @ LIGHT, 0, 1)
+        spec = self.spec * np.clip(n @ HALF, 0, 1) ** self.shin
+        rgb = self.col * (0.32 + 0.82 * diffuse)[..., None] + spec[..., None] * 0.9 + self.emit
+
+        def reduce(arr):
+            return arr.reshape(size, ss, size, ss, *arr.shape[2:]).mean(axis=(1, 3))
+
+        alpha = reduce(self.a)
+        color = reduce(rgb * self.a[..., None]) / np.maximum(alpha, 1e-4)[..., None]
+        img = to_img(np.concatenate([color, alpha[..., None]], -1))
+        # contact shadow: down and right of the parts, under them
+        shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        mask = Image.fromarray((alpha * 255 * 0.55).astype(np.uint8))
+        shadow.paste((0, 0, 0, 255), (1, 1, size, size), mask.crop((0, 0, size - 1, size - 1)))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(0.9))
+        shadow.alpha_composite(img)
+        glow = reduce(self.glow * self.a[..., None])
+        return shadow, glow
+
+
+def glow_image(glow, radius):
+    """Additive light of the parts: the lit core and a soft halo around it."""
+    core = to_img(np.concatenate([np.clip(glow, 0, 1), np.ones(glow.shape[:2] + (1,), np.float32)], -1))
+    halo = to_arr(core.filter(ImageFilter.GaussianBlur(radius)))[..., :3]
+    return additive(glow * 0.45 + halo * 0.9)
+
+
+def material_part(tier, slot, cell, u):
+    """Draws one part (slot: left, right or top) of a tier's kit."""
+    p = Parts(cell, seed=tier * 10 + MATERIAL_SLOTS.index(slot))
+    o = -1 if slot == "left" else 1  # side of the building's outer edge
+
+    def s(v):  # medium-kit pixels to this kit
+        return v * u
+
+    if tier == 2:  # bronze straps and rivets
+        if slot == "top":
+            p.plate(p.rrect(0, 0, s(42), s(9), s(1.5)), 0, s(1.5), s(2), M_BRONZE)
+            for x in (-15, -5, 5, 15):
+                p.dome(s(x), 0, s(2.4), s(2), s(2.2), M_BRONZE_HEAD)
+        else:
+            sdf = np.minimum(p.rrect(s(o * 7), s(-1), s(9), s(40), s(1.5)),
+                             p.rrect(0, s(17), s(28), s(7), s(1.5)))
+            p.plate(sdf, 0, s(1.5), s(2), M_BRONZE)
+            for x, y in ((o * 7, -15), (o * 7, -5), (o * 7, 5), (o * 7, 17), (-o * 8, 17), (-o * 0.5, 17)):
+                p.dome(s(x), s(y), s(2.4), s(2), s(2.2), M_BRONZE_HEAD)
+    elif tier == 3:  # glass portholes, blue indicator lights
+        if slot == "top":
+            p.plate(p.rrect(0, 0, s(42), s(11), s(3)), 0, s(1.5), s(1.5), M_STEEL_DARK)
+            for x in (-13, 0, 13):
+                p.dome(s(x), 0, s(4.2), s(1.5), s(0.8), M_STEEL)
+                p.dome(s(x), 0, s(3.0), s(1.8), s(1.4), M_LAMP)
+        else:
+            p.plate(p.rrect(s(o * 1), s(-1), s(26), s(40), s(4)), 0, s(1.5), s(1.5), M_STEEL_DARK)
+            p.ring(s(o * 1), s(-8), s(8.5), s(2.4), s(1.5), M_STEEL)
+            p.dome(s(o * 1), s(-8), s(6.2), s(1.5), s(1.4), M_GLASS)
+            p.dome(s(o * 1 - 3), s(-11), s(1.6), s(2.6), s(0.6), M_GLINT)
+            for x in (o * 1 - 5, o * 1 + 5):
+                p.dome(s(x), s(12), s(3.6), s(1.5), s(0.8), M_STEEL)
+                p.dome(s(x), s(12), s(2.5), s(1.8), s(1.3), M_LAMP)
+    elif tier == 4:  # brushed titanium corner plates
+        if slot == "top":
+            p.plate(p.rrect(0, 0, s(44), s(14), s(3)), 0, s(2), s(2.5), M_TITANIUM, streaks="h")
+            for x in (-17, 17):
+                p.dome(s(x), 0, s(1.9), s(2.5), s(1), M_TITANIUM_SCREW)
+        else:
+            sdf = np.minimum(p.rrect(s(o * 8.5), s(-1), s(11), s(42), s(2)),
+                             p.rrect(s(o * 1.5), s(16.5), s(25), s(11), s(2)))
+            p.plate(sdf, 0, s(2), s(2.5), M_TITANIUM, streaks="v")
+            for x, y in ((o * 8.5, -16), (o * 8.5, 3), (-o * 7, 16.5)):
+                p.dome(s(x), s(y), s(1.9), s(2.5), s(1), M_TITANIUM_SCREW)
+    elif tier == 5:  # gold trims, warm glowing gems
+        if slot == "top":
+            for y in (-3.5, 3.5):
+                p.tube((s(-20), s(y)), (s(20), s(y)), s(1.6), 0, M_GOLD, M_GOLD_GLOW)
+            for x in (-12, 12):
+                p.dome(s(x), 0, s(2.6), 0, s(2), M_GOLD)
+                p.dome(s(x), 0, s(1.6), s(1.6), s(1), M_AMBER, M_AMBER_GLOW)
+            p.dome(0, 0, s(6), 0, s(3), M_GOLD)
+            p.dome(0, 0, s(4.2), s(2.5), s(1.8), M_AMBER, M_AMBER_GLOW)
+        else:
+            p.tube((s(o * 5), s(-15)), (s(o * 5), s(10)), s(1.3), 0, M_GOLD, M_GOLD_GLOW)
+            p.tube((s(o * 5), s(10)), (s(-o * 11), s(10)), s(1.3), 0, M_GOLD, M_GOLD_GLOW)
+            p.tube((s(o * 10), s(-20)), (s(o * 10), s(15)), s(2), 0, M_GOLD, M_GOLD_GLOW)
+            p.tube((s(o * 10), s(15)), (s(-o * 11), s(15)), s(2), 0, M_GOLD, M_GOLD_GLOW)
+            p.dome(s(o * 10), s(15), s(5), 0, s(3), M_GOLD)
+            p.dome(s(o * 10), s(15), s(3.4), s(2.5), s(1.6), M_AMBER, M_AMBER_GLOW)
+            p.dome(s(o * 10), s(-20), s(2.6), 0, s(2), M_GOLD)
+    elif tier == 6:  # glowing cryonite crystals
+        if slot == "top":
+            p.ellipse(0, s(8), s(16), s(4), 0, s(2), M_ROCK)
+            crystals = (((-9, 9), (-16, -5), 6), ((9, 9), (15, -3), 6.5),
+                        ((-3, 10), (-6, -9), 7), ((2, 10), (2, -14), 9))
+            for base, tip, w in crystals:
+                p.crystal((s(base[0]), s(base[1])), (s(tip[0]), s(tip[1])), s(w), s(1), M_CRYONITE, M_CRYONITE_GLOW)
+        else:
+            p.ellipse(s(o * 3), s(19), s(13), s(4.5), 0, s(2), M_ROCK)
+            crystals = (((-o * 4, 20), (-o * 13, 6), 6), ((o * 11, 20), (o * 17, 0), 6.5),
+                        ((o * 1, 20), (-o * 8, -8), 8), ((o * 6, 21), (o * 8, -21), 10))
+            for base, tip, w in crystals:
+                p.crystal((s(base[0]), s(base[1])), (s(tip[0]), s(tip[1])), s(w), s(1), M_CRYONITE, M_CRYONITE_GLOW)
+    return p.render()
+
+
+def material_icon(tier, size=128):
+    """Mark of a tier's material for the icons: the part on a dark token."""
+    p = Parts(size, seed=tier)
+    k = size / 64
+
+    def s(v):
+        return v * k
+
+    p.dome(0, 0, s(30), 0, s(3), M_TOKEN)
+    if tier == 2:
+        p.dome(0, 0, s(22), s(3), s(8), M_BRONZE)
+        p.dome(s(-1), s(-1), s(10), s(8), s(4), M_BRONZE_HEAD)
+    elif tier == 3:
+        p.ring(0, 0, s(19), s(5), s(3), M_STEEL)
+        p.dome(0, 0, s(14.5), s(3), s(4), M_GLASS)
+        p.dome(s(-5), s(-5), s(4), s(6), s(1.5), M_GLINT)
+    elif tier == 4:
+        p.plate(p.rrect(0, 0, s(40), s(40), s(6)), s(3), s(4), s(5), M_TITANIUM, streaks="h")
+        for x, y in ((-12, -12), (12, -12), (-12, 12), (12, 12)):
+            p.dome(s(x), s(y), s(3.4), s(8), s(1.5), M_TITANIUM_SCREW)
+    elif tier == 5:
+        p.dome(0, 0, s(23), s(3), s(7), M_GOLD)
+        p.dome(0, 0, s(13), s(9), s(4), M_AMBER, M_AMBER_GLOW)
+    elif tier == 6:
+        p.ellipse(0, s(18), s(22), s(6), s(3), s(3), M_ROCK)
+        for base, tip, w in (((-9, 20), (-20, -6), 12), ((10, 20), (20, -3), 12), ((0, 22), (0, -26), 18)):
+            p.crystal((s(base[0]), s(base[1])), (s(tip[0]), s(tip[1])), s(w), s(4), M_CRYONITE, M_CRYONITE_GLOW)
+    img, glow = p.render()
+    if tier in MATERIAL_GLOW:  # icons have no light layer: the glow is baked in
+        a = to_arr(img)
+        a[..., :3] = np.clip(a[..., :3] + glow * 0.35, 0, 1)
+        img = to_img(a)
+    return img
+
+
+def make_material_kits():
+    for kit, spec in MATERIAL_KITS.items():
+        cell, u = spec["cell"], spec["unit"]
+        for tier in MATERIAL_TIERS:
+            sheet = Image.new("RGBA", (cell * 3, cell), (0, 0, 0, 0))
+            light = np.zeros((cell, cell * 3, 3), np.float32)
+            for i, slot in enumerate(MATERIAL_SLOTS):
+                img, glow = material_part(tier, slot, cell, u)
+                sheet.alpha_composite(img, (i * cell, 0))
+                light[:, i * cell:(i + 1) * cell] = glow
+            if imagequant:
+                sheet = imagequant.quantize_pil_image(sheet, dithering_level=1.0, max_colors=256,
+                                                      min_quality=0, max_quality=100)
+            save(sheet, "tiers/materials/%s-%d.png" % (kit, tier), "%s %d" % (kit, tier) if kit == "large" else None)
+            if tier in MATERIAL_GLOW:
+                save(glow_image(light, 3 * u), "tiers/materials/%s-%d-glow.png" % (kit, tier))
+    for tier in MATERIAL_TIERS:
+        save(mipmaps(material_icon(tier), 64), "icons/tier-material-%d.png" % tier, "material %d" % tier)
+
+
+# --- where the parts sit: read from the sprites of the prototype dump
+
+IMAGE_CACHE = {}
+
+
+def sprite_file(path):
+    m = re.match(r"^__([\w\-]+)__/graphics/(.+)$", path or "")
+    if not m or m.group(1) == "core":
+        return None
+    f = source_file(m.group(1), m.group(2))
+    return f if os.path.exists(f) else None
+
+
+def leaves(node):
+    """Sprite definitions of a node, in drawing order."""
+    if not isinstance(node, dict):
+        return
+    if "filename" in node or "filenames" in node or "stripes" in node:
+        yield node
+    for layer in node.get("layers") or []:
+        yield from leaves(layer)
+
+
+def is_effect(leaf):
+    return leaf.get("draw_as_shadow") or leaf.get("draw_as_glow") or leaf.get("draw_as_light")
+
+
+def is_material(leaf):
+    return "/graphics/tiers/materials/" in (leaf.get("filename") or "")
+
+
+def first_body_leaf(node):
+    """The leaf that names the node in the anchor table (as in lib/graphics.lua)."""
+    for leaf in leaves(node):
+        if leaf.get("filename") and not is_effect(leaf):
+            return leaf
+
+
+def frame_image(leaf, ppt=64):
+    """First frame of a sprite at `ppt` pixels per tile, and its shift in tiles."""
+    filename = leaf.get("filename") or (leaf.get("filenames") or [None])[0]
+    if not filename and leaf.get("stripes"):
+        filename = leaf["stripes"][0].get("filename")
+    path = sprite_file(filename)
+    if not path:
+        return None, None
+    if path not in IMAGE_CACHE:
+        IMAGE_CACHE[path] = Image.open(path).convert("RGBA")
+    src = IMAGE_CACHE[path]
+    size = leaf.get("size")
+    if isinstance(size, (int, float)):
+        size = [size, size]
+    w = leaf.get("width") or (size or src.size)[0]
+    h = leaf.get("height") or (size or src.size)[1]
+    x, y = leaf.get("x", 0), leaf.get("y", 0)
+    img = src.crop((int(x), int(y), int(x + w), int(y + h)))
+    k = (leaf.get("scale") or 1) * ppt / 32
+    if abs(k - 1) > 1e-3:
+        img = img.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    shift = leaf.get("shift") or [0, 0]
+    if isinstance(shift, dict):
+        shift = [shift.get("x", 0), shift.get("y", 0)]
+    return img, shift
+
+
+def body_mask(node, half=8, ppt=64):
+    """Opaque pixels of the building itself (no shadow, light or tier parts)."""
+    n = 2 * half * ppt
+    canvas = np.zeros((n, n), bool)
+    for leaf in leaves(node):
+        if is_effect(leaf) or is_material(leaf) or "/graphics/paint/" in (leaf.get("filename") or ""):
+            continue
+        if leaf.get("blend_mode") not in (None, "normal"):
+            continue
+        img, shift = frame_image(leaf, ppt)
+        if img is None:
+            continue
+        a = np.asarray(img)[..., 3] > 128
+        x0 = int(round(n / 2 + shift[0] * ppt - img.size[0] / 2))
+        y0 = int(round(n / 2 + shift[1] * ppt - img.size[1] / 2))
+        xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + img.size[0], n), min(y0 + img.size[1], n)
+        if xa < xb and ya < yb:
+            canvas[ya:yb, xa:xb] |= a[ya - y0:yb - y0, xa - x0:xb - x0]
+    return canvas
+
+
+def place_parts(mask, box, kit, ppt=64):
+    """Centres (tiles) of the corner and top parts on the solid body: the
+    lowest spot nearest each front corner (a mirrored pair when the sprite
+    allows it), and the highest one near the middle."""
+    n = mask.shape[0]
+    solid = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3))) > 128
+    integral = np.zeros((n + 1, n + 1), np.int64)
+    integral[1:, 1:] = solid.cumsum(0).cumsum(1)
+    (x1, y1), (x2, y2) = box
+    half_w = (x2 - x1) / 2
+
+    def spots(fw, fh):
+        """Where a part fits on the body, and the tile centres of every spot."""
+        s = integral[fh:, fw:] - integral[:-fh, fw:] - integral[fh:, :-fw] + integral[:-fh, :-fw]
+        ys, xs = np.mgrid[0:s.shape[0], 0:s.shape[1]]
+        return s >= 0.93 * fw * fh, (xs + fw / 2 - n / 2) / ppt, (ys + fh / 2 - n / 2) / ppt
+
+    found = {}
+    fw, fh = MATERIAL_KITS[kit]["corner"]
+    fits, cx, cy = spots(fw, fh)
+    inside = fits & (cy <= y2 + 0.05) & (cy >= (y1 + y2) / 2 - 0.25) & (np.abs(cx) <= half_w + 0.05)
+    inside &= np.abs(cx) >= max(0.1, 0.35 * half_w) + fw / 2 / ppt * 0.5
+    best = {}
+    for slot, side in (("left", -1), ("right", 1)):
+        ok = inside & (cx * side > 0)
+        if ok.any():
+            score = np.where(ok, cy + 0.8 * cx * side, -1e9)
+            best[slot] = (score.max(), np.unravel_index(np.argmax(score), score.shape))
+    if len(best) == 2:
+        # mirrored pair: the same spot on both sides when it is nearly as good
+        pair = inside & (cx < 0) & inside[:, ::-1]
+        if pair.any():
+            score = np.where(pair, cy - 0.8 * cx, -1e9)
+            if score.max() >= (best["left"][0] + best["right"][0]) / 2 - 0.3:
+                i = np.unravel_index(np.argmax(score), score.shape)
+                best["left"] = (score.max(), i)
+                best["right"] = (score.max(), (i[0], cx.shape[1] - 1 - i[1]))
+    if len(best) == 2:  # a single corner part looks like a mistake
+        for slot, (_, i) in best.items():
+            found[slot] = (float(cx[i]), float(cy[i]))
+    tw, th = MATERIAL_KITS[kit]["top"]
+    fits, tx, ty = spots(tw, th)
+    limit = min([p[1] for p in found.values()] or [y2]) - (fh + th) / 2 / ppt - 0.1
+    ok = fits & (np.abs(tx) <= 0.3 * half_w + 0.05) & (ty <= limit)
+    if ok.any():
+        score = np.where(ok, -ty - 0.3 * np.abs(tx), -1e9)
+        i = np.unravel_index(np.argmax(score), score.shape)
+        found["top"] = (float(tx[i]), float(ty[i]))
+    return found
+
+
+def material_nodes(proto, path=()):
+    """Nodes of a prototype that carry tier parts: (body, direction, part)."""
+    if isinstance(proto, dict):
+        layers = proto.get("layers")
+        if isinstance(layers, list) and any(isinstance(l, dict) and is_material(l) for l in layers):
+            direction = "east" if any(k in ("east", "west", "horizontal_animation") for k in path) else "north"
+            yield layers[0], direction, next(l for l in layers if isinstance(l, dict) and is_material(l))
+            return
+        for key, value in proto.items():
+            yield from material_nodes(value, path + (key,))
+    elif isinstance(proto, list):
+        for value in proto:
+            yield from material_nodes(value, path)
+
+
+def lua_number(v):
+    return ("%.3f" % v).rstrip("0").rstrip(".") if abs(v) > 5e-4 else "0"
+
+
+def make_material_anchors(dump):
+    anchors = {}
+    for protos in dump.values():
+        for proto in protos.values():
+            box = proto.get("selection_box") if isinstance(proto, dict) else None
+            if not box:
+                continue
+            for node, direction, part in material_nodes(proto):
+                leaf = first_body_leaf(node)
+                if not leaf:
+                    continue
+                kit = re.search(r"materials/(\w+)-\d\.png", part["filename"]).group(1)
+                key = "%s|%s|%s|%s" % (leaf["filename"], lua_number(leaf.get("x", 0)), lua_number(leaf.get("y", 0)), kit)
+                if key in anchors:
+                    continue
+                (x1, y1), (x2, y2) = box
+                if direction == "east":
+                    (x1, y1), (x2, y2) = (y1, x1), (y2, x2)
+                anchors[key] = place_parts(body_mask(node), ((x1, y1), (x2, y2)), kit)
+    lines = ["-- Generated by tools/make-graphics.py (--only tiers): where the tier material",
+             "-- parts sit on each building sprite, in tiles from the entity centre",
+             "-- (graphics.material_tier in lib/graphics.lua). Do not edit.",
+             "return {"]
+    for key in sorted(anchors):
+        parts = ", ".join("%s = {%s, %s}" % (slot, lua_number(anchors[key][slot][0]), lua_number(anchors[key][slot][1]))
+                          for slot in MATERIAL_SLOTS if slot in anchors[key])
+        lines.append('  ["%s"] = {%s},' % (key, parts))
+    lines.append("}")
+    with open(ANCHORS, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    print(len(anchors), "material anchors")
+
+
+# --- preview: a few families at tiers 1 to 6, drawn like the game does
+
+MATERIAL_PREVIEW = [
+    # label, prototype type, vanilla tiers, line id, drawn graphics
+    ("assembler", "assembling-machine", ["assembling-machine-1", "assembling-machine-2", "assembling-machine-3"],
+     "assembling-machine", [("graphics_set", "animation")]),
+    ("electric furnace", "furnace", ["electric-furnace"], "electric-furnace", [("graphics_set", "animation")]),
+    ("lab", "lab", ["lab"], "lab", [("on_animation",)]),
+    ("roboport", "roboport", ["roboport"], "roboport", [("base",), ("base_animation",), ("door_animation_up",)]),
+    ("gun turret", "ammo-turret", ["gun-turret"], "gun-turret",
+     [("graphics_set", "base_visualisation", "animation"), ("folded_animation",)]),
+    ("nuclear reactor", "reactor", ["nuclear-reactor"], "nuclear-reactor", [("lower_layer_picture",), ("picture",)]),
+]
+
+
+def resolve(node, path):
+    for key in path:
+        if isinstance(node, list):
+            node = node[0] if node else None
+        if not isinstance(node, dict):
+            return None
+        node = node.get(key)
+        if isinstance(node, dict) and "north" in node and "layers" not in node:
+            node = node["north"]
+    return node
+
+
+def draw_like_game(proto, paths, size, ppt=64):
+    """Shadows, then the sprites (tinted), then the additive glows."""
+    canvas = np.zeros((size[1], size[0], 4), np.float32)
+    canvas[..., :3] = (0.30, 0.29, 0.25)
+    canvas[..., 3] = 1
+    nodes = [resolve(proto, p) for p in paths]
+    all_leaves = [leaf for node in nodes if node for leaf in leaves(node)]
+    for stage in ("shadow", "normal", "glow"):
+        for leaf in all_leaves:
+            if leaf.get("draw_as_light"):
+                continue
+            kind = "shadow" if leaf.get("draw_as_shadow") else (
+                "glow" if leaf.get("blend_mode") == "additive" else "normal")
+            if kind != stage:
+                continue
+            img, shift = frame_image(leaf, ppt)
+            if img is None:
+                continue
+            a = to_arr(img)
+            tint = leaf.get("tint")
+            if tint:
+                t = [tint.get("r", 1), tint.get("g", 1), tint.get("b", 1)] if isinstance(tint, dict) else tint[:3]
+                a[..., :3] *= np.array(t, np.float32)
+            x0 = int(round(size[0] / 2 + shift[0] * ppt - img.size[0] / 2))
+            y0 = int(round(size[1] * 0.58 + shift[1] * ppt - img.size[1] / 2))
+            xa, ya = max(x0, 0), max(y0, 0)
+            xb, yb = min(x0 + img.size[0], size[0]), min(y0 + img.size[1], size[1])
+            if xa >= xb or ya >= yb:
+                continue
+            src = a[ya - y0:yb - y0, xa - x0:xb - x0]
+            dst = canvas[ya:yb, xa:xb]
+            if stage == "shadow":
+                dst[..., :3] *= 1 - 0.5 * src[..., 3:4]
+            elif stage == "glow":
+                dst[..., :3] = np.clip(dst[..., :3] + src[..., :3] * src[..., 3:4], 0, 1)
+            else:
+                dst[..., :3] = dst[..., :3] * (1 - src[..., 3:4]) + src[..., :3] * src[..., 3:4]
+    return to_img(canvas)
+
+
+def make_material_preview(path):
+    with open(DUMP, encoding="utf-8") as f:
+        dump = json.load(f)
+    cell = (400, 430)
+    sheet = Image.new("RGBA", (cell[0] * 6 + 150, cell[1] * len(MATERIAL_PREVIEW) + 30), (36, 36, 40, 255))
+    d = ImageDraw.Draw(sheet)
+    for tier in range(1, 7):
+        d.text((150 + (tier - 1) * cell[0] + cell[0] // 2 - 20, 8), "tier %d" % tier, fill=(230, 230, 230, 255))
+    for row, (label, type_name, chain, line_id, paths) in enumerate(MATERIAL_PREVIEW):
+        y = 30 + row * cell[1]
+        d.text((10, y + cell[1] // 2), label, fill=(230, 230, 230, 255))
+        for tier in range(1, 7):
+            name = chain[tier - 1] if tier <= len(chain) else "duo-stars-%s-%d" % (line_id, tier)
+            proto = dump.get(type_name, {}).get(name)
+            if not proto:
+                continue
+            img = draw_like_game(proto, paths, (cell[0] - 8, cell[1] - 8))
+            sheet.alpha_composite(img, (150 + (tier - 1) * cell[0] + 4, y + 4))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    sheet.save(path)
+    print("material preview:", path)
 
 
 # --------------------------------------------------------------------- titans
@@ -1404,6 +1982,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
+    ap.add_argument("--material-preview", help="draw a few families at tiers 1 to 6 with their tier materials")
     ap.add_argument("--only", choices=["missions", "tiers", "satellites"],
                     help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
@@ -1424,6 +2003,8 @@ def main():
         return
     if args.only == "tiers":
         make_tiers()
+        if args.material_preview:
+            make_material_preview(args.material_preview)
         if args.preview:
             make_preview(args.preview)
         print("graphics written to", OUT)

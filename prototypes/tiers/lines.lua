@@ -206,6 +206,7 @@ local lines = {
   {
     id = "big-electric-pole", group = "big-electric-pole", size = "small", type = "electric-pole",
     chain = {"big-electric-pole"},
+    material = false,  -- a thin lattice: parts would float beside it
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 6 * (tier - 1))
     end,
@@ -213,6 +214,7 @@ local lines = {
   {
     id = "substation", group = "substation", size = "medium", type = "electric-pole", min_science = 3,
     chain = {"substation"},
+    material = false,  -- a pole: parts would float beside it
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 4 * (tier - 1))
       proto.supply_area_distance = math.min(64, base.supply_area_distance + 2 * (tier - 1))
@@ -269,6 +271,7 @@ local lines = {
   {
     id = "radar", group = "radar", size = "medium", type = "radar",
     chain = {"radar"},
+    material = false,  -- the whole sprite turns with the dish
     stats = function(proto, base, tier)
       proto.max_distance_of_sector_revealed = base.max_distance_of_sector_revealed + 3 * (tier - 1)
       proto.max_distance_of_nearby_sector_revealed = base.max_distance_of_nearby_sector_revealed + (tier - 1)
@@ -378,6 +381,7 @@ local lines = {
   {
     id = "lightning-rod", group = "lightning-rod", size = "medium", type = "lightning-attractor",
     chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
+    material = false,  -- a thin mast: parts would float beside it
     stats = function(proto, base, tier, source)
       proto.range_elongation = source.range_elongation + 5 * (tier - 2)
       proto.efficiency = math.min(0.9, source.efficiency + 0.1 * (tier - 2))

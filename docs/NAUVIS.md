@@ -69,6 +69,8 @@ Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis : le Remp
    | 6 | Cryonite | Cristaux bleus lumineux (calque de lueur) |
 
    Les fichiers se font avec `tools/make-graphics.py --only tiers`, comme la peinture. Les familles des extensions les reçoivent aussi (en plus de leur teinte douce).
+
+   *Fait : trois jeux partagés (petit 2×2, moyen 3×3, grand 4×4 et plus, d'après le plus petit côté de la boîte de sélection), dessinés en relief éclairé en haut à gauche par `make-graphics.py`, avec un calque de lueur pour l'or et la cryonite. La place des pièces (deux coins avant symétriques et le sommet) est mesurée sur chaque sprite et écrite dans `prototypes/tiers/material-anchors.lua`. Sans pièces : bâtiments de moins de 2 cases (convoyeurs, bras, poteaux, tuyaux, murs, pompes), équipement, et par choix (`material = false` dans `lines.lua`) le grand poteau, la sous-station, le radar et le paratonnerre. Toutes les icônes de niveau ont une marque de la matière en haut à gauche. Seuls les niveaux générés ont les pièces, comme la peinture : les machines d'assemblage 2 et 3 du jeu gardent leur aspect.*
 3. **Silos des satellites** : chacun le sien (Lumen a déjà son faisceau, à faire pour Cendre, Ion, Muta et Givre).
 4. **Chaque nouveau bâtiment de la partie B** a son modèle 3D, avec lueur au travail.
 
