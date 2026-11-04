@@ -30,7 +30,8 @@ local KNOWN_FIELDS = {name = true, start = true, visits = true, keys = true, loc
 
 -- Fields of one building line in `tiers`.
 local KNOWN_LINE_FIELDS = {chain = true, type = true, size = true, stats = true, id = true, group = true,
-                           label = true, min_science = true, science = true, material = true}
+                           label = true, min_science = true, science = true, material = true,
+                           trade = true}
 
 --- Declare a planet add-on. See docs/ADDONS.md for the fields.
 function DuoStars.register_world(def)
@@ -210,6 +211,12 @@ local function world_lines(world)
     if def.material ~= nil and def.material ~= false and not require("lib.graphics").material_kits[def.material] then
       fail(world, where .. ": 'material' must be false, \"small\", \"medium\" or \"large\"")
     end
+    if def.trade ~= nil and not config.trade_parts[def.trade] then
+      local names = {}
+      for name in pairs(config.trade_parts) do table.insert(names, '"' .. name .. '"') end
+      table.sort(names)
+      fail(world, where .. ": 'trade' must be one of " .. table.concat(names, ", "))
+    end
 
     -- the upgrade planner replaces buildings of the same fast-replace group
     local footprint = size_class(entities[1])
@@ -230,6 +237,7 @@ local function world_lines(world)
       -- add-on graphics have no paint files in Duo Stars: a soft tier tint
       paint = "tint",
       material = def.material,
+      trade = def.trade,
     })
   end
   return lines

@@ -14,13 +14,32 @@ config.size_class = {
 }
 
 -- Materials added to every tier N recipe (on top of one tier N-1 building).
--- Amounts are per "small" building; medium and large multiply them.
+-- Amounts are per "small" building; medium and large multiply them, rounded
+-- up (0.75: 1 for small, 3 for medium, 8 for large). The trade part (below)
+-- takes a quarter of the frame's place; the board stays whole.
 config.materials = {
-  [2] = {{"duo-stars-frame-2", 1}, {"duo-stars-board-2", 1}},
-  [3] = {{"duo-stars-frame-3", 1}, {"duo-stars-board-3", 1}},
-  [4] = {{"duo-stars-frame-4", 1}, {"duo-stars-board-4", 1}},
-  [5] = {{"duo-stars-frame-5", 1}, {"duo-stars-board-5", 1}},
-  [6] = {{"duo-stars-frame-6", 1}, {"duo-stars-board-6", 1}},
+  [2] = {{"duo-stars-frame-2", 0.75}, {"duo-stars-board-2", 1}},
+  [3] = {{"duo-stars-frame-3", 0.75}, {"duo-stars-board-3", 1}},
+  [4] = {{"duo-stars-frame-4", 0.75}, {"duo-stars-board-4", 1}},
+  [5] = {{"duo-stars-frame-5", 0.75}, {"duo-stars-board-5", 1}},
+  [6] = {{"duo-stars-frame-6", 0.75}, {"duo-stars-board-6", 1}},
+}
+
+-- Trade part added to every tier N recipe of a line with a `trade`
+-- (prototypes/tiers/lines.lua, prototypes/trade-parts.lua), scaled by size
+-- class like the materials. Lines without a trade (belts, labs, robots,
+-- roboports, equipment) only take the frame and the board.
+local function trade(prefix, amount)
+  local by_tier = {}
+  for tier = 2, 6 do by_tier[tier] = {prefix .. "-" .. tier, amount} end
+  return by_tier
+end
+config.trade_parts = {
+  mechanics = trade("duo-stars-bearing", 1),
+  fluids    = trade("duo-stars-valve-block", 1),
+  electric  = trade("duo-stars-stator", 1),
+  heat      = trade("duo-stars-refractory", 1),
+  defense   = trade("duo-stars-sight", 1),
 }
 
 -- Science for the technology that unlocks tier N. From tier 4, the data of

@@ -229,7 +229,26 @@ Le châssis et la carte de commande restent la base de chaque niveau, en plus pe
 
 Restent sans pièce métier (châssis et carte seuls) : convoyeurs, labos, robots et roboports, équipement. Les convoyeurs suivent déjà les matériaux des astres.
 
-Pour les extensions : le champ `tiers` reçoit un champ facultatif `trade` (sans lui, châssis et carte seuls). À ajouter à `docs/ADDONS.md` quand ce sera codé.
+Pour les extensions : le champ `tiers` reçoit un champ facultatif `trade` (sans lui, châssis et carte seuls). *Fait : documenté dans `docs/ADDONS.md`, une valeur inconnue arrête le chargement.*
+
+*Fait (5 novembre 2026) : 25 pièces (`prototypes/trade-parts.lua`), débloquées avec les composants de leur niveau (`duo-stars-tier-N-components`), qui demandent donc aussi la recherche de chaque ingrédient (le niveau 3 demande maintenant « Lubrifiant »). Chaque ligne de `lines.lua` dit son métier (`trade`), `config.trade_parts` donne la pièce et sa quantité (1 par petit bâtiment, ×4 moyen, ×10 grand, comme les matériaux), le générateur l'ajoute. Icônes rendues en 3D (`tools/models/trade_parts.py`), avec un anneau ou un socle de la couleur du niveau.*
+
+| Pièce | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- |
+| Roulement | 2 bronze, 1 acier (2 s) | 3 bronze, 1 acier, 20 lubrifiant (3 s, machine à fluide) | 2 engrenages en titane, 2 plaques de titane (3 s) | 3 Argenfer, 1 engrenage en titane (4 s) | 2 Cryolithe, 1 Argenfer (5 s) |
+| Bloc de vannes | 4 tuyaux en bronze, 1 engrenage en fer (2 s) | 4 tuyaux en bronze, 1 PVC (3 s) | 4 tuyaux en titane, 1 PVC (3 s) | 1 Goldanium, 2 tuyaux en titane (4 s) | 2 Cryolithe, 2 tuyaux en titane (5 s) |
+| Stator | 8 fils d'étain, 2 plaques de fer (2 s) | 8 fils d'étain, 1 PVC, 1 acier (3 s) | 2 plaques de titane, 8 fils d'étain, 1 PVC (3 s) | 8 fils d'or, 2 plaques de titane (4 s) | 1 lentille de cryonite, 6 fils d'or (5 s) |
+| Réfractaire | 4 briques, 2 quartz (2 s) | 2 silicium, 4 briques (3 s) | 2 Titacier, 4 briques (3 s) | 1 Goldanium, 4 briques (4 s) | 2 Cryolithe, 4 briques (5 s) |
+| Viseur | 1 lentille, 2 circuits électroniques (2 s) | 2 lentilles, 1 circuit avancé (3 s) | 2 plaques de titane, 2 lentilles, 1 circuit avancé (3 s) | 2 pâtes d'argent, 2 lentilles (4 s) | 2 lentilles de cryonite, 1 pâte d'argent (5 s) |
+
+Écarts et choix faits en route :
+
+- **Châssis réduit, carte entière** : un niveau prend 0,75 châssis par petit bâtiment (arrondi au-dessus : 1 petit, 3 moyens, 8 grands) au lieu de 1, et toujours 1 carte. La carte fait l'essentiel du coût (carte 4 : 696 bruts, châssis 4 : 172) ; réduire aussi les cartes faisait baisser la mise en place de 10 % aux actes V et VI. Les familles sans métier profitent aussi du châssis réduit.
+- **Métiers** : pompe à pétrole en fluides (pas en mécanique) ; centrifugeuse et recycleur en mécanique ; diffuseur, paratonnerre et usine électromagnétique en électricité ; caloduc, fonderie, four à arc et convertisseur à oxygène en chaleur ; tour de refroidissement, usine cryogénique et biochambre en fluides ; tourelle réparatrice, artillerie (tourelle et wagon) en défense ; wagons et wagon-citerne en mécanique.
+- **PVC dès le niveau 3 et encore au niveau 4** (joints des vannes, gaine du stator), pour garder la pétrochimie utile après Lumen. Lubrifiant au niveau 3 seulement, comme prévu.
+- Les pièces ne contiennent pas celle du niveau d'avant (pas d'empilement comme les châssis) : leur coût reste petit, ce sont surtout des métaux des satellites à faire venir.
+
+**Mesures** (Normal, Duo Stars seul). `cost-report.py` : packs inchangés (aucune science ne demande de bâtiment à niveaux). `nauvis-report.py` : labo et chemin inchangés ; mise en place facultative, brut Nauvis : II 24,8 k → 25,0 k (+1 %), II bis 22,7 k → 23,8 k (+5 %), IV 3 010 → 3 297 (+10 %), V 318,8 k → 325,5 k (+2 %), VI 359,7 k → 363,3 k (+1 %) ; brut ailleurs : V 40,7 k → 42,5 k (+4 %), VI 50,1 k → 51,0 k (+2 %). Artisanat total : V 109,19 → 109,20 M s, VI 95,80 → 95,80 M s. Exemples : machine d'assemblage 4 : 5 594 → 5 470 bruts ; tourelle 3 : 1 915 bruts.
 
 ## D. Nauvis, base centrale
 

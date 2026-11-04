@@ -11,6 +11,8 @@
 --          whose paint files Duo Stars does not make (default: paint files)
 --   material  kit of tier material parts: false for none, "small", "medium"
 --          or "large" (default: from the footprint, config.material_kits)
+--   trade  trade part of each tier (config.trade_parts): "mechanics",
+--          "fluids", "electric", "heat" or "defense"; nil for none
 
 local config = require("prototypes.tiers.config")
 local graphics = require("lib.graphics")
@@ -58,6 +60,12 @@ local function make_recipe(line, tier, name)
   if tier >= 2 then
     for _, material in pairs(config.materials[tier]) do
       table.insert(ingredients, {type = "item", name = material[1], amount = math.ceil(material[2] * size.amount)})
+    end
+    local trade = line.trade and (config.trade_parts[line.trade]
+      or error("Duo Stars: line '" .. line.id .. "' has an unknown trade '" .. tostring(line.trade) .. "'"))
+    local part = trade and trade[tier]
+    if part then
+      table.insert(ingredients, {type = "item", name = part[1], amount = math.ceil(part[2] * size.amount)})
     end
   end
   if line.extra_ingredients then

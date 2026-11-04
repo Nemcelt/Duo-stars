@@ -1499,6 +1499,10 @@ import binary  # noqa: E402 - the Binary turret, in its own file
 
 binary.register(globals())
 
+import trade_parts  # noqa: E402 - trade parts of building tiers, in their own file
+
+trade_parts.register(globals())
+
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

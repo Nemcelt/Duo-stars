@@ -1,6 +1,8 @@
 -- Building lines with 6 tiers. Vanilla buildings become the first tiers of
 -- their line (`chain`); the generator creates the missing tiers by copying the
 -- last vanilla tier and applying `stats`.
+-- `trade` names the trade part its tiers 2 to 6 take (config.trade_parts,
+-- prototypes/trade-parts.lua); lines without one take the frame and board only.
 
 local config = require("prototypes.tiers.config")
 local energy = require("lib.energy")
@@ -71,7 +73,7 @@ end
 local lines = {
   ---------------------------------------------------------------- production
   {
-    id = "assembling-machine", group = "assembling-machine", size = "medium", type = "assembling-machine",
+    id = "assembling-machine", group = "assembling-machine", trade = "mechanics", size = "medium", type = "assembling-machine",
     chain = {"assembling-machine-1", "assembling-machine-2", "assembling-machine-3"},
     stats = function(proto, base, tier)
       proto.crafting_speed = ({0.5, 0.75, 1.25, 1.75, 2.25, 3})[tier]
@@ -80,7 +82,7 @@ local lines = {
     end,
   },
   {
-    id = "electric-furnace", group = "electric-furnace", size = "medium", type = "furnace", min_science = 3,
+    id = "electric-furnace", group = "electric-furnace", trade = "heat", size = "medium", type = "furnace", min_science = 3,
     chain = {"electric-furnace"},
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -89,7 +91,7 @@ local lines = {
     end,
   },
   {
-    id = "electric-mining-drill", group = "electric-mining-drill", size = "medium", type = "mining-drill",
+    id = "electric-mining-drill", group = "electric-mining-drill", trade = "mechanics", size = "medium", type = "mining-drill",
     chain = {"electric-mining-drill"},
     stats = function(proto, base, tier)
       proto.mining_speed = base.mining_speed * m[tier]
@@ -98,7 +100,7 @@ local lines = {
     end,
   },
   {
-    id = "alloy-furnace", group = "alloy-furnace", size = "medium", type = "assembling-machine",
+    id = "alloy-furnace", group = "alloy-furnace", trade = "heat", size = "medium", type = "assembling-machine",
     chain = {"duo-stars-alloy-furnace"},
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -107,7 +109,7 @@ local lines = {
     end,
   },
   {
-    id = "pump", group = "pump", size = "small", type = "pump",
+    id = "pump", group = "pump", trade = "fluids", size = "small", type = "pump",
     chain = {"pump"},
     stats = function(proto, base, tier)
       proto.pumping_speed = base.pumping_speed * m[tier]
@@ -213,7 +215,7 @@ local lines = {
 
   ---------------------------------------------------------------- inserters
   {
-    id = "inserter", group = "inserter", size = "small", type = "inserter",
+    id = "inserter", group = "inserter", trade = "mechanics", size = "small", type = "inserter",
     chain = {"inserter", "fast-inserter"},
     stats = function(proto, base, tier)
       proto.rotation_speed = ({0.014, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
@@ -221,7 +223,7 @@ local lines = {
     end,
   },
   {
-    id = "bulk-inserter", group = "bulk-inserter", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
+    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
     chain = {"bulk-inserter", "stack-inserter"},
     stats = function(proto, base, tier)
       proto.rotation_speed = ({0.04, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
@@ -232,7 +234,7 @@ local lines = {
 
   ---------------------------------------------------------------- electricity
   {
-    id = "medium-electric-pole", group = "medium-electric-pole", size = "small", type = "electric-pole",
+    id = "medium-electric-pole", group = "medium-electric-pole", trade = "electric", size = "small", type = "electric-pole",
     chain = {"medium-electric-pole"},
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 2 * (tier - 1))
@@ -240,7 +242,7 @@ local lines = {
     end,
   },
   {
-    id = "big-electric-pole", group = "big-electric-pole", size = "small", type = "electric-pole",
+    id = "big-electric-pole", group = "big-electric-pole", trade = "electric", size = "small", type = "electric-pole",
     chain = {"big-electric-pole"},
     material = false,  -- a thin lattice: parts would float beside it
     stats = function(proto, base, tier)
@@ -248,7 +250,7 @@ local lines = {
     end,
   },
   {
-    id = "substation", group = "substation", size = "medium", type = "electric-pole", min_science = 3,
+    id = "substation", group = "substation", trade = "electric", size = "medium", type = "electric-pole", min_science = 3,
     chain = {"substation"},
     material = false,  -- a pole: parts would float beside it
     stats = function(proto, base, tier)
@@ -259,7 +261,7 @@ local lines = {
 
   ---------------------------------------------------------------- defense
   {
-    id = "gun-turret", group = "gun-turret", size = "medium", type = "ammo-turret",
+    id = "gun-turret", group = "gun-turret", trade = "defense", size = "medium", type = "ammo-turret",
     chain = {"gun-turret"},
     stats = function(proto, base, tier)
       proto.attack_parameters.cooldown = base.attack_parameters.cooldown / m[tier]
@@ -268,7 +270,7 @@ local lines = {
     end,
   },
   {
-    id = "laser-turret", group = "laser-turret", size = "medium", type = "electric-turret", min_science = 3,
+    id = "laser-turret", group = "laser-turret", trade = "defense", size = "medium", type = "electric-turret", min_science = 3,
     chain = {"laser-turret"},
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -278,7 +280,7 @@ local lines = {
     end,
   },
   {
-    id = "tesla-turret", group = "tesla-turret", size = "medium", type = "electric-turret",
+    id = "tesla-turret", group = "tesla-turret", trade = "defense", size = "medium", type = "electric-turret",
     chain = {"tesla-turret"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -291,7 +293,7 @@ local lines = {
     -- Unlocked on Gleba; like the gun turret, each tier fires faster. The
     -- siege turret: +3 range per tier (51 at tier 6), past the behemoth and
     -- titan worms of every difficulty.
-    id = "rocket-turret", group = "rocket-turret", size = "medium", type = "ammo-turret",
+    id = "rocket-turret", group = "rocket-turret", trade = "defense", size = "medium", type = "ammo-turret",
     chain = {"rocket-turret"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.attack_parameters.cooldown = base.attack_parameters.cooldown / m[tier]
@@ -300,12 +302,12 @@ local lines = {
     end,
   },
   {
-    id = "stone-wall", group = "stone-wall", size = "small", type = "wall",
+    id = "stone-wall", group = "stone-wall", trade = "defense", size = "small", type = "wall",
     chain = {"stone-wall"},
     stats = function(proto, base, tier) scale_health(proto, base, tier) end,
   },
   {
-    id = "radar", group = "radar", size = "medium", type = "radar",
+    id = "radar", group = "radar", trade = "defense", size = "medium", type = "radar",
     chain = {"radar"},
     material = false,  -- the whole sprite turns with the dish
     stats = function(proto, base, tier)
@@ -317,12 +319,12 @@ local lines = {
 
   ---------------------------------------------------------------- energy
   {
-    id = "solar-panel", group = "green-power", size = "medium", type = "solar-panel",
+    id = "solar-panel", group = "green-power", trade = "electric", size = "medium", type = "solar-panel",
     chain = {"solar-panel"},
     stats = function(proto, base, tier) proto.production = energy.scale(base.production, m[tier]) end,
   },
   {
-    id = "accumulator", group = "green-power", size = "medium", type = "accumulator",
+    id = "accumulator", group = "green-power", trade = "electric", size = "medium", type = "accumulator",
     chain = {"accumulator"},
     stats = function(proto, base, tier)
       local source = proto.energy_source
@@ -332,33 +334,33 @@ local lines = {
     end,
   },
   {
-    id = "boiler", group = "steam-power", size = "medium", type = "boiler",
+    id = "boiler", group = "steam-power", trade = "heat", size = "medium", type = "boiler",
     chain = {"boiler"},
     stats = function(proto, base, tier) proto.energy_consumption = energy.scale(base.energy_consumption, m[tier]) end,
   },
   {
-    id = "steam-engine", group = "steam-power", size = "medium", type = "generator",
+    id = "steam-engine", group = "steam-power", trade = "electric", size = "medium", type = "generator",
     chain = {"steam-engine"},
     stats = function(proto, base, tier) proto.fluid_usage_per_tick = base.fluid_usage_per_tick * m[tier] end,
   },
   {
-    id = "nuclear-reactor", group = "nuclear-power", size = "large", type = "reactor", min_science = 3,
+    id = "nuclear-reactor", group = "nuclear-power", trade = "heat", size = "large", type = "reactor", min_science = 3,
     chain = {"nuclear-reactor"},
     stats = function(proto, base, tier) proto.consumption = energy.scale(base.consumption, m[tier]) end,
   },
   {
     -- A stronger reactor needs exchangers, turbines and heat pipes that keep up.
-    id = "heat-exchanger", group = "nuclear-power", size = "medium", type = "boiler", min_science = 3,
+    id = "heat-exchanger", group = "nuclear-power", trade = "heat", size = "medium", type = "boiler", min_science = 3,
     chain = {"heat-exchanger"},
     stats = function(proto, base, tier) proto.energy_consumption = energy.scale(base.energy_consumption, m[tier]) end,
   },
   {
-    id = "steam-turbine", group = "nuclear-power", size = "large", type = "generator", min_science = 3,
+    id = "steam-turbine", group = "nuclear-power", trade = "electric", size = "large", type = "generator", min_science = 3,
     chain = {"steam-turbine"},
     stats = function(proto, base, tier) proto.fluid_usage_per_tick = base.fluid_usage_per_tick * m[tier] end,
   },
   {
-    id = "heat-pipe", group = "nuclear-power", size = "small", type = "heat-pipe", min_science = 3,
+    id = "heat-pipe", group = "nuclear-power", trade = "heat", size = "small", type = "heat-pipe", min_science = 3,
     chain = {"heat-pipe"},
     stats = function(proto, base, tier)
       proto.heat_buffer.specific_heat = energy.scale(base.heat_buffer.specific_heat, m[tier])
@@ -396,7 +398,7 @@ local lines = {
 
   ---------------------------------------------------------------- new turrets
   {
-    id = "plasma-turret", group = "plasma-turret", size = "medium", type = "electric-turret",
+    id = "plasma-turret", group = "plasma-turret", trade = "defense", size = "medium", type = "electric-turret",
     chain = {"duo-stars-plasma-turret-1"}, min_science = 4,
     stats = function(proto, base, tier)
       local attack = proto.attack_parameters
@@ -406,7 +408,7 @@ local lines = {
     end,
   },
   {
-    id = "repair-turret", group = "repair-turret", size = "medium", type = "roboport",
+    id = "repair-turret", group = "repair-turret", trade = "defense", size = "medium", type = "roboport",
     chain = {"duo-stars-repair-turret-1"}, min_science = 3,
     stats = function(proto, base, tier)
       proto.construction_radius = base.construction_radius + 4 * (tier - 1)
@@ -415,7 +417,7 @@ local lines = {
     end,
   },
   {
-    id = "lightning-rod", group = "lightning-rod", size = "medium", type = "lightning-attractor",
+    id = "lightning-rod", group = "lightning-rod", trade = "electric", size = "medium", type = "lightning-attractor",
     chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
     material = false,  -- a thin mast: parts would float beside it
     stats = function(proto, base, tier, source)
@@ -496,7 +498,7 @@ local lines = {
 
   ---------------------------------------------------------------- oil and fluids
   {
-    id = "pumpjack", group = "oil-processing", size = "medium", type = "mining-drill",
+    id = "pumpjack", group = "oil-processing", trade = "fluids", size = "medium", type = "mining-drill",
     chain = {"pumpjack"},
     stats = function(proto, base, tier)
       proto.mining_speed = base.mining_speed * m[tier]
@@ -504,12 +506,12 @@ local lines = {
       scale_health(proto, base, tier)
     end,
   },
-  {id = "oil-refinery", group = "oil-processing", size = "large", type = "assembling-machine",
+  {id = "oil-refinery", group = "oil-processing", trade = "fluids", size = "large", type = "assembling-machine",
     chain = {"oil-refinery"}, stats = crafting},
-  {id = "chemical-plant", group = "oil-processing", size = "medium", type = "assembling-machine",
+  {id = "chemical-plant", group = "oil-processing", trade = "fluids", size = "medium", type = "assembling-machine",
     chain = {"chemical-plant"}, stats = crafting},
   {
-    id = "storage-tank", group = "fluid-handling", size = "medium", type = "storage-tank",
+    id = "storage-tank", group = "fluid-handling", trade = "fluids", size = "medium", type = "storage-tank",
     chain = {"storage-tank"},
     stats = function(proto, base, tier)
       proto.fluid_box.volume = base.fluid_box.volume * capacity(tier)
@@ -517,7 +519,7 @@ local lines = {
     end,
   },
   {
-    id = "offshore-pump", group = "fluid-handling", size = "small", type = "offshore-pump",
+    id = "offshore-pump", group = "fluid-handling", trade = "fluids", size = "small", type = "offshore-pump",
     chain = {"offshore-pump"},
     stats = function(proto, base, tier)
       proto.pumping_speed = base.pumping_speed * m[tier]
@@ -525,12 +527,12 @@ local lines = {
       scale_health(proto, base, tier)
     end,
   },
-  {id = "centrifuge", group = "centrifuge", size = "medium", type = "assembling-machine", min_science = 3,
+  {id = "centrifuge", group = "centrifuge", trade = "mechanics", size = "medium", type = "assembling-machine", min_science = 3,
     chain = {"centrifuge"}, stats = crafting},
   {
     -- Modest on purpose: beacons multiply everything around them. Only +5 %
     -- distribution effectivity per tier (x1.25 at tier 6), same modules and area.
-    id = "beacon", group = "beacon", size = "medium", type = "beacon", min_science = 4,
+    id = "beacon", group = "beacon", trade = "electric", size = "medium", type = "beacon", min_science = 4,
     chain = {"beacon"},
     stats = function(proto, base, tier)
       proto.distribution_effectivity = base.distribution_effectivity * (1 + 0.05 * (tier - 1))
@@ -538,30 +540,30 @@ local lines = {
       scale_health(proto, base, tier)
     end,
   },
-  {id = "recycler", group = "recycler", size = "medium", type = "furnace",
+  {id = "recycler", group = "recycler", trade = "mechanics", size = "medium", type = "furnace",
     chain = {"recycler"}, science_tier = inner_planet_science, stats = crafting},
 
   ---------------------------------------------------------------- petrochemistry (prototypes/petrochemistry)
-  {id = "gas-plant", group = "gas-processing", size = "large", type = "assembling-machine",
+  {id = "gas-plant", group = "gas-processing", trade = "fluids", size = "large", type = "assembling-machine",
     chain = {"duo-stars-gas-plant"}, stats = crafting},
-  {id = "chlor-alkali-cell", group = "gas-processing", size = "medium", type = "assembling-machine",
+  {id = "chlor-alkali-cell", group = "gas-processing", trade = "fluids", size = "medium", type = "assembling-machine",
     chain = {"duo-stars-chlor-alkali-cell"}, stats = crafting},
-  {id = "steam-cracker", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+  {id = "steam-cracker", group = "petrochemistry", trade = "fluids", size = "medium", type = "assembling-machine", min_science = 3,
     chain = {"duo-stars-steam-cracker"}, stats = crafting},
-  {id = "air-separator", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+  {id = "air-separator", group = "petrochemistry", trade = "fluids", size = "medium", type = "assembling-machine", min_science = 3,
     chain = {"duo-stars-air-separator"}, stats = crafting},
-  {id = "arc-furnace", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+  {id = "arc-furnace", group = "petrochemistry", trade = "heat", size = "medium", type = "assembling-machine", min_science = 3,
     chain = {"duo-stars-arc-furnace"}, stats = crafting},
-  {id = "oxygen-converter", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+  {id = "oxygen-converter", group = "petrochemistry", trade = "heat", size = "medium", type = "assembling-machine", min_science = 3,
     chain = {"duo-stars-oxygen-converter"}, stats = crafting},
-  {id = "cooling-tower", group = "cooling-tower", size = "medium", type = "assembling-machine", min_science = 4,
+  {id = "cooling-tower", group = "cooling-tower", trade = "fluids", size = "medium", type = "assembling-machine", min_science = 4,
     chain = {"duo-stars-cooling-tower"}, stats = crafting},
 
   ---------------------------------------------------------------- trains and artillery
   -- Rolling stock turns with the track: a soft tint instead of paint files,
   -- and no material parts.
   {
-    id = "locomotive", group = "rail", size = "large", type = "locomotive", paint = "tint", material = false,
+    id = "locomotive", group = "rail", trade = "mechanics", size = "large", type = "locomotive", paint = "tint", material = false,
     chain = {"locomotive"},
     stats = function(proto, base, tier)
       proto.max_speed = base.max_speed * (1 + 0.1 * (tier - 1))
@@ -571,7 +573,7 @@ local lines = {
     end,
   },
   {
-    id = "cargo-wagon", group = "rail", size = "medium", type = "cargo-wagon", paint = "tint", material = false,
+    id = "cargo-wagon", group = "rail", trade = "mechanics", size = "medium", type = "cargo-wagon", paint = "tint", material = false,
     chain = {"cargo-wagon"},
     stats = function(proto, base, tier)
       proto.inventory_size = math.floor(base.inventory_size * capacity(tier))
@@ -579,7 +581,7 @@ local lines = {
     end,
   },
   {
-    id = "fluid-wagon", group = "rail", size = "medium", type = "fluid-wagon", paint = "tint", material = false,
+    id = "fluid-wagon", group = "rail", trade = "mechanics", size = "medium", type = "fluid-wagon", paint = "tint", material = false,
     chain = {"fluid-wagon"},
     stats = function(proto, base, tier)
       proto.capacity = base.capacity * capacity(tier)
@@ -587,7 +589,7 @@ local lines = {
     end,
   },
   {
-    id = "artillery-wagon", group = "artillery", size = "large", type = "artillery-wagon", paint = "tint", material = false,
+    id = "artillery-wagon", group = "artillery", trade = "defense", size = "large", type = "artillery-wagon", paint = "tint", material = false,
     chain = {"artillery-wagon"}, science_tier = inner_planet_science,
     stats = function(proto, base, tier)
       proto.gun = artillery_gun(base.gun, tier)
@@ -595,7 +597,7 @@ local lines = {
     end,
   },
   {
-    id = "artillery-turret", group = "artillery", size = "large", type = "artillery-turret",
+    id = "artillery-turret", group = "artillery", trade = "defense", size = "large", type = "artillery-turret",
     chain = {"artillery-turret"}, science_tier = inner_planet_science,
     stats = function(proto, base, tier)
       proto.gun = artillery_gun(base.gun, tier)
@@ -605,7 +607,7 @@ local lines = {
 
   ---------------------------------------------------------------- space age
   {
-    id = "foundry", group = "foundry", size = "large", type = "assembling-machine",
+    id = "foundry", group = "foundry", trade = "heat", size = "large", type = "assembling-machine",
     chain = {"foundry"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -613,7 +615,7 @@ local lines = {
     end,
   },
   {
-    id = "electromagnetic-plant", group = "electromagnetic-plant", size = "large", type = "assembling-machine",
+    id = "electromagnetic-plant", group = "electromagnetic-plant", trade = "electric", size = "large", type = "assembling-machine",
     chain = {"electromagnetic-plant"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
@@ -621,14 +623,14 @@ local lines = {
     end,
   },
   {
-    id = "biochamber", group = "biochamber", size = "large", type = "assembling-machine",
+    id = "biochamber", group = "biochamber", trade = "fluids", size = "large", type = "assembling-machine",
     chain = {"biochamber"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]
     end,
   },
   {
-    id = "cryogenic-plant", group = "cryogenic-plant", size = "large", type = "assembling-machine",
+    id = "cryogenic-plant", group = "cryogenic-plant", trade = "fluids", size = "large", type = "assembling-machine",
     chain = {"cryogenic-plant"}, science_tier = space_age_science,
     stats = function(proto, base, tier)
       proto.crafting_speed = base.crafting_speed * m[tier]

@@ -105,7 +105,7 @@ Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une 
 
 ## Les niveaux des bâtiments de la planète
 
-Chaque famille de bâtiments de Duo Stars a 6 niveaux : le niveau N+1 se fabrique avec le niveau N, un châssis et une carte de commande de son niveau, et le remplace avec le planificateur d'amélioration. Les bâtiments d'une planète ont les mêmes niveaux avec le champ `tiers` : Duo Stars les fabrique dans son `data-final-fixes`, avec le même générateur, les mêmes tables (`prototypes/tiers/config.lua` : matériaux, tailles, sciences, prérequis, multiplicateurs) et les mêmes noms que ses propres familles.
+Chaque famille de bâtiments de Duo Stars a 6 niveaux : le niveau N+1 se fabrique avec le niveau N, des châssis et des cartes de commande de son niveau, et la pièce métier de sa famille s'il en a une (`trade`), et le remplace avec le planificateur d'amélioration. Les bâtiments d'une planète ont les mêmes niveaux avec le champ `tiers` : Duo Stars les fabrique dans son `data-final-fixes`, avec le même générateur, les mêmes tables (`prototypes/tiers/config.lua` : matériaux, tailles, sciences, prérequis, multiplicateurs) et les mêmes noms que ses propres familles.
 
 Chaque entrée de `tiers` est une famille :
 
@@ -120,6 +120,7 @@ Chaque entrée de `tiers` est une famille :
 | `label` | non | Nom affiché (par défaut celui du premier bâtiment) : « Fondoir 3 ». |
 | `min_science` | non | Niveau de science minimal des recherches (comme `min_science` dans `lines.lua`). |
 | `science` | non | Niveau de science de chaque niveau de bâtiment, par exemple `{1, 4, 4, 5, 5, 6}` pour un bâtiment qui n'existe qu'après Lumen (comme les familles de Space Age). |
+| `trade` | non | Métier de la famille : chaque niveau demande en plus la pièce métier de son niveau (`config.trade_parts`, faite sur Nauvis). `"mechanics"` (roulement : machines, foreuses, bras, trains), `"fluids"` (bloc de vannes : pompes, réservoirs, chimie), `"electric"` (stator : poteaux, production d'électricité), `"heat"` (réfractaire : fours, chaudières, réacteurs) ou `"defense"` (viseur : tourelles, radars, murs). Sans `trade`, châssis et carte seuls (comme les convoyeurs, labos et robots de Duo Stars). Une autre valeur arrête le chargement. |
 | `material` | non | Pièces de la matière du niveau dessinées sur le bâtiment : `false` pour aucune (mât, poteau, sprite qui tourne), ou `"small"`, `"medium"`, `"large"`. Par défaut d'après la taille (`config.material_kits`) : aucune sous 2 cases, puis petit, moyen et grand jeu. |
 
 Les règles :
