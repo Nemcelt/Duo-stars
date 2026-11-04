@@ -216,10 +216,17 @@ on_lumen{name = silo, time = 20,
   ingredients = {{"steel-plate", 100}, {"duo-stars-titanium-plate", 100}, {"stone-brick", 150},
     {"duo-stars-photonic-matrix", 30}, {"electronic-circuit", 50}}}
 
-economy.unlock(LUMEN, {
-  "duo-stars-regolith-smelting", "duo-stars-light-flux", "duo-stars-regolith-refining",
-  "duo-stars-lumen-electronic-circuit", "duo-stars-photonic-processor", "duo-stars-photonic-matrix",
-  "duo-stars-photonic-fuel", "duo-stars-prism", "duo-stars-flux-lantern", silo, part,
+-- Known on landing: iron from regolith. The rest comes as the players go.
+economy.unlock(LUMEN, {"duo-stars-regolith-smelting"})
+economy.stages(LUMEN, {
+  {key = "refining", trigger = {type = "mine-entity", entities = {"duo-stars-light-crystal-cluster"}},
+    recipes = {"duo-stars-prism", "duo-stars-light-flux", "duo-stars-regolith-refining"}},
+  {key = "power", trigger = {type = "craft-item", item = "duo-stars-prism"},
+    recipes = {"duo-stars-flux-lantern", "duo-stars-lumen-electronic-circuit"}},
+  {key = "processors", trigger = {type = "build-entity", entity = "duo-stars-flux-lantern"},
+    recipes = {"duo-stars-photonic-processor", "duo-stars-photonic-fuel"}},
+  {key = "rocket", trigger = {type = "craft-item", item = "duo-stars-photonic-processor", count = 10},
+    recipes = {"duo-stars-photonic-matrix", silo, part}},
 })
 
 -- The survey pack is made with Lumen's own processors.

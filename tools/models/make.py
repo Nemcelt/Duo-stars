@@ -43,6 +43,17 @@ TECHNOLOGIES = {
     "duo-stars-tier-5-components": "duo-stars-board-5",
     "duo-stars-tier-6-components": "duo-stars-board-6",
 }
+# Satellite stages (lib/satellite-economy.lua: economy.stages): building,
+# generator, processor and rocket core of each satellite.
+for _sat, _models in {
+    "lumen": ("prism", "flux-lantern", "photonic-processor", "photonic-matrix"),
+    "cendre": ("ash-crucible", "ember-hearth", "gold-circuit", "ember-core"),
+    "ion": ("ion-coil", "ion-dynamo", "ion-capacitor", "silver-core"),
+    "muta": ("mutation-vat", "spore-burner", "mutant-neuron", "mutant-cortex"),
+    "givre": ("cryo-forge", "methane-engine", "cryo-chip", "frost-core"),
+}.items():
+    for _stage, _model in zip(("refining", "power", "processors", "rocket"), _models):
+        TECHNOLOGIES[f"duo-stars-{_sat}-{_stage}"] = "duo-stars-" + _model
 
 
 def fit_square(img, margin=0.04):

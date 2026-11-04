@@ -11,7 +11,7 @@
 --
 -- spec: satellite, id, light, category, mixed, exotic, binder (optional item
 -- made from the exotic), metal = {ore, plate}, processor, core, fuel,
--- building, generator, rock, look, extra_unlocks
+-- building, generator, rock, look, unlocks = {refining, power} (more recipes per stage)
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
@@ -117,38 +117,39 @@ function standard.create(spec)
     params.id = id
     return economy.recipe(params).name
   end
-  local unlocks = {
-    recipe{name = spec.mixed.name .. "-smelting", category = "smelting", time = 3.2,
-      ingredients = {{spec.mixed.name, 1}}, results = {{"iron-plate", 1}},
-      icons = graphics.icon(spec.mixed.name), subgroup = products, order = "a"},
+  local smelting = recipe{name = spec.mixed.name .. "-smelting", category = "smelting", time = 3.2,
+    ingredients = {{spec.mixed.name, 1}}, results = {{"iron-plate", 1}},
+    icons = graphics.icon(spec.mixed.name), subgroup = products, order = "a"}
+  local refining = {
+    recipe{name = spec.building.name, time = 5,
+      ingredients = {{"iron-plate", 15}, {"iron-gear-wheel", 5}, {"stone-brick", 10}, {exotic, 10}}},
     recipe{name = spec.mixed.name .. "-refining", category = spec.category, time = 4,
       ingredients = {{spec.mixed.name, 6}, {binder, 1}},
       results = {{"iron-plate", 3}, {"copper-plate", 2}, {"stone", 1}},
       icons = {{icon = graphics.path("icons/" .. spec.mixed.name .. ".png"), icon_size = 64},
         {icon = graphics.path("icons/" .. binder .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}},
       subgroup = products, order = "b"},
+  }
+  if spec.binder then
+    table.insert(refining, recipe{name = binder, category = spec.category, time = 2,
+      ingredients = {{exotic, 1}}, amount = 2})
+  end
+  local power = {
+    recipe{name = spec.generator.name, time = 5,
+      ingredients = {{"iron-plate", 10}, {"iron-gear-wheel", 4}, {"stone-brick", 10}, {exotic, 8}}},
     recipe{name = sat .. "-electronic-circuit", category = spec.category, time = 2,
       ingredients = {{"iron-plate", 1}, {"copper-cable", 3}, {binder, 1}},
       results = {{"electronic-circuit", 2}},
       icons = {{icon = "__base__/graphics/icons/electronic-circuit.png", icon_size = 64},
         {icon = graphics.path("icons/" .. binder .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}},
       subgroup = products, order = "b2"},
+  }
+  local processors = {
     recipe{name = spec.processor, category = spec.category, time = 6,
       ingredients = {{"electronic-circuit", 2}, {plate, 1}, {binder, 2}}},
-    recipe{name = spec.core, category = spec.category, time = 10,
-      ingredients = {{spec.processor, 2}, {plate, 2}, {binder, 3}}},
     recipe{name = spec.fuel, category = spec.category, time = 4,
       ingredients = binder == exotic and {{exotic, 4}} or {{exotic, 3}, {binder, 1}}},
-    recipe{name = spec.building.name, time = 5,
-      ingredients = {{"iron-plate", 15}, {"iron-gear-wheel", 5}, {"stone-brick", 10}, {exotic, 10}}},
-    recipe{name = spec.generator.name, time = 5,
-      ingredients = {{"iron-plate", 10}, {"iron-gear-wheel", 4}, {"stone-brick", 10}, {exotic, 8}}},
   }
-  if spec.binder then
-    table.insert(unlocks, recipe{name = binder, category = spec.category, time = 2,
-      ingredients = {{exotic, 1}}, amount = 2})
-  end
-
   local silo, part = economy.silo{
     satellite = sat,
     id = id,
@@ -156,11 +157,26 @@ function standard.create(spec)
     part_recipe = {time = 3, ingredients = {{spec.core, 1}, {plate, 2}, {spec.fuel, 1}}},
     look = look.tinted(spec.look),
   }
-  table.insert(unlocks, recipe{name = silo, time = 20,
-    ingredients = {{"steel-plate", 100}, {plate, 100}, {"stone-brick", 150}, {spec.core, 30}, {"electronic-circuit", 50}}})
-  table.insert(unlocks, part)
-  for _, name in pairs(spec.extra_unlocks or {}) do table.insert(unlocks, name) end
-  economy.unlock(sat, unlocks)
+  local rocket = {
+    recipe{name = spec.core, category = spec.category, time = 10,
+      ingredients = {{spec.processor, 2}, {plate, 2}, {binder, 3}}},
+    recipe{name = silo, time = 20,
+      ingredients = {{"steel-plate", 100}, {plate, 100}, {"stone-brick", 150}, {spec.core, 30}, {"electronic-circuit", 50}}},
+    part,
+  }
+  for _, name in pairs(spec.unlocks and spec.unlocks.refining or {}) do table.insert(refining, name) end
+  for _, name in pairs(spec.unlocks and spec.unlocks.power or {}) do table.insert(power, name) end
+
+  -- Known on landing: iron from the mixed ore. The rest comes as the players
+  -- go: mining a rock, crafting the building, building the generator,
+  -- crafting 10 processors.
+  economy.unlock(sat, {smelting})
+  economy.stages(sat, {
+    {key = "refining", trigger = {type = "mine-entity", entities = {spec.rock.name}}, recipes = refining},
+    {key = "power", trigger = {type = "craft-item", item = spec.building.name}, recipes = power},
+    {key = "processors", trigger = {type = "build-entity", entity = spec.generator.name}, recipes = processors},
+    {key = "rocket", trigger = {type = "craft-item", item = spec.processor, count = 10}, recipes = rocket},
+  })
 
   -- The survey pack is made with the satellite's own processors.
   data.raw.recipe[sat .. "-data"].ingredients = {

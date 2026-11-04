@@ -39,7 +39,7 @@ require("prototypes.satellite-economy.standard").create{
   building = {name = "duo-stars-cryo-forge"},
   generator = {name = "duo-stars-methane-engine"},
   rock = {source = "huge-rock", name = "duo-stars-givre-rock", tint = FROST},
-  extra_unlocks = {brazier.name},
+  unlocks = {refining = {brazier.name}},
   look = {key = "givre", body = {r = 0.50, g = 0.60, b = 0.70, a = 1}, rocket = {r = 0.78, g = 0.86, b = 0.96, a = 1},
     light = {r = 0.55, g = 0.85, b = 1.0, a = 1}, flame = {r = 0.7, g = 0.9, b = 1.0, a = 1},
     smoke = {r = 0.85, g = 0.9, b = 1.0, a = 0.8}},

@@ -83,13 +83,43 @@ function economy.recipe(params)
   return recipe
 end
 
---- Adds recipe unlocks to the satellite's discovery: everything is known on
---- landing, so the satellite can be started from nothing.
+--- Adds recipe unlocks to the satellite's discovery: known on landing.
 function economy.unlock(satellite_name, recipes)
   local technology = data.raw.technology[satellite_name .. "-discovery"]
   for _, recipe in pairs(recipes) do
     table.insert(technology.effects, {type = "unlock-recipe", recipe = recipe})
   end
+end
+
+--- The rest of the satellite's recipes, in stages unlocked by what the
+--- players do there (trigger technologies, like Vulcanus' tungsten): each
+--- stage needs the one before, the first one the discovery. The survey pack
+--- moves from the discovery to the last stage, which the survey then needs.
+--- stages: {{key, trigger, recipes}}; research picture technology/<name>.png.
+function economy.stages(satellite_name, stages)
+  local pack = satellite_name .. "-data"
+  local discovery = data.raw.technology[satellite_name .. "-discovery"]
+  for i = #discovery.effects, 1, -1 do
+    if discovery.effects[i].recipe == pack then table.remove(discovery.effects, i) end
+  end
+  table.insert(stages[#stages].recipes, pack)
+
+  local previous = discovery.name
+  for _, stage in pairs(stages) do
+    local name = satellite_name .. "-" .. stage.key
+    local effects = {}
+    for _, recipe in pairs(stage.recipes) do table.insert(effects, {type = "unlock-recipe", recipe = recipe}) end
+    data:extend({{
+      type = "technology",
+      name = name,
+      icons = {{icon = graphics.path("technology/" .. name .. ".png"), icon_size = 256}},
+      prerequisites = {previous},
+      effects = effects,
+      research_trigger = stage.trigger,
+    }})
+    previous = name
+  end
+  table.insert(data.raw.technology[satellite_name .. "-survey"].prerequisites, previous)
 end
 
 -- Sprite layers of a building rendered by tools/models: colour, shadow, and a

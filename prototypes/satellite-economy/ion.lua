@@ -19,7 +19,7 @@ require("prototypes.satellite-economy.standard").create{
   generator = {name = "duo-stars-ion-dynamo"},
   rock = {source = "fulgurite", name = "duo-stars-ion-rock", tint = {r = 0.6, g = 0.75, b = 1.0, a = 1}},
   -- The vanilla lightning rod is made only where the magnetic field is 99: Fulgora and Ion.
-  extra_unlocks = {"lightning-rod"},
+  unlocks = {power = {"lightning-rod"}},
   look = {key = "ion", body = {r = 0.32, g = 0.36, b = 0.48, a = 1}, rocket = {r = 0.62, g = 0.68, b = 0.82, a = 1},
     light = {r = 0.45, g = 0.85, b = 1.0, a = 1}, flame = {r = 0.6, g = 0.85, b = 1.0, a = 1},
     smoke = {r = 0.6, g = 0.7, b = 0.9, a = 0.8}},

@@ -9,6 +9,7 @@ Date: 2026-11-02
     - Muta (lichens and crusts of Gleba): silt, glowing biomass made into bioplastic, and mutanium; the mutation vat grows mutant neurons and cortices, the spore burner makes electricity.
     - Givre (snow and ice of Aquilo): moraine, frozen methane, ice and cryonite; the cryo-forge makes cryo chips and frost cores and never freezes, methane braziers keep the rest warm, the methane engine makes electricity.
     - Each satellite's silo and rocket are painted in its colours, with its own engine light and flame.
+    - Satellite recipes unlock step by step as the players go, like on Vulcanus: landing teaches the ore smelting; mining a rock unlocks the building and refining, crafting the building unlocks the generator and local circuits, placing the generator unlocks processors and fuel, and 10 processors unlock the core, the silo and the survey data.
     - Tips & Tricks: a Satellites section explains how to land empty-handed, get electricity without water and leave again, with a short guide per satellite, shown as each one is discovered.
     - Missions (first step): now and then a production mission is announced on Nauvis, sized to what the base made in the last 10 minutes. Its timer starts once every connected player votes Ready; everyone voting Ignore drops it. No penalty for failing.
     - Missions can also ask for a new production line: an item never made on Nauvis whose ingredients all are.
