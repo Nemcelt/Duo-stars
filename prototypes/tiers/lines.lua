@@ -227,6 +227,18 @@ local lines = {
     end,
   },
   {
+    -- Unlocked on Gleba; like the gun turret, each tier fires faster. The
+    -- siege turret: +3 range per tier (51 at tier 6), past the behemoth and
+    -- titan worms of every difficulty.
+    id = "rocket-turret", group = "rocket-turret", size = "medium", type = "ammo-turret",
+    chain = {"rocket-turret"}, science_tier = space_age_science,
+    stats = function(proto, base, tier)
+      proto.attack_parameters.cooldown = base.attack_parameters.cooldown / m[tier]
+      proto.attack_parameters.range = base.attack_parameters.range + 3 * (tier - 1)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
     id = "stone-wall", group = "stone-wall", size = "small", type = "wall",
     chain = {"stone-wall"},
     stats = function(proto, base, tier) scale_health(proto, base, tier) end,

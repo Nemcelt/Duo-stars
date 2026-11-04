@@ -2,6 +2,7 @@
 -- technologies added by other mods.
 
 require("prototypes.tiers.sync")
+require("prototypes.turret-research")
 require("lib.satellite").add_packs_to_labs()
 require("prototypes.stack-size")
 require("prototypes.enemies")

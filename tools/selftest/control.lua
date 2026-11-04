@@ -34,7 +34,7 @@ script.on_init(function()
       local void = surface.count_tiles_filtered{area = {{-160, -160}, {160, 160}}, name = "out-of-map"}
       report(ores > 0, name .. " has resources (" .. ores .. " tiles)")
       report(void == 0, name .. " has no holes in its terrain (" .. void .. " void tiles)")
-      report(surface.map_gen_settings.width == 1024, name .. " map is limited to 1024 tiles")
+      report(surface.map_gen_settings.width == 2048, name .. " map is limited to 2048 tiles")
       if name == "duo-stars-givre" then
         local frozen = surface.count_tiles_filtered{area = {{-160, -160}, {160, 160}},
           name = {"snow-flat", "snow-crests", "snow-lumpy", "snow-patchy", "ice-rough", "ice-smooth"}}
@@ -123,6 +123,40 @@ script.on_init(function()
     if prototypes.item[item_name].weight <= 1000000 then light = false end
   end
   report(light and table_size(exclusive) > 0, "satellite items cannot be sent by rocket (" .. table_size(exclusive) .. " items)")
+  -- Everything else made by the mod (metals, alloys, parts, tier buildings) fits in a rocket.
+  local heavy = {}
+  for item_name, item in pairs(prototypes.item) do
+    if string.find(item_name, "^duo%-stars%-") and not exclusive[item_name] and not item.hidden
+      and item.weight > 1000000 then
+      table.insert(heavy, item_name)
+    end
+  end
+  report(#heavy == 0, "every other Duo Stars item fits in a rocket (" .. #heavy .. " too heavy"
+    .. (#heavy > 0 and (", first: " .. heavy[1]) or "") .. ")")
+  -- The tier 6 rocket turret (siege turret) outranges normal behemoth and titan worms.
+  local rocket_range = prototypes.entity["duo-stars-rocket-turret-6"].attack_parameters.range
+  local worm_ranges = {}
+  for _, worm in pairs({"big-worm-turret", "behemoth-worm-turret", "duo-stars-titan-worm"}) do
+    table.insert(worm_ranges, string.format("%.1f", prototypes.entity[worm].attack_parameters.range))
+  end
+  report(rocket_range > tonumber(worm_ranges[2]) and rocket_range > tonumber(worm_ranges[3]),
+    "tier 6 rocket turret outranges the worms (" .. rocket_range .. " > " .. table.concat(worm_ranges, ", ") .. ")")
+  -- Trains reach the far patches of a satellite on its own fuels.
+  local locomotive = prototypes.entity.locomotive.burner_prototype.fuel_categories
+  local fuels, refused = 0, {}
+  for item_name in pairs(exclusive) do
+    local item = prototypes.item[item_name]
+    if item.fuel_value > 0 then
+      fuels = fuels + 1
+      local burns = false
+      for _, category in pairs(item.fuel_categories) do
+        if locomotive[category] then burns = true end
+      end
+      if not burns then table.insert(refused, item_name) end
+    end
+  end
+  report(fuels > 0 and #refused == 0, "locomotives burn every satellite fuel (" .. fuels .. " fuels"
+    .. (#refused > 0 and (", refused: " .. table.concat(refused, ", ")) or "") .. ")")
   report(game.surfaces["duo-stars-lumen"].count_entities_filtered{name = "duo-stars-light-crystal-cluster"} > 20,
     "duo-stars-lumen is covered in light crystals")
 

@@ -5,7 +5,7 @@
 
 local satellites = {}
 
-local MAP_SIZE = 1024 -- tiles, square
+local MAP_SIZE = 2048 -- tiles, square
 
 -- item name -> satellite name, from the data stage.
 local function exclusives()
@@ -49,14 +49,24 @@ local function strip(player, character, here, drop)
   return taken
 end
 
+local function limit_map(surface)
+  if not (surface and surface.planet and string.find(surface.planet.name, "^duo%-stars%-")) then return end
+  local settings = surface.map_gen_settings
+  if settings.width == MAP_SIZE and settings.height == MAP_SIZE then return end
+  settings.width = MAP_SIZE
+  settings.height = MAP_SIZE
+  surface.map_gen_settings = settings
+end
+
+-- Satellites visited before the map grew (1024 tiles) get the new size: the
+-- chunks already generated stay as they are, the new ones are richer.
+function satellites.on_configuration_changed()
+  for _, surface in pairs(game.surfaces) do limit_map(surface) end
+end
+
 satellites.events = {
   [defines.events.on_surface_created] = function(event)
-    local surface = game.get_surface(event.surface_index)
-    if not (surface and surface.planet and string.find(surface.planet.name, "^duo%-stars%-")) then return end
-    local settings = surface.map_gen_settings
-    settings.width = MAP_SIZE
-    settings.height = MAP_SIZE
-    surface.map_gen_settings = settings
+    limit_map(game.get_surface(event.surface_index))
   end,
 
   -- Leaving a satellite in a rocket: its materials stay at the silo.

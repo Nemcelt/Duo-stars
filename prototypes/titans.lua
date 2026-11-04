@@ -202,12 +202,14 @@ worm.starting_attack_animation = add_glow(worm_start_attack_animation(WORM_SCALE
 worm.ending_attack_animation = add_glow(worm_end_attack_animation(WORM_SCALE, WORM_TINT), any_mask)
 worm.folding_animation = add_glow(worm_preparing_animation(WORM_SCALE, WORM_TINT, "backward"), any_mask)
 worm.integration = worm_integration(WORM_SCALE, true)
-worm.attack_parameters.range = 56
+-- Same range as the behemoth worm: titans hit harder, they do not reach further.
+local WORM_RANGE = 48
+worm.attack_parameters.range = WORM_RANGE
 worm.attack_parameters.damage_modifier = 180
 worm.attack_parameters.projectile_creation_parameters = worm_shoot_shiftings(WORM_SCALE, WORM_SCALE * scale_worm_stream)
-worm.prepare_range = 56 + 36
+worm.prepare_range = WORM_RANGE + 36
 worm.build_base_evolution_requirement = level.titan.start
--- Behemoth worms sit at distance 8; titans a little further out (9 to 11).
+-- Behemoth worms sit at distance 8; titans as far or a little further (8 to 10).
 local distance = math.floor(8 + (level.titan.start - 0.8) * 20 + 0.5)
 worm.autoplace = enemy_autoplace.enemy_worm_autoplace("enemy_autoplace_base(" .. distance .. ", 6)")
 

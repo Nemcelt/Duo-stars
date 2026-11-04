@@ -6,6 +6,22 @@ local graphics = require("lib.graphics")
 
 local resources = {}
 
+-- Satellite ores grow richer with the distance from the landing site: about
+-- 400k per patch around the landing site, 2M a few hundred tiles out, 10M
+-- around 600 tiles and up to 50M near the edge (measured on 2048-tile maps).
+-- A 30-hour game lives off the landing patches; a longer one goes further,
+-- by train.
+local SATELLITE_RICHNESS = "duo_stars_satellite_richness"
+data:extend({{
+  type = "noise-expression",
+  name = SATELLITE_RICHNESS,
+  expression = "min(20, 2 ^ (max(0, distance - 150) / 170))",
+}})
+
+local function is_satellite(planet_name)
+  return string.find(planet_name, "^duo%-stars%-") ~= nil
+end
+
 local function add_to_planet(planet_name, name, with_control)
   local planet = data.raw.planet[planet_name]
   if not planet then return end
@@ -73,6 +89,9 @@ function resources.ore(params)
     regular_rq_factor_multiplier = 1,
     starting_rq_factor_multiplier = 1,
   }
+  if is_satellite(planet) and not params.autoplace then
+    ore.autoplace.richness_expression = "(" .. ore.autoplace.richness_expression .. ") * " .. SATELLITE_RICHNESS
+  end
 
   if params.result then  -- mines an existing item: no item of its own
     data:extend({ore, autoplace_control(name, "a-z-" .. name)})

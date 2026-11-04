@@ -107,6 +107,10 @@ function satellite.create(params)
     spots_per_km2 = 6,
   }
 
+  -- The metal and the survey data are the only things that leave a satellite.
+  -- Their weight is set: Factorio would otherwise derive it from the ore,
+  -- which is too heavy for any rocket, and pass it on to every alloy, part
+  -- and tier 4-6 building made from them. 1 kg: 1000 per rocket.
   local product = params.product
   local pack = name .. "-data"
   data:extend({
@@ -117,6 +121,7 @@ function satellite.create(params)
       subgroup = "raw-material",
       order = "z[duo-stars]-s" .. params.id,
       stack_size = 100,
+      weight = 1000,
     },
     {
       type = "recipe",
@@ -135,6 +140,7 @@ function satellite.create(params)
       subgroup = "science-pack",
       order = "z[duo-stars]-" .. params.id,
       stack_size = 200,
+      weight = 1000,
     },
     {
       type = "recipe",

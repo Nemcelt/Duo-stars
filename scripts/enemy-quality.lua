@@ -1,6 +1,7 @@
 -- Enemy quality: nests cannot spawn units of a quality themselves, so a few
 -- freshly spawned units (and newly built nests and worms) are swapped for the
--- same entity at a higher quality. Quality gives more health (and range).
+-- same entity at a higher quality. Quality gives more health (+30 % per level)
+-- and more range for worms and spitters (+10 % per level, legendary +50 %).
 --
 -- The chances come from the aggression level (lib/aggression.lua) and grow
 -- with the progress of the game, since evolution alone stops at 1:
