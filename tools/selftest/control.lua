@@ -298,6 +298,9 @@ script.on_nth_tick(60, function()
     for _, item in pairs({"iron-gear-wheel", "iron-plate", "copper-cable"}) do statistics.on_flow(item, 600) end
     -- Labs using a few red packs: enough for a research mission.
     statistics.on_flow("automation-science-pack", -6)
+    -- Gears made on Vulcanus too: missions follow the players to other planets.
+    local vulcanus = game.planets.vulcanus and (game.planets.vulcanus.surface or game.planets.vulcanus.create_surface())
+    if vulcanus then game.forces.player.get_item_production_statistics(vulcanus).on_flow("iron-gear-wheel", 300) end
   end
 end)
 
@@ -479,6 +482,54 @@ script.on_nth_tick(300, function()
     if test.binary.valid then test.binary.die() end
     report(remote.call("duo-stars", "mission_binaries") == 0, "a destroyed Binary turret frees its place")
   end
+
+  -- Missions follow the players: the planet that waited longest comes first,
+  -- each one is sized on that planet's own production, Nauvis-only rewards
+  -- and biter missions are skipped where they make no sense.
+  local vulcanus = game.surfaces.vulcanus
+  report(remote.call("duo-stars", "mission_surface_order", {"nauvis"})[1] == "nauvis",
+    "with everyone on Nauvis, missions are for Nauvis")
+  report(remote.call("duo-stars", "mission_surface_order", {"duo-stars-selftest-far"})[1] == "nauvis",
+    "a surface that is not a planet gets no mission (Nauvis instead)")
+  if vulcanus then
+    local first = remote.call("duo-stars", "mission_surface_order", {"nauvis", "vulcanus"}, true)[1]
+    local second = remote.call("duo-stars", "mission_surface_order", {"nauvis", "vulcanus"}, true)[1]
+    report(first ~= second, "players on two planets: the planets take turns (" .. first .. ", then " .. second .. ")")
+    report(remote.call("duo-stars", "mission_surface_order", {})[1] == second,
+      "nobody on a planet: the last mission's planet (" .. remote.call("duo-stars", "mission_surface_order", {})[1] .. ")")
+
+    mission = remote.call("duo-stars", "mission_announce", "production", "vulcanus")
+    report(mission ~= nil and mission.surface == "vulcanus", "a production mission is generated for Vulcanus"
+      .. (mission and (": " .. mission.target .. " x " .. mission.item .. " on " .. mission.surface) or ""))
+    if mission then
+      -- Gears: 300 a second faked on Vulcanus, 600 on Nauvis.
+      remote.call("duo-stars", "mission_start")
+      local start = remote.call("duo-stars", "mission_current").start_count
+      local there = force.get_item_production_statistics(vulcanus).get_input_count(mission.item)
+      local here = force.get_item_production_statistics(nauvis).get_input_count(mission.item)
+      report(start == there and there ~= here, "the Vulcanus mission counts what Vulcanus makes ("
+        .. start .. " made there, " .. here .. " on Nauvis)")
+      remote.call("duo-stars", "mission_fail")
+    end
+    report(remote.call("duo-stars", "mission_announce", "boss", "vulcanus") == nil
+      and remote.call("duo-stars", "mission_announce", "defense", "vulcanus") == nil,
+      "no Colossus nor biter wave on a planet without biters")
+    local kinds_here, kinds_there = {}, {}
+    for _, kind in pairs(remote.call("duo-stars", "mission_reward_kinds", "nauvis")) do kinds_here[kind] = true end
+    for _, kind in pairs(remote.call("duo-stars", "mission_reward_kinds", "vulcanus")) do kinds_there[kind] = true end
+    report(kinds_here.deposit and not kinds_there.deposit and kinds_there.power,
+      "the oil field is offered on Nauvis, not on Vulcanus (free power is)")
+    local any = remote.call("duo-stars", "mission_announce", false, "vulcanus")
+    report(any ~= nil and any.surface == "vulcanus" and any.reward.kind ~= "deposit",
+      "a mission of a random type is generated for Vulcanus" .. (any and (": " .. any.type .. ", " .. any.reward.kind) or ""))
+    remote.call("duo-stars", "mission_fail")
+    mission = remote.call("duo-stars", "mission_announce", "production")
+    report(mission ~= nil and mission.surface == "nauvis", "a mission forced without a planet is still for Nauvis")
+    remote.call("duo-stars", "mission_fail")
+  else
+    report(false, "Vulcanus exists for the mission surface checks")
+  end
+  remote.call("duo-stars", "mission_end_bonuses")
 
   -- Titans: spawned by both nests late in the game, and placeable.
   for spawner, unit in pairs({["biter-spawner"] = "duo-stars-titan-biter", ["spitter-spawner"] = "duo-stars-titan-spitter"}) do

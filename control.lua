@@ -92,6 +92,10 @@ remote.add_interface("duo-stars", {
   mission_progress = missions.progress,
   mission_fail = missions.force_fail,
   mission_update = missions.force_update,
+  --- Missions: the planets to try next with players on the named surfaces,
+  --- and the reward kinds a mission on a named surface could get.
+  mission_surface_order = missions.surface_order,
+  mission_reward_kinds = missions.reward_kinds,
   --- Enemy quality: game progress (0 to 1) on `surface`, and a quality rolled at `progress`.
   enemy_progress = enemy_quality.progress,
   enemy_quality_roll = enemy_quality.roll,

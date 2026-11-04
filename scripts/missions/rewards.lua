@@ -1,7 +1,9 @@
 -- Mission rewards. Each one has a sprite, a title and a description for the
 -- mission window, and an apply function run on success. Timed rewards
 -- (production, power) are kept in storage.missions.bonuses until they end;
--- they last as long as the mission did.
+-- they last as long as the mission did. Rewards tied to a place (oil field,
+-- free power) remember the mission's surface; the oil field is only offered
+-- where crude oil belongs.
 
 local state = require("scripts.missions.state")
 
@@ -37,10 +39,31 @@ function rewards.binaries()
   return state.root().binaries or 0
 end
 
---- A reward for a mission of `duration` ticks. At most one timed reward runs at
---- once. The turret slot gives a Binary turret while fewer than 4 exist.
-function rewards.pick(duration)
-  local options = {{kind = "deposit", resource = "crude-oil"}}
+--- The surface a reward applies to (saves from before: the mission's, Nauvis).
+local function surface_of(reward)
+  local surface = reward.surface and game.surfaces[reward.surface]
+  if surface and surface.valid then return surface end
+  return state.surface()
+end
+
+--- An oil field fits on Nauvis and on planets whose map generates crude oil.
+local function deposit_fits(surface, resource)
+  if not prototypes.entity[resource] then return false end
+  if surface.name == "nauvis" then return true end
+  local controls = surface.map_gen_settings.autoplace_controls
+  return controls ~= nil and controls[resource] ~= nil
+end
+
+local function deposit()
+  if not deposit_fits(state.surface(), "crude-oil") then return nil end
+  return {kind = "deposit", resource = "crude-oil", surface = state.surface().name}
+end
+
+--- Every reward a mission of `duration` ticks on the mission's surface could
+--- get. At most one timed reward runs at once. The turret slot gives a Binary
+--- turret while fewer than 4 exist.
+function rewards.options(duration)
+  local options = {deposit()}
   local turrets = {}
   for _, name in pairs(TURRETS) do
     if prototypes.item[name] then table.insert(turrets, name) end
@@ -52,19 +75,24 @@ function rewards.pick(duration)
   end
   if #bonuses() == 0 then
     table.insert(options, {kind = "production", duration = duration})
-    table.insert(options, {kind = "power", duration = duration})
+    table.insert(options, {kind = "power", duration = duration, surface = state.surface().name})
   end
+  return options
+end
+
+function rewards.pick(duration)
+  local options = rewards.options(duration)
   return options[state.rng()(1, #options)]
 end
 
 --- The best reward: a Binary turret while fewer than 4 exist, else a tier 6 turret.
-function rewards.best()
+function rewards.best(duration)
   if rewards.binaries() < BINARY_LIMIT then return {kind = "binary"} end
   local turrets = {}
   for _, name in pairs(TURRETS) do
     if prototypes.item[name] then table.insert(turrets, name) end
   end
-  if #turrets == 0 then return {kind = "deposit", resource = "crude-oil"} end
+  if #turrets == 0 then return deposit() or {kind = "production", duration = duration or 20 * state.MINUTE} end
   return {kind = "turret", item = turrets[state.rng()(1, #turrets)]}
 end
 
@@ -78,9 +106,10 @@ function rewards.description(reward)
     return {"duo-stars-mission.reward-binary-description", rewards.binaries(), BINARY_LIMIT}
   end
   if TIMED[reward.kind] then
-    return {"duo-stars-mission.reward-" .. reward.kind .. "-description", math.floor(reward.duration / state.MINUTE)}
+    return {"duo-stars-mission.reward-" .. reward.kind .. "-description", math.floor(reward.duration / state.MINUTE),
+      state.place(surface_of(reward))}
   end
-  return {"duo-stars-mission.reward-" .. reward.kind .. "-description"}
+  return {"duo-stars-mission.reward-" .. reward.kind .. "-description", state.place(surface_of(reward))}
 end
 
 -- ------------------------------------------------------------- oil field
@@ -108,7 +137,7 @@ local function deposit_site(surface, force, distance)
 end
 
 local function place_deposit(reward, force)
-  local surface = state.surface()
+  local surface = surface_of(reward)
   local site = deposit_site(surface, force, DEPOSIT_DISTANCE) or deposit_site(surface, force, {120, 700})
   if not site then
     force.print({"duo-stars-mission.deposit-failed"})
@@ -161,14 +190,15 @@ end
 
 -- ------------------------------------------------------------ free power
 
---- One invisible generator per electric network on Nauvis; new networks
---- get theirs on the next refresh.
+--- One invisible generator per electric network on the mission's surface;
+--- new networks get theirs on the next refresh.
 local function cover_networks(bonus)
   local covered = {}
   for _, generator in pairs(bonus.entities) do
     if generator.valid and generator.electric_network_id then covered[generator.electric_network_id] = true end
   end
-  local surface = state.surface()
+  local surface = surface_of(bonus)
+  if not surface.valid then return end
   for _, pole in pairs(surface.find_entities_filtered{type = "electric-pole", force = bonus.force}) do
     local network = pole.electric_network_id
     if network and not covered[network] then
@@ -185,7 +215,8 @@ local function cover_networks(bonus)
 end
 
 local function start_power(reward, force)
-  local bonus = {kind = "power", force = force, entities = {}, ends = game.tick + reward.duration, duration = reward.duration}
+  local bonus = {kind = "power", force = force, entities = {}, ends = game.tick + reward.duration, duration = reward.duration,
+    surface = surface_of(reward).name}
   cover_networks(bonus)
   table.insert(bonuses(), bonus)
 end

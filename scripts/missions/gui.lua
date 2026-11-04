@@ -1,6 +1,7 @@
 -- Mission interface: the Duo emblem at the top of the screen, the mission
 -- window (banner, goal, reward, Ready and Ignore votes) and the HUD shown
--- while a mission runs, with its orbiting emblem and draining timer.
+-- while a mission runs, with its orbiting emblem and draining timer. Both
+-- name the planet the mission is for.
 
 local state = require("scripts.missions.state")
 local rewards = require("scripts.missions.rewards")
@@ -68,7 +69,8 @@ local function add_titlebar(window)
   titlebar.style.vertical_align = "center"
   titlebar.style.horizontal_spacing = 8
   sized_sprite(titlebar, "duo-stars-mission-emblem", 24).ignored_by_interaction = true
-  titlebar.add{type = "label", caption = {"duo-stars-mission.title"}, style = "frame_title", ignored_by_interaction = true}
+  titlebar.add{type = "label", caption = {"duo-stars-mission.title-on", state.place()}, style = "frame_title",
+    ignored_by_interaction = true}
   local dragger = titlebar.add{type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true}
   dragger.style.height = 24
   dragger.style.horizontally_stretchable = true
@@ -92,7 +94,7 @@ local function add_goal(parent, mission, view)
   where.style.maximal_width = WIDTH - 110
   if mission.new_line then
     text.add{type = "label", style = "duo_stars_mission_timer_label", caption = {"duo-stars-mission.new-line"},
-      tooltip = {"duo-stars-mission.new-line-tooltip"}}
+      tooltip = {"duo-stars-mission.new-line-tooltip", state.place()}}
   end
 
   if state.root().phase ~= "active" then return end
@@ -227,6 +229,10 @@ local function open_hud(player)
   top.style.vertical_align = "center"
   top.style.horizontal_spacing = 6
   if not collapsed then
+    local planet = state.surface().planet
+    if planet then
+      top.add{type = "label", caption = "[planet=" .. planet.name .. "]", tooltip = {"duo-stars-mission.title-on", state.place()}}
+    end
     sized_sprite(top, types.get(mission).sprite(mission), 24, types.get(mission).goal(mission))
     view.goal_count = top.add{type = "label", style = "duo_stars_mission_reward_label"}
     local spacer = top.add{type = "empty-widget"}

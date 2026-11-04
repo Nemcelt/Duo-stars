@@ -1,5 +1,6 @@
 -- Mission types. Each one says when it is available, builds a mission sized
--- to the base, and tracks it:
+-- to the base, and tracks it. A mission is for one surface, state.surface()
+-- (a planet where players stand), and everything here reads that surface:
 --   available()            the base can get this type now
 --   create(minutes)        a mission (without type, duration or reward), or nil
 --   start(mission)         the timer starts
@@ -9,7 +10,8 @@
 -- Optional: minutes (fixed durations), lost(mission) (failed early), hold
 -- (reaching the end of the timer is a success), update(mission) (every
 -- second while active, before progress), fast_update(mission) (every 10
--- ticks while active), reward(duration) (instead of a random reward).
+-- ticks while active), reward(duration) (instead of a random reward),
+-- fits(surface) (the type makes sense on that surface at all).
 
 local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
@@ -30,6 +32,7 @@ local DELIVERY_SHARE = 0.5        -- half of what the force makes during the mis
 local RESEARCH_FIT = {0.5, 0.8}   -- research time as a share of the mission time
 local DEFENSE_MINUTES = 10
 local TURRET_TYPES = {"ammo-turret", "electric-turret", "fluid-turret", "artillery-turret", "turret"}
+local BITER_NESTS = {"biter-spawner", "spitter-spawner"}
 
 local function item_name(item)
   return prototypes.item[item].localised_name
@@ -47,6 +50,15 @@ local function rate(statistics, item, category)
   return statistics.get_flow_count{
     name = item, category = category, precision_index = defines.flow_precision_index.ten_minutes, count = true,
   } / 10
+end
+
+--- Biter waves and the Colossus belong where the vanilla enemies live:
+--- Nauvis, or a planet whose map places enemy bases or has biter nests.
+local function biters_live_on(surface)
+  if surface.name == "nauvis" then return true end
+  local control = (surface.map_gen_settings.autoplace_controls or {})["enemy-base"]
+  if control and (control.size or 1) > 0 then return true end
+  return surface.count_entities_filtered{name = BITER_NESTS, force = "enemy", limit = 1} > 0
 end
 
 local function counted(list)
@@ -78,14 +90,17 @@ types.production = {
   goal = function(mission)
     return {"duo-stars-mission.goal-production", mission.target, mission.item, item_name(mission.item)}
   end,
-  where = function(mission) return {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE)} end,
+  where = function(mission)
+    return {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE), state.place()}
+  end,
   sprite = function(mission) return "item/" .. mission.item end,
   progress_text = count_of,
 }
 
 -- -------------------------------------------------------------- delivery
 -- Bring items into a golden chest placed near the spawn when the timer
--- starts. Open once a first satellite is reached: items from any surface count.
+-- starts on the mission's planet. Open once a first satellite is reached:
+-- items from any surface count.
 
 local function force_rate(item)
   local total = 0
@@ -114,13 +129,13 @@ types.delivery = {
   end,
   create = function(minutes)
     local options = {}
-    local nauvis = state.force().get_item_production_statistics(state.surface())
+    local here = state.force().get_item_production_statistics(state.surface())
     for item, candidate in pairs(generator.candidates(state.force())) do
       local made = force_rate(item)
       local target = made * minutes * DELIVERY_SHARE * generator.difficulty_factor()
       if made >= generator.MIN_RATE and target >= 50 then
-        -- Goods made away from Nauvis are favoured: they have to travel.
-        local away = nauvis.get_input_count(item) == 0 and 2 or 1
+        -- Goods made away from the mission's planet are favoured: they have to travel.
+        local away = here.get_input_count(item) == 0 and 2 or 1
         table.insert(options, {item = item, weight = candidate.weight * away, target = generator.readable(target)})
       end
     end
@@ -185,14 +200,14 @@ types.clear = {
     local targets = {}
     for i = 1, math.min(#group, CLEAR_MAX) do targets[i] = group[i] end
     local far = distance(first)
-    return {targets = targets, target = #targets, center = first.position, distance = math.floor(far),
+    return {targets = targets, target = #targets, center = first.position, distance = math.floor(far), nest = first.name,
       minutes = far < 300 and 15 or far < 500 and 20 or 30}
   end,
   start = function(mission)
     local surface, force = state.surface(), state.force()
     local c = mission.center
     force.chart(surface, {{c.x - CLEAR_CLUSTER * 2, c.y - CLEAR_CLUSTER * 2}, {c.x + CLEAR_CLUSTER * 2, c.y + CLEAR_CLUSTER * 2}})
-    mission.tag = force.add_chart_tag(surface, {position = c, icon = {type = "entity", name = "biter-spawner"}, text = "Mission"})
+    mission.tag = force.add_chart_tag(surface, {position = c, icon = {type = "entity", name = mission.nest or "biter-spawner"}, text = "Mission"})
   end,
   progress = function(mission) return counted(mission.targets) end,
   finish = function(mission)
@@ -200,12 +215,12 @@ types.clear = {
   end,
   goal = function(mission) return {"duo-stars-mission.goal-clear", mission.target} end,
   where = function(mission) return {"duo-stars-mission.where-clear", gps(mission.center), mission.distance} end,
-  sprite = function() return "entity/biter-spawner" end,
+  sprite = function(mission) return "entity/" .. (mission.nest or "biter-spawner") end,
   progress_text = count_of,
 }
 
 -- ----------------------------------------------------------------- build
--- Build more of a machine the base already uses: net count on Nauvis.
+-- Build more of a machine the base already uses: net count on the mission's planet.
 
 local function count_built(entity)
   return state.surface().count_entities_filtered{name = entity, force = state.force()}
@@ -234,7 +249,9 @@ types.build = {
   progress = function(mission) return math.max(0, count_built(mission.entity) - mission.start_count) end,
   finish = function() end,
   goal = function(mission) return {"duo-stars-mission.goal-build", mission.target, mission.item, item_name(mission.item)} end,
-  where = function(mission) return {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE)} end,
+  where = function(mission)
+    return {"duo-stars-mission.goal-where", math.floor(mission.duration / state.MINUTE), state.place()}
+  end,
   sprite = function(mission) return "item/" .. mission.item end,
   progress_text = count_of,
 }
@@ -318,6 +335,7 @@ end
 types.defense = {
   minutes = DEFENSE_MINUTES,
   hold = true,
+  fits = biters_live_on,
   available = function()
     if not settings.global["duo-stars-missions-defense"].value then return false end
     return state.surface().count_entities_filtered{type = TURRET_TYPES, force = state.force(), limit = 1} > 0
@@ -368,7 +386,7 @@ types.defense = {
 
 local BOSS = "duo-stars-boss"
 local BOSS_MINUTES = 20
-local BOSS_EVOLUTION = 0.5          -- not before this evolution on Nauvis
+local BOSS_EVOLUTION = 0.5          -- not before this evolution on the mission's planet
 local BOSS_COOLDOWN = 4 * 60 * state.MINUTE
 local BOSS_WAKE = 90                -- ticks between the ground bursting open and the boss
 local BOSS_ESCORT = 8
@@ -460,6 +478,7 @@ end
 
 types.boss = {
   minutes = BOSS_MINUTES,
+  fits = biters_live_on,
   available = function()
     if not settings.global["duo-stars-missions-boss"].value or not prototypes.entity[BOSS] then return false end
     local root = state.root()
@@ -470,7 +489,7 @@ types.boss = {
   create = function()
     return {target = 1, minutes = BOSS_MINUTES}
   end,
-  reward = function() return rewards.best() end,
+  reward = function(duration) return rewards.best(duration) end,
   start = function(mission)
     local surface, force = state.surface(), state.force()
     local spawn = force.get_spawn_position(surface)
@@ -553,9 +572,11 @@ function types.get(mission)
   return types[mission.type]
 end
 
---- Builds a mission of `name`, ignoring availability (also used by the self-test).
+--- Builds a mission of `name` for state.surface(), ignoring availability but
+--- not whether the type fits that surface (also used by the self-test).
 function types.make(name)
   local handler = types[name]
+  if handler.fits and not handler.fits(state.surface()) then return nil end
   local minutes = handler.minutes or generator.DURATIONS[state.rng()(1, #generator.DURATIONS)]
   local mission = handler.create(minutes)
   if not mission then return nil end
@@ -567,7 +588,8 @@ function types.make(name)
   return mission
 end
 
---- A mission of a random available type, or nil when none fits the base yet.
+--- A mission of a random available type for state.surface(), or nil when none
+--- fits the base there yet.
 function types.pick()
   local pool = {}
   for _, entry in pairs(WEIGHTS) do
