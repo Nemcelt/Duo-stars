@@ -759,10 +759,10 @@ def make_satellite_graphics():
 
 # ------------------------------------------------------------------- turrets
 # Only painted parts change colour: shadows, masks and lights are left alone.
+# (The plasma turret is a 3D model: tools/models/render.py.)
 
 TURRETS = {
     # name: (vanilla entity, hue, saturation multiplier, hue spread, recoloured files)
-    "plasma-turret": ("laser-turret", 0.76, 0.5, 1.0, ["laser-turret-base", "laser-turret-raising", "laser-turret-shooting"]),
     "twin-turret": ("gun-turret", 0.57, 1.0, 1.0, ["gun-turret-base", "gun-turret-raising", "gun-turret-shooting-1",
                                               "gun-turret-shooting-2", "gun-turret-shooting-3", "gun-turret-shooting-4"]),
 }

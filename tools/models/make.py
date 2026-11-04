@@ -7,6 +7,8 @@ Models are built in tools/models/render.py (no model files needed). Writes:
   graphics/icons/<model>.png               64 px icon with mipmaps
   graphics/technology/<research>.png       256 px research picture (TECHNOLOGIES)
   graphics/entity/<building>/<building>[-shadow|-glow].png   buildings
+  graphics/entity/plasma-turret/plasma-turret-<base|head|raising>[-shadow|-glow].png
+  tools/models/build/plasma-turret-preview.png   the turret as drawn in game
 Needs Blender 5.2, Pillow, numpy, and imagequant for smaller files.
 After a building changes, re-run python tools/make-graphics.py --only tiers
 (its tier paint is made from these files).
@@ -84,11 +86,11 @@ def icon_strip(img, size=64):
     return strip
 
 
-def save(img, rel, colors=None):
+def save(img, rel, colors=None, dithering=1.0):
     path = os.path.join(OUT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if colors and imagequant:
-        img = imagequant.quantize_pil_image(img.convert("RGBA"), dithering_level=1.0, max_colors=colors,
+        img = imagequant.quantize_pil_image(img.convert("RGBA"), dithering_level=dithering, max_colors=colors,
                                             min_quality=0, max_quality=100)
     img.save(path, optimize=True)
     return path
@@ -97,7 +99,7 @@ def save(img, rel, colors=None):
 def building_files(model):
     key = model.replace("duo-stars-", "")
     folder = os.path.join(BUILD, "entity", key)
-    if not os.path.isdir(folder):
+    if not os.path.exists(os.path.join(folder, "color.png")):  # not a one-frame building (turret)
         return
     color = Image.open(os.path.join(folder, "color.png")).convert("RGBA")
     save(color, f"entity/{key}/{key}.png", colors=256)
@@ -140,6 +142,111 @@ def loader_files(model):
     save(sheets["glow"], f"entity/loader/loader-{tier}-glow.png", colors=64)
 
 
+# Plasma turret: frame sizes and shifts as TURRET in render.py (and prototypes/turrets.lua).
+TURRET = {
+    "base": ((160, 176), (0, -0.3)),
+    "base-shadow": ((224, 160), (0.45, 0.1)),
+    "head": ((176, 224), (0, -0.75)),
+    "head-shadow": ((288, 224), (0.8, 0.1)),
+}
+TURRET_DIRECTIONS = 64
+TURRET_RAISING = 8
+
+
+def shadow_frame(img):
+    a = np.asarray(img.convert("RGBA"))
+    only_alpha = np.zeros_like(a)
+    # only the alpha matters for a shadow; the catcher's faint noise is cleared
+    only_alpha[..., 3] = np.where(a[..., 3] < 12, 0, a[..., 3])
+    return Image.fromarray(only_alpha, "RGBA")
+
+
+def glow_frame(img):
+    """Glow with a soft halo around the bright parts, so the plasma reads at game zoom."""
+    rgb = np.asarray(img.convert("RGB")).astype(np.float32)
+    halo = np.asarray(img.convert("RGB").filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+    rgb = np.clip(rgb + 0.6 * halo, 0, 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([rgb, rgb.max(axis=2)]), "RGBA")
+
+
+def turret_frames(folder, names):
+    """Frames of `names` (file prefixes) in each pass: {pass: [images]}."""
+    frames = {}
+    for render_pass, convert in (("color", lambda i: i.convert("RGBA")), ("shadow", shadow_frame), ("glow", glow_frame)):
+        frames[render_pass] = [convert(Image.open(os.path.join(folder, f"{n}-{render_pass}.png"))) for n in names]
+    return frames
+
+
+def sheet(images, columns):
+    w, h = images[0].size
+    rows = (len(images) + columns - 1) // columns
+    out = Image.new("RGBA", (columns * w, rows * h), (0, 0, 0, 0))
+    for k, img in enumerate(images):
+        out.paste(img, ((k % columns) * w, (k // columns) * h))
+    return out
+
+
+def turret_files():
+    """Sheets of the plasma turret: base, head (64 directions, 8 across) and
+    raising (4 directions down, frames across)."""
+    folder = os.path.join(BUILD, "entity", "plasma-turret")
+    if not os.path.isdir(folder):
+        return
+    rel = "entity/plasma-turret/plasma-turret-"
+    groups = {
+        "base": (["base"], 1),
+        "head": ([f"head-{i}" for i in range(TURRET_DIRECTIONS)], 8),
+        "raising": ([f"raise-{d}-{f}" for d in range(4) for f in range(TURRET_RAISING)], TURRET_RAISING),
+    }
+    for group, (names, columns) in groups.items():
+        frames = turret_frames(folder, names)
+        # light dithering: the metal stays clean at game zoom
+        save(sheet(frames["color"], columns), f"{rel}{group}.png", colors=256, dithering=0.5)
+        save(sheet(frames["shadow"], columns), f"{rel}{group}-shadow.png", colors=32)
+        save(sheet(frames["glow"], columns), f"{rel}{group}-glow.png", colors=128, dithering=0.5)
+
+
+def turret_preview(icon, path):
+    """The turret as the game draws it (shadows, base, head, glow), in several
+    directions and while rising, with its icon."""
+    folder = os.path.join(BUILD, "entity", "plasma-turret")
+    cell = 224  # 3.5 tiles at 64 px per tile
+    views = [f"head-{i}" for i in (0, 8, 16, 24, 32, 40, 48, 56)] + [f"raise-2-{f}" for f in (0, 3, TURRET_RAISING - 1)]
+    out = Image.new("RGBA", (cell * (len(views) + 1), cell), (72, 64, 52, 255))  # dirt-coloured ground
+    for k, view in enumerate(views):
+        tile = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
+        centre = (cell / 2, cell * 0.62)
+
+        def put(img, part, mode="normal"):
+            (w, h), (sx, sy) = TURRET[part]
+            x = int(round(centre[0] + sx * 64 - w / 2))
+            y = int(round(centre[1] + sy * 64 - h / 2))
+            layer = Image.new("RGBA", tile.size, (0, 0, 0, 0))
+            layer.paste(img, (x, y))
+            if mode == "shadow":
+                a = np.asarray(layer).astype(np.float32)
+                shade = np.zeros_like(a)
+                shade[..., 3] = a[..., 3] * 0.55
+                layer = Image.fromarray(shade.astype(np.uint8), "RGBA")
+            if mode == "add":
+                t = np.asarray(tile).astype(np.float32)
+                g = np.asarray(layer).astype(np.float32)
+                t[..., :3] = np.clip(t[..., :3] + g[..., :3] * (g[..., 3:] / 255), 0, 255)
+                tile.paste(Image.fromarray(t.astype(np.uint8), "RGBA"))
+            else:
+                tile.alpha_composite(layer)
+
+        put(shadow_frame(Image.open(os.path.join(folder, "base-shadow.png"))), "base-shadow", "shadow")
+        put(shadow_frame(Image.open(os.path.join(folder, f"{view}-shadow.png"))), "head-shadow", "shadow")
+        put(Image.open(os.path.join(folder, "base-color.png")).convert("RGBA"), "base")
+        put(Image.open(os.path.join(folder, f"{view}-color.png")).convert("RGBA"), "head")
+        put(glow_frame(Image.open(os.path.join(folder, "base-glow.png"))), "base", "add")
+        put(glow_frame(Image.open(os.path.join(folder, f"{view}-glow.png"))), "head", "add")
+        out.alpha_composite(tile, (k * cell, 0))
+    out.alpha_composite(icon.resize((128, 128), Image.LANCZOS), (len(views) * cell + 48, 48))
+    out.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="*")
@@ -167,6 +274,9 @@ def main():
         building_files(model)
         if model.startswith("duo-stars-loader-"):
             loader_files(model)
+        if model == "duo-stars-plasma-turret":
+            turret_files()
+            turret_preview(square, os.path.join(BUILD, "plasma-turret-preview.png"))
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

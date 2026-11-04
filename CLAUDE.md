@@ -12,6 +12,10 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 - Without add-ons, Duo Stars must play exactly the same: `tools\test-load.ps1` must pass with no add-on.
 - When a change in Duo Stars moves a journey step (a research named in the step table of docs/ADDONS.md), update that table and check the add-ons still load.
 
+## Nauvis redesign
+
+[docs/NAUVIS.md](docs/NAUVIS.md) is the plan for Nauvis (petrochemistry, trade parts, projects, tier visuals). New names must not reuse a material already taken (table « Noms réservés »).
+
 ## Conventions
 
 - Code, comments and commit messages in English; README and design docs in French; every text in `locale/en` and `locale/fr` (`python tools\check-locale.py`).

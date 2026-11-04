@@ -4,9 +4,9 @@
 
 local graphics = require("lib.graphics")
 
--- Graphics from tools/make-graphics.py: the plasma turret is a recoloured
--- laser turret, the repair turret a lattice tower of its own. The projectile
--- and beam keep a tint.
+-- Graphics: the plasma turret is a 3D model (tools/models/make.py), the repair
+-- turret a lattice tower from tools/make-graphics.py. The projectile and beam
+-- keep a tint.
 local plasma_tint = {r = 0.85, g = 0.45, b = 1.00, a = 1}
 local repair_tint = {r = 0.55, g = 1.00, b = 0.60, a = 1}
 
@@ -38,8 +38,54 @@ plasma.attack_parameters = {
     },
   },
 }
-graphics.redirect(plasma, "__base__/graphics/entity/laser-turret/", graphics.path("entity/plasma-turret/"),
-  {"laser-turret-base", "laser-turret-raising", "laser-turret-shooting"})
+-- Aim from the barrel, not from the ground.
+plasma.attack_parameters.projectile_center = {0, -0.85}
+
+-- Sprites rendered from the 3D model (tools/models/render.py, TURRET: frame
+-- sizes and shifts). Each sheet has a shadow and an additive glow (the plasma
+-- core); the head has 64 directions, the raising 8 frames in 4 directions.
+local turret_dir = graphics.path("entity/plasma-turret/plasma-turret-")
+local frames = {
+  base = {width = 160, height = 176, shift = {0, -0.3}},
+  base_shadow = {width = 224, height = 160, shift = {0.45, 0.1}},
+  head = {width = 176, height = 224, shift = {0, -0.75}},
+  head_shadow = {width = 288, height = 224, shift = {0.8, 0.1}},
+}
+
+-- Colour, shadow and glow layers of one sheet ("base", "head" or "raising").
+local function turret_layers(sheet, extra)
+  local frame = sheet == "base" and "base" or "head"
+  local layers = {}
+  for _, kind in ipairs({"", "-shadow", "-glow"}) do
+    local size = frames[frame .. (kind == "-shadow" and "_shadow" or "")]
+    local layer = {
+      filename = turret_dir .. sheet .. kind .. ".png",
+      width = size.width, height = size.height, shift = size.shift, scale = 0.5,
+      draw_as_shadow = kind == "-shadow" or nil,
+      draw_as_glow = kind == "-glow" or nil,
+      blend_mode = kind == "-glow" and "additive" or nil,
+    }
+    for key, value in pairs(extra or {}) do layer[key] = value end
+    table.insert(layers, layer)
+  end
+  return {layers = layers}
+end
+
+local function raising(extra)
+  local layers = {direction_count = 4, frame_count = 8, line_length = 8}
+  for key, value in pairs(extra or {}) do layers[key] = value end
+  return turret_layers("raising", layers)
+end
+
+plasma.graphics_set = {base_visualisation = {animation = turret_layers("base")}}
+plasma.folded_animation = raising({frame_count = 1, line_length = 1})
+plasma.preparing_animation = raising()
+plasma.folding_animation = raising({run_mode = "backward"})
+plasma.prepared_animation = turret_layers("head", {direction_count = 64, line_length = 8})
+plasma.attacking_animation = nil
+-- The core glows in every animation: no separate energy glow.
+plasma.energy_glow_animation = nil
+plasma.glow_light_intensity = nil
 
 local ball = table.deepcopy(data.raw.projectile.laser)
 ball.name = "duo-stars-plasma-ball"

@@ -1045,6 +1045,122 @@ def model_loader(tier, mode="in"):
 for _tier in range(1, 7):
     MODELS[f"duo-stars-loader-{_tier}"] = model_loader(_tier)
 
+
+# ---------------------------------------------------------------- plasma turret
+# 2x2 electric turret: a fixed armoured base and a head that turns, a short
+# barrel in magnetic containment rings around a plasma core seen through the
+# gaps. The head is built aiming north (+Y) around its pivot (the top of its
+# turntable at the origin); render_turret turns it and raises it out of the base.
+TURRET_PIVOT = 0.55  # height of the head's pivot above the ground
+TURRET_SINK = 0.32  # how far the folded head sinks into the base
+TURRET_DIRECTIONS = 64  # head directions when prepared
+TURRET_RAISING = 8  # frames of the raising animation, in 4 directions
+# Sprite sheet frames: size in pixels and shift in tiles (as BUILDINGS).
+# Read by make.py and copied in prototypes/turrets.lua.
+TURRET = {
+    "base": {"frame": (160, 176), "shift": (0, -0.3)},
+    "base-shadow": {"frame": (224, 160), "shift": (0.45, 0.1)},
+    "head": {"frame": (176, 224), "shift": (0, -0.75)},
+    "head-shadow": {"frame": (288, 224), "shift": (0.8, 0.1)},
+}
+
+
+def turret_palette(p, icon=False):
+    """`icon`: glowing parts always shine (icons have no glow pass)."""
+    if icon:
+        p["plasma"] = material("plasma_icon", (0.70, 0.30, 1.0), 0.0, 0.3, emit=((0.75, 0.2, 1.0), 1.8))
+    else:
+        # Dark in the colour pass (no tier paint on it), violet in the glow pass.
+        p["plasma"] = material("plasma", (0.1, 0.1, 0.1), 0.0, 0.3, glow=(0.72, 0.18, 1.0), cold=(0.10, 0.09, 0.11))
+        level = next(n for n in p["plasma"].node_tree.nodes if n.type == "MAP_RANGE")
+        level.inputs[3].default_value, level.inputs[4].default_value = 0.45, 0.85  # bright, but violet, not white
+    # violet paint: the part that takes the tier colour on tiers 2 to 6
+    p["turret_paint"] = material("turret_paint", (0.34, 0.16, 0.50), 0.4, 0.4, noise=0.15)
+    p["armour"] = material("armour", (0.17, 0.18, 0.20), 0.85, 0.42, noise=0.25)
+    return p
+
+
+def octagon(radius):
+    return [(radius * math.cos(math.pi / 8 + k * math.pi / 4), radius * math.sin(math.pi / 8 + k * math.pi / 4))
+            for k in range(8)]
+
+
+def turret_base(p):
+    """The fixed base, on the ground, 2x2 tiles."""
+    prism(octagon(1.0), 0, 0, 0.14, (0, 0, 0), p["dark_steel"], bevel=0.03)
+    box((1.6, 1.6, 0.26), (0, 0, 0.27), p["armour"], 0.07, taper=0.86)
+    for x in (-0.66, 0.66):  # titanium armour blocks on the corners
+        for y in (-0.66, 0.66):
+            box((0.36, 0.36, 0.3), (x, y, 0.21), p["titanium"], 0.045, taper=0.8)
+            cylinder(0.045, 0.03, (x, y, 0.37), p["steel"], vertices=12)
+    for k in range(4):  # power slits on each face, glowing with the core
+        a = k * math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        box((0.36, 0.04, 0.05), (0.75 * s, -0.75 * c, 0.27), p["plasma"], 0.01, rotation=(0, 0, a))
+        box((0.46, 0.05, 0.03), (0.76 * s, -0.76 * c, 0.33), p["turret_paint"], 0.01, rotation=(0, 0, a))
+    cylinder(0.64, 0.16, (0, 0, 0.47), p["dark_steel"])  # collar the head turns on
+    torus(0.64, 0.035, (0, 0, 0.53), p["titanium"])
+
+
+def turret_head(p):
+    """The turning head, aiming north, pivot at the origin."""
+    cylinder(0.54, 0.1, (0, 0, 0.05), p["titanium"])  # turntable
+    torus(0.54, 0.03, (0, 0, 0.09), p["dark_steel"])
+    # armoured housing, sloped all round, with a titanium top plate
+    box((0.8, 0.9, 0.36), (0, -0.12, 0.28), p["armour"], 0.07, taper=0.82)
+    box((0.56, 0.62, 0.06), (0, -0.16, 0.48), p["titanium"], 0.025)
+    box((0.34, 0.05, 0.03), (0, -0.16, 0.515), p["plasma"], 0.008)  # vent over the core chamber
+    for side in (-1, 1):  # cheek plates with a band of paint
+        box((0.08, 0.74, 0.3), (side * 0.42, -0.12, 0.27), p["titanium"], 0.03)
+        box((0.02, 0.56, 0.07), (side * 0.465, -0.12, 0.3), p["turret_paint"], 0.008)
+    # capacitor drum at the back
+    cylinder(0.19, 0.66, (0, -0.6, 0.27), p["dark_steel"], rotation=(0, math.pi / 2, 0))
+    for x in (-0.2, 0.2):
+        torus(0.19, 0.03, (x, -0.6, 0.27), p["titanium"], rotation=(0, math.pi / 2, 0))
+    box((0.28, 0.04, 0.05), (0, -0.79, 0.3), p["plasma"], 0.01)
+    # barrel: the plasma core in containment rings, held by four rails
+    y0, y1, z = 0.22, 1.02, 0.32
+    cylinder(0.21, 0.14, (0, y0 + 0.02, z), p["titanium"], rotation=(math.pi / 2, 0, 0))  # breech collar
+    cylinder(0.11, y1 - y0, (0, (y0 + y1) / 2, z), p["plasma"], rotation=(math.pi / 2, 0, 0))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        box((0.05, y1 - y0, 0.05), (0.17 * math.cos(a), (y0 + y1) / 2, z + 0.17 * math.sin(a)), p["steel"], 0.01,
+            rotation=(0, -a, 0))
+    for k, y in enumerate((0.36, 0.53, 0.70, 0.87)):
+        torus(0.2, 0.055 if k % 2 == 0 else 0.045, (0, y, z), p["titanium"] if k % 2 == 0 else p["dark_steel"],
+              rotation=(math.pi / 2, 0, 0))
+    # muzzle: a flared emitter with the core glowing in its mouth
+    cone(0.16, 0.23, 0.16, (0, y1 + 0.06, z), p["titanium"], rotation=(-math.pi / 2, 0, 0))
+    cylinder(0.14, 0.02, (0, y1 + 0.145, z), p["plasma"], rotation=(math.pi / 2, 0, 0), bevel=0)
+
+
+def turret_parts(p):
+    """Builds the base and the head under the current root; returns their empties."""
+    outer = ROOT.get("root")
+    parts = []
+    for name in ("base", "head"):
+        part = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(part)
+        part.parent = outer
+        parts.append(part)
+    base, head = parts
+    ROOT["root"] = base
+    turret_base(p)
+    ROOT["root"] = head
+    turret_head(p)
+    ROOT["root"] = outer
+    head.location = (0, 0, TURRET_PIVOT)
+    return base, head
+
+
+def model_plasma_turret(p):
+    """Icon: the whole turret, the head aiming to the front left."""
+    _, head = turret_parts(turret_palette(p, icon=True))
+    head.rotation_euler = (0, 0, math.radians(145))
+
+
+MODELS["duo-stars-plasma-turret"] = model_plasma_turret
+
 # Icon view per model: yaw of the model and camera pitch from horizontal.
 ICON_VIEW = {
     "duo-stars-bronze-gear-wheel": (0, 62),
@@ -1067,6 +1183,7 @@ ICON_VIEW = {
     "duo-stars-mutation-vat": (0, 40),
     "duo-stars-cryo-forge": (0, 40),
     "duo-stars-photonic-matrix": (-20, 55),
+    "duo-stars-plasma-turret": (0, 45),
 }
 for _tier in range(2, 7):
     ICON_VIEW[f"duo-stars-board-{_tier}"] = (-20, 55)
@@ -1224,6 +1341,82 @@ def render_loader(tier):
                 render(os.path.join(out, f"{mode}-{index}-{render_pass}.png"))
 
 
+def render_turret():
+    """Frames of the plasma turret in build/entity/plasma-turret/:
+    base-<pass>.png, the fixed base;
+    head-<i>-<pass>.png, the prepared head in direction i (0 = north, clockwise);
+    raise-<d>-<f>-<pass>.png, frame f of the head rising in direction d (north, east, south, west).
+    The base is a holdout in the head frames: the folded head disappears into it."""
+    reset_scene()
+    MATERIALS.clear()
+    scene = bpy.context.scene
+    root = bpy.data.objects.new("root", None)
+    scene.collection.objects.link(root)
+    ROOT["root"] = root
+    base, head = turret_parts(turret_palette(palette()))
+    ROOT.clear()
+    stretch = bpy.data.objects.new("stretch", None)
+    scene.collection.objects.link(stretch)
+    root.parent = stretch
+    stretch.scale = (1, math.sqrt(2), math.sqrt(2))
+    ground_mesh = bpy.data.meshes.new("ground")
+    ground_mesh.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
+    ground = bpy.data.objects.new("ground", ground_mesh)
+    scene.collection.objects.link(ground)
+    ground.parent = stretch
+    ground.is_shadow_catcher = True
+    background = sky(0.8)
+    light = sun(4.0)
+    camera_data = bpy.data.cameras.new("camera")
+    camera_data.type = "ORTHO"
+    camera = bpy.data.objects.new("camera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.rotation_euler = (math.radians(45), 0, 0)
+    scene.camera = camera
+    up = Vector((0, math.cos(math.radians(45)), math.sin(math.radians(45))))
+    base_meshes = [o for o in base.children_recursive if o.type == "MESH"]
+    head_meshes = [o for o in head.children_recursive if o.type == "MESH"]
+    out = os.path.join(BUILD, "entity", "plasma-turret")
+
+    def shoot(path, part, render_pass):
+        spec = TURRET[part + ("-shadow" if render_pass == "shadow" else "")]
+        width, height = spec["frame"]
+        sx, sy = spec["shift"]
+        camera_data.ortho_scale = max(width, height) / PX_PER_TILE
+        camera.location = Vector((0, -30, 30)) + Vector((sx, 0, 0)) - up * sy
+        scene.render.resolution_x, scene.render.resolution_y = width, height
+        glow_pass(render_pass == "glow")
+        for obj in base_meshes + head_meshes:
+            mine = obj in (base_meshes if part == "base" else head_meshes)
+            # the other part: hidden, except the base hides the head sinking into it
+            obj.hide_render = not mine and (part == "base" or render_pass == "shadow")
+            obj.is_holdout = not mine
+            obj.visible_camera = render_pass != "shadow"
+        ground.hide_render = render_pass != "shadow"
+        light.hide_render = render_pass == "glow"
+        background.inputs[1].default_value = 0.0 if render_pass == "glow" else 0.8
+        scene.render.film_transparent = render_pass != "glow"
+        scene.cycles.samples = {"color": 64, "shadow": 16, "glow": 24}[render_pass]
+        render(os.path.join(out, path + "-" + render_pass + ".png"))
+
+    passes = ("color", "shadow", "glow")
+    for render_pass in passes:
+        shoot("base", "base", render_pass)
+    for i in range(TURRET_DIRECTIONS):
+        head.rotation_euler = (0, 0, -2 * math.pi * i / TURRET_DIRECTIONS)
+        head.location = (0, 0, TURRET_PIVOT)
+        for render_pass in passes:
+            shoot(f"head-{i}", "head", render_pass)
+    for d in range(4):
+        head.rotation_euler = (0, 0, -d * math.pi / 2)
+        for f in range(TURRET_RAISING):
+            t = f / (TURRET_RAISING - 1)
+            t = t * t * (3 - 2 * t)  # eased: starts and stops softly
+            head.location = (0, 0, TURRET_PIVOT - TURRET_SINK * (1 - t))
+            for render_pass in passes:
+                shoot(f"raise-{d}-{f}", "head", render_pass)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = argv or list(MODELS)
@@ -1233,6 +1426,8 @@ def main():
             render_building(name)
         if name.startswith("duo-stars-loader-"):
             render_loader(int(name.rsplit("-", 1)[1]))
+        if name == "duo-stars-plasma-turret":
+            render_turret()
     print("done:", BUILD)
 
 
