@@ -28,6 +28,10 @@ Date: 2026-11-02
     - Satellite parts: titanium gears and pipes, gold wire, silver paste, mutanium rods, cryonite lenses. Each satellite's discovery unlocks its parts and alloy.
     - Building tiers 4, 5 and 6 are made of a frame and a control board of their tier, each containing the one of the tier below. Tier 6 frames hold the Duo alloy.
     - Tier 4 to 6 research also needs the data of the satellites the tier is made from.
+    - Bronze and titanium pipes are placeable fluid pipes (more health and fluid volume), each with its own pipe to ground that only pairs with the same metal. Pipe to ground range: 50 (iron), 75 (bronze), 100 (titanium). The upgrade planner turns iron into bronze, then titanium.
+    - Belt tiers follow the journey: tier 2 bronze, tier 3 steel, plastic and lubricant (Nauvis oil), tier 4 titanium gears and Titacier from Lumen without lubricant, tier 5 Cendre, Ion and Muta, tier 6 Givre and Aquilo. Lubricant is only used by tier 3. Loaders take the part of their tier (iron, bronze gears, steel, titanium gears, mutanium rods, cryonite lenses) instead of iron gears.
+    - New 1x1 loaders: a hood painted in the tier colour that swallows or spits its tier's belt, with lamps showing the flow (cyan chevrons when loading, amber when unloading). Tier 6 is polished gold.
+    - Surveying a satellite gives a lasting bonus: Lumen +25 % crafting speed and +10 inventory slots, Cendre +10 % mining productivity, Ion +20 % lab and robot speed, Muta +100 health and +10 inventory slots, Givre +1 inserter and +2 bulk inserter capacity, +20 % running speed.
     - Satellite maps are 2048 tiles wide. Ore patches grow richer away from the landing site: about 400k around it, 2M a few hundred tiles out, 10M around 600 tiles and up to 50M near the edge. Locomotives burn the satellite fuels, to fetch the far patches by train.
     - Rocket turret tiers 2 to 6, the siege turret: faster fire (as the gun turret) and +3 range per tier, 51 at tier 6, past the behemoth and titan worms.
   Balancing:

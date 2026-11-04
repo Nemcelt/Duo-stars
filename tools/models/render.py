@@ -1007,6 +1007,59 @@ for _tier in range(2, 7):
     MODELS[f"duo-stars-frame-{_tier}"] = (lambda t: lambda p: model_frame(p, t))(_tier)
     MODELS[f"duo-stars-board-{_tier}"] = (lambda t: lambda p: model_board(p, t))(_tier)
 
+
+# ---------------------------------------------------------------- loader
+# 1x1 loader: a hood on the container side swallows (or spits) the belt that
+# the game draws under it. Built for direction north with the container to the
+# north (+Y): the game keeps the container on the side the loader faces, in
+# both modes (as the vanilla loader sheet shows). Lamps on the hood show the
+# flow: cyan chevrons pointing in when loading, amber pointing out when unloading.
+LOADER_PAINT = {1: (0.95, 0.66, 0.06), **TIER_PAINT}
+LOADER_METALS = {1: ("steel", "steel"), 2: ("steel", "bronze"), 3: ("steel", "bronze"),
+                 4: ("titacier", "titanium"), 5: ("argenfer", "goldanium"), 6: ("titacier", "goldanium")}
+
+
+def model_loader(tier, mode="in"):
+    def build_model(p):
+        # tier 6 is polished gold, so it does not look like the yellow tier 1
+        paint = (material("loader_gold", (1.0, 0.70, 0.22), 1.0, 0.2) if tier == 6
+                 else material(f"loader_paint{tier}", LOADER_PAINT[tier], 0.35, 0.4))
+        body, trim = (p[m] for m in LOADER_METALS[tier])
+        lamp_color = (0.2, 0.95, 1.0) if mode == "in" else (1.0, 0.55, 0.08)
+        lamp = material(f"lamp_{mode}", lamp_color, 0.0, 0.3, glow=lamp_color, cold=tuple(c * 0.35 for c in lamp_color))
+        f = 1  # the container side
+        point = -1 if mode == "in" else 1  # chevrons toward the container, or away from it
+        # hood: back block with a sloped front over the belt
+        box((0.9, 0.42, 0.34), (0, f * 0.27, 0.17), p["dark_steel"], 0.03)
+        box((0.94, 0.46, 0.08), (0, f * 0.27, 0.38), paint, 0.025)
+        # mouth: dark opening facing the belt, with a hazard lip and flaps
+        box((0.7, 0.04, 0.24), (0, f * 0.05, 0.13), p["black"], 0.01)
+        box((0.9, 0.06, 0.05), (0, f * 0.04, 0.28), p["hazard"], 0.01)
+        for k in range(5):
+            box((0.12, 0.015, 0.2), (-0.28 + k * 0.14, f * 0.025, 0.12), material("rubber", (0.05, 0.05, 0.05), 0, 0.8), 0.004)
+        # side cheeks of the hood
+        for x in (-0.46, 0.46):
+            box((0.05, 0.5, 0.42), (x, f * 0.25, 0.21), body, 0.015)
+            for y in (0.12, 0.38):
+                cylinder(0.025, 0.02, (x * 1.06, f * y, 0.3), trim, rotation=(0, math.pi / 2, 0), vertices=12, bevel=0)
+        # rails guiding the belt into the mouth
+        for x in (-0.45, 0.45):
+            box((0.05, 0.52, 0.09), (x, -f * 0.22, 0.045), body, 0.012)
+            box((0.06, 0.08, 0.11), (x, -f * 0.46, 0.055), paint, 0.012)
+        # drive motor on the side of the hood
+        cylinder(0.09, 0.16, (0.32, f * 0.32, 0.5), trim, rotation=(0, math.pi / 2, 0), vertices=24)
+        cylinder(0.06, 0.04, (0.42, f * 0.32, 0.5), p["dark_steel"], rotation=(0, math.pi / 2, 0), vertices=24)
+        # two chevron lamps on the hood, pointing where the items go
+        for y in (0.16, 0.3):
+            for side in (-1, 1):
+                box((0.16, 0.04, 0.03), (side * 0.06, f * 0.27 + y - 0.23, 0.43), lamp, 0.006,
+                    rotation=(0, 0, point * side * math.radians(40)))
+    return build_model
+
+
+for _tier in range(1, 7):
+    MODELS[f"duo-stars-loader-{_tier}"] = model_loader(_tier)
+
 # Icon view per model: yaw of the model and camera pitch from horizontal.
 ICON_VIEW = {
     "duo-stars-bronze-gear-wheel": (0, 62),
@@ -1133,6 +1186,59 @@ def render_building(name):
         render(os.path.join(out, render_pass + ".png"))
 
 
+LOADER_FRAME = 128  # 2x2 tiles around the 1x1 loader: room for height and shadow
+
+
+def render_loader(tier):
+    """Sheet frames of one loader tier: build/entity/loader/<tier>/<mode>-<i>-<pass>.png,
+    i = 0..3 for north, east, south, west (the order of a Sprite4Way sheet)."""
+    scene = None
+    for mode in ("in", "out"):
+        reset_scene()
+        MATERIALS.clear()
+        root = bpy.data.objects.new("root", None)
+        bpy.context.scene.collection.objects.link(root)
+        ROOT["root"] = root
+        model_loader(tier, mode)(palette())
+        ROOT.clear()
+        scene = bpy.context.scene
+        stretch = bpy.data.objects.new("stretch", None)
+        scene.collection.objects.link(stretch)
+        root.parent = stretch
+        stretch.scale = (1, math.sqrt(2), math.sqrt(2))
+        ground_mesh = bpy.data.meshes.new("ground")
+        ground_mesh.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
+        ground = bpy.data.objects.new("ground", ground_mesh)
+        scene.collection.objects.link(ground)
+        ground.parent = stretch
+        ground.is_shadow_catcher = True
+        background = sky(0.8)
+        light = sun(4.0)
+        camera_data = bpy.data.cameras.new("camera")
+        camera_data.type = "ORTHO"
+        camera_data.ortho_scale = LOADER_FRAME / PX_PER_TILE
+        camera = bpy.data.objects.new("camera", camera_data)
+        scene.collection.objects.link(camera)
+        camera.rotation_euler = (math.radians(45), 0, 0)
+        camera.location = Vector((0, -30, 30))
+        scene.camera = camera
+        scene.render.resolution_x = scene.render.resolution_y = LOADER_FRAME
+        meshes = [o for o in root.children_recursive if o.type == "MESH"]
+        out = os.path.join(BUILD, "entity", "loader", str(tier))
+        for index in range(4):
+            root.rotation_euler = (0, 0, -index * math.pi / 2)
+            for render_pass in ("color", "shadow", "glow"):
+                glow_pass(render_pass == "glow")
+                for obj in meshes:
+                    obj.visible_camera = render_pass != "shadow"
+                ground.hide_render = render_pass != "shadow"
+                light.hide_render = render_pass == "glow"
+                background.inputs[1].default_value = 0.0 if render_pass == "glow" else 0.8
+                scene.render.film_transparent = render_pass != "glow"
+                scene.cycles.samples = {"color": 128, "shadow": 32, "glow": 32}[render_pass]
+                render(os.path.join(out, f"{mode}-{index}-{render_pass}.png"))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = argv or list(MODELS)
@@ -1140,6 +1246,8 @@ def main():
         render_icon(name)
         if name.replace("duo-stars-", "") in BUILDINGS:
             render_building(name)
+        if name.startswith("duo-stars-loader-"):
+            render_loader(int(name.rsplit("-", 1)[1]))
     print("done:", BUILD)
 
 

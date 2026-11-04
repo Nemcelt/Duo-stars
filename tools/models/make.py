@@ -110,6 +110,36 @@ def building_files(model):
     save(Image.fromarray(np.dstack([glow, alpha]), "RGBA"), f"entity/{key}/{key}-glow.png", colors=128)
 
 
+def loader_files(model):
+    """Sheets of one loader tier: 4 directions across, loading then unloading
+    down (the frames of a Sprite4Way sheet, read with y = 0 and y = frame)."""
+    tier = model.rsplit("-", 1)[1]
+    folder = os.path.join(BUILD, "entity", "loader", tier)
+    if not os.path.isdir(folder):
+        return
+    frames = {}
+    for render_pass in ("color", "shadow", "glow"):
+        for row, mode in enumerate(("in", "out")):
+            for index in range(4):
+                img = Image.open(os.path.join(folder, f"{mode}-{index}-{render_pass}.png")).convert("RGBA")
+                frames[render_pass, row, index] = img
+    size = frames["color", 0, 0].size[0]
+    sheets = {p: Image.new("RGBA", (4 * size, 2 * size), (0, 0, 0, 0)) for p in ("color", "shadow", "glow")}
+    for (render_pass, row, index), img in frames.items():
+        if render_pass == "shadow":
+            a = np.asarray(img)
+            only_alpha = np.zeros_like(a)
+            only_alpha[..., 3] = a[..., 3]
+            img = Image.fromarray(only_alpha, "RGBA")
+        elif render_pass == "glow":
+            rgb = np.asarray(img.convert("RGB")).astype(np.uint8)
+            img = Image.fromarray(np.dstack([rgb, rgb.max(axis=2)]), "RGBA")
+        sheets[render_pass].paste(img, (index * size, row * size))
+    save(sheets["color"], f"entity/loader/loader-{tier}.png", colors=256)
+    save(sheets["shadow"], f"entity/loader/loader-{tier}-shadow.png", colors=32)
+    save(sheets["glow"], f"entity/loader/loader-{tier}-glow.png", colors=64)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="*")
@@ -135,6 +165,8 @@ def main():
         icons[model] = square
         save(icon_strip(square), f"icons/{model}.png")
         building_files(model)
+        if model.startswith("duo-stars-loader-"):
+            loader_files(model)
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

@@ -162,3 +162,32 @@ require("lib.resources").ore{
   base_density = 8,
   spots_per_km2 = 5,
 }
+
+-- Surveying a satellite finishes it: besides opening its planet, each survey
+-- gives a lasting bonus, so every finished place is felt back home.
+local survey_rewards = {
+  ["duo-stars-lumen"] = {
+    {type = "character-crafting-speed", modifier = 0.25},
+    {type = "character-inventory-slots-bonus", modifier = 10},
+  },
+  ["duo-stars-cendre"] = {
+    {type = "mining-drill-productivity-bonus", modifier = 0.1},
+  },
+  ["duo-stars-ion"] = {
+    {type = "laboratory-speed", modifier = 0.2},
+    {type = "worker-robot-speed", modifier = 0.2},
+  },
+  ["duo-stars-muta"] = {
+    {type = "character-health-bonus", modifier = 100},
+    {type = "character-inventory-slots-bonus", modifier = 10},
+  },
+  ["duo-stars-givre"] = {
+    {type = "inserter-stack-size-bonus", modifier = 1},
+    {type = "bulk-inserter-capacity-bonus", modifier = 2},
+    {type = "character-running-speed", modifier = 0.2},
+  },
+}
+for satellite, rewards in pairs(survey_rewards) do
+  local survey = data.raw.technology[satellite .. "-survey"]
+  for _, effect in pairs(rewards) do table.insert(survey.effects, effect) end
+end

@@ -4,6 +4,7 @@
 
 local config = require("prototypes.tiers.config")
 local energy = require("lib.energy")
+local graphics = require("lib.graphics")
 
 local m = config.multiplier
 
@@ -32,6 +33,10 @@ end
 local function from_last(line_length, tier)
   return m[tier] / m[line_length]
 end
+
+-- Belt of each tier, which loaders are made from and run on.
+local loader_belts = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt",
+  "duo-stars-transport-belt-5", "duo-stars-transport-belt-6"}
 
 local lines = {
   ---------------------------------------------------------------- production
@@ -139,16 +144,40 @@ local lines = {
       proto.max_health = 170
       proto.container_distance = 1
       proto.fast_replaceable_group = "duo-stars-loader"
-      -- The vanilla loader sheet is drawn for a 1x2 loader: halve it to fit 1x1.
-      for _, direction in pairs({"direction_in", "direction_out"}) do
-        proto.structure[direction].sheet.scale = 0.5
+      -- The belt of the same tier runs under the hood.
+      local belt = data.raw["transport-belt"][loader_belts[tier]]
+      if belt then proto.belt_animation_set = table.deepcopy(belt.belt_animation_set) end
+      -- Hood rendered by tools/models (model_loader), already in its tier
+      -- colours: 4 directions across, loading then unloading down.
+      local function sheets(row)
+        local function layer(suffix, extra)
+          local sheet = {
+            filename = graphics.path("entity/loader/loader-" .. tier .. suffix .. ".png"),
+            priority = "extra-high", width = 128, height = 128, y = row * 128, scale = 0.5,
+          }
+          for key, value in pairs(extra or {}) do sheet[key] = value end
+          return sheet
+        end
+        return {sheets = {
+          layer(""),
+          layer("-shadow", {draw_as_shadow = true}),
+          layer("-glow", {draw_as_glow = true, blend_mode = "additive"}),
+        }}
       end
+      proto.structure = {direction_in = sheets(0), direction_out = sheets(1)}
     end,
-    -- Loader N is made from the matching belt tier.
+    -- Own sprites in the tier colours: no tier paint on top.
+    painted = true,
+    icons = function(tier)
+      return graphics.tier_badge(graphics.icon("duo-stars-loader-" .. tier), tier)
+    end,
+    -- Loader N is made from the matching belt tier and the part of the place
+    -- that tier comes from (prototypes/logistics.lua).
     extra_ingredients = function(tier)
-      local belts = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt",
-        "duo-stars-transport-belt-5", "duo-stars-transport-belt-6"}
-      return {{belts[tier], 5}, {"iron-gear-wheel", 5}}
+      local belts = loader_belts
+      local parts = {{"iron-gear-wheel", 5}, {"duo-stars-bronze-gear-wheel", 5}, {"steel-plate", 5},
+        {"duo-stars-titanium-gear-wheel", 5}, {"duo-stars-mutanium-rod", 5}, {"duo-stars-cryonite-lens", 2}}
+      return {{belts[tier], 5}, parts[tier]}
     end,
   },
 

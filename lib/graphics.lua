@@ -55,6 +55,11 @@ function graphics.tier_icons(proto, tier, size)
       layer.icon = derived(layer.icon, "tiers/" .. tier) or layer.icon
     end
   end
+  return graphics.tier_badge(icons, tier, size)
+end
+
+--- Adds the tier number in the bottom-right corner of `icons` (and returns them).
+function graphics.tier_badge(icons, tier, size)
   local badge = (size or 64) / 64
   table.insert(icons, {
     icon = "__base__/graphics/icons/signal/signal_" .. tier .. ".png",

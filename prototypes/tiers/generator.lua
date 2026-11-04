@@ -132,13 +132,13 @@ for _, line in pairs(lines) do
       -- Equipment has no icon of its own: its item carries it.
       local icon_source = kind == "equipment" and find_item(source.name) or source
       if not icon_source then error("Duo Stars: no icon source for " .. line.id .. " tier " .. tier .. " (" .. tostring(line.source or line.chain[#line.chain]) .. ")") end
-      local icons = graphics.tier_icons(icon_source, tier)
+      local icons = line.icons and line.icons(tier) or graphics.tier_icons(icon_source, tier)
 
       proto.name = name
       proto.localised_name = localised_name
       proto.localised_description = nil
       line.stats(proto, base, tier, source)
-      graphics.paint_tier(proto, tier)
+      if not line.painted then graphics.paint_tier(proto, tier) end
 
       local recipe = make_recipe(line, tier, name)
       if kind == "armor" then

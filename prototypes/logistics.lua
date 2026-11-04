@@ -1,0 +1,58 @@
+-- Belt tiers follow the trip: each tier is made from what the last place
+-- visited gives, and lubricant only belongs to tier 3.
+--   1 iron, 2 bronze (Nauvis), 3 steel, plastic and lubricant (Nauvis oil),
+--   4 titanium and Titacier (Lumen), 5 Cendre, Ion and Muta (tier frames),
+--   6 Givre and Aquilo (tier frames).
+-- Tiers 5 and 6 are generated (prototypes/tiers): they add the frame and the
+-- board of their tier to the tier below. Loaders get their tier's part here
+-- (prototypes/tiers/lines.lua).
+
+local recipes = require("lib.recipes")
+
+local function set_ingredients(name, ingredients, categories)
+  local recipe = data.raw.recipe[name]
+  if not recipe then return end
+  recipe.ingredients = {}
+  for _, ingredient in pairs(ingredients) do
+    local fluid = ingredient[1] == "lubricant"
+    table.insert(recipe.ingredients, {type = fluid and "fluid" or "item", name = ingredient[1], amount = ingredient[2]})
+  end
+  if categories then recipe.categories = categories end
+  recipe.surface_conditions = nil
+end
+
+---------------------------------------------------------------- tier 2: bronze
+set_ingredients("fast-underground-belt", {{"underground-belt", 2}, {"duo-stars-bronze-gear-wheel", 20}})
+set_ingredients("fast-splitter", {{"splitter", 1}, {"duo-stars-bronze-gear-wheel", 10}, {"electronic-circuit", 10}})
+
+---------------------------------------------------------------- tier 3: Nauvis oil
+set_ingredients("express-transport-belt",
+  {{"fast-transport-belt", 1}, {"steel-plate", 2}, {"plastic-bar", 2}, {"lubricant", 20}})
+set_ingredients("express-underground-belt",
+  {{"fast-underground-belt", 2}, {"steel-plate", 20}, {"plastic-bar", 10}, {"lubricant", 40}})
+set_ingredients("express-splitter",
+  {{"fast-splitter", 1}, {"steel-plate", 5}, {"advanced-circuit", 10}, {"lubricant", 80}})
+
+---------------------------------------------------------------- tier 4: Lumen
+-- Crafted anywhere, without fluid: titanium instead of Vulcanus' tungsten.
+local craft = {"crafting", "metallurgy"}
+set_ingredients("turbo-transport-belt",
+  {{"express-transport-belt", 1}, {"duo-stars-titanium-gear-wheel", 2}, {"duo-stars-titacier", 1}}, craft)
+set_ingredients("turbo-underground-belt",
+  {{"express-underground-belt", 2}, {"duo-stars-titanium-gear-wheel", 10}, {"duo-stars-titacier", 10}}, craft)
+set_ingredients("turbo-splitter",
+  {{"express-splitter", 1}, {"duo-stars-titanium-gear-wheel", 5}, {"duo-stars-titacier", 5}, {"processing-unit", 2}}, craft)
+
+local turbo = data.raw.technology["turbo-transport-belt"]
+if turbo then
+  for i = #turbo.prerequisites, 1, -1 do
+    if turbo.prerequisites[i] == "metallurgic-science-pack" then table.remove(turbo.prerequisites, i) end
+  end
+  for _, ingredient in pairs(turbo.unit.ingredients) do
+    if ingredient[1] == "metallurgic-science-pack" then ingredient[1] = "duo-stars-lumen-data" end
+  end
+end
+
+for _, technology in pairs({"logistics-2", "logistics-3", "turbo-transport-belt"}) do
+  if data.raw.technology[technology] then recipes.require_ingredients(technology) end
+end
