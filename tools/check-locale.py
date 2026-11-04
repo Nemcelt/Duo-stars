@@ -69,17 +69,23 @@ def main():
     missing = []
     for proto_type, protos in data.items():
         for name, proto in protos.items():
-            if not name.startswith("duo-stars-") or "localised_name" in proto or proto.get("hidden"):
+            if not name.startswith("duo-stars-") or "localised_name" in proto:
+                continue
+            # Hidden surface properties still show in recipe tooltips (surface conditions).
+            if proto.get("hidden") and proto_type != "surface-property":
                 continue
             section = section_for(proto_type, proto)
             if not section:
                 continue
             # Factorio names "x-1", "x-2"... technologies with the key "x".
             key_name = re.sub(r"-\d+$", "", name) if proto_type == "technology" else name
-            key = f"{section}.{key_name}"
-            for language, keys in locales.items():
-                if key not in keys:
-                    missing.append(f"{language}: {key}")
+            wanted = [f"{section}.{key_name}"]
+            if proto_type == "surface-property":
+                wanted.append(f"surface-property-unit.{key_name}")
+            for key in wanted:
+                for language, keys in locales.items():
+                    if key not in keys:
+                        missing.append(f"{language}: {key}")
 
     for line in sorted(set(missing)):
         print("MISSING " + line)
