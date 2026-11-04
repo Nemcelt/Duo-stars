@@ -30,7 +30,7 @@ Une extension s'inscrit dans son `data.lua` (ou `data-updates.lua`) :
 ```lua
 DuoStars.register_world{
   name = "wax-o",                 -- la planète (data.raw.planet)
-  start = true,                   -- la partie commence ici (une seule planète au plus)
+  start = true,                   -- la partie commence ici (voir « Plusieurs planètes de départ »)
 
   -- Verrou : une recherche de la planète devient prérequise d'une étape du voyage.
   visits = {
@@ -63,6 +63,15 @@ DuoStars.register_world{
 ```
 
 Tous les champs sont facultatifs, mais un verrou (`visits` avec `gate`) ou une clé (`keys`) est obligatoire (règle 3) : sans, Duo Stars refuse de charger. Un champ inconnu, une recherche, une recette ou un objet qui n'existe pas arrêtent aussi le chargement, avec un message qui nomme la planète.
+
+## Plusieurs planètes de départ
+
+Plusieurs planètes peuvent déclarer `start = true`, par exemple deux planètes jumelles où chaque joueur commence sur la sienne. Duo Stars l'accepte et ne fait rien de plus : `start` sert à documenter la fiche et à vérifier qu'elle est cohérente (vrai ou faux, rien d'autre).
+
+- **Qui atterrit où** est l'affaire de l'extension, dans son `control.lua` : choix du joueur, répartition des suivants, réapparition sur sa planète jusqu'au départ, kits de départ par planète.
+- Duo Stars ne déplace jamais un joueur au début de la partie, et son kit de départ (selon la difficulté) reste commun à tous les joueurs.
+- Deux extensions qui ne se connaissent pas et déclarent chacune un départ se gênent : chacune voudra placer les joueurs. Une extension qui déclare plusieurs départs les gère ensemble.
+- `require("lib.worlds").starts()` (dans `data-final-fixes`) donne la liste des planètes de départ déclarées.
 
 ## Les étapes du voyage
 
@@ -113,3 +122,4 @@ Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellit
 | Planète | Mod | Place | Verrou | Clé |
 | --- | --- | --- | --- | --- |
 | Wax-O | `wax-o` | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Prévue : pièces coulées en titane → châssis de niveau 5 (jalon 8 de Wax-O) |
+| Magneta | `wax-o` (jumelle de Wax-O) | Départ (l'autre joueur) ; retour après Lumen | Maîtrise du champ → planètes intérieures et leurs satellites | — |

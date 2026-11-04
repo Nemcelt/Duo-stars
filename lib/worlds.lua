@@ -189,18 +189,27 @@ local function apply(world)
 end
 
 --- Apply every declaration (Duo Stars' data-final-fixes, before costs are scaled).
+--- Several worlds may be starting planets (twin starts, one per player): the
+--- add-ons that declare them decide at runtime who lands where.
 function worlds.apply_all()
-  local starts = 0
   for _, world in pairs(DuoStars.worlds) do
     local gated = false
     for _, visit in pairs(world.visits or {}) do if visit.gate then gated = true end end
     if not gated and not (world.keys and #world.keys > 0) then
       fail(world, "an installed planet must be required: declare a gate (visits) or a key (keys)")
     end
-    if world.start then starts = starts + 1 end
+    if world.start ~= nil and type(world.start) ~= "boolean" then fail(world, "'start' must be true or false") end
     apply(world)
   end
-  if starts > 1 then error("Duo Stars: several planet add-ons want to be the starting planet") end
+end
+
+--- Names of the declared starting planets, in declaration order.
+function worlds.starts()
+  local list = {}
+  for _, world in pairs(DuoStars.worlds) do
+    if world.start then table.insert(list, world.name) end
+  end
+  return list
 end
 
 return worlds
