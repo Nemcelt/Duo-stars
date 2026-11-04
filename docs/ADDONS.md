@@ -1,0 +1,113 @@
+# Duo Stars et ses planètes : architecture des extensions
+
+Décidé le 4 novembre 2026. Ce document fait référence pour tout mod de planète qui s'ajoute à Duo Stars (Wax-O est le premier).
+
+## Le principe
+
+**Duo Stars est le cœur. Chaque planète est une extension qui s'y déclare.**
+
+1. **Une extension dépend de Duo Stars, jamais l'inverse.** Son `info.json` déclare `"duo-stars >= x.y.z"` (dépendance obligatoire). Duo Stars fonctionne seul, et son code **ne nomme aucune extension** : pas de `mods["wax-o"]` dans Duo Stars.
+2. **Sans extension, Duo Stars est identique.** Chaque extension ajoute des choses, elle n'en retire pas (sauf ce qu'elle réserve à sa propre planète, voir « Réservé »).
+3. **Une planète installée est obligatoire.** On ne peut pas finir la partie sans y passer. Chaque extension déclare au moins un **verrou** ou une **clé** (voir plus bas). C'est le contraire de Cerys ou Corrundum, qui sont facultatives.
+4. **Une planète a son identité.** Ce qui se fabrique sur elle reste sur elle, sauf ce qu'elle exporte volontairement (sa clé), comme les satellites, dont seuls le métal et les données repartent.
+5. **On déclare, Duo applique.** L'extension remplit une fiche. Duo Stars applique toutes les fiches au même endroit, avec les mêmes règles.
+
+## Ce que font les autres mods (novembre 2026)
+
+| Mod | Obligatoire ? | Comment |
+| --- | --- | --- |
+| Cerys, Corrundum | Non | Ne touchent ni aux recettes ni aux recherches du jeu de base |
+| Maraxsis | En partie | Son pack est ajouté aux recherches de fin de partie (bord du système solaire) ; un réglage l'enlève |
+| Muluna | Oui (par défaut) | Première étape après Nauvis ; son pack entre dans des recherches du jeu de base ; un réglage l'enlève |
+| Lignumis | Oui | Planète de départ ; ses packs entrent dans les recherches et les labos |
+
+La plupart utilisent PlanetsLib (lunes, pièces de fusée, outils pour l'arbre de recherche). Duo Stars n'en a pas besoin pour l'instant ; à reconsidérer si on fait des lunes autour des planètes ajoutées.
+
+## La fiche d'une planète
+
+Une extension s'inscrit dans son `data.lua` (ou `data-updates.lua`) :
+
+```lua
+DuoStars.register_world{
+  name = "wax-o",                 -- la planète (space-location)
+  id = 101,                       -- son numéro dans la propriété de surface de Duo (voir « Numéros »)
+  start = true,                   -- la partie commence ici (une seule planète au plus)
+
+  -- Verrou : une recherche de la planète devient prérequise d'une étape du voyage.
+  visits = {
+    {after = "lumen", gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
+  },
+
+  -- Clé : un objet de la planète entre dans une recette de Duo Stars.
+  keys = {
+    {item = "wax-o-titanium-casting", into = "duo-stars-frame-5", amount = 2},
+  },
+
+  -- Réservé : recettes et bâtiments qui n'existent que sur cette planète.
+  local_only = {
+    recipes  = {"wax-o-logicire-belt", "wax-o-logicire-underground", "wax-o-logicire-splitter"},
+    entities = {"wax-o-logicire-belt", "wax-o-logicire-underground", "wax-o-logicire-splitter"},
+  },
+
+  -- Interdit : recettes de Duo Stars qu'on ne peut pas fabriquer sur cette planète.
+  forbidden = {recipes = {"transport-belt", "underground-belt", "splitter"}},
+
+  -- Variantes : la version locale d'un objet commun, réservée à la planète.
+  variants = {
+    {of = "logistic-science-pack", recipe = "wax-o-logistic-science-pack"},
+  },
+}
+```
+
+Tous les champs sont facultatifs, mais `visits` ou `keys` doit être rempli (règle 3).
+
+## Les étapes du voyage
+
+Les verrous se posent sur des étapes nommées, que Duo Stars traduit en recherches. Une extension ne cite jamais directement une recherche de Duo Stars : si Duo Stars change, seule la table des étapes change.
+
+| Étape (`after` / `opens`) | Recherche(s) dans Duo Stars | Moment |
+| --- | --- | --- |
+| `start` | (début de partie) | Avant Nauvis |
+| `nauvis` | `space-platform-thruster` | On quitte Nauvis |
+| `lumen` | `duo-stars-lumen-survey` | Lumen relevé |
+| `inner-planets` | `planet-discovery-vulcanus`, `-fulgora`, `-gleba` | Découverte des planètes intérieures |
+| `inner-satellites` | relevés de Cendre, Ion, Muta | Les trois satellites relevés |
+| `aquilo` | `planet-discovery-aquilo` (et Givre) | Vers Aquilo |
+| `edge` | `promethium-science-pack`, bord du système | Fin de partie |
+
+`visits = {{after = A, gate = G, opens = B}}` veut dire : la planète se visite après l'étape A (sa découverte dépend de A), et sa recherche G est prérequise de l'étape B.
+
+## Les clés
+
+Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une recette de Duo Stars. Elle crée une demande durable : il faut garder la planète en activité, comme les satellites.
+
+- Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche toute la famille du niveau N sans modifier chaque bâtiment, ou un pack scientifique.
+- Une clé ne vise jamais un niveau débloqué avant que la planète soit accessible.
+
+## Numéros (propriété de surface)
+
+Duo Stars a une propriété de surface cachée, `duo-stars-satellite`, qui sert à réserver des recettes à un astre (`satellite.on_site(id)`). Les extensions l'utilisent aussi :
+
+| Numéros | Pour |
+| --- | --- |
+| 1 à 99 | Satellites de Duo Stars (Lumen 1, Cendre 2, Ion 3, Muta 4, Givre 5) |
+| 101 | Wax-O |
+| 102 et plus | Futures planètes, dans l'ordre d'arrivée |
+
+## Ordre de chargement
+
+1. `data.lua` de Duo Stars : crée la table globale `DuoStars` et `register_world`.
+2. `data.lua` / `data-updates.lua` des extensions : créent leurs prototypes et s'inscrivent.
+3. `data-final-fixes.lua` de Duo Stars : applique toutes les fiches (verrous, clés, réservé, interdit, variantes) et vérifie la règle 3.
+4. `data-final-fixes.lua` des extensions : seulement pour des retouches qui ne concernent qu'elles.
+
+## Tests
+
+- `tools\test-load.ps1` de Duo Stars doit passer **sans aucune extension** (Duo Stars identique).
+- Chaque extension a son test de chargement avec Duo Stars, qui vérifie : la fiche est appliquée, les verrous sont dans l'arbre, la clé est dans la recette visée, les recettes réservées ne se fabriquent pas ailleurs.
+
+## Planètes déclarées
+
+| Planète | Mod | Place | Verrou | Clé |
+| --- | --- | --- | --- | --- |
+| Wax-O | `wax-o` | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures | Pièces coulées en titane → châssis de niveau 5 |
