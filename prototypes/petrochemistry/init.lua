@@ -9,7 +9,7 @@
 --     rocket fuel);
 --   * glycol cools the hot recipes from tier 4 up (alloys, boards 4 to 6),
 --     comes back hot and is cooled again in the cooling tower.
--- The buildings borrow vanilla sprites for now (prototypes/petrochemistry/looks.lua).
+-- The buildings' 3D looks and research pictures are in prototypes/petrochemistry/looks.lua.
 
 local graphics = require("lib.graphics")
 local recipes = require("lib.recipes")
@@ -330,7 +330,8 @@ local function technology(params)
   local effects = {}
   for _, unlocked in pairs(params.recipes) do table.insert(effects, {type = "unlock-recipe", recipe = unlocked}) end
   data:extend({{
-    type = "technology", name = params.name, icons = tech_icons(params.icon, params.fluid),
+    type = "technology", name = params.name,
+    icons = looks.technology_icons(params.name) or tech_icons(params.icon, params.fluid),
     prerequisites = params.prerequisites, effects = effects,
     unit = {count = params.count, time = params.time or 30, ingredients = ingredients},
   }})

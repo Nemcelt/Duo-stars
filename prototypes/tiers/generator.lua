@@ -185,6 +185,11 @@ function generator.generate(lines)
         proto.localised_name = localised_name
         proto.localised_description = nil
         line.stats(proto, base, tier, source)
+        local deep_category = config.deep_mining.lines[line.id]
+        if deep_category and tier >= config.deep_mining.min_tier then
+          proto.resource_categories = table.deepcopy(proto.resource_categories or {"basic-solid"})
+          table.insert(proto.resource_categories, deep_category)
+        end
         if line.paint == "tint" then
           graphics.tint_tier(proto, tier)
         elseif not line.painted then

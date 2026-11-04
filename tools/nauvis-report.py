@@ -424,7 +424,7 @@ class Economy:
 def trigger_place(world, eco, trig):
     """Surface where a trigger technology is done, and what it costs to make."""
     typ = trig["type"]
-    if typ in ("craft-item", "craft-fluid"):
+    if typ in ("craft-item", "craft-fluid", "send-item-to-orbit"):
         item = trig.get("item") or trig.get("fluid")
         item = item if isinstance(item, str) else item.get("name")
         if not eco.obtainable(item):
@@ -455,7 +455,7 @@ def trigger_place(world, eco, trig):
                 if res and all(r in world.raw[s] for r in res):
                     return s, None, 0
         return None, None, 0
-    # capture-spawner, create-space-platform, send-item-to-orbit, scripted
+    # capture-spawner, create-space-platform, scripted
     return LABS, None, 0
 
 
@@ -570,6 +570,10 @@ def measure(world, eco, act, name, milestones, opened, required, optional):
                 triggers.append((t, s))
                 if s and item and count:
                     eco.produce(s, item, count, kind + ":trigger")
+                    # an item sent to orbit also costs the rocket that carries it
+                    if trig["type"] == "send-item-to-orbit" and eco.obtainable("rocket-part"):
+                        parts = world.entities.get("rocket-silo", {}).get("rocket_parts_required", 50)
+                        eco.produce(s, "rocket-part", parts, kind + ":trigger")
             elif u:
                 count = u.get("count") or 0
                 st["lab_s"] += count * u["time"]

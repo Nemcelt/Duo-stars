@@ -86,6 +86,16 @@ config.material_kits = {
   {min_side = 2, kit = "small"},
 }
 
+-- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
+-- the lines below also mine these resource categories.
+config.deep_mining = {
+  min_tier = 3,
+  lines = {
+    ["electric-mining-drill"] = "duo-stars-deep",
+    pumpjack = "duo-stars-deep-fluid",
+  },
+}
+
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 

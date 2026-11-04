@@ -24,6 +24,48 @@ script.on_init(function()
     report(amount > 0, "Nauvis has " .. name .. " (" .. amount .. " tiles)")
   end
 
+  -- Deep deposits: none within 450 tiles of the spawn, some further out
+  -- (more chunks for them: they are rare), and only tier 3+ mines them.
+  nauvis.request_to_generate_chunks({0, 0}, 24)
+  nauvis.force_generate_chunk_requests()
+  local deep_ores = {"duo-stars-deep-iron-ore", "duo-stars-deep-copper-ore", "duo-stars-deep-lead-ore", "duo-stars-deep-tin-ore"}
+  local deep_all = {"duo-stars-deep-crude-oil"}
+  for _, name in pairs(deep_ores) do table.insert(deep_all, name) end
+  local near = nauvis.count_entities_filtered{name = deep_all, position = {0, 0}, radius = 450}
+  report(near == 0, "no deep deposit within 450 tiles of the spawn (" .. near .. ")")
+  local found, total = {}, 0
+  for _, name in pairs(deep_all) do
+    local amount, tiles = 0, 0
+    for _, entity in pairs(nauvis.find_entities_filtered{name = name}) do
+      amount = amount + entity.amount
+      tiles = tiles + 1
+    end
+    if name ~= "duo-stars-deep-crude-oil" then total = total + tiles end
+    table.insert(found, string.format("%s %d tiles, %.0f per tile", name:gsub("duo%-stars%-deep%-", ""), tiles,
+      tiles > 0 and amount / tiles or 0))
+  end
+  report(total > 0, "Nauvis has deep ores far out (" .. table.concat(found, "; ") .. ")")
+  local function per_tile(name, area)
+    local amount, tiles = 0, 0
+    for _, entity in pairs(nauvis.find_entities_filtered{name = name, area = area}) do
+      amount = amount + entity.amount
+      tiles = tiles + 1
+    end
+    return tiles > 0 and amount / tiles or 0, tiles
+  end
+  local iron = per_tile("iron-ore")
+  report(true, string.format("for comparison: iron ore %.0f per tile; lead ore near the spawn %.0f per tile",
+    iron, per_tile("duo-stars-lead-ore", {{-150, -150}, {150, 150}})))
+  local function mines(entity, category)
+    local proto = prototypes.entity[entity]
+    return proto ~= nil and proto.resource_categories[category] == true
+  end
+  report(mines("duo-stars-electric-mining-drill-3", "duo-stars-deep") and mines("duo-stars-electric-mining-drill-6", "duo-stars-deep")
+    and not mines("duo-stars-electric-mining-drill-2", "duo-stars-deep") and not mines("electric-mining-drill", "duo-stars-deep")
+    and mines("duo-stars-pumpjack-3", "duo-stars-deep-fluid") and not mines("duo-stars-pumpjack-2", "duo-stars-deep-fluid")
+    and not mines("pumpjack", "duo-stars-deep-fluid"),
+    "only tier 3+ electric mining drills and pumpjacks mine deep deposits")
+
   -- Every satellite generates land and its exclusive ore.
   for name, planet in pairs(game.planets) do
     if string.find(name, "^duo%-stars%-") then
@@ -55,6 +97,30 @@ script.on_init(function()
     end
     return true
   end
+  -- Survey probes: each survey needs its probe, launched from Nauvis.
+  local probes_ok, probe_errors = true, {}
+  for _, key in pairs({"lumen", "cendre", "ion", "muta", "givre"}) do
+    local probe = "duo-stars-" .. key .. "-probe"
+    local survey = prototypes.technology["duo-stars-" .. key .. "-survey"]
+    local technology = prototypes.technology[probe]
+    local recipe = prototypes.recipe[probe]
+    local trigger = technology and technology.research_trigger
+    local launched = trigger and (type(trigger.item) == "table" and trigger.item.name or trigger.item)
+    local ok = survey and technology and recipe and survey.prerequisites[probe] ~= nil
+      and trigger and trigger.type == "send-item-to-orbit" and launched == probe
+      and technology.prerequisites["duo-stars-" .. key .. "-discovery"] ~= nil
+      and allowed_on(recipe.surface_conditions, game.planets.nauvis)
+    for planet_name, planet in pairs(game.planets) do
+      if planet_name ~= "nauvis" and allowed_on(recipe and recipe.surface_conditions, planet) then
+        ok = false
+        table.insert(probe_errors, probe .. " can be made on " .. planet_name)
+      end
+    end
+    if not ok then probes_ok = false table.insert(probe_errors, probe) end
+  end
+  report(probes_ok, "each survey needs its probe, made on Nauvis only and launched to orbit"
+    .. (#probe_errors > 0 and (": " .. table.concat(probe_errors, ", ")) or ""))
+
   local AUTONOMY = {
     ["duo-stars-lumen"] = {"duo-stars-lumen-silo", "rocket-part", "duo-stars-lumen-data", "duo-stars-prism",
       "duo-stars-flux-lantern", "stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt",

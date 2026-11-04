@@ -15,13 +15,43 @@ local tints = {
   brine = {r = 0.85, g = 0.95, b = 1.00, a = 1},
 }
 
-resources.ore{name = "duo-stars-lead-ore", tint = tints.lead, map_color = {0.35, 0.37, 0.50}, base_density = 6, starting = true}
-resources.ore{name = "duo-stars-tin-ore", tint = tints.tin, map_color = {0.80, 0.80, 0.75}, base_density = 6, starting = true}
-resources.ore{name = "duo-stars-quartz", tint = tints.quartz, map_color = {0.90, 0.70, 0.85}, base_density = 4, spots_per_km2 = 2, starting = true}
+-- Small starting patches (starting_size), richer patches further out
+-- (richer_far, lib/resources.lua): the rich ones are reached by train.
+resources.ore{name = "duo-stars-lead-ore", tint = tints.lead, map_color = {0.35, 0.37, 0.50}, base_density = 6, starting = true,
+  starting_size = 0.8, richer_far = true}
+resources.ore{name = "duo-stars-tin-ore", tint = tints.tin, map_color = {0.80, 0.80, 0.75}, base_density = 6, starting = true,
+  starting_size = 0.8, richer_far = true}
+resources.ore{name = "duo-stars-quartz", tint = tints.quartz, map_color = {0.90, 0.70, 0.85}, base_density = 4, spots_per_km2 = 2,
+  starting = true, starting_size = 0.8, richer_far = true}
 resources.fluid_well{name = "duo-stars-natural-gas-well", fluid = "duo-stars-natural-gas", tint = tints.gas, map_color = {0.55, 0.80, 0.35},
   spots_per_km2 = 2.5}
 resources.fluid_well{name = "duo-stars-brine-well", fluid = "duo-stars-brine", tint = tints.brine, map_color = {0.70, 0.85, 0.95},
   spots_per_km2 = 3.5}
+
+-- Deep deposits (docs/NAUVIS.md, part D): the same ores, very rich, none
+-- within 450 tiles of the spawn, mined only by tier 3+ electric mining drills
+-- and pumpjacks. Darker sprites with a violet or teal sheen (tools/make-graphics.py),
+-- a map colour of their own. Iron ore has a base density of 10 and 2.5
+-- patches per km2 in the game; deep deposits are five times rarer and three
+-- times as dense: about eight times as much ore per tile.
+local deep = {
+  {name = "duo-stars-deep-iron-ore", result = "iron-ore", tint = {r = 0.45, g = 0.50, b = 0.80, a = 1},
+    map_color = {0.30, 0.32, 0.75}},
+  {name = "duo-stars-deep-copper-ore", result = "copper-ore", tint = {r = 0.85, g = 0.40, b = 0.45, a = 1},
+    map_color = {0.75, 0.22, 0.38}},
+  {name = "duo-stars-deep-lead-ore", result = "duo-stars-lead-ore", tint = {r = 0.40, g = 0.38, b = 0.60, a = 1},
+    map_color = {0.26, 0.20, 0.45}},
+  {name = "duo-stars-deep-tin-ore", result = "duo-stars-tin-ore", tint = {r = 0.75, g = 0.72, b = 0.85, a = 1},
+    map_color = {0.62, 0.56, 0.78}},
+}
+for _, ore in pairs(deep) do
+  resources.deep_ore{name = ore.name, result = ore.result, tint = ore.tint, map_color = ore.map_color,
+    base_density = 30, spots_per_km2 = 0.5, order = "b-d"}
+end
+-- Deep oil: crude oil wells of at least 1M (333 %), about 2.9M (950 %) on
+-- average on the test map, against 300k to 1M for the game's wells.
+resources.deep_well{name = "duo-stars-deep-crude-oil", fluid = "crude-oil", tint = {r = 0.55, g = 0.30, b = 0.65, a = 1},
+  map_color = {0.42, 0.10, 0.48}, base_density = 30, spots_per_km2 = 1, additional_richness = 1000000}
 
 local function fluid(name, source, tint)
   local proto = table.deepcopy(data.raw.fluid[source])

@@ -1503,6 +1503,14 @@ import trade_parts  # noqa: E402 - trade parts of building tiers, in their own f
 
 trade_parts.register(globals())
 
+import probe  # noqa: E402 - survey probes, in their own file
+
+probe.register(globals())
+
+import petrochemistry  # noqa: E402 - the Nauvis petrochemistry buildings, in their own file
+
+petrochemistry.register(globals())
+
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -1517,6 +1525,8 @@ def main():
             render_turret(name.replace("duo-stars-", ""))
         if name == binary.NAME:
             binary.render_entity()
+        if name in petrochemistry.NAMES:
+            petrochemistry.render_entity(name)
     print("done:", BUILD)
 
 

@@ -130,7 +130,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 
 ### Fait (5 novembre 2026)
 
-*Fait : la pétrochimie côté jeu (`prototypes/petrochemistry/`), les niveaux des bâtiments à fluides et des trains (`prototypes/tiers/lines.lua`). Les sept nouveaux bâtiments ont un aspect provisoire (sprite du jeu teinté, icône du jeu teintée avec le fluide dans le coin) ; tout leur aspect est dans `prototypes/petrochemistry/looks.lua`, une entrée par bâtiment, à remplacer par les modèles 3D. Les icônes des fluides et du PVC sont faites par `tools/make-graphics.py` (`--only icons`).*
+*Fait : la pétrochimie côté jeu (`prototypes/petrochemistry/`), les niveaux des bâtiments à fluides et des trains (`prototypes/tiers/lines.lua`). Les sept nouveaux bâtiments ont leur modèle 3D (`tools/models/petrochemistry.py`, planches par `tools/models/petrochemistry_art.py`) ; tout leur aspect est dans `prototypes/petrochemistry/looks.lua`, une entrée par bâtiment. Les icônes des fluides et du PVC sont faites par `tools/make-graphics.py` (`--only icons`).*
 
 **Recettes** (temps à vitesse 1) :
 
@@ -268,16 +268,27 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une **sonde de relevé** lancée par une fusée de Nauvis (recherche à déclencheur « envoyer en orbite »). Le satellite reste autonome : rien n'y arrive. Mais pendant que l'un relève le satellite, l'autre fabrique et lance la sonde. Les noms des recherches de relevé ne changent pas : la table des étapes de `docs/ADDONS.md` reste valable.
 
+*Fait (5 novembre 2026) : `prototypes/survey-probes.lua`. Une recherche à déclencheur « envoyer en orbite » ne distingue pas les satellites : chaque satellite a donc sa sonde (objet, recette et recherche `duo-stars-<satellite>-probe`, avec `lumen`, `cendre`, `ion`, `muta`, `givre`). La recette est débloquée par la découverte du satellite et ne se fait que sur Nauvis (pression 1000 et aucun satellite : ni Vulcanus, Fulgora, Gleba, Aquilo, ni les plateformes, ni Waxo à 1100 ni Magneta à 900). La sonde pèse une tonne (une par fusée) et part toute seule dès qu'elle est dans la fusée (`send_to_orbit_mode = "automated"`) ; sa recherche n'a que la découverte comme prérequis et devient un prérequis du relevé. L'ordre marche donc à deux : découverte avant de partir, puis l'un relève le satellite pendant que l'autre fabrique et lance la sonde ; le relevé se termine quand les deux sont faits. Coût (table `PROBES` du fichier, plus les 50 pièces de la fusée) : Lumen 10 structures légères, 10 processeurs, 4 panneaux solaires, 2 radars, 20 PVC, 10 carburants pour fusée ; Cendre, Ion et Muta 20 structures, 20 processeurs, 4 panneaux, 2 radars, 20 plaques de titane (le métal de Lumen), 10 carburants ; Givre 40 structures, 40 processeurs, 4 panneaux, 2 radars, 10 plaques d'or, 10 d'argent, 10 barres de mutanium, 20 carburants. Icônes et images de recherche : modèle 3D (`tools/models/probe.py`), une sonde dorée à deux ailes solaires, avec des feux de la couleur du satellite. Choix : on n'empêche pas par script de lancer une sonde depuis un satellite (il faudrait l'y apporter dans son inventaire ; elle a de toute façon été faite sur Nauvis). `tools/nauvis-report.py` compte maintenant les déclencheurs « envoyer en orbite » comme du travail fait là où l'objet se fabrique, fusée comprise.*
+
 ### Gisements profonds
 
 - Les gisements de départ de plomb, d'étain et de quartz restent petits. Les gisements riches sont loin, comme sur les satellites : il faut des trains.
 - Une nouvelle catégorie de ressource, les **gisements profonds** (fer, cuivre, plomb, étain, pétrole), très riches et loin du départ, qui ne s'exploitent qu'avec les foreuses et les pompes à pétrole de niveau 3 et plus.
+
+*Fait (5 novembre 2026) :*
+
+- *Plomb, étain, quartz : gisement de départ plus petit (rayon ×0,8) et richesse qui grandit avec la distance, en plus de celle du jeu (`duo_stars_nauvis_richness` dans `lib/resources.lua` : ×0,6 au départ, ×1 vers 160 cases, ×2 à 560, ×4 à partir de 1 360). Carte de test : plomb près du départ 1 273 par case, contre 5 407 pour le fer.*
+- *Gisements profonds (`prototypes/nauvis-resources.lua`) : `duo-stars-deep-iron-ore`, `-copper-ore`, `-lead-ore`, `-tin-ore`, qui donnent le minerai ordinaire, et `duo-stars-deep-crude-oil` (pétrole brut). Catégories `duo-stars-deep` (solide) et `duo-stars-deep-fluid` (pétrole), un seul réglage de carte « Gisements profonds ». Aucun à moins de 450 cases du départ (apparition sur 50 cases), puis richesse ×1 à 450 cases jusqu'à ×4 à 1 950 (`duo_stars_deep_richness`). Densité 30 (fer du jeu : 10), 0,5 gisement par km² (fer : 2,5). Puits profonds : au moins 1 M (333 %). Carte de test (±768 cases) : environ 50 k par case de minerai profond (9 fois le fer), puits profonds de 2,9 M en moyenne (950 %).*
+- *Seuls les niveaux 3 à 6 de la foreuse électrique et de la pompe à pétrole les exploitent : `config.deep_mining` (`prototypes/tiers/config.lua`) donne le niveau minimal et la catégorie par famille, le générateur l'ajoute. La grande foreuse de Space Age n'en a pas (elle n'a pas de niveaux).*
+- *Graphismes : minerais du jeu plus sombres avec un reflet violet (sarcelle pour le plomb), `python tools\make-graphics.py --only ores` ; pétrole profond teinté violet. Le test de chargement vérifie : aucun gisement profond à moins de 450 cases, des minerais profonds plus loin, et seuls les niveaux 3 et plus les exploitent.*
 
 ### Défense automatisée
 
 - Les attaques grandissent avec la taille de la base et sa pollution, y compris quand personne n'est sur Nauvis.
 - Les Titans visent les avant-postes isolés (gisements profonds, gares) : il faut défendre le réseau ferroviaire, pas seulement la base.
 - Outils : niveaux de l'artillerie et des wagons d'artillerie, murs et portes à niveaux, tourelle réparatrice, et le Rempart planétaire.
+
+*Pas encore fait : les deux premiers points demandent un nouveau script (taille de la base, choix des avant-postes, ordres aux Titans) que `scripts/enemies.lua` (réglages posés au départ) et `prototypes/titans.lua` (prototypes seuls) n'ont pas. Le jeu fait déjà grandir les attaques avec la pollution, même sans joueur sur Nauvis (toutes les surfaces sont simulées). À faire avec les chantiers ou le Rempart planétaire.*
 
 ### Trains et robots
 
@@ -306,6 +317,15 @@ Mesuré le 4 novembre 2026, avant la refonte (`python tools\nauvis-report.py`, d
 - Les packs de production et d'utilité n'entrent qu'à l'acte V (découverte d'Aquilo) : c'est là que tombe tout le facultatif des niveaux 4 à 6, d'où les chiffres de V et VI.
 - Le modèle fait l'objet là où il peut se faire avec les ressources locales, sinon il l'importe (les satellites n'importent rien). Une recherche exigée par un acte suivant reste comptée dans cet acte, même si elle est faisable plus tôt (ligne « Déjà faisables » du rapport).
 
+*Mesuré le 5 novembre 2026, après la pétrochimie, les pièces métier et la sonde de relevé (même outil, Normal, Duo Stars seul), acte II bis :*
+
+| Acte | Recherches (Nauvis / mixte / ailleurs) | Labo Nauvis | Labo mixte | Labo ailleurs | Artisanat Nauvis | Artisanat ailleurs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| II bis chemin | 7 / 0 / 5 | 55,7 k s | 0 s | 6 000 s | 260,4 k s | 15,5 k s |
+| II bis total | 34 / 2 / 5 | 204,9 k s | 27,0 k s | 6 000 s | 1,47 M s | 40,4 k s |
+
+*Le chemin de Lumen demande maintenant sur Nauvis la sonde et sa fusée (déclencheurs : 11,3 k bruts, 35,2 k s d'artisanat) et ce qu'il faut pour la faire (PVC donc vapocraquage et gaz naturel, glycol, radar, énergie solaire). Le joueur de Nauvis a plus d'artisanat sur le chemin (260 k s) que celui de Lumen (15,5 k s), en plus des gisements profonds à ouvrir avec le niveau 3.*
+
 ## Waxo & Magneta
 
 - **L'acte I ne change pas** : aucune science verte avant Nauvis, donc rien de la pétrochimie.
@@ -321,7 +341,7 @@ Mesuré le 4 novembre 2026, avant la refonte (`python tools\nauvis-report.py`, d
 3. `tools/nauvis-report.py`, pour mesurer avant de changer.
 4. Pétrochimie, niveaux des bâtiments à fluides et des trains.
 5. Pièces métier.
-6. Gisements profonds et sonde de relevé.
+6. Gisements profonds et sonde de relevé. *Fait, sauf la défense automatisée.*
 7. Chantiers de Nauvis.
 8. Retouches de Waxo & Magneta.
 

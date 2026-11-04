@@ -1,79 +1,269 @@
--- Temporary looks of the Nauvis petrochemistry buildings, until their 3D
--- models exist (tools/models): a tinted vanilla sprite, and an icon made of
--- the vanilla icon (tinted too) with the building's main fluid in a corner.
+-- Looks of the Nauvis petrochemistry buildings: the 3D models of
+-- tools/models/petrochemistry.py (python tools/models/make.py <building>).
 --
--- Everything about how a building looks is in this file. To swap in the real
--- sprites, change the building's entry in `looks.buildings` (or give it a
--- `graphics` function returning its graphics_set and icons); nothing else
--- refers to the vanilla sprites.
+-- Everything about how a building looks is in this file: its entry in
+-- `looks.buildings` (a `graphics` function returning its graphics_set and
+-- icons). Each building has, per direction, a body sprite and its shadow
+-- (the colour animated parts, like the cooling fan, as an extra layer), a glow
+-- drawn while working (additive, its animated parts: flare flame, arc,
+-- sparks), a light, and the vanilla steam or fumes where it has some. The
+-- tier paint (tools/make-graphics.py --only tiers) recolours the saturated
+-- paint bands of the body sprites.
 
 local graphics = require("lib.graphics")
 
 local looks = {}
 
-local function tinted(node, tint)
-  local copy = table.deepcopy(node)
-  graphics.tint_sprites(copy, tint)
-  return copy
-end
+local DIRECTIONS = {"north", "east", "south", "west"}
 
--- Vanilla building icon, tinted, with the fluid in the top-right corner (the
--- tier number goes bottom-right and the material mark top-left).
-local function icons(icon_item, fluid, tint)
-  local layers = graphics.base_icons(data.raw.item[icon_item])
-  for _, layer in pairs(layers) do layer.tint = tint end
-  table.insert(layers, {icon = graphics.path("icons/" .. fluid .. ".png"), icon_size = 64, scale = 0.25, shift = {8, -8}})
-  return layers
-end
-
--- graphics_set of a vanilla crafting machine or furnace.
-local function machine(type, name)
-  return function(tint)
-    return tinted(data.raw[type][name].graphics_set, tint)
-  end
-end
-
--- graphics_set from a vertical 3x5 generator (steam engine, steam turbine):
--- its north and east pictures become the four directions of the machine.
-local function column(name)
-  return function(tint)
-    local pictures = data.raw.generator[name].pictures
-    local vertical = tinted(pictures.north.animation, tint)
-    local horizontal = tinted(pictures.east.animation, tint)
-    return {animation = {north = vertical, east = horizontal, south = vertical, west = horizontal}}
-  end
-end
-
--- One entry per building: the vanilla look it borrows, the icon it starts
--- from, the fluid shown on the icon, and the tint.
-looks.buildings = {
-  ["duo-stars-gas-plant"] = {sprite = machine("assembling-machine", "oil-refinery"), icon = "oil-refinery",
-    fluid = "duo-stars-natural-gas", tint = {r = 0.80, g = 1.00, b = 0.70, a = 1}},
-  ["duo-stars-steam-cracker"] = {sprite = column("steam-engine"), icon = "steam-engine",
-    fluid = "duo-stars-ethylene", tint = {r = 1.00, g = 0.80, b = 0.95, a = 1}},
-  ["duo-stars-chlor-alkali-cell"] = {sprite = machine("assembling-machine", "chemical-plant"), icon = "chemical-plant",
-    fluid = "duo-stars-chlorine", tint = {r = 0.90, g = 1.00, b = 0.55, a = 1}},
-  ["duo-stars-air-separator"] = {sprite = column("steam-turbine"), icon = "steam-turbine",
-    fluid = "duo-stars-oxygen", tint = {r = 0.70, g = 0.85, b = 1.00, a = 1}},
-  ["duo-stars-arc-furnace"] = {sprite = machine("furnace", "electric-furnace"), icon = "electric-furnace",
-    fluid = "duo-stars-nitric-acid", tint = {r = 0.85, g = 0.70, b = 1.00, a = 1}},
-  ["duo-stars-oxygen-converter"] = {sprite = machine("furnace", "electric-furnace"), icon = "electric-furnace",
-    fluid = "duo-stars-oxygen", tint = {r = 1.00, g = 0.72, b = 0.50, a = 1}},
-  ["duo-stars-cooling-tower"] = {sprite = machine("assembling-machine", "assembling-machine-3"), icon = "assembling-machine-3",
-    fluid = "duo-stars-glycol", tint = {r = 0.70, g = 1.00, b = 0.95, a = 1}},
+-- Frames of every sheet: frame size in pixels (64 per tile, drawn at scale
+-- 0.5), shift in tiles per rendered direction, and screen points (tiles) of
+-- the flame, chimney or window a light or smoke comes from. Written by
+-- tools/models/petrochemistry_art.py (--lua); its --check compares the two.
+local SHEETS = {
+  ["gas-plant"] = {
+    directions = {"north", "east", "south", "west"},
+    body = {width = 336, height = 572, shift = {north = {0, -1.921875}, east = {0, -1.421875}, south = {0, -0.375}, west = {0, -1.921875}}},
+    shadow = {width = 712, height = 408, shift = {north = {2.84375, 0.09375}, east = {2.84375, 0.46875}, south = {2.15625, 0.46875}, west = {1.296875, 0.375}}},
+    anims = {
+      flame = {kind = "glow", frames = 16, line_length = 8, width = 52, height = 76,
+        shift = {north = {1.5625, -6.328125}, east = {1.546875, -3.203125}, south = {-1.5625, -3.203125}, west = {-1.546875, -6.328125}}},
+    },
+    points = {
+      flame = {north = {1.546875, -6.296875}, east = {1.546875, -3.203125}, south = {-1.546875, -3.203125}, west = {-1.546875, -6.296875}},
+    },
+  },
+  ["steam-cracker"] = {
+    directions = {"north", "east", "south", "west"},
+    body = {width = 336, height = 508, shift = {north = {0, -1.203125}, east = {0, -1.796875}, south = {0, -1.40625}, west = {0, -1.796875}}},
+    shadow = {width = 656, height = 372, shift = {north = {2.796875, 0.1875}, east = {2.203125, 0.3125}, south = {2.796875, 0.1875}, west = {2.390625, 0.34375}}},
+    anims = {
+    },
+    points = {
+      fire = {north = {0, -0.09375}, east = {-0.703125, -0.796875}, south = {0, -1.5}, west = {0.703125, -0.796875}},
+    },
+  },
+  ["chlor-alkali-cell"] = {
+    directions = {"north", "east"},
+    body = {width = 212, height = 272, shift = {north = {-0.046875, -0.578125}, east = {0, -0.5}}},
+    shadow = {width = 336, height = 248, shift = {north = {0.859375, 0.109375}, east = {0.890625, 0.171875}}},
+    anims = {
+    },
+    points = {
+      sight = {north = {0, -2.296875}, east = {0.953125, -1.34375}},
+    },
+  },
+  ["air-separator"] = {
+    directions = {"north", "east"},
+    body = {width = 336, height = 556, shift = {north = {0, -1.78125}, east = {0, -1.6875}}},
+    shadow = {width = 700, height = 360, shift = {north = {2.890625, 0.09375}, east = {2.75, 0.546875}}},
+    anims = {
+    },
+    points = {
+      cold = {north = {0.25, -2.953125}, east = {0.953125, -1.75}},
+    },
+  },
+  ["arc-furnace"] = {
+    directions = {"north", "east"},
+    body = {width = 204, height = 360, shift = {north = {0, -1.265625}, east = {0, -0.9375}}},
+    shadow = {width = 460, height = 264, shift = {north = {1.859375, 0.09375}, east = {1.859375, 0.328125}}},
+    anims = {
+      arc = {kind = "glow", frames = 8, line_length = 8, width = 72, height = 84,
+        shift = {north = {-0.09375, -1.046875}, east = {-0.09375, -1.265625}}},
+    },
+    points = {
+      fumes = {north = {-1, -2.953125}, east = {0.84375, -3.09375}},
+    },
+  },
+  ["oxygen-converter"] = {
+    directions = {"north", "east"},
+    body = {width = 204, height = 376, shift = {north = {0, -1.375}, east = {0, -1.265625}}},
+    shadow = {width = 484, height = 252, shift = {north = {1.984375, 0.09375}, east = {2.0625, 0.25}}},
+    anims = {
+      sparks = {kind = "glow", frames = 8, line_length = 8, width = 152, height = 188,
+        shift = {north = {0.125, -2.140625}, east = {-0.140625, -2.109375}}},
+    },
+    points = {
+      mouth = {north = {0, -2.203125}, east = {-0.09375, -2.296875}},
+    },
+  },
+  ["cooling-tower"] = {
+    directions = {"north", "east"},
+    body = {width = 212, height = 348, shift = {north = {0, -1.15625}, east = {0, -1.15625}}},
+    shadow = {width = 440, height = 264, shift = {north = {1.734375, 0.328125}, east = {1.734375, 0.34375}}},
+    anims = {
+      fan = {kind = "color", frames = 8, line_length = 8, width = 116, height = 120,
+        shift = {north = {0, -2.4375}, east = {0, -2.4375}}},
+    },
+    points = {
+      steam = {north = {0, -2.75}, east = {0, -2.75}},
+    },
+  },
 }
+
+local function merge(t, extra)
+  for k, v in pairs(extra or {}) do t[k] = v end
+  return t
+end
+
+-- Rendered direction and sheet column for game direction i (1 to 4): a
+-- building drawn in two directions shows north for south and east for west.
+local function rendered(sheet, i)
+  local column = (i - 1) % #sheet.directions
+  return sheet.directions[column + 1], column
+end
+
+local function file(key, suffix)
+  return graphics.path("entity/" .. key .. "/" .. key .. suffix .. ".png")
+end
+
+-- One frame of a sheet with a frame per rendered direction.
+local function still(key, suffix, part, column, dir, extra)
+  return merge({
+    filename = file(key, suffix), width = part.width, height = part.height, x = column * part.width, y = 0,
+    shift = part.shift[dir], scale = 0.5,
+  }, extra)
+end
+
+-- The frames of an animated part in direction `dir`.
+local function moving(key, name, anim, dir, speed, extra)
+  return merge({
+    filename = file(key, "-" .. name .. "-" .. dir), width = anim.width, height = anim.height,
+    frame_count = anim.frames, line_length = anim.line_length, shift = anim.shift[dir], scale = 0.5,
+    animation_speed = speed,
+  }, extra)
+end
+
+-- north_position, east_position... of a working visualisation at `point`.
+local function positions(sheet, point, visualisation)
+  for i, direction in ipairs(DIRECTIONS) do
+    local dir = rendered(sheet, i)
+    visualisation[direction .. "_position"] = sheet.points[point][dir]
+  end
+  return visualisation
+end
+
+-- The chemical plant's rising smoke (outer and inner), from `point`, tinted.
+local function vanilla_smoke(sheet, point, tint)
+  local out = {}
+  local plant = data.raw["assembling-machine"]["chemical-plant"]
+  for _, visualisation in pairs(plant and plant.graphics_set.working_visualisations or {}) do
+    local animation = visualisation.animation
+    if animation and animation.filename and string.find(animation.filename, "smoke", 1, true) then
+      local copy = table.deepcopy(visualisation)
+      copy.apply_recipe_tint = nil
+      copy.animation.tint = tint
+      table.insert(out, positions(sheet, point, copy))
+    end
+  end
+  return out
+end
+
+-- graphics_set and icons of a building from its sheets. `look`: light =
+-- {point, color, size, intensity, flicker}, speeds of the animated parts,
+-- glow_flicker (the windows flicker like fire), smoke = {point, tint}.
+local function model(key, look)
+  return function()
+    local sheet = SHEETS[key]
+    local frames, colour_part = 1, nil
+    for name, anim in pairs(sheet.anims) do
+      if anim.kind == "color" then frames, colour_part = anim.frames, name end
+    end
+    local speed = colour_part and look.speeds[colour_part] or nil
+    local still_frames = frames > 1 and {frame_count = 1, repeat_count = frames, animation_speed = speed} or {}
+    local animation, glow = {}, {fadeout = true, effect = look.glow_flicker and "flicker" or nil}
+    local parts = {}
+    for name, anim in pairs(sheet.anims) do
+      if anim.kind == "glow" then parts[name] = {fadeout = true} end
+    end
+    for i, direction in ipairs(DIRECTIONS) do
+      local dir, column = rendered(sheet, i)
+      local layers = {
+        still(key, "", sheet.body, column, dir, still_frames),
+        still(key, "-shadow", sheet.shadow, column, dir, merge({draw_as_shadow = true}, still_frames)),
+      }
+      if colour_part then
+        table.insert(layers, moving(key, colour_part, sheet.anims[colour_part], dir, speed))
+      end
+      animation[direction] = {layers = layers}
+      glow[direction .. "_animation"] = still(key, "-glow", sheet.body, column, dir,
+        {draw_as_glow = true, blend_mode = "additive"})
+      for name, visualisation in pairs(parts) do
+        visualisation[direction .. "_animation"] = moving(key, name, sheet.anims[name], dir, look.speeds[name],
+          {draw_as_glow = true, blend_mode = "additive"})
+      end
+    end
+    local visualisations = {glow}
+    for _, name in ipairs({"flame", "arc", "sparks"}) do
+      if parts[name] then table.insert(visualisations, parts[name]) end
+    end
+    local light = look.light
+    table.insert(visualisations, positions(sheet, light.point, {
+      fadeout = true, effect = light.flicker and "flicker" or nil,
+      light = {intensity = light.intensity, size = light.size, color = light.color},
+    }))
+    if look.smoke then
+      for _, smoke in ipairs(vanilla_smoke(sheet, look.smoke.point, look.smoke.tint)) do
+        table.insert(visualisations, smoke)
+      end
+    end
+    return {animation = animation, working_visualisations = visualisations}, graphics.icon("duo-stars-" .. key)
+  end
+end
+
+looks.buildings = {
+  ["duo-stars-gas-plant"] = {graphics = model("gas-plant", {
+    speeds = {flame = 0.4},
+    light = {point = "flame", color = {r = 1, g = 0.55, b = 0.2}, size = 9, intensity = 0.6, flicker = true},
+  })},
+  ["duo-stars-steam-cracker"] = {graphics = model("steam-cracker", {
+    speeds = {}, glow_flicker = true,
+    light = {point = "fire", color = {r = 1, g = 0.5, b = 0.2}, size = 7, intensity = 0.45, flicker = true},
+  })},
+  ["duo-stars-chlor-alkali-cell"] = {graphics = model("chlor-alkali-cell", {
+    speeds = {},
+    light = {point = "sight", color = {r = 0.75, g = 1, b = 0.3}, size = 4, intensity = 0.3},
+  })},
+  ["duo-stars-air-separator"] = {graphics = model("air-separator", {
+    speeds = {},
+    light = {point = "cold", color = {r = 0.4, g = 0.7, b = 1}, size = 6, intensity = 0.4},
+  })},
+  ["duo-stars-arc-furnace"] = {graphics = model("arc-furnace", {
+    speeds = {arc = 0.35},
+    light = {point = "fumes", color = {r = 0.7, g = 0.45, b = 1}, size = 7, intensity = 0.6, flicker = true},
+    smoke = {point = "fumes", tint = {r = 1, g = 0.55, b = 0.22, a = 0.9}},
+  })},
+  ["duo-stars-oxygen-converter"] = {graphics = model("oxygen-converter", {
+    speeds = {sparks = 0.5},
+    light = {point = "mouth", color = {r = 1, g = 0.6, b = 0.25}, size = 8, intensity = 0.6, flicker = true},
+  })},
+  ["duo-stars-cooling-tower"] = {graphics = model("cooling-tower", {
+    speeds = {fan = 0.5},
+    light = {point = "steam", color = {r = 0.8, g = 0.95, b = 1}, size = 3, intensity = 0.2},
+    smoke = {point = "steam", tint = {r = 1, g = 1, b = 1, a = 1}},
+  })},
+}
+
+-- Research pictures rendered from the models (tools/models/make.py
+-- TECHNOLOGIES): research name -> 256 px picture.
+looks.technologies = {}
+for _, name in ipairs({"duo-stars-natural-gas", "duo-stars-brine-electrolysis", "duo-stars-steam-cracking",
+    "duo-stars-air-separation", "duo-stars-nitric-acid", "duo-stars-oxygen-steelmaking", "duo-stars-glycol"}) do
+  looks.technologies[name] = {{icon = graphics.path("technology/" .. name .. ".png"), icon_size = 256}}
+end
+
+--- Icons of the research `name` drawn from its building, or nil.
+function looks.technology_icons(name)
+  return looks.technologies[name] and table.deepcopy(looks.technologies[name])
+end
 
 --- Gives `proto` (a crafting machine) its look; returns the icons for its item.
 function looks.apply(proto)
   local look = looks.buildings[proto.name]
   local icon_layers
-  if look.graphics then
-    proto.graphics_set, icon_layers = look.graphics()
-  else
-    proto.graphics_set = look.sprite(look.tint)
-    icon_layers = icons(look.icon, look.fluid, look.tint)
-  end
+  proto.graphics_set, icon_layers = look.graphics()
   proto.graphics_set_flipped = nil
+  proto.water_reflection = nil  -- the vanilla building's reflection
   proto.icon = nil
   proto.icons = icon_layers
   return table.deepcopy(icon_layers)

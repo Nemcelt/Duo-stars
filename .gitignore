@@ -17,3 +17,6 @@ tools/models/build/
 
 # Reports written by tools/nauvis-report.py
 tools/build/
+
+# Python caches
+__pycache__/

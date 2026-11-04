@@ -10,6 +10,8 @@ Models are built in tools/models/render.py (no model files needed). Writes:
   graphics/entity/<turret>/<turret>-<base|head|raising>[-shadow|-glow].png
   graphics/entity/<turret>/<turret>-shooting-<n>.png   turrets with barrels: rest and recoil frames
   tools/models/build/<turret>-preview.png   the turret as drawn in game
+  graphics/entity/<petrochemistry building>/...   sheets per direction (petrochemistry_art.py),
+      tools/models/build/petrochemistry-sheets.json and -preview.png
 Needs Blender 5.2, Pillow, numpy, and imagequant for smaller files.
 After a building changes, re-run python tools/make-graphics.py --only tiers
 (its tier paint is made from these files).
@@ -25,6 +27,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 import binary_art  # the Binary turret's sheets and effects
+import petrochemistry_art  # the Nauvis petrochemistry buildings' sheets
+import probe  # the survey probes' research pictures
 
 try:
     import imagequant
@@ -59,6 +63,8 @@ for _sat, _models in {
 }.items():
     for _stage, _model in zip(("refining", "power", "processors", "rocket"), _models):
         TECHNOLOGIES[f"duo-stars-{_sat}-{_stage}"] = "duo-stars-" + _model
+TECHNOLOGIES.update(petrochemistry_art.TECHNOLOGIES)
+TECHNOLOGIES.update(probe.TECHNOLOGIES)
 
 
 def fit_square(img, margin=0.04):
@@ -286,6 +292,7 @@ def main():
             sys.exit("Blender failed")
 
     icons = {}
+    petrochemistry_sheets = {}
     for file in sorted(os.listdir(os.path.join(BUILD, "icons"))):
         model = file[:-4]
         if args.models and model not in args.models:
@@ -302,6 +309,10 @@ def main():
             turret_preview(key, square, os.path.join(BUILD, f"{key}-preview.png"))
         if model == binary_art.NAME:
             binary_art.files(BUILD, fit_square, icon_strip, save)
+        if key in petrochemistry_art.KEYS:
+            petrochemistry_sheets[key] = petrochemistry_art.files(key, save)
+    if petrochemistry_sheets:
+        petrochemistry_art.write_sheets(petrochemistry_sheets)
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

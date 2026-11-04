@@ -11,7 +11,7 @@ rendered by tools/models/make.py):
 
 Needs Factorio installed (vanilla sprites are read from its data folder) and
 Pillow + numpy:  python -m pip install pillow numpy
-Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons]
+Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons|ores]
 The output is deterministic; re-run after changing a palette.
 """
 
@@ -207,6 +207,12 @@ PAL = {
     "glycol":    [(0, (4, 30, 6)), (0.45, (50, 190, 60)), (0.8, (140, 240, 130)), (1, (235, 255, 230))],
     "hotglycol": [(0, (40, 6, 2)), (0.45, (200, 60, 30)), (0.8, (250, 140, 80)), (1, (255, 230, 200))],
     "pvc":       [(0, (30, 32, 36)), (0.45, (130, 136, 146)), (0.8, (200, 206, 214)), (1, (248, 250, 252))],
+    # Deep deposits (docs/NAUVIS.md, part D): the shallow ore's colours, darker,
+    # with a violet sheen on the highlights (teal for lead).
+    "deepiron":   [(0, (6, 6, 16)), (0.45, (40, 48, 82)), (0.8, (92, 102, 160)), (0.93, (150, 120, 220)), (1, (214, 196, 255))],
+    "deepcopper": [(0, (16, 4, 8)), (0.45, (96, 36, 40)), (0.8, (176, 76, 84)), (0.93, (200, 110, 200)), (1, (250, 210, 250))],
+    "deeplead":   [(0, (6, 8, 10)), (0.45, (38, 44, 50)), (0.8, (84, 96, 104)), (0.93, (96, 170, 180)), (1, (190, 245, 240))],
+    "deeptin":    [(0, (16, 14, 24)), (0.45, (88, 84, 108)), (0.8, (156, 150, 186)), (0.93, (196, 170, 236)), (1, (246, 236, 255))],
 }
 
 # Glow sheets: black stays black (additive), brights take the colour.
@@ -228,6 +234,10 @@ ORES = {
     "duo-stars-lead-ore":     ("lead", "base", "iron-ore", 1.0, None),
     "duo-stars-tin-ore":      ("tin", "base", "copper-ore", 1.0, None),
     "duo-stars-quartz":       ("quartz", "space-age", "calcite", 0.9, None),
+    "duo-stars-deep-iron-ore":   ("deepiron", "base", "iron-ore", 1.1, None),
+    "duo-stars-deep-copper-ore": ("deepcopper", "base", "copper-ore", 1.1, None),
+    "duo-stars-deep-lead-ore":   ("deeplead", "base", "iron-ore", 1.1, None),
+    "duo-stars-deep-tin-ore":    ("deeptin", "base", "copper-ore", 1.1, None),
     "duo-stars-titanium-ore": ("titanium", "base", "stone", 1.1, None),
     "duo-stars-gold-ore":     ("gold", "base", "copper-ore", 1.2, None),
     "duo-stars-silver-ore":   ("silver", "base", "coal", 0.8, None),
@@ -2009,7 +2019,7 @@ def main():
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
     ap.add_argument("--material-preview", help="draw a few families at tiers 1 to 6 with their tier materials")
-    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons"],
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores"],
                     help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
@@ -2021,6 +2031,12 @@ def main():
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
+    if args.only == "ores":
+        make_ores()
+        if args.preview:
+            make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
     if args.only == "icons":
         make_mapped_icons()
         if args.preview:
