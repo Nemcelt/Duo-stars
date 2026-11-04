@@ -53,7 +53,8 @@ config.prerequisites = {
 
 -- Technology groups: one technology per group and tier. Each line is its own
 -- group (its "group" in lines.lua is its id) except these shared ones.
-config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power"}
+config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power",
+  "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "rail", "artillery"}
 
 -- Tier materials (graphics.material_tier): the kit of parts a generated tier
 -- gets from its footprint, the smaller side of its selection box in tiles.

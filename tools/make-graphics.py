@@ -11,7 +11,7 @@ rendered by tools/models/make.py):
 
 Needs Factorio installed (vanilla sprites are read from its data folder) and
 Pillow + numpy:  python -m pip install pillow numpy
-Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions]
+Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons]
 The output is deterministic; re-run after changing a palette.
 """
 
@@ -194,6 +194,19 @@ PAL = {
     "moraine":   [(0, (20, 26, 34)), (0.45, (88, 102, 120)), (0.8, (156, 172, 192)), (1, (220, 232, 246))],
     "methane":   [(0, (20, 34, 46)), (0.4, (100, 150, 190)), (0.75, (190, 230, 250)), (1, (250, 255, 255))],
     "light":     [(0, (40, 30, 30)), (0.4, (170, 140, 120)), (0.75, (246, 222, 170)), (1, (255, 252, 240))],
+    # Nauvis petrochemistry (prototypes/petrochemistry): one colour per fluid.
+    "drygas":    [(0, (20, 24, 32)), (0.45, (110, 122, 140)), (0.8, (186, 196, 212)), (1, (240, 244, 250))],
+    "ngl":       [(0, (40, 18, 6)), (0.45, (170, 90, 40)), (0.8, (240, 168, 100)), (1, (255, 236, 210))],
+    "ethylene":  [(0, (30, 14, 36)), (0.45, (150, 90, 160)), (0.8, (222, 170, 226)), (1, (252, 236, 252))],
+    "chlorine":  [(0, (40, 36, 2)), (0.45, (196, 184, 30)), (0.8, (244, 236, 110)), (1, (255, 255, 220))],
+    "soda":      [(0, (46, 40, 56)), (0.45, (170, 160, 190)), (0.8, (226, 220, 240)), (1, (255, 255, 255))],
+    "oxygen":    [(0, (6, 24, 50)), (0.45, (50, 130, 220)), (0.8, (140, 200, 255)), (1, (236, 248, 255))],
+    "nitrogen":  [(0, (12, 8, 40)), (0.45, (80, 70, 200)), (0.8, (160, 150, 245)), (1, (236, 234, 255))],
+    "nitric":    [(0, (40, 14, 2)), (0.45, (200, 100, 20)), (0.8, (250, 170, 70)), (1, (255, 240, 200))],
+    "silane":    [(0, (14, 30, 34)), (0.45, (100, 160, 170)), (0.8, (180, 226, 230)), (1, (244, 255, 255))],
+    "glycol":    [(0, (4, 30, 6)), (0.45, (50, 190, 60)), (0.8, (140, 240, 130)), (1, (235, 255, 230))],
+    "hotglycol": [(0, (40, 6, 2)), (0.45, (200, 60, 30)), (0.8, (250, 140, 80)), (1, (255, 230, 200))],
+    "pvc":       [(0, (30, 32, 36)), (0.45, (130, 136, 146)), (0.8, (200, 206, 214)), (1, (248, 250, 252))],
 }
 
 # Glow sheets: black stays black (additive), brights take the colour.
@@ -271,6 +284,19 @@ MAPPED_ICONS = {
     "duo-stars-brine": ("brine", "base/graphics/icons/fluid/water.png", 1.0),
     "duo-stars-titanium-plate": ("titanium", "space-age/graphics/icons/tungsten-plate.png", 1.0),
     "duo-stars-cryonite-crystal": ("cryonite", "base/graphics/icons/uranium-235.png", 0.9),
+    # Nauvis petrochemistry: gases from the petroleum gas icon, liquids from water.
+    "duo-stars-dry-gas": ("drygas", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
+    "duo-stars-ngl": ("ngl", "base/graphics/icons/fluid/light-oil.png", 1.0),
+    "duo-stars-ethylene": ("ethylene", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
+    "duo-stars-chlorine": ("chlorine", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
+    "duo-stars-caustic-soda": ("soda", "base/graphics/icons/fluid/water.png", 0.9),
+    "duo-stars-oxygen": ("oxygen", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
+    "duo-stars-nitrogen": ("nitrogen", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
+    "duo-stars-nitric-acid": ("nitric", "base/graphics/icons/fluid/sulfuric-acid.png", 1.0),
+    "duo-stars-silane": ("silane", "base/graphics/icons/fluid/petroleum-gas.png", 1.1),
+    "duo-stars-glycol": ("glycol", "base/graphics/icons/fluid/water.png", 1.0),
+    "duo-stars-hot-glycol": ("hotglycol", "base/graphics/icons/fluid/water.png", 1.0),
+    "duo-stars-pvc": ("pvc", "base/graphics/icons/plastic-bar.png", 1.0),
 }
 
 
@@ -1983,7 +2009,7 @@ def main():
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
     ap.add_argument("--material-preview", help="draw a few families at tiers 1 to 6 with their tier materials")
-    ap.add_argument("--only", choices=["missions", "tiers", "satellites"],
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons"],
                     help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
@@ -1995,6 +2021,12 @@ def main():
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
+    if args.only == "icons":
+        make_mapped_icons()
+        if args.preview:
+            make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
     if args.only == "satellites":
         make_satellite_graphics()
         if args.preview:

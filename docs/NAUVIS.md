@@ -128,6 +128,93 @@ Tous ont leurs niveaux 2 à 6 (famille « pétrochimie », pièce métier « flu
 
 Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimique, réservoir, pompe côtière, centrifugeuse, balise, locomotive, wagon, wagon-citerne, wagon d'artillerie, artillerie, recycleur, et les bâtiments ci-dessus. Locomotives : vitesse, puissance, freinage. Wagons : capacité.
 
+### Fait (5 novembre 2026)
+
+*Fait : la pétrochimie côté jeu (`prototypes/petrochemistry/`), les niveaux des bâtiments à fluides et des trains (`prototypes/tiers/lines.lua`). Les sept nouveaux bâtiments ont un aspect provisoire (sprite du jeu teinté, icône du jeu teintée avec le fluide dans le coin) ; tout leur aspect est dans `prototypes/petrochemistry/looks.lua`, une entrée par bâtiment, à remplacer par les modèles 3D. Les icônes des fluides et du PVC sont faites par `tools/make-graphics.py` (`--only icons`).*
+
+**Recettes** (temps à vitesse 1) :
+
+| Bâtiment | Recette |
+| --- | --- |
+| Usine de traitement du gaz (5×5, 500 kW) | 100 gaz naturel → 60 gaz sec + 30 LGN + 1 soufre (5 s) |
+| Usine de produits chimiques | 40 gaz sec → 30 gaz de pétrole (2 s) : 100 gaz naturel donnent 45 gaz de pétrole au lieu de 75 |
+| Vapocraqueur (3×5, 750 kW brûlés en gaz sec, 250 kJ par unité) | 30 LGN + 20 vapeur → 20 éthylène (2 s) |
+| Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 50 chlore + 40 soude (2 s) |
+| Séparateur d'air (3×5, 1,5 MW) | rien → 40 oxygène + 60 azote (2 s), pression d'au moins 800 |
+| Four à arc (3×3, 2 MW) | 20 oxygène + 20 azote → 20 acide nitrique (2 s) |
+| Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 1 acier (4 s ; au four : 5 plaques, 16 s) |
+| Tour de refroidissement (3×3, 100 kW) | 100 glycol chaud + 20 eau → 95 glycol (1 s) |
+| Usine de produits chimiques | 1 silicium + 20 chlore → 10 silane ; 10 silane → 1 plaquette de silicium (3 s) |
+| Usine de produits chimiques | 20 éthylène + 10 chlore → 2 PVC ; 20 éthylène → 3 plastiques (le jeu : 20 gaz de pétrole + 1 charbon → 2) |
+| Usine de produits chimiques | 10 éthylène + 10 oxygène → 20 glycol |
+| Usine de produits chimiques | 5 minerai (fer, cuivre, plomb, étain) + 10 soude + 20 eau → 5 concentré ; au four, 2 concentrés → 3 plaques (6,4 s) |
+| Usine de produits chimiques | 1 soufre + 1 charbon + 10 acide nitrique → 4 explosifs (la recette du jeu, à l'eau, en donne 2) |
+| Machine d'assemblage | 2 chargeurs + 1 acier + 1 cuivre + 10 acide nitrique → 3 munitions perforantes (le jeu : 2 chargeurs, 1 acier, 2 cuivre → 2) |
+
+**Recettes existantes changées** : plaquette de silicium par le silane (le sel disparaît) ; châssis de niveau 3 : 2 PVC au lieu de 2 plastiques ; carte de niveau 3 : +20 azote (soudure sous azote) ; carburant pour fusée : 10 acide nitrique au lieu de 10 huile légère ; recettes chaudes : Titacier et Argenfer 10 glycol, Goldanium et Cryolithe 15, Alliage Duo 25, cartes 4, 5 et 6 : 10, 15 et 20 glycol, rendus en glycol chaud (le glycol chaud n'est pas multiplié par la productivité). Le four à alliage a une entrée et une sortie de fluide, visibles seulement pour ces recettes ; les cartes 3 à 6 se font en machine d'assemblage 2 et plus (plus à la main). La recette directe gaz naturel → gaz de pétrole est retirée (question ouverte tranchée : l'usine de traitement arrive avec la même recherche verte).
+
+**Recherches** :
+
+| Science | Recherche (nom interne) | Débloque |
+| --- | --- | --- |
+| Verte | Traitement du gaz (`duo-stars-natural-gas`, nom gardé) | usine de traitement du gaz, traitement, gaz sec → gaz de pétrole |
+| Verte | Électrolyse de la saumure (`duo-stars-brine-electrolysis`) | cellule chlore-soude |
+| Verte | Lavage des minerais (`duo-stars-ore-washing`) | lavage et fonte des quatre concentrés |
+| Verte | Plaquettes de silicium (existante) | silane, plaquette ; demande l'électrolyse |
+| Bleue | Vapocraqueur et PVC (`duo-stars-steam-cracking`) | vapocraqueur, éthylène, PVC, plastique à l'éthylène |
+| Bleue | Séparation de l'air (`duo-stars-air-separation`) | séparateur d'air |
+| Bleue | Acide nitrique (`duo-stars-nitric-acid`) | four à arc, explosifs et munitions à l'acide ; prérequis du carburant pour fusée |
+| Bleue | Convertisseur à oxygène (`duo-stars-oxygen-steelmaking`) | convertisseur, acier à l'oxygène |
+| Rouge, verte, bleue et espace | Glycol et tour de refroidissement (`duo-stars-glycol`) | glycol, tour, refroidissement ; prérequis de la découverte de Lumen |
+
+Écarts au plan, décidés en route :
+
+- **Le silane est vert, pas bleu** : les circuits avancés (donc le pack bleu) demandent des plaquettes. Le silane arrive avec la recherche des plaquettes, qui demande maintenant l'électrolyse.
+- **Le glycol se recherche au pack d'espace, pas aux packs violet et jaune** : le Titacier (débloqué par la découverte de Lumen) est refroidi au glycol, et les packs de production et d'utilité n'arrivent qu'avec Aquilo. La découverte de Lumen demande donc la recherche du glycol ; les étapes du voyage gardent leurs noms, la table de `docs/ADDONS.md` reste juste (test de Waxo & Magneta passé).
+- **Le four à arc ne prend pas d'eau, ni le glycol** : l'usine de produits chimiques n'a que deux entrées de fluide.
+- **Les explosifs et les munitions perforantes gardent leur recette du jeu** (vertes) ; l'acide nitrique donne des recettes de remplacement plus rentables. Le carburant pour fusée, bleu, prend vraiment l'acide nitrique : le départ de Nauvis passe par le four à arc.
+- **Pas de fonte ni de minerai de silicium pur** : le silane donne directement la plaquette. Le seul nouvel objet utile partout est le PVC (plus les quatre concentrés).
+- **Le séparateur d'air** demande une pression d'au moins 800 (bâtiment et recette) : il marche sur Nauvis, Vulcanus, Fulgora, Gleba, Waxo, Magneta et Muta ; pas sur Aquilo, Lumen, Cendre, Ion, Givre ni les plateformes.
+- **Rien de tout cela sur les satellites** : leurs recettes locales ne prennent ni glycol ni fluide nouveau (test d'autonomie passé).
+
+**Niveaux** (groupes de recherche) : Pétrole (pompe à pétrole, raffinerie, usine de produits chimiques), Réservoirs et pompes côtières, Gaz et saumure (usine de traitement du gaz, cellule chlore-soude), Pétrochimie (vapocraqueur, séparateur d'air, four à arc, convertisseur ; niveaux 2 et 3 à la science bleue), tour de refroidissement (à partir de la science 4), Trains (locomotive, wagon, wagon-citerne), Artillerie (tourelle et wagon), centrifugeuse (science bleue d'abord), diffuseur de modules (science 4), recycleur. L'artillerie et le recycleur n'existent qu'à l'acte IV : leurs niveaux 2 à 5 demandent la science 5, le 6 la science 6.
+
+| Famille | Ce qui monte par niveau |
+| --- | --- |
+| Machines (raffinerie, usine chimique, centrifugeuse, recycleur, les sept nouveaux) | vitesse ×1,5 à ×3,75 (`config.multiplier`), puissance, vie |
+| Pompe à pétrole, pompe côtière | vitesse d'extraction ou de pompage ×1,5 à ×3,75 |
+| Réservoir, wagon-citerne | +25 % de capacité par niveau (×2,25 au niveau 6) |
+| Wagon de marchandises | 40, 50, 60, 70, 80, 90 cases |
+| Locomotive | +10 % de vitesse maximale par niveau, puissance et freinage ×1,5 à ×3,75 |
+| Diffuseur de modules | +5 % d'efficacité de diffusion par niveau seulement (×1,25 au niveau 6), même zone et mêmes emplacements |
+| Tourelle et wagon d'artillerie | un canon par niveau : +6 % de portée (291 cases au niveau 6), +10 % de cadence, +15 % de dégâts |
+
+Les trains ont une teinte douce (pas de fichiers de peinture) et pas de pièces de matière : leur sprite tourne avec la voie.
+
+**Coût des packs** (`python tools\cost-report.py`, objets bruts par pack, Normal) : bleu 149,3 → 171,8 (+15 %), violet 335,6 → 385,6 (+15 %), jaune 379,2 → 419,2 (+11 %). Difficile et Extrême restent à ×1,50 et ×3,00. La hausse vient du chlore des plaquettes (la saumure compte par unité).
+
+**Actes** (`python tools\nauvis-report.py`, Normal, Duo Stars seul, après la pétrochimie) :
+
+| Acte | Recherches (Nauvis / mixte / ailleurs) | Labo Nauvis | Labo mixte | Labo ailleurs | Artisanat Nauvis | Artisanat ailleurs | Part de Nauvis (artisanat) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| II chemin | 42 / 0 / 0 | 206,9 k s | 0 s | 0 s | 984,2 k s | 0 s | 100 % |
+| II facultatif | 66 / 0 / 0 | 398,8 k s | 0 s | 0 s | 2,01 M s | 0 s | 100 % |
+| II **total** | 108 / 0 / 0 | 605,7 k s | 0 s | 0 s | 3,00 M s | 0 s | 100 % |
+| II bis chemin | 4 / 0 / 5 | 48,0 k s | 0 s | 6 000 s | 212,4 k s | 15,5 k s | 93 % |
+| II bis facultatif | 20 / 2 / 0 | 141,0 k s | 27,0 k s | 0 s | 1,17 M s | 24,9 k s | 98 % |
+| II bis **total** | 24 / 2 / 5 | 189,0 k s | 27,0 k s | 6 000 s | 1,38 M s | 40,4 k s | 97 % |
+| IV chemin | 13 / 0 / 31 | 279,9 k s | 0 s | 18,0 k s | 948,0 k s | 52,6 k s | 95 % |
+| IV facultatif | 10 / 10 / 0 | 48,0 k s | 343,5 k s | 0 s | 2,19 M s | 564,0 k s | 80 % |
+| IV **total** | 23 / 10 / 31 | 327,9 k s | 343,5 k s | 18,0 k s | 3,14 M s | 616,7 k s | 84 % |
+| V chemin | 12 / 6 / 9 | 30,4 k s | 420,0 k s | 6 000 s | 7,02 M s | 565,9 k s | 93 % |
+| V facultatif | 95 / 95 / 0 | 1,24 M s | 3,54 M s | 0 s | 102,17 M s | 11,28 M s | 90 % |
+| V **total** | 107 / 101 / 9 | 1,27 M s | 3,96 M s | 6 000 s | 109,19 M s | 11,84 M s | 90 % |
+| VI chemin | 2 / 6 / 0 | 3 000 s | 450,0 k s | 0 s | 7,93 M s | 1,21 M s | 87 % |
+| VI facultatif | 15 / 59 / 0 | 378,8 k s | 3,73 M s | 0 s | 87,87 M s | 11,69 M s | 88 % |
+| VI **total** | 17 / 65 / 0 | 381,8 k s | 4,18 M s | 0 s | 95,80 M s | 12,89 M s | 88 % |
+
+Le rapport a changé de forme depuis la mesure d'avant (chemin et facultatif séparés) : comparer acte par acte avec prudence. Reste pour les modèles 3D : les sept bâtiments, avec lueur au travail (partie A, point 4).
+
 ## C. Pièces métier
 
 Le châssis et la carte de commande restent la base de chaque niveau, en plus petite quantité. Chaque famille ajoute **une pièce de son métier**, faite des matériaux de son niveau. Une table dans `config.lua` donne les pièces par métier et par niveau ; chaque ligne de `lines.lua` dit son métier (`trade = "mechanics"`).
@@ -222,5 +309,5 @@ Mesuré le 4 novembre 2026, avant la refonte (`python tools\nauvis-report.py`, d
 ## Questions ouvertes
 
 - La boucle de glycol ressemble à celle de la fluorocétone d'Aquilo. Différence voulue : elle vient plus tôt, se refroidit à l'eau, et ne sert qu'aux recettes chaudes. À revoir si c'est trop proche.
-- Faut-il garder la recette directe gaz naturel → gaz de pétrole pour les toutes premières heures, ou passer tout de suite par l'usine de traitement ?
+- Faut-il garder la recette directe gaz naturel → gaz de pétrole pour les toutes premières heures, ou passer tout de suite par l'usine de traitement ? *Tranché : retirée, l'usine arrive avec la même recherche verte.*
 - Les chantiers remplacent-ils une partie des missions de production, ou s'ajoutent-ils ?

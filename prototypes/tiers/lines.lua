@@ -32,6 +32,42 @@ end
 local loader_belts = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt",
   "duo-stars-transport-belt-5", "duo-stars-transport-belt-6"}
 
+-- Science tier of each building tier for buildings that come with a planet
+-- of act IV (artillery, recycler): tier 5 science has its packs.
+local function inner_planet_science(tier)
+  return ({1, 5, 5, 5, 5, 6})[tier]
+end
+
+-- Generic crafting machine: speed, power and health.
+local function crafting(proto, base, tier)
+  proto.crafting_speed = base.crafting_speed * m[tier]
+  scale_energy_usage(proto, base, tier)
+  scale_health(proto, base, tier)
+end
+
+-- Capacity of wagons and tanks: +25 % per tier (x2.25 at tier 6).
+local function capacity(tier)
+  return 1 + 0.25 * (tier - 1)
+end
+
+-- Artillery cannon of a tier, shared by the turret and the wagon: +6 % range,
+-- +10 % fire rate and +15 % damage per tier.
+local function artillery_gun(base_gun, tier)
+  local name = "duo-stars-artillery-cannon-" .. tier
+  if not data.raw.gun[name] then
+    local gun = table.deepcopy(data.raw.gun[base_gun])
+    gun.name = name
+    gun.localised_name = {"item-name." .. base_gun}
+    gun.hidden = true
+    local attack = gun.attack_parameters
+    attack.range = attack.range * (1 + 0.06 * (tier - 1))
+    attack.cooldown = attack.cooldown / (1 + 0.1 * (tier - 1))
+    attack.damage_modifier = (attack.damage_modifier or 1) * (1 + 0.15 * (tier - 1))
+    data:extend({gun})
+  end
+  return name
+end
+
 local lines = {
   ---------------------------------------------------------------- production
   {
@@ -455,6 +491,115 @@ local lines = {
       for _, resistance in pairs(proto.resistances or {}) do
         if resistance.percent then resistance.percent = math.min(95, resistance.percent + 5 * (tier - 4)) end
       end
+    end,
+  },
+
+  ---------------------------------------------------------------- oil and fluids
+  {
+    id = "pumpjack", group = "oil-processing", size = "medium", type = "mining-drill",
+    chain = {"pumpjack"},
+    stats = function(proto, base, tier)
+      proto.mining_speed = base.mining_speed * m[tier]
+      scale_energy_usage(proto, base, tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {id = "oil-refinery", group = "oil-processing", size = "large", type = "assembling-machine",
+    chain = {"oil-refinery"}, stats = crafting},
+  {id = "chemical-plant", group = "oil-processing", size = "medium", type = "assembling-machine",
+    chain = {"chemical-plant"}, stats = crafting},
+  {
+    id = "storage-tank", group = "fluid-handling", size = "medium", type = "storage-tank",
+    chain = {"storage-tank"},
+    stats = function(proto, base, tier)
+      proto.fluid_box.volume = base.fluid_box.volume * capacity(tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "offshore-pump", group = "fluid-handling", size = "small", type = "offshore-pump",
+    chain = {"offshore-pump"},
+    stats = function(proto, base, tier)
+      proto.pumping_speed = base.pumping_speed * m[tier]
+      scale_energy_usage(proto, base, tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {id = "centrifuge", group = "centrifuge", size = "medium", type = "assembling-machine", min_science = 3,
+    chain = {"centrifuge"}, stats = crafting},
+  {
+    -- Modest on purpose: beacons multiply everything around them. Only +5 %
+    -- distribution effectivity per tier (x1.25 at tier 6), same modules and area.
+    id = "beacon", group = "beacon", size = "medium", type = "beacon", min_science = 4,
+    chain = {"beacon"},
+    stats = function(proto, base, tier)
+      proto.distribution_effectivity = base.distribution_effectivity * (1 + 0.05 * (tier - 1))
+      scale_energy_usage(proto, base, tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {id = "recycler", group = "recycler", size = "medium", type = "furnace",
+    chain = {"recycler"}, science_tier = inner_planet_science, stats = crafting},
+
+  ---------------------------------------------------------------- petrochemistry (prototypes/petrochemistry)
+  {id = "gas-plant", group = "gas-processing", size = "large", type = "assembling-machine",
+    chain = {"duo-stars-gas-plant"}, stats = crafting},
+  {id = "chlor-alkali-cell", group = "gas-processing", size = "medium", type = "assembling-machine",
+    chain = {"duo-stars-chlor-alkali-cell"}, stats = crafting},
+  {id = "steam-cracker", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+    chain = {"duo-stars-steam-cracker"}, stats = crafting},
+  {id = "air-separator", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+    chain = {"duo-stars-air-separator"}, stats = crafting},
+  {id = "arc-furnace", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+    chain = {"duo-stars-arc-furnace"}, stats = crafting},
+  {id = "oxygen-converter", group = "petrochemistry", size = "medium", type = "assembling-machine", min_science = 3,
+    chain = {"duo-stars-oxygen-converter"}, stats = crafting},
+  {id = "cooling-tower", group = "cooling-tower", size = "medium", type = "assembling-machine", min_science = 4,
+    chain = {"duo-stars-cooling-tower"}, stats = crafting},
+
+  ---------------------------------------------------------------- trains and artillery
+  -- Rolling stock turns with the track: a soft tint instead of paint files,
+  -- and no material parts.
+  {
+    id = "locomotive", group = "rail", size = "large", type = "locomotive", paint = "tint", material = false,
+    chain = {"locomotive"},
+    stats = function(proto, base, tier)
+      proto.max_speed = base.max_speed * (1 + 0.1 * (tier - 1))
+      proto.max_power = energy.scale(base.max_power, m[tier])
+      proto.braking_force = base.braking_force * m[tier]
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "cargo-wagon", group = "rail", size = "medium", type = "cargo-wagon", paint = "tint", material = false,
+    chain = {"cargo-wagon"},
+    stats = function(proto, base, tier)
+      proto.inventory_size = math.floor(base.inventory_size * capacity(tier))
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "fluid-wagon", group = "rail", size = "medium", type = "fluid-wagon", paint = "tint", material = false,
+    chain = {"fluid-wagon"},
+    stats = function(proto, base, tier)
+      proto.capacity = base.capacity * capacity(tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "artillery-wagon", group = "artillery", size = "large", type = "artillery-wagon", paint = "tint", material = false,
+    chain = {"artillery-wagon"}, science_tier = inner_planet_science,
+    stats = function(proto, base, tier)
+      proto.gun = artillery_gun(base.gun, tier)
+      scale_health(proto, base, tier)
+    end,
+  },
+  {
+    id = "artillery-turret", group = "artillery", size = "large", type = "artillery-turret",
+    chain = {"artillery-turret"}, science_tier = inner_planet_science,
+    stats = function(proto, base, tier)
+      proto.gun = artillery_gun(base.gun, tier)
+      scale_health(proto, base, tier)
     end,
   },
 

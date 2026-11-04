@@ -1,5 +1,6 @@
 -- New Nauvis resources: lead, tin and quartz ores, natural gas and brine
 -- wells, and the materials made from them (used by building tiers 2 and 3).
+-- What natural gas and brine turn into is in prototypes/petrochemistry.
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
@@ -71,7 +72,6 @@ data:extend({
   item("duo-stars-tin-plate", "b"),
   item("duo-stars-solder", "c"),
   item("duo-stars-silicon", "d"),
-  item("duo-stars-salt", "e"),
   item("duo-stars-silicon-wafer", "f"),
 
   {
@@ -97,43 +97,18 @@ data:extend({
     },
     results = {{type = "item", name = "duo-stars-solder", amount = 4}},
   },
-  {
-    type = "recipe", name = "duo-stars-salt", categories = {"chemistry"}, energy_required = 2, enabled = false,
-    ingredients = {{type = "fluid", name = "duo-stars-brine", amount = 50}},
-    results = {
-      {type = "item", name = "duo-stars-salt", amount = 2},
-      {type = "fluid", name = "water", amount = 20},
-    },
-    main_product = "duo-stars-salt",
-  },
+  -- Pure silicon: deposited from silane (prototypes/petrochemistry).
   {
     type = "recipe", name = "duo-stars-silicon-wafer", categories = {"chemistry"}, energy_required = 3, enabled = false,
-    ingredients = {
-      {type = "item", name = "duo-stars-silicon", amount = 1},
-      {type = "item", name = "duo-stars-salt", amount = 1},
-      {type = "fluid", name = "water", amount = 20},
-    },
+    ingredients = {{type = "fluid", name = "duo-stars-silane", amount = 10}},
     results = {{type = "item", name = "duo-stars-silicon-wafer", amount = 1}},
-  },
-  {
-    type = "recipe", name = "duo-stars-gas-processing", categories = {"chemistry"}, energy_required = 2, enabled = false,
-    icons = {
-      {icon = graphics.path("icons/duo-stars-natural-gas.png"), icon_size = 64},
-      {icon = data.raw.fluid["petroleum-gas"].icon, icon_size = 64, scale = 0.25, shift = {8, 8}},
-    },
-    subgroup = "fluid-recipes",
-    ingredients = {{type = "fluid", name = "duo-stars-natural-gas", amount = 40}},
-    results = {{type = "fluid", name = "petroleum-gas", amount = 30}},
   },
 })
 
 data:extend({
   technology("duo-stars-solder", "duo-stars-solder", {"electronics"}, 25, {auto}, {"duo-stars-solder"}),
   technology("duo-stars-silicon", "duo-stars-silicon", {"logistic-science-pack"}, 75, {auto, logistic}, {"duo-stars-silicon"}),
-  technology("duo-stars-natural-gas", "duo-stars-salt", {"oil-processing"}, 100, {auto, logistic}, {"duo-stars-gas-processing"}),
   technology("duo-stars-silicon-wafer", "duo-stars-silicon-wafer", {"duo-stars-silicon", "oil-processing"}, 150, {auto, logistic},
-    {"duo-stars-salt", "duo-stars-silicon-wafer"}),
+    {"duo-stars-silicon-wafer"}),
 })
 
--- The gas technology shows the gas, not salt.
-data.raw.technology["duo-stars-natural-gas"].icons = graphics.icon("duo-stars-natural-gas")

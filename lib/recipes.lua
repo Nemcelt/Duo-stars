@@ -107,7 +107,10 @@ function recipes.unlock(technology, unlocked)
   recipes.require_ingredients(technology)
 end
 
---- Changes existing recipes: changes[recipe] = {add = {{item, amount}...}, replace = {[old] = new}}.
+--- Changes existing recipes: changes[recipe] = {add = {{name, amount, type}...},
+--- replace = {[old] = new}, results = {{name, amount, type}...}, categories = {...}}.
+--- `type` is "item" (default) or "fluid"; `results` are added to the recipe's results
+--- (an added fluid result is ignored by productivity).
 function recipes.change(changes)
   local unlocked_by = recipes.unlocked_by()
   for name, change in pairs(changes) do
@@ -121,8 +124,22 @@ function recipes.change(changes)
         end
       end
       for _, added in pairs(change.add or {}) do
-        table.insert(recipe.ingredients, {type = "item", name = added[1], amount = added[2]})
+        table.insert(recipe.ingredients, {type = added[3] or "item", name = added[1], amount = added[2]})
         require_technology(unlocked_by[name], unlocked_by[added[1]])
+      end
+      if change.results then
+        -- A recipe with several results needs to say which one names it.
+        if not recipe.main_product and #recipe.results == 1 then recipe.main_product = recipe.results[1].name end
+        for _, added in pairs(change.results) do
+          -- An added fluid (a coolant coming back) is never multiplied by productivity.
+          local fluid = added[3] == "fluid"
+          table.insert(recipe.results, {type = added[3] or "item", name = added[1], amount = added[2],
+            ignored_by_productivity = fluid and added[2] or nil})
+        end
+      end
+      if change.categories then
+        recipe.category = nil
+        recipe.categories = table.deepcopy(change.categories)
       end
     end
   end
