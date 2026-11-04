@@ -29,13 +29,13 @@ Une extension s'inscrit dans son `data.lua` (ou `data-updates.lua`) :
 
 ```lua
 DuoStars.register_world{
-  name = "wax-o",                 -- la planète (space-location)
-  id = 101,                       -- son numéro dans la propriété de surface de Duo (voir « Numéros »)
+  name = "wax-o",                 -- la planète (data.raw.planet)
   start = true,                   -- la partie commence ici (une seule planète au plus)
 
   -- Verrou : une recherche de la planète devient prérequise d'une étape du voyage.
   visits = {
-    {after = "lumen", gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
+    {after = "lumen", discovery = "planet-discovery-wax-o",
+     gate = "wax-o-lost-wax-casting", opens = "inner-planets"},
   },
 
   -- Clé : un objet de la planète entre dans une recette de Duo Stars.
@@ -49,17 +49,20 @@ DuoStars.register_world{
     entities = {"wax-o-logicire-belt", "wax-o-logicire-underground", "wax-o-logicire-splitter"},
   },
 
-  -- Interdit : recettes de Duo Stars qu'on ne peut pas fabriquer sur cette planète.
-  forbidden = {recipes = {"transport-belt", "underground-belt", "splitter"}},
+  -- Interdit : recettes qu'on ne peut pas fabriquer sur cette planète, par nom
+  -- ou par type de bâtiment posé (ici : tous les convoyeurs sauf ceux de « local_only »).
+  forbidden = {recipes = {}, entity_types = {"transport-belt", "underground-belt", "splitter",
+                                             "loader", "loader-1x1", "lane-splitter", "linked-belt"}},
 
-  -- Variantes : la version locale d'un objet commun, réservée à la planète.
+  -- Variantes : la version locale d'une recette commune, réservée à la planète
+  -- et débloquée par les mêmes recherches que l'originale.
   variants = {
-    {of = "logistic-science-pack", recipe = "wax-o-logistic-science-pack"},
+    {of = "rocket-part", recipe = "exemple-rocket-part-local"},
   },
 }
 ```
 
-Tous les champs sont facultatifs, mais `visits` ou `keys` doit être rempli (règle 3).
+Tous les champs sont facultatifs, mais un verrou (`visits` avec `gate`) ou une clé (`keys`) est obligatoire (règle 3) : sans, Duo Stars refuse de charger. Un champ inconnu, une recherche, une recette ou un objet qui n'existe pas arrêtent aussi le chargement, avec un message qui nomme la planète.
 
 ## Les étapes du voyage
 
@@ -75,7 +78,7 @@ Les verrous se posent sur des étapes nommées, que Duo Stars traduit en recherc
 | `aquilo` | `planet-discovery-aquilo` (et Givre) | Vers Aquilo |
 | `edge` | `promethium-science-pack`, bord du système | Fin de partie |
 
-`visits = {{after = A, gate = G, opens = B}}` veut dire : la planète se visite après l'étape A (sa découverte dépend de A), et sa recherche G est prérequise de l'étape B.
+`visits = {{after = A, discovery = D, gate = G, opens = B}}` veut dire : la recherche D, qui ouvre le voyage vers la planète (par défaut `planet-discovery-<nom>`), demande l'étape A, et la recherche G est prérequise de toutes les recherches de l'étape B. La planète crée elle-même D et G.
 
 ## Les clés
 
@@ -84,21 +87,20 @@ Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une 
 - Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche toute la famille du niveau N sans modifier chaque bâtiment, ou un pack scientifique.
 - Une clé ne vise jamais un niveau débloqué avant que la planète soit accessible.
 
-## Numéros (propriété de surface)
+## Réserver à une planète (propriété de surface)
 
-Duo Stars a une propriété de surface cachée, `duo-stars-satellite`, qui sert à réserver des recettes à un astre (`satellite.on_site(id)`). Les extensions l'utilisent aussi :
+Pour chaque planète déclarée, Duo Stars crée une propriété de surface cachée `duo-stars-world-<nom>`, qui vaut 1 sur la planète et 0 ailleurs.
 
-| Numéros | Pour |
-| --- | --- |
-| 1 à 99 | Satellites de Duo Stars (Lumen 1, Cendre 2, Ion 3, Muta 4, Givre 5) |
-| 101 | Wax-O |
-| 102 et plus | Futures planètes, dans l'ordre d'arrivée |
+- `local_only` ajoute la condition « au moins 1 » aux recettes et aux bâtiments : ils ne se fabriquent et ne se posent que là.
+- `forbidden` ajoute la condition « au plus 0 » : la recette ne se fabrique pas là.
+
+Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellite`, numérotée de 1 à 5).
 
 ## Ordre de chargement
 
 1. `data.lua` de Duo Stars : crée la table globale `DuoStars` et `register_world`.
 2. `data.lua` / `data-updates.lua` des extensions : créent leurs prototypes et s'inscrivent.
-3. `data-final-fixes.lua` de Duo Stars : applique toutes les fiches (verrous, clés, réservé, interdit, variantes) et vérifie la règle 3.
+3. `data-final-fixes.lua` de Duo Stars : `lib/worlds.lua` applique toutes les fiches (verrous, clés, réservé, interdit, variantes) et vérifie la règle 3, avant la mise à l'échelle des coûts par la difficulté.
 4. `data-final-fixes.lua` des extensions : seulement pour des retouches qui ne concernent qu'elles.
 
 ## Tests
@@ -110,4 +112,4 @@ Duo Stars a une propriété de surface cachée, `duo-stars-satellite`, qui sert 
 
 | Planète | Mod | Place | Verrou | Clé |
 | --- | --- | --- | --- | --- |
-| Wax-O | `wax-o` | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures | Pièces coulées en titane → châssis de niveau 5 |
+| Wax-O | `wax-o` | Départ ; retour après Lumen | Fonte à cire perdue → planètes intérieures et leurs satellites | Prévue : pièces coulées en titane → châssis de niveau 5 (jalon 8 de Wax-O) |

@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.8.0
+Date: 2026-11-04
+  Features:
+    - Planet add-ons: a planet mod that depends on Duo Stars declares itself with DuoStars.register_world (docs/ADDONS.md). Duo Stars places it in the journey, adds its gate research before the next step, adds its key item to a Duo Stars recipe, keeps its own recipes and buildings on the planet, and forbids chosen Duo Stars recipes there. An installed planet is required to finish the game. Without add-ons, nothing changes.
+---------------------------------------------------------------------------------------------------
 Version: 0.7.0
 Date: 2026-11-02
   Features:

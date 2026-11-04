@@ -1,6 +1,8 @@
 -- Runs last in the data stage, so it also catches items, recipes and
 -- technologies added by other mods.
 
+-- Planet add-ons first, so their keys are scaled by the difficulty like the rest.
+require("lib.worlds").apply_all()
 require("prototypes.tiers.sync")
 require("prototypes.turret-research")
 require("lib.satellite").add_packs_to_labs()

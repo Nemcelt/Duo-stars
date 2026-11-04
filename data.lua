@@ -3,6 +3,9 @@
 -- Materials come before the tier generator: tier technologies look up which
 -- technology unlocks each ingredient.
 
+-- Planet add-ons declare themselves through DuoStars.register_world (docs/ADDONS.md).
+require("lib.worlds")
+
 require("prototypes.nauvis-resources")
 require("prototypes.materials")
 require("prototypes.vanilla-recipes")
