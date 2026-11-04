@@ -30,6 +30,15 @@ function state.surface()
   return game.surfaces.nauvis
 end
 
+--- True when a connected player of the force stands on Nauvis (not only looks at it).
+function state.someone_there()
+  local surface = state.surface()
+  for _, player in pairs(state.force().connected_players) do
+    if player.physical_surface == surface then return true end
+  end
+  return false
+end
+
 function state.enabled()
   return settings.global["duo-stars-missions"].value
 end

@@ -107,7 +107,11 @@ local function tick()
   if rewards.update() then gui.refresh_all() else gui.update_bonuses() end
   if not state.enabled() then return end
   if root.phase == "waiting" then
-    if game.tick >= (root.next_tick or 0) then announce() end
+    if game.tick >= (root.next_tick or 0) then
+      -- Missions are for Nauvis: with a starting-planet add-on, none comes
+      -- before a player has landed there (act II); try again in a minute.
+      if state.someone_there() then announce() else root.next_tick = game.tick + 3600 end
+    end
   elseif root.phase == "active" then
     local mission = root.mission
     local handler = types.get(mission)
