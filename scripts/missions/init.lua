@@ -25,32 +25,17 @@ local function goal_text(mission)
   return types.get(mission).goal(mission)
 end
 
---- A mission for one of the planets where players stand, taking turns when
---- they are apart; the next planet is tried when one has nothing to offer.
-local function pick()
-  local root = state.root()
-  for _, name in pairs(state.surface_order()) do
-    root.surface = name
-    local mission = types.pick()
-    if mission then return mission end
-  end
-  root.surface = nil
-end
-
---- Announces `mission` (built for root.surface) or a new one.
 local function announce(mission)
   local root = state.root()
-  mission = mission or pick()
+  mission = mission or types.pick()
   if not mission then
     root.next_tick = game.tick + RETRY
     return
   end
-  mission.surface = state.surface().name
-  state.mark_turn(mission.surface)
   root.phase = "announced"
   root.mission = mission
   root.votes = {}
-  state.force().print({"duo-stars-mission.announced", goal_text(mission), state.place()})
+  state.force().print({"duo-stars-mission.announced", goal_text(mission)})
   play({"utility/new_objective", "utility/console_message"})
   gui.refresh_all()
 end
@@ -63,7 +48,7 @@ local function start()
   root.phase = "active"
   root.progress = 0
   root.votes = {}
-  state.force().print({"duo-stars-mission.started", goal_text(mission), state.place()})
+  state.force().print({"duo-stars-mission.started", goal_text(mission)})
   gui.refresh_all()
 end
 
@@ -165,12 +150,6 @@ end
 
 function missions.on_configuration_changed()
   local root = state.root()
-  -- Saves from before missions followed the players: their mission is on Nauvis.
-  if root.mission and not root.mission.surface then root.mission.surface = "nauvis" end
-  if root.mission and not root.surface then root.surface = root.mission.surface end
-  for _, bonus in pairs(root.bonuses or {}) do
-    if bonus.kind == "power" and not bonus.surface then bonus.surface = "nauvis" end
-  end
   if not root.next_tick and root.phase == "waiting" then state.schedule_first() end
   gui.refresh_all()
 end
@@ -189,7 +168,7 @@ missions.events = {
   [defines.events.on_entity_died] = function(event)
     local entity = event.entity
     if entity.name == "duo-stars-binary-turret" then rewards.binary_destroyed() end
-    -- A defense mission is lost as soon as one of our turrets falls on its planet.
+    -- A defense mission is lost as soon as one of our turrets falls on Nauvis.
     local root = state.root()
     if root.phase == "active" and root.mission.type == "defense" and entity.force == state.force()
       and entity.surface == state.surface() then
@@ -234,26 +213,14 @@ missions.events = {
   end,
 }
 
---- For tools/selftest: forces a mission now and returns it. `kind`: of that
---- type, ignoring availability (on Nauvis unless `surface` names another);
---- without it, a random type on `surface`, or wherever players would get one.
-function missions.force_announce(kind, surface)
+--- For tools/selftest: forces a mission now (of `kind` if given) and returns it.
+function missions.force_announce(kind)
   local root = state.root()
   if root.phase ~= "waiting" then return nil end
   local mission
-  if surface then root.surface = surface end
   if kind then
     mission = types.make(kind)
-    if not mission then
-      root.surface = nil
-      return nil
-    end
-  elseif surface then
-    mission = types.pick()
-    if not mission then
-      root.surface = nil
-      return nil
-    end
+    if not mission then return nil end
   end
   root.next_tick = game.tick
   announce(mission)
@@ -302,34 +269,9 @@ function missions.binaries()
   return rewards.binaries()
 end
 
---- For tools/selftest: the missions the base could get now (on the surface
---- named `surface` if given, else Nauvis).
-function missions.options(minutes, surface)
-  local root = state.root()
-  local saved = root.surface
-  if root.phase == "waiting" then root.surface = surface end
-  local options = generator.options(minutes)
-  root.surface = saved
-  return options
-end
-
---- For tools/selftest: the planets to try for the next mission, with players
---- standing on the surfaces named in `present`; `mark` records the first one's turn.
-function missions.surface_order(present, mark)
-  local order = state.surface_order(present)
-  if mark then state.mark_turn(order[1]) end
-  return order
-end
-
---- For tools/selftest: the reward kinds a mission on the surface named `surface` could get.
-function missions.reward_kinds(surface)
-  local root = state.root()
-  local saved = root.surface
-  if root.phase == "waiting" then root.surface = surface end
-  local kinds = {}
-  for _, reward in pairs(rewards.options(state.MINUTE * 20)) do table.insert(kinds, reward.kind) end
-  root.surface = saved
-  return kinds
+--- For tools/selftest: the missions the base could get now.
+function missions.options(minutes)
+  return generator.options(minutes)
 end
 
 --- For tools/selftest: starts the announced mission without votes.

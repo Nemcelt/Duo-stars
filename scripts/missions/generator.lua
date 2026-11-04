@@ -1,7 +1,6 @@
 -- Sizes missions to the base. Production options ask for more of an item
--- the base already makes on the mission's planet (state.surface()), based on
--- its last 10 minutes there, or for a new line of an item whose ingredients
--- are all made there already and whose recipe works on that planet.
+-- the base already makes on Nauvis, based on its last 10 minutes, or for a
+-- new line of an item whose ingredients are all made already.
 --   target = rate * minutes * 1.5 * difficulty factor, rounded to a readable number
 -- The mission types themselves are in scripts/missions/types.lua.
 
@@ -78,15 +77,6 @@ function generator.weighted_pick(entries)
   return entries[#entries]
 end
 
---- The recipe's surface conditions (pressure, gravity...) hold on `surface`.
-local function craftable_on(recipe, surface)
-  for _, condition in pairs(recipe.prototype.surface_conditions or {}) do
-    local value = surface.get_property(condition.property)
-    if (condition.min and value < condition.min) or (condition.max and value > condition.max) then return false end
-  end
-  return true
-end
-
 --- Output per minute a recipe could reach from what its item ingredients
 --- are made at today; nil if one is not made at all (or is a fluid).
 local function reachable_rate(recipe, product, rate_of)
@@ -107,11 +97,10 @@ end
 
 --- Every mission the base could get now, as {item, target, weight, new_line}.
 --- Items made lately: their rate times the effort. "New line": an item never
---- made on that planet whose ingredients all are; a quarter of what they could feed.
+--- made on Nauvis whose ingredients all are; a quarter of what they could feed.
 function generator.options(minutes)
   local force = state.force()
-  local surface = state.surface()
-  local statistics = force.get_item_production_statistics(surface)
+  local statistics = force.get_item_production_statistics(state.surface())
   local effort = EFFORT * generator.difficulty_factor()
   local rates = {}
   local function rate_of(item)
@@ -131,9 +120,7 @@ function generator.options(minutes)
       table.insert(entries, {item = item, weight = candidate.weight, target = generator.readable(rate * minutes * effort)})
     elseif statistics.get_input_count(item) == 0 then
       local best = 0
-      for _, recipe in pairs(candidate.recipes) do
-        if craftable_on(recipe, surface) then best = math.max(best, reachable_rate(recipe, item, rate_of) or 0) end
-      end
+      for _, recipe in pairs(candidate.recipes) do best = math.max(best, reachable_rate(recipe, item, rate_of) or 0) end
       if best * minutes * NEW_LINE_SHARE >= MIN_TARGET then
         table.insert(entries, {item = item, weight = candidate.weight, new_line = true,
           target = generator.readable(best * minutes * NEW_LINE_SHARE)})
