@@ -1494,6 +1494,12 @@ def render_turret(key):
                 shoot(f"raise-{d}-{f}", "head", render_pass)
 
 
+sys.path.insert(0, HERE)
+import binary  # noqa: E402 - the Binary turret, in its own file
+
+binary.register(globals())
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = argv or list(MODELS)
@@ -1505,6 +1511,8 @@ def main():
             render_loader(int(name.rsplit("-", 1)[1]))
         if name.replace("duo-stars-", "") in TURRETS:
             render_turret(name.replace("duo-stars-", ""))
+        if name == binary.NAME:
+            binary.render_entity()
     print("done:", BUILD)
 
 

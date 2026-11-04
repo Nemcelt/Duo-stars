@@ -24,6 +24,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
+import binary_art  # the Binary turret's sheets and effects
+
 try:
     import imagequant
 except ImportError:
@@ -298,6 +300,8 @@ def main():
         if key in TURRETS:
             turret_files(key)
             turret_preview(key, square, os.path.join(BUILD, f"{key}-preview.png"))
+        if model == binary_art.NAME:
+            binary_art.files(BUILD, fit_square, icon_strip, save)
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

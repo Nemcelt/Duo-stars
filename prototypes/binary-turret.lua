@@ -1,31 +1,42 @@
 -- Binary turret: the mission reward that cannot be crafted (at most 4 in a
--- game, see scripts/missions/rewards.lua). Two star cores orbit above a
--- hexagonal 3x3 base; each shot fires a blue electric beam, an orange nova
--- that bursts on enemies, and a chain of arcs. Roughly ten tier 6 laser
--- turrets in one. Art from tools/make-graphics.py.
+-- game, see scripts/missions/rewards.lua). A binary star tamed in a gyroscope
+-- over a hexagonal 3x3 plinth; each shot fires a blue twisting beam, an orange
+-- nova that bursts on enemies, and a chain of arcs. Roughly ten tier 6 laser
+-- turrets in one. Art rendered by tools/models (binary.py and binary_art.py).
 
 local graphics = require("lib.graphics")
 
 local NAME = "duo-stars-binary-turret"
 local RANGE = 74
 local CORE_HEIGHT = 1.75 -- tiles above the ground centre, where the cores orbit
-local ART = "entity/binary-turret/"
+local ART = "entity/binary-turret/binary-"
 
 local function layer(file, width, height, extra)
-  local result = {filename = graphics.path(ART .. file), width = width, height = height, scale = 0.5, priority = "high"}
+  local result = {filename = graphics.path(ART .. file .. ".png"), width = width, height = height, scale = 0.5,
+    priority = "high"}
   for key, value in pairs(extra or {}) do result[key] = value end
   return result
 end
 
--- Base canvas 640 x 512: the ground centre sits at (256, 300).
-local BASE_SHIFT = {0.5, -0.34375}
+local function glow(extra)
+  extra.draw_as_glow = true
+  extra.blend_mode = "additive"
+  return extra
+end
 
-local function cores(file, speed)
-  local frames = {frame_count = 16, line_length = 4, direction_count = 1, shift = {0, -CORE_HEIGHT}, animation_speed = speed}
-  local glow = table.deepcopy(frames)
-  glow.draw_as_glow = true
-  glow.blend_mode = "additive"
-  return {layers = {layer(file .. ".png", 384, 384, frames), layer(file .. "-glow.png", 384, 384, glow)}}
+-- The gyroscope and its stars, one sheet per state (frame sizes and shifts as
+-- FRAMES in tools/models/binary.py): the cage, its glow (bloom, coronas) and
+-- the stars' light on the ground. idle: 64 frames, wake: 12, attack: 32.
+local function cage(state, frame_count)
+  local line = frame_count % 8 == 0 and 8 or 6
+  local frames = {frame_count = frame_count, line_length = line, shift = {0, -CORE_HEIGHT}}
+  local glowing = glow(table.deepcopy(frames))
+  local light = {frame_count = frame_count, line_length = line, scale = 4, draw_as_light = true}
+  return {layers = {
+    layer(state, 208, 208, frames),
+    layer(state .. "-glow", 208, 208, glowing),
+    layer(state .. "-light", 64, 64, light),
+  }}
 end
 
 local function resistances(percent, decrease)
@@ -36,7 +47,8 @@ local function resistances(percent, decrease)
   return list
 end
 
--- Blue core: an electric beam (laser and electric damage).
+-- Blue core: a beam (laser and electric damage). Its look: a white-hot core in
+-- a blue sheath, two plasma strands twisting round it, sparks running along.
 local beam = table.deepcopy(data.raw.beam["electric-beam"])
 beam.name = "duo-stars-binary-beam"
 beam.damage_interval = 20
@@ -50,13 +62,28 @@ beam.action = {
     },
   },
 }
+local function beam_part(file, width, height)
+  return layer("beam-" .. file, width, height, glow({frame_count = 16, line_length = 8, flags = {"trilinear-filtering"}}))
+end
+beam.graphics_set.beam = {
+  start = beam_part("start", 128, 128),
+  ending = beam_part("ending", 128, 128),
+  head = beam_part("head", 64, 96),
+  tail = beam_part("tail", 64, 96),
+  body = {beam_part("body-1", 64, 96), beam_part("body-2", 64, 96), beam_part("body-3", 64, 96)},
+}
+for _, part in pairs(beam.graphics_set.ground or {}) do part.tint = {0.1, 0.3, 0.9} end
 
 -- Orange core: a slow nova that bursts on enemies only (explosion, fire, physical).
 local nova = table.deepcopy(data.raw.projectile["duo-stars-plasma-ball"])
 nova.name = "duo-stars-binary-nova"
 nova.acceleration = 0.02
-nova.animation.tint = {r = 1, g = 0.55, b = 0.15}
-nova.animation.scale = 2
+nova.rotatable = false
+nova.animation = layer("nova", 128, 128, glow({frame_count = 16, line_length = 8, animation_speed = 0.5}))
+nova.shadow = nil
+nova.light = {intensity = 0.9, size = 14, color = {r = 1, g = 0.5, b = 0.15}}
+nova.smoke = {{name = "duo-stars-binary-nova-trail", deviation = {0.15, 0.15}, frequency = 1, position = {0, 0},
+  starting_frame_deviation = 8}}
 nova.action = {
   type = "area",
   radius = 5,
@@ -72,7 +99,37 @@ nova.action = {
 }
 nova.final_action = {
   type = "direct",
-  action_delivery = {type = "instant", target_effects = {{type = "create-entity", entity_name = "big-explosion"}}},
+  action_delivery = {type = "instant", target_effects = {{type = "create-entity", entity_name = "duo-stars-binary-nova-burst"}}},
+}
+
+-- Embers left behind the nova.
+local trail = {
+  type = "trivial-smoke",
+  name = "duo-stars-binary-nova-trail",
+  animation = layer("nova-trail", 32, 32, glow({frame_count = 8, line_length = 8, animation_speed = 0.4})),
+  color = {r = 1, g = 1, b = 1, a = 1},
+  duration = 30,
+  fade_away_duration = 20,
+  start_scale = 1,
+  end_scale = 0.25,
+  affected_by_wind = false,
+  movement_slow_down_factor = 0,
+}
+
+-- The nova bursting: a fireball and a shock ring out to the 5 tiles it hits.
+local big = data.raw.explosion["big-explosion"]
+local burst = {
+  type = "explosion",
+  name = "duo-stars-binary-nova-burst",
+  flags = {"not-on-map"},
+  hidden = true,
+  height = 0,
+  animations = {{layers = {
+    layer("burst-fire", 160, 160, {frame_count = 32, line_length = 8, scale = 1, animation_speed = 0.5, draw_as_glow = true}),
+    layer("burst", 192, 192, glow({frame_count = 32, line_length = 8, scale = 2, animation_speed = 0.5})),
+  }}},
+  light = {intensity = 1, size = 24, color = {r = 1, g = 0.55, b = 0.2}},
+  sound = big and table.deepcopy(big.sound) or nil,
 }
 
 local chain = data.raw["chain-active-trigger"]["chain-tesla-turret-chain"] and {
@@ -100,11 +157,12 @@ local turret = {
   rotation_speed = 0.02,
   preparing_speed = 0.08,
   folding_speed = 0.08,
-  folded_speed = 0.15,
-  prepared_speed = 0.3,
-  attacking_speed = 0.8,
+  -- 1 / speed = ticks per loop: one orbit in 4 s at rest, in about 1.5 s
+  -- with a target in range, in about 1 s while firing.
+  folded_speed = 1 / 240,
+  prepared_speed = 1 / 96,
+  attacking_speed = 1 / 64,
   call_for_help_radius = 64,
-  glow_light_intensity = 1,
   energy_source = {
     type = "electric",
     usage_priority = "primary-input",
@@ -114,21 +172,23 @@ local turret = {
   },
   graphics_set = {
     base_visualisation = {
-      animation = {
-        layers = {
-          layer("binary-base.png", 640, 512, {shift = BASE_SHIFT}),
-          layer("binary-base-shadow.png", 640, 512, {shift = BASE_SHIFT, draw_as_shadow = true}),
-          layer("binary-base-glow.png", 640, 512, {shift = BASE_SHIFT, draw_as_glow = true, blend_mode = "additive"}),
-          layer("binary-light.png", 512, 512, {scale = 1.25, draw_as_light = true}),
-        },
-      },
+      {animation = {layers = {
+        layer("base", 224, 288, {shift = {0, -0.6}}),
+        layer("base-shadow", 448, 288, {shift = {1.8, 0.5}, draw_as_shadow = true}),
+      }}},
+      -- the plinth's light lines go out without power
+      {animation = layer("base-glow", 224, 288, glow({shift = {0, -0.6}})), draw_when_no_energy = false},
     },
   },
-  folded_animation = cores("binary-cores-dim", 0.15),
-  preparing_animation = cores("binary-cores", 0.3),
-  prepared_animation = cores("binary-cores", 0.3),
-  attacking_animation = cores("binary-cores", 0.8),
-  folding_animation = cores("binary-cores", 0.3),
+  folded_animation = cage("idle", 64),
+  preparing_animation = cage("wake", 12),
+  prepared_animation = cage("attack", 32),
+  attacking_animation = cage("attack", 32),
+  folding_animation = (function()
+    local folding = cage("wake", 12)
+    for _, l in pairs(folding.layers) do l.run_mode = "backward" end
+    return folding
+  end)(),
   attack_parameters = {
     type = "beam",
     ammo_category = "laser",
@@ -150,6 +210,8 @@ local turret = {
 
 data:extend({
   beam,
+  trail,
+  burst,
   nova,
   turret,
   {
