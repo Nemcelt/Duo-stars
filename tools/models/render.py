@@ -449,19 +449,6 @@ def model_gear(metal, teeth=14):
     return build_model
 
 
-def model_pipe(metal, bolts="steel"):
-    def build_model(p):
-        rot = (0, math.pi / 2, 0)
-        cylinder(0.16, 0.95, (0, 0, 0), p[metal], rotation=rot)
-        for x in (-0.46, 0.46):
-            cylinder(0.22, 0.07, (x, 0, 0), p[metal], rotation=rot)
-            for k in range(6):
-                a = 2 * math.pi * k / 6
-                cylinder(0.025, 0.09, (x, 0.18 * math.cos(a), 0.18 * math.sin(a)), p[bolts], rotation=rot, vertices=12)
-        cylinder(0.12, 0.02, (0.5, 0, 0), p["black"], rotation=rot)
-    return build_model
-
-
 def model_glass(p):
     for k in range(3):
         box((0.9, 0.62, 0.05), (0.04 * k - 0.04, -0.03 * k, 0.065 * k), p["glass"], 0.01, (0, 0, 0.12 * k - 0.1))
@@ -969,8 +956,6 @@ MODELS = {
     "duo-stars-gold-wire": model_spool("gold"),
     "duo-stars-bronze-gear-wheel": model_gear("bronze"),
     "duo-stars-titanium-gear-wheel": model_gear("titanium", 12),
-    "duo-stars-bronze-pipe": model_pipe("bronze"),
-    "duo-stars-titanium-pipe": model_pipe("titanium", "dark_steel"),
     "duo-stars-glass": model_glass,
     "duo-stars-lens": model_lens,
     "duo-stars-cryonite-lens": model_cryonite_lens,

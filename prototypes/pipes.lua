@@ -1,8 +1,8 @@
 -- Fluid pipes by metal: the bronze and titanium pipes are placeable pipes as
 -- well as crafting parts, each with its own pipe-to-ground. Undergrounds only
--- pair with the same metal, like underground belts of one tier.
+-- pair with the same metal, like underground belts of one tier. Their
+-- graphics and icons are the vanilla pipe ones, recoloured.
 
-local graphics = require("lib.graphics")
 local recipes = require("lib.recipes")
 
 -- Underground reach of each metal (vanilla pipe-to-ground: 10 in the base game).
@@ -19,7 +19,7 @@ local metals = {
   {
     id = "titanium", pipe = "duo-stars-titanium-pipe", ground = "duo-stars-titanium-pipe-to-ground", range = 100,
     plate = "duo-stars-titanium-plate", health = 2, volume = 200, order = "a[pipe]-c[titanium]",
-    tint = {r = 0.78, g = 0.88, b = 1.0, a = 1},
+    tint = {r = 0.6, g = 0.78, b = 1.0, a = 1},
     technology = "duo-stars-lumen-discovery",
   },
 }
@@ -71,7 +71,7 @@ for _, metal in ipairs(metals) do
     connection.max_underground_distance = metal.range
     connection.connection_category = {"duo-stars-iron-underground"}
   else
-    local pipe_icons = graphics.icon(metal.pipe)
+    local pipe_icons = {{icon = "__base__/graphics/icons/pipe.png", icon_size = 64, tint = metal.tint}}
     ground_icons = {{icon = "__base__/graphics/icons/pipe-to-ground.png", icon_size = 64, tint = metal.tint}}
 
     local pipe = make(data.raw.pipe.pipe, metal.pipe, metal, pipe_icons)
@@ -83,6 +83,7 @@ for _, metal in ipairs(metals) do
 
     -- The part item becomes the pipe item, next to the vanilla pipe.
     local item = data.raw.item[metal.pipe]
+    item.icons = pipe_icons
     item.place_result = metal.pipe
     item.subgroup = "energy-pipe-distribution"
     item.order = metal.order
