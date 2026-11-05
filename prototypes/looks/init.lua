@@ -141,7 +141,7 @@ function looks.apply_technologies()
   if not ok or type(listed) ~= "table" then listed = {} end
   for name, technology in pairs(data.raw.technology) do
     local icon = technology.icon or (technology.icons and technology.icons[1] and technology.icons[1].icon) or ""
-    if string.find(icon, "^__base__") or string.find(icon, "^__space%-age__") then
+    if string.find(icon, "^__base__") or string.find(icon, "^__space%-age__") or string.find(icon, "^__quality__") then
       local icons
       if listed[name] then
         icons = picture(listed[name], 1)
@@ -168,7 +168,8 @@ function looks.apply_technologies()
   if ok_items and type(items) == "table" then
     for item_name, key in pairs(items) do
       for _, item_type in pairs({"item", "tool", "ammo", "capsule", "module", "armor", "gun", "repair-tool",
-          "item-with-entity-data", "rail-planner", "spidertron-remote"}) do
+          "item-with-entity-data", "rail-planner", "spidertron-remote",
+          "space-platform-starter-pack"}) do
         local item = data.raw[item_type] and data.raw[item_type][item_name]
         if item then
           item.icon, item.icon_size = nil, nil
