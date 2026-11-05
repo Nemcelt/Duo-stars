@@ -37,7 +37,7 @@ local MODULES = {
   "biochamber", "agricultural_tower", "captive_biter_spawner", "biolab", "cryogenic_plant", "heating_tower",
   "fusion_reactor", "fusion_generator", "asteroid_collector", "thruster", "crusher", "space_platform_hub",
   "cargo_bay", "cargo_landing_pad", "rocket_silo", "tesla_turret", "rocket_turret", "railgun_turret",
-  "capture_robot",
+  "capture_robot", "landing_pad_unloading_bay",
   -- rails, trains, vehicles, pipes, lamps
   "straight_rail", "half_diagonal_rail", "curved_rail_a", "curved_rail_b", "rail_ramp", "elevated_straight_rail",
   "elevated_half_diagonal_rail", "elevated_curved_rail_a", "elevated_curved_rail_b", "rail_support",
