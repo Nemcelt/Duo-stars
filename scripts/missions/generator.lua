@@ -4,6 +4,7 @@
 --   target = rate * minutes * 1.5 * difficulty factor, rounded to a readable number
 -- The mission types themselves are in scripts/missions/types.lua.
 
+local projects = require("lib.projects")
 local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
 
@@ -32,9 +33,11 @@ function generator.readable(value)
   return math.max(MIN_TARGET, math.floor(value / step + 0.5) * step)
 end
 
+-- Nauvis projects (lib/projects.lua) are built once: never a mission goal.
 local function excluded_item(name)
   local item = prototypes.item[name]
   return not item or item.hidden or item.parameter or string.find(name, "%-barrel$") ~= nil
+    or projects.of_entity(name) ~= nil
 end
 
 local function excluded_recipe(recipe)

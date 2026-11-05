@@ -352,6 +352,74 @@ script.on_init(function()
   end
   storage.selftest = test
 
+  -- Nauvis projects: placed on Nauvis only, once; finishing every stage
+  -- completes the bonus research and gives its effect.
+  local PROJECTS = {"rail-network", "planetary-rampart", "orbital-springboard", "computing-center", "duo-lighthouse"}
+  local project_errors = {}
+  for _, key in pairs(PROJECTS) do
+    local name = "duo-stars-" .. key
+    local proto = prototypes.entity[name]
+    local bonus = prototypes.technology[name .. "-bonus"]
+    local trigger = bonus and bonus.research_trigger
+    if not (proto and prototypes.technology[name] and bonus and bonus.prerequisites[name] and trigger
+      and trigger.type == "scripted" and prototypes.recipe[name .. "-stage-1"]) then
+      table.insert(project_errors, name .. " prototypes")
+    end
+    for planet_name, planet in pairs(game.planets) do
+      if (planet_name == "nauvis") ~= allowed_on(proto and proto.surface_conditions, planet) then
+        table.insert(project_errors, name .. (planet_name == "nauvis" and " not on Nauvis" or (" on " .. planet_name)))
+      end
+    end
+  end
+  report(#project_errors == 0, "each project is placed on Nauvis only"
+    .. (#project_errors > 0 and (": " .. table.concat(project_errors, ", ")) or ""))
+
+  local function effect_now(key)
+    if key == "rail-network" then return force.train_braking_force_bonus end
+    if key == "planetary-rampart" then return force.artillery_range_modifier end
+    if key == "orbital-springboard" then return force.recipes["rocket-part"].productivity_bonus end
+    if key == "computing-center" then return force.laboratory_speed_modifier end
+  end
+  local lumen = game.surfaces["duo-stars-lumen"]
+  for index, key in pairs(PROJECTS) do
+    local name = "duo-stars-" .. key
+    local before = effect_now(key)
+    force.technologies[name].researched = true
+    local spot = nauvis.find_non_colliding_position(name, {-200, -120 + 30 * index}, 80, 1)
+    local building = spot and nauvis.create_entity{name = name, position = spot, force = force, raise_built = true}
+    local placed = building ~= nil and building.valid and remote.call("duo-stars", "project_state", force.name, key).buildings == 1
+    local recipe = placed and building.get_recipe()
+    report(placed and recipe and recipe.name == name .. "-stage-1", name .. " is placed on Nauvis with its first stage"
+      .. (recipe and (" (" .. recipe.name .. ")") or ""))
+    local second_spot = nauvis.find_non_colliding_position(name, {-320, -120 + 30 * index}, 80, 1)
+    local second = second_spot and nauvis.create_entity{name = name, position = second_spot, force = force, raise_built = true}
+    report(second_spot ~= nil and not (second and second.valid), name .. ": a second one is refused")
+    local away_spot = lumen and lumen.find_non_colliding_position(name, {0, 40 * index}, 100, 1)
+    local away = away_spot and lumen.create_entity{name = name, position = away_spot, force = force, raise_built = true}
+    report(away_spot ~= nil and not (away and away.valid), name .. ": refused on " .. (lumen and lumen.name or "a satellite"))
+    if placed then
+      local stages = 0
+      for stage = 1, 10 do
+        local now = remote.call("duo-stars", "project_state", force.name, key)
+        if now.done then break end
+        -- As if the building had made every order of its stage.
+        building.get_output_inventory().insert{name = "duo-stars-project-work", count = now.needed}
+        remote.call("duo-stars", "project_update")
+        stages = stage
+      end
+      local state = remote.call("duo-stars", "project_state", force.name, key)
+      local now = effect_now(key)
+      local effect_ok = before == nil or now > before + 0.09
+      report(state.done and force.technologies[name .. "-bonus"].researched and effect_ok and building.get_recipe() == nil,
+        name .. ": its " .. stages .. " stages give the bonus" .. (before and string.format(" (%.2f -> %.2f)", before, now) or ""))
+    end
+  end
+  -- The rampart's walls repair themselves (checked at tick 540).
+  local wall_spot = nauvis.find_non_colliding_position("stone-wall", {-200, 80}, 30, 1)
+  test.rampart_wall = nauvis.create_entity{name = "stone-wall", position = wall_spot, force = force}
+  test.rampart_wall.damage(200, "enemy")
+  test.rampart_health = test.rampart_wall.health
+
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
@@ -573,5 +641,56 @@ script.on_nth_tick(300, function()
   report(rare ~= nil and rare.max_health > 10000, "a rare titan has more health (" .. (rare and rare.max_health or 0) .. ")")
   if rare then rare.destroy() end
 
+  -- Defense of Nauvis: a wave on the base and a Titan raid on an outpost.
+  local spawn = force.get_spawn_position(nauvis)
+  local nest_spot = nauvis.find_non_colliding_position("biter-spawner", {spawn.x + 160, spawn.y + 160}, 60, 2)
+  local nest = nest_spot and nauvis.create_entity{name = "biter-spawner", position = nest_spot, force = "enemy"}
+  local size = remote.call("duo-stars", "defense_wave_size")
+  local sent = remote.call("duo-stars", "defense_wave", 8)
+  report(nest ~= nil and sent >= 8, "the defense scheduler sends a wave at the base (" .. sent .. " units; base-sized wave " .. size .. ")")
+  -- An outpost: a tier 3 drill on a deep deposit, far from the base, with a nest near it.
+  local outpost_at = {x = math.floor(spawn.x) + 560, y = math.floor(spawn.y)}
+  local ore = {}
+  for dx = -2, 2 do
+    for dy = -2, 2 do
+      local p = {x = outpost_at.x + dx + 0.5, y = outpost_at.y + dy + 0.5}
+      nauvis.set_tiles({{name = "concrete", position = p}}, true)
+      for _, e in pairs(nauvis.find_entities_filtered{position = p, radius = 0.7}) do
+        if e.valid and e.type ~= "character" then e.destroy() end
+      end
+      table.insert(ore, nauvis.create_entity{name = "duo-stars-deep-iron-ore", position = p, amount = 100000})
+    end
+  end
+  local drill = nauvis.create_entity{name = "duo-stars-electric-mining-drill-3", position = {outpost_at.x + 0.5, outpost_at.y + 0.5}, force = force}
+  local raid_nest_spot = nauvis.find_non_colliding_position("spitter-spawner", {outpost_at.x + 150, outpost_at.y}, 60, 2)
+  local raid_nest = raid_nest_spot and nauvis.create_entity{name = "spitter-spawner", position = raid_nest_spot, force = "enemy"}
+  local titan_names = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}
+  local titans_before = nauvis.count_entities_filtered{name = titan_names}
+  local raid = remote.call("duo-stars", "defense_raid", true)
+  local titans = nauvis.count_entities_filtered{name = titan_names} - titans_before
+  report(drill ~= nil and raid.units > 0 and titans > 0, "a Titan raid leaves for an isolated outpost (" .. raid.units .. " units, "
+    .. titans .. " titans, target " .. tostring(raid.outpost) .. "; drill " .. tostring(drill ~= nil)
+    .. ", nest " .. tostring(raid_nest ~= nil) .. ")")
+  -- Clean up: every unit just sent (the raid may leave from a nest of the map).
+  for _, unit in pairs(nauvis.find_entities_filtered{type = "unit", force = "enemy"}) do unit.destroy() end
+  for _, place in pairs({nest, raid_nest}) do
+    if place and place.valid then place.destroy() end
+  end
+  if drill and drill.valid then drill.destroy() end
+  for _, e in pairs(ore) do if e.valid then e.destroy() end end
+
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
+end)
+
+-- The Planetary rampart's self-repair: the wall damaged at the start heals
+-- once 5 seconds have passed without a hit.
+script.on_nth_tick(540, function()
+  local test = storage.selftest
+  if not test or test.repair_done or game.tick < 540 then return end
+  test.repair_done = true
+  local wall = test.rampart_wall
+  local ok = wall and wall.valid and wall.health > test.rampart_health + 1
+  helpers.write_file("duo-stars-selftest-runtime.txt", (ok and "OK   " or "FAIL ")
+    .. string.format("the Planetary rampart repairs walls by itself (health %.0f -> %.0f)\n",
+      test.rampart_health or -1, wall and wall.valid and wall.health or -1), true)
 end)

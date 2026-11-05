@@ -29,6 +29,7 @@ from PIL import Image, ImageFilter
 import binary_art  # the Binary turret's sheets and effects
 import petrochemistry_art  # the Nauvis petrochemistry buildings' sheets
 import probe  # the survey probes' research pictures
+import projects  # the Nauvis projects' research pictures
 
 try:
     import imagequant
@@ -65,6 +66,7 @@ for _sat, _models in {
         TECHNOLOGIES[f"duo-stars-{_sat}-{_stage}"] = "duo-stars-" + _model
 TECHNOLOGIES.update(petrochemistry_art.TECHNOLOGIES)
 TECHNOLOGIES.update(probe.TECHNOLOGIES)
+TECHNOLOGIES.update(projects.TECHNOLOGIES)
 
 
 def fit_square(img, margin=0.04):

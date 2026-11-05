@@ -82,7 +82,7 @@ local function add_distance_section(window, player)
     end
     row.add{
       type = "button", caption = caption, enabled = wait == 0,
-      tooltip = {"duo-stars-distance-description." .. power, entry.cooldown, entry.cost},
+      tooltip = {"duo-stars-distance-description." .. power, distance.cooldown(player.force, power), entry.cost},
       tags = {duo_stars_distance = power},
     }
   end

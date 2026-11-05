@@ -9,6 +9,7 @@
 
 local state = require("scripts.duo.state")
 local actions = require("scripts.duo.actions")
+local projects = require("lib.projects")
 
 local distance = {}
 
@@ -20,12 +21,21 @@ local WATCH_REPEAT_SECONDS = 60 -- quiet time after a Watch window, per surface
 
 ---------------------------------------------------------------- cooldowns
 
+--- Cooldown of `power` in seconds: shorter once the Duo lighthouse is built.
+function distance.cooldown(force, power)
+  local seconds = state.DISTANCE[power].cooldown or 0
+  if state.researched(force, projects.bonus("duo-lighthouse")) then
+    seconds = math.ceil(seconds / projects.LIGHTHOUSE.cooldown_divisor)
+  end
+  return seconds
+end
+
 --- Seconds left before `power` can be used again by `player` (0 when ready).
 function distance.wait(player, power)
   local entry = state.DISTANCE[power]
   local last = state.player(player.index)["distance_" .. power]
   if not (entry.cooldown and last) then return 0 end
-  return math.max(0, math.ceil((last + entry.cooldown * 60 - game.tick) / 60))
+  return math.max(0, math.ceil((last + distance.cooldown(player.force, power) * 60 - game.tick) / 60))
 end
 
 local function ready(player, power)

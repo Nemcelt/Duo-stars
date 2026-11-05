@@ -68,6 +68,8 @@ powers.on_nth_tick = {
   end,
 }
 
+local DAMAGED_VEHICLES = {car = true, ["spider-vehicle"] = true, locomotive = true}
+
 powers.event_filters = {
   [defines.events.on_entity_damaged] = {
     {filter = "type", type = "car"},
@@ -91,6 +93,8 @@ powers.events = {
   [defines.events.on_entity_damaged] = function(event)
     local vehicle = event.entity
     if not (vehicle and vehicle.valid and vehicle.health and vehicle.health > 0) then return end
+    -- Other modules widen the damage filters (scripts/projects.lua): vehicles only here.
+    if not DAMAGED_VEHICLES[vehicle.type] then return end
     local player = driver_player(vehicle)
     if player and state.has_role(player.index, "pilot") then
       vehicle.health = vehicle.health + event.final_damage_amount * VEHICLE_DAMAGE_REDUCTION

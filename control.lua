@@ -7,6 +7,8 @@ local duo_state = require("scripts.duo.state")
 local repair_turret = require("scripts.repair-turret")
 local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
+local projects = require("scripts.projects")
+local defense = require("scripts.defense")
 
 local welcome = {
   events = {
@@ -35,6 +37,8 @@ events.register({
   require("scripts.duo.roles-gui"),
   require("scripts.duo.powers"),
   missions,
+  projects,
+  defense,
 })
 
 -- For other mods and for tools/selftest.
@@ -95,4 +99,21 @@ remote.add_interface("duo-stars", {
   --- Enemy quality: game progress (0 to 1) on `surface`, and a quality rolled at `progress`.
   enemy_progress = enemy_quality.progress,
   enemy_quality_roll = enemy_quality.roll,
+  --- Nauvis projects: may `name`'s building stand on `surface`; run the stage
+  --- collection now; {stage, crafts, done, buildings} of a project for a force.
+  project_allowed = function(name, surface)
+    if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
+    return projects.allowed(name, surface)
+  end,
+  project_update = projects.update,
+  project_state = projects.state,
+  --- Defense: send a wave at the Nauvis base now (at least `min_units`), a
+  --- Titan raid at an outpost now (`forced`: before titans spawn); both return
+  --- the units sent (the raid: {units, outpost}). The size the next wave would have.
+  defense_wave = function(min_units) return #defense.wave(min_units) end,
+  defense_raid = function(forced)
+    local units, outpost = defense.raid(forced)
+    return {units = #units, outpost = outpost and outpost.name}
+  end,
+  defense_wave_size = function() return defense.wave_size() end,
 })

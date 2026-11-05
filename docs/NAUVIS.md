@@ -264,6 +264,46 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | Centre de calcul | IV | Vitesse et productivité des labos |
 | Phare du duo | V | Duo à distance renforcé : plus de charges pour le Colis d'urgence et la Veille |
 
+*Fait (5 novembre 2026) : `prototypes/projects.lua` (prototypes), `lib/projects.lua` (table d'équilibrage, lue aussi par les scripts), `scripts/projects.lua` (en jeu), modèles 3D dans `tools/models/projects.py`.*
+
+- *Mécanisme : chaque chantier est une machine d'assemblage 7×7, sans modules ni balises, avec sa propre catégorie de recettes, posable seulement sur Nauvis (pression 1000 et aucun satellite, comme la sonde de relevé). Une recette par étape ; chaque fabrication donne un objet caché « commande » que le script retire de la sortie chaque seconde et compte. Le script pose la recette de l'étape en cours et la verrouille ; quand l'étape a ses commandes, il passe à la suivante. Choisi parce que tout passe par le jeu (bras, convoyeurs, trains, pas de fenêtre à part), que les ingrédients d'une commande restent petits, et que la progression se lit dans la fenêtre de la machine. Le silo (pièces de fusée) ne permettait pas plusieurs étapes de recettes différentes.*
+- *Bonus : une recherche « scriptée » par chantier (`duo-stars-<chantier>-bonus`), visible dans l'arbre, que le script termine à la dernière étape : ses effets valent pour toute l'équipe, sur toutes les planètes, et ne dépendent plus du bâtiment. Les bonus que le jeu ne sait pas faire sont des lignes « rien » décrites, appliquées par script (réparation et alerte du Rempart, charges et recharges du Phare).*
+- *La progression appartient à l'équipe, pas au bâtiment : un chantier détruit ou démonté garde ses étapes ; un seul bâtiment par chantier à la fois (le second est rendu à qui le pose), et refusé hors de Nauvis même posé par script.*
+- *Visuel : une image par étape (0 à 4). L'étape 0, le chantier vide (dalle de béton, coins à rayures, piquets, grue jaune), est l'image du bâtiment lui-même (fantômes et plans compris) ; le script dessine par-dessus l'image de la dernière étape finie (`rendering.draw_sprite` attaché au bâtiment, détruit avec lui). La grue reste jusqu'à la fin. Icônes des étapes (recettes, fenêtre) et images des recherches rendues avec les mêmes modèles. 25 images, 4 Mo. Limite connue : l'image dessinée par le script passe au-dessus de ce qui se tient juste devant le bâtiment (pas de tri en profondeur des dessins de script).*
+- *Fenêtre : un panneau à gauche de la fenêtre de la machine (étapes en icônes, l'étape en cours, barre des commandes, bonus), dans le style des missions. Les actions combinées ne s'y proposent pas (pas de modules ni de balises).*
+- *Les chantiers s'ajoutent aux missions (question ouverte tranchée) ; les missions ne demandent jamais un chantier.*
+
+| Chantier | Débloqué par (recherche `duo-stars-<chantier>`) | Étapes (commandes × recette ; 30 s par commande, 60 s à la dernière étape) | Bonus |
+| --- | --- | --- | --- |
+| Réseau ferroviaire | Signalisation ferroviaire automatisée, béton, composants 3 ; 300 × rouge, vert, bleu | 20 × (50 béton, 10 acier) ; 20 × (25 rails, 5 acier) ; 20 × (10 signaux, 5 signaux de chaîne, 5 circuits avancés) ; 10 × (1 locomotive, 2 wagons, 4 roulements 3) | Freinage des trains +50 %, bras de masse +2, productivité des rails +50 % |
+| Rempart planétaire | Porte, tourelle laser, tourelle réparatrice, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Murs, portes et tourelles se réparent seuls (2 % de vie par seconde, 5 s après le dernier coup, sur toutes les planètes), portée de l'artillerie +30 %, alerte quand Nauvis est attaquée sans personne dessus (au plus une par minute) |
+| Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, carburant et comburant de propulseur +50 % |
+| Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Vitesse des labos +50 %, productivité de la recherche +10 % |
+| Phare du duo | Relevé de Givre, Goldanium, Alliage Duo, Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | +2 charges d'actions combinées, Œil du duo et Colis d'urgence rechargés trois fois plus vite |
+
+*Le bâtiment vide coûte en plus quelques centaines d'objets (champ `building` de la table). Tous les ingrédients sont des produits finis : la difficulté les renchérit par leur minerai, sans changer le nombre de commandes. Les recherches de déblocage ne demandent que des packs de Nauvis : le joueur resté sur place les fait seul.*
+
+*Écarts au plan :*
+
+- *Vitesse des trains et capacité des wagons : impossibles en cours de partie (elles sont dans les prototypes, aucun effet de recherche ne les change). Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. Les niveaux des locomotives et des wagons (partie B) restent le moyen d'aller plus vite et de porter plus.*
+- *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée par +50 % de productivité du carburant et du comburant de propulseur : les propulseurs restent à pleine poussée pour moins cher.*
+- *Phare : « plus de charges » = +2 charges dans la réserve commune des actions (Colis d'urgence 1 ⚡, Bouclier jumelé de la Veille 2 ⚡), et les recharges de l'Œil et du Colis divisées par 3.*
+- *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, porte, tourelle laser) n'y sont exigés que par un jalon de l'acte V (le pack de production demande les rails), même s'ils se font dès l'acte II. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
+
+*Mesuré après les chantiers (`python tools\nauvis-report.py`, Normal, Duo Stars seul) :*
+
+| Acte | Recherches (Nauvis / mixte / ailleurs) | Labo Nauvis | Labo mixte | Labo ailleurs | Artisanat Nauvis | Artisanat ailleurs | Part de Nauvis (artisanat) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| II chemin | 42 / 0 / 0 | 206,9 k s | 0 s | 0 s | 984,2 k s | 0 s | 100 % |
+| II facultatif | 57 / 0 / 0 | 382,9 k s | 0 s | 0 s | 1,96 M s | 0 s | 100 % |
+| II **total** | 99 / 0 / 0 | 589,8 k s | 0 s | 0 s | 2,95 M s | 0 s | 100 % |
+| II bis chemin | 7 / 0 / 5 | 55,7 k s | 0 s | 6 000 s | 260,4 k s | 15,5 k s | 94 % |
+| II bis facultatif | 29 / 2 / 0 | 179,2 k s | 27,0 k s | 0 s | 1,33 M s | 24,9 k s | 98 % |
+| II bis **total** | 36 / 2 / 5 | 234,9 k s | 27,0 k s | 6 000 s | 1,59 M s | 40,4 k s | 98 % |
+| IV chemin | 16 / 0 / 31 | 279,9 k s | 0 s | 18,0 k s | 1,07 M s | 53,0 k s | 95 % |
+| IV facultatif | 12 / 10 / 0 | 108,0 k s | 343,5 k s | 0 s | 2,42 M s | 564,3 k s | 81 % |
+| IV **total** | 28 / 10 / 31 | 387,9 k s | 343,5 k s | 18,0 k s | 3,49 M s | 617,4 k s | 85 % |
+
 ### La sonde de relevé
 
 Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une **sonde de relevé** lancée par une fusée de Nauvis (recherche à déclencheur « envoyer en orbite »). Le satellite reste autonome : rien n'y arrive. Mais pendant que l'un relève le satellite, l'autre fabrique et lance la sonde. Les noms des recherches de relevé ne changent pas : la table des étapes de `docs/ADDONS.md` reste valable.
@@ -288,7 +328,11 @@ Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une 
 - Les Titans visent les avant-postes isolés (gisements profonds, gares) : il faut défendre le réseau ferroviaire, pas seulement la base.
 - Outils : niveaux de l'artillerie et des wagons d'artillerie, murs et portes à niveaux, tourelle réparatrice, et le Rempart planétaire.
 
-*Pas encore fait : les deux premiers points demandent un nouveau script (taille de la base, choix des avant-postes, ordres aux Titans) que `scripts/enemies.lua` (réglages posés au départ) et `prototypes/titans.lua` (prototypes seuls) n'ont pas. Le jeu fait déjà grandir les attaques avec la pollution, même sans joueur sur Nauvis (toutes les surfaces sont simulées). À faire avec les chantiers ou le Rempart planétaire.*
+*Fait (5 novembre 2026) : `scripts/defense.lua`, cinq réglages de carte (modifiables en cours de partie).*
+
+- *Vagues (« Défense : attaques qui grandissent avec la base », oui par défaut) : toutes les 30 minutes environ (réglage de 5 à 240, divisé par la racine du facteur d'expansion de la difficulté, ±25 % au hasard, aucune avant 30 minutes), le nid le plus proche de la base (à moins de 900 cases du point d'apparition) envoie une vague sur la cible militaire la plus proche, sinon sur le centre de la base. Taille : force × facteur de groupe de la difficulté × (bâtiments sur Nauvis / 400 + racine de la pollution totale / 30), au plus 100 et la taille de groupe de la carte ; sous 5, rien. Les unités sont tirées dans la table du nid à l'évolution du moment, comme le jeu : les Titans n'y arrivent que tard, selon la difficulté. Ça tourne même quand personne n'est sur Nauvis ; rien en mode paisible, sans ennemis, sans nid proche, ni tant que Nauvis n'a pas de base (avec une planète de départ).*
+- *Raids de Titans (« Défense : raids de Titans sur les avant-postes », oui par défaut, toutes les 60 minutes environ, aucun avant 60 minutes) : seulement quand l'évolution de Nauvis atteint celle où les Titans apparaissent (`lib/aggression.lua`). Cibles : gares, foreuses et pompes sur gisement profond, à au moins 250 cases de la base et avec un nid à moins de 600 cases ; 2 Titans (jusqu'à 5 avec l'évolution et la force) et 6 unités d'escorte.*
+- *« Défense : force des attaques » (×0,1 à ×5) multiplie les deux. L'alerte « Nauvis attaquée en votre absence » est celle du Rempart planétaire. Les vagues des missions de défense restent à part.*
 
 ### Trains et robots
 
@@ -342,11 +386,11 @@ Mesuré le 4 novembre 2026, avant la refonte (`python tools\nauvis-report.py`, d
 4. Pétrochimie, niveaux des bâtiments à fluides et des trains.
 5. Pièces métier.
 6. Gisements profonds et sonde de relevé. *Fait, sauf la défense automatisée.*
-7. Chantiers de Nauvis.
+7. Chantiers de Nauvis. *Fait, avec la défense automatisée.*
 8. Retouches de Waxo & Magneta.
 
 ## Questions ouvertes
 
 - La boucle de glycol ressemble à celle de la fluorocétone d'Aquilo. Différence voulue : elle vient plus tôt, se refroidit à l'eau, et ne sert qu'aux recettes chaudes. À revoir si c'est trop proche.
 - Faut-il garder la recette directe gaz naturel → gaz de pétrole pour les toutes premières heures, ou passer tout de suite par l'usine de traitement ? *Tranché : retirée, l'usine arrive avec la même recherche verte.*
-- Les chantiers remplacent-ils une partie des missions de production, ou s'ajoutent-ils ?
+- Les chantiers remplacent-ils une partie des missions de production, ou s'ajoutent-ils ? *Tranché : ils s'ajoutent.*

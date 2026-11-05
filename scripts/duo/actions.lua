@@ -10,6 +10,7 @@
 -- others (Rally cry, Combined strike, Synchro) are in the Duo window.
 
 local state = require("scripts.duo.state")
+local projects = require("lib.projects")
 
 local actions = {}
 
@@ -46,8 +47,10 @@ local function energy_level(force)
   return state.level(force, "duo-stars-duo-energy", 3)
 end
 
+--- 3, +1 per Duo energy level, + the Duo lighthouse's charges once it is built.
 function actions.max_charges(force)
-  return 3 + energy_level(force)
+  local lighthouse = state.researched(force, projects.bonus("duo-lighthouse")) and projects.LIGHTHOUSE.charges or 0
+  return 3 + energy_level(force) + lighthouse
 end
 
 local function recharge_ticks(force)
@@ -339,6 +342,8 @@ local function build_panel(player, entity)
   local relative = player.gui.relative
   if relative[PANEL] then relative[PANEL].destroy() end
 
+  -- Project buildings take neither modules nor beacons: no machine action.
+  if projects.of_entity(entity.name) then return end
   local available = {}
   for _, name in pairs(actions.ORDER) do
     local definition = DEFINITIONS[name]

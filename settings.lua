@@ -104,5 +104,48 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "e-a"
+  },
+  -- Automated defense of Nauvis (scripts/defense.lua): attacks that grow with
+  -- the base, and Titan raids on isolated outposts.
+  {
+    type = "bool-setting",
+    name = "duo-stars-defense-waves",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "e-b"
+  },
+  {
+    type = "int-setting",
+    name = "duo-stars-defense-wave-minutes",
+    setting_type = "runtime-global",
+    default_value = 30,
+    minimum_value = 5,
+    maximum_value = 240,
+    order = "e-c"
+  },
+  {
+    type = "double-setting",
+    name = "duo-stars-defense-strength",
+    setting_type = "runtime-global",
+    default_value = 1,
+    minimum_value = 0.1,
+    maximum_value = 5,
+    order = "e-d"
+  },
+  {
+    type = "bool-setting",
+    name = "duo-stars-defense-titan-raids",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "e-e"
+  },
+  {
+    type = "int-setting",
+    name = "duo-stars-defense-raid-minutes",
+    setting_type = "runtime-global",
+    default_value = 60,
+    minimum_value = 10,
+    maximum_value = 480,
+    order = "e-f"
   }
 })

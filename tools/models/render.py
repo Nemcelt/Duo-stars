@@ -1507,6 +1507,10 @@ import probe  # noqa: E402 - survey probes, in their own file
 
 probe.register(globals())
 
+import projects  # noqa: E402 - Nauvis projects, built stage by stage, in their own file
+
+projects.register(globals())
+
 import petrochemistry  # noqa: E402 - the Nauvis petrochemistry buildings, in their own file
 
 petrochemistry.register(globals())
