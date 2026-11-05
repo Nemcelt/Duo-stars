@@ -36,10 +36,10 @@ def layout():
     """Placed pieces [(rail type, direction, position)] and the path (tiles,
     from the south end northwards)."""
     seg = Image.open(os.path.join(rails.FACTORIO, "rail-segment-visualisations-middle.png")).convert("LA")
-    placed = [("straight", "north", (0, y)) for y in (8, 6, 4, 2, 0)]
+    placed = [("straight", "north", (0, y)) for y in range(22, -1, -2)]
     placed += [("curved-a", "north", (0, -3)), ("half-diagonal", "north", (-2, -8)), ("curved-b", "north", (-4, -12))]
     path = []
-    end = np.array((0.0, 9.0))
+    end = np.array((0.0, 23.0))
     for rail_type, direction, pos in placed:
         (x, y), size = piece(rail_type, direction)
         line = rails.centre_line(seg, x, y, size) + np.array(pos, float)
@@ -133,8 +133,8 @@ def vehicle(canvas, key, path, s, origin, tint, layer, lights=False):
 
 def main(out=None):
     placed, path, diag = layout()
-    W, H = 1500, 1650
-    origin = (980, 1060)
+    W, H = 1300, 2500
+    origin = (900, 1060)
     canvas = preview.Canvas(W, H)
     draw_rails(canvas, placed, origin, diag)
     length = np.linalg.norm(np.diff(path, axis=0), axis=1).sum()
