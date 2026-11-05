@@ -42,11 +42,14 @@ if ($FromZip) {
   if (-not $zip) { Write-Host "FAILED: no package in dist\, run tools\package.ps1" -ForegroundColor Red; exit 1 }
   Copy-Item $zip.FullName $modsDir
   Write-Host "Testing package $($zip.Name)"
-} elseif (-not (Test-Path $link)) {
-  New-Item -ItemType Junction -Path $link -Target $repo | Out-Null
+} else {
+  # A test from another checkout (a worktree) points the junction at it.
+  if ((Test-Path $link) -and ((Get-Item $link).Target -ne $repo)) { (Get-Item $link).Delete() }
+  if (-not (Test-Path $link)) { New-Item -ItemType Junction -Path $link -Target $repo | Out-Null }
 }
 # Test-only helper mod with map checks (tools/selftest).
 $selftestLink = Join-Path $modsDir "duo-stars-selftest"
+if ((Test-Path $selftestLink) -and ((Get-Item $selftestLink).Target -ne (Join-Path $repo "tools\selftest"))) { (Get-Item $selftestLink).Delete() }
 if (-not (Test-Path $selftestLink)) {
   New-Item -ItemType Junction -Path $selftestLink -Target (Join-Path $repo "tools\selftest") | Out-Null
 }

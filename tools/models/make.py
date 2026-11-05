@@ -29,6 +29,7 @@ from PIL import Image, ImageFilter
 import binary_art  # the Binary turret's sheets and effects
 import petrochemistry_art  # the Nauvis petrochemistry buildings' sheets
 import probe  # the survey probes' research pictures
+from families import art as family_art  # the remodelled vanilla families' sheets
 import projects  # the Nauvis projects' research pictures
 
 try:
@@ -287,7 +288,10 @@ def main():
 
     if not args.skip_render:
         if not args.models and os.path.isdir(BUILD):
-            shutil.rmtree(BUILD)
+            for entry in os.listdir(BUILD):  # the families keep their renders (many hours of them)
+                if entry != "families":
+                    path = os.path.join(BUILD, entry)
+                    shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
         command = [args.blender, "--background", "--factory-startup", "--python-exit-code", "1",
                    "--python", os.path.join(HERE, "render.py"), "--"] + args.models
         if subprocess.call(command) != 0:
@@ -295,9 +299,23 @@ def main():
 
     icons = {}
     petrochemistry_sheets = {}
+    family_sheets = {}
+    wanted = set()
+    for name in args.models:  # "fam.<key>" stands for every tier of the family
+        wanted.add(name)
+        if name.startswith("fam.") and name.count(".") == 1:
+            wanted.update(f"{name}.{t}" for t in range(1, 7))
     for file in sorted(os.listdir(os.path.join(BUILD, "icons"))):
         model = file[:-4]
-        if args.models and model not in args.models:
+        if args.models and model not in wanted:
+            continue
+        if model.startswith("fam."):
+            key, tier = model[4:].rsplit(".", 1)
+            square = fit_square(Image.open(os.path.join(BUILD, "icons", file)).convert("RGBA"))
+            save(icon_strip(square), f"icons/families/{key}-{tier}.png")
+            save(shrink(square, 256), f"technology/families/{key}-{tier}.png")
+            if os.path.exists(os.path.join(BUILD, "families", key, tier, "frames.json")):
+                family_sheets.setdefault(key, {})[int(tier)] = family_art.files(key, int(tier), save)
             continue
         square = fit_square(Image.open(os.path.join(BUILD, "icons", file)).convert("RGBA"))
         icons[model] = square
@@ -315,6 +333,9 @@ def main():
             petrochemistry_sheets[key] = petrochemistry_art.files(key, save)
     if petrochemistry_sheets:
         petrochemistry_art.write_sheets(petrochemistry_sheets)
+    for key, infos in family_sheets.items():
+        family_art.write_lua(key, infos)
+        family_art.preview(key)
     for technology, model in TECHNOLOGIES.items():
         if model in icons:
             save(shrink(icons[model], 256), f"technology/{technology}.png")

@@ -14,6 +14,7 @@
 
 local config = require("prototypes.tiers.config")
 local graphics = require("lib.graphics")
+local looks = require("prototypes.looks.init")
 
 local generator = {}
 
@@ -162,6 +163,14 @@ function generator.generate(lines)
         end
         set_weight(find_item(line.chain[tier]), line, tier)
         record_tier(entities[line.chain[tier]], tier, line.kind)
+        -- A remodelled family (prototypes/looks) also redraws the vanilla tiers.
+        if entities[line.chain[tier]] and looks.apply(line.id, entities[line.chain[tier]], tier) then
+          local item = find_item(line.chain[tier])
+          if item then
+            item.icon = nil
+            item.icons = looks.icons(line.id, tier)
+          end
+        end
         goto next_tier
       end
 
@@ -196,7 +205,9 @@ function generator.generate(lines)
           proto.resource_categories = table.deepcopy(proto.resource_categories or {"basic-solid"})
           table.insert(proto.resource_categories, deep_category)
         end
-        if line.paint == "tint" then
+        if looks.apply(line.id, proto, tier) then
+          icons = looks.icons(line.id, tier)
+        elseif line.paint == "tint" then
           graphics.tint_tier(proto, tier)
         elseif not line.painted then
           graphics.paint_tier(proto, tier)
@@ -260,6 +271,8 @@ function generator.generate(lines)
   -- Research icon: the vanilla research of the line's building (the big
   -- picture), repainted in the tier colour; the item icon when there is none.
   local function technology_icons(line, tier, fallback_item)
+    local remodelled = looks.technology_icons(line.id, tier)
+    if remodelled then return remodelled end
     local candidates = {line.technology_icon}
     for i = #line.chain, 1, -1 do table.insert(candidates, unlocked_by[line.chain[i]]) end
     for _, candidate in ipairs(candidates) do

@@ -64,7 +64,28 @@ def reset_scene():
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
     scene.render.resolution_percentage = 100
+    use_gpu(scene)
     return scene
+
+
+def use_gpu(scene):
+    """Cycles on the graphics card (OptiX, else CUDA) unless DUO_CPU is set;
+    reset_scene's factory settings reset the preference each time."""
+    if os.environ.get("DUO_CPU"):
+        return
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        devices = [d for d in prefs.devices if d.type == kind]
+        if devices:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            scene.cycles.device = "GPU"
+            return
 
 
 def sky(strength=1.0):
@@ -1515,12 +1536,36 @@ import petrochemistry  # noqa: E402 - the Nauvis petrochemistry buildings, in th
 
 petrochemistry.register(globals())
 
+import glob  # noqa: E402
+import importlib  # noqa: E402
+
+from families import kit as family_kit  # noqa: E402 - the remodelled vanilla families
+
+FAMILY_MODULES = [importlib.import_module("families." + os.path.basename(f)[:-3])
+                  for f in sorted(glob.glob(os.path.join(HERE, "families", "*.py")))
+                  if os.path.basename(f) not in ("__init__.py", "kit.py", "art.py")]
+family_kit.register(globals(), FAMILY_MODULES)
+
+
+def expand(names):
+    """"fam.<key>" stands for every tier of the family."""
+    out = []
+    for name in names:
+        if name.startswith("fam.") and name.count(".") == 1:
+            key = name[4:]
+            out += [family_kit.model_name(key, t) for t in family_kit.FAMILIES[key].get("tiers", range(1, 7))]
+        else:
+            out.append(name)
+    return out
+
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    names = argv or list(MODELS)
+    names = expand(argv) if argv else [n for n in MODELS if not n.startswith("fam.")]
     for name in names:
         render_icon(name)
+        if family_kit.parse(name):
+            family_kit.render_entity(name)
         if name.replace("duo-stars-", "") in BUILDINGS:
             render_building(name)
         if name.startswith("duo-stars-loader-"):
