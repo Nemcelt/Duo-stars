@@ -11,6 +11,8 @@
 --          whose paint files Duo Stars does not make (default: paint files)
 --   trade  trade part of each tier (config.trade_parts): "mechanics",
 --          "fluids", "electric", "heat" or "defense"; nil for none
+--   tiers  highest tier of the line (default 6); 1 keeps only the vanilla
+--          building, which still gets its remodelled look
 
 local config = require("prototypes.tiers.config")
 local graphics = require("lib.graphics")
@@ -137,6 +139,7 @@ function generator.generate(lines)
     end
 
     for tier = 1, 6 do
+      if tier > (line.tiers or 6) then break end
       if line.chain[tier] then
         -- Some lines also change their vanilla tiers (belt speed).
         if line.chain_stats and entities[line.chain[tier]] then
