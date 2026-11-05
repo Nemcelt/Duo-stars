@@ -36,6 +36,8 @@ local MODULES = {
 
 local by_line = {}
 local singles = {}
+-- Remodelled entities: name -> {family key, tier} (for the research pictures).
+local remodelled = {}
 for _, name in ipairs(MODULES) do
   local ok_module, module = pcall(require, "prototypes.looks." .. name)
   local ok_sheets, sheets = pcall(require, "prototypes.looks.sheets." .. name)
@@ -70,9 +72,6 @@ end
 function looks.family(line_id)
   return by_line[line_id]
 end
-
--- Remodelled entities: name -> {family key, tier} (for the research pictures).
-local remodelled = {}
 
 --- Gives the prototype of tier `tier` of the line its look; true if it has one.
 function looks.apply(line_id, proto, tier)
