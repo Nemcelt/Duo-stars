@@ -150,6 +150,10 @@ function looks.apply_technologies()
         end
       end
       if icons then
+        -- keep the engine's bonus marks (constant speed, damage...) of series researches
+        for _, layer in ipairs(technology.icons or {}) do
+          if string.find(layer.icon or "", "^__core__") then table.insert(icons, table.deepcopy(layer)) end
+        end
         technology.icon, technology.icon_size, technology.icons = nil, nil, icons
       end
     end
@@ -157,7 +161,8 @@ function looks.apply_technologies()
   local ok_items, items = pcall(require, "prototypes.looks.items")
   if ok_items and type(items) == "table" then
     for item_name, key in pairs(items) do
-      for _, item_type in pairs({"item", "tool", "ammo", "capsule", "module", "armor", "gun", "repair-tool"}) do
+      for _, item_type in pairs({"item", "tool", "ammo", "capsule", "module", "armor", "gun", "repair-tool",
+          "item-with-entity-data", "rail-planner", "spidertron-remote"}) do
         local item = data.raw[item_type] and data.raw[item_type][item_name]
         if item then
           item.icon, item.icon_size = nil, nil
