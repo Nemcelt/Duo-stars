@@ -556,41 +556,19 @@ local lines = {
     chain = {"duo-stars-cooling-tower"}, stats = crafting},
 
   ---------------------------------------------------------------- trains and artillery
-  -- Rolling stock turns with the track: a soft tint instead of paint files.
-  {
-    id = "locomotive", group = "rail", trade = "mechanics", size = "large", type = "locomotive", paint = "tint",
-    chain = {"locomotive"},
-    stats = function(proto, base, tier)
-      proto.max_speed = base.max_speed * (1 + 0.1 * (tier - 1))
-      proto.max_power = energy.scale(base.max_power, m[tier])
-      proto.braking_force = base.braking_force * m[tier]
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "cargo-wagon", group = "rail", trade = "mechanics", size = "medium", type = "cargo-wagon", paint = "tint",
-    chain = {"cargo-wagon"},
-    stats = function(proto, base, tier)
-      proto.inventory_size = math.floor(base.inventory_size * capacity(tier))
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "fluid-wagon", group = "rail", trade = "mechanics", size = "medium", type = "fluid-wagon", paint = "tint",
-    chain = {"fluid-wagon"},
-    stats = function(proto, base, tier)
-      proto.capacity = base.capacity * capacity(tier)
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "artillery-wagon", group = "artillery", trade = "defense", size = "large", type = "artillery-wagon", paint = "tint",
-    chain = {"artillery-wagon"}, science_tier = inner_planet_science,
-    stats = function(proto, base, tier)
-      proto.gun = artillery_gun(base.gun, tier)
-      scale_health(proto, base, tier)
-    end,
-  },
+  -- Rolling stock has a single tier (`tiers = 1`): the lines only give the
+  -- vanilla trains their remodelled look. Locomotive speed comes from the
+  -- Locomotive speed research (scripts/train-speed.lua), and every wagon shows
+  -- what it carries (scripts/train-cargo.lua). Older saves map the removed
+  -- tiers back to the vanilla trains (migrations/0.11.0.json).
+  {id = "locomotive", group = "rail", size = "large", type = "locomotive", paint = "tint", tiers = 1,
+    chain = {"locomotive"}},
+  {id = "cargo-wagon", group = "rail", size = "medium", type = "cargo-wagon", paint = "tint", tiers = 1,
+    chain = {"cargo-wagon"}},
+  {id = "fluid-wagon", group = "rail", size = "medium", type = "fluid-wagon", paint = "tint", tiers = 1,
+    chain = {"fluid-wagon"}},
+  {id = "artillery-wagon", group = "artillery", size = "large", type = "artillery-wagon", paint = "tint", tiers = 1,
+    chain = {"artillery-wagon"}},
   {
     id = "artillery-turret", group = "artillery", trade = "defense", size = "large", type = "artillery-turret",
     chain = {"artillery-turret"}, science_tier = inner_planet_science,

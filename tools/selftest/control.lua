@@ -420,6 +420,81 @@ script.on_init(function()
   test.rampart_wall.damage(200, "enemy")
   test.rampart_health = test.rampart_wall.health
 
+  -- Trains: a single tier, a Locomotive speed research, and wagons that show their cargo.
+  local leftovers = {}
+  for _, base in pairs({"locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon"}) do
+    for tier = 2, 6 do
+      if prototypes.entity["duo-stars-" .. base .. "-" .. tier] then table.insert(leftovers, base .. " " .. tier) end
+    end
+  end
+  report(#leftovers == 0, "rolling stock has a single tier" .. (#leftovers > 0 and (": " .. table.concat(leftovers, ", ")) or ""))
+  local speed_levels = 0
+  for level = 1, 5 do
+    if prototypes.technology["duo-stars-locomotive-speed-" .. level] then speed_levels = speed_levels + 1 end
+  end
+  report(speed_levels == 5 and prototypes.technology["duo-stars-locomotive-speed-6"] == nil,
+    "Locomotive speed has 5 levels (" .. speed_levels .. ")")
+  -- A straight track far from the other tests, and a locomotive with a cargo
+  -- wagon and a fluid wagon, rolling east at the prototype's top speed.
+  local track_y = -300
+  for x = -300, 300, 20 do
+    local area = {{x, track_y - 4}, {x + 20, track_y + 4}}
+    for _, entity in pairs(nauvis.find_entities_filtered{area = area}) do
+      if entity.valid and entity.type ~= "character" then entity.destroy() end
+    end
+    local tiles = {}
+    for tx = x, x + 19 do
+      for ty = track_y - 4, track_y + 3 do table.insert(tiles, {name = "concrete", position = {tx, ty}}) end
+    end
+    nauvis.set_tiles(tiles, true)
+  end
+  local rails = 0
+  for x = -299, 299, 2 do
+    if nauvis.create_entity{name = "straight-rail", position = {x, track_y + 1}, direction = defines.direction.east, force = force} then
+      rails = rails + 1
+    end
+  end
+  local function stock(name, x)
+    return nauvis.create_entity{name = name, position = {x, track_y + 1}, direction = defines.direction.east,
+      force = force, raise_built = true}
+  end
+  test.locomotive = stock("locomotive", -270)
+  test.cargo_wagon = stock("cargo-wagon", -277)
+  test.fluid_wagon = stock("fluid-wagon", -284)
+  local train = test.locomotive and test.locomotive.train
+  report(train ~= nil and #train.carriages == 3, "a test train stands on " .. rails .. " rails ("
+    .. (train and #train.carriages or 0) .. " carriages)")
+  if train then
+    test.locomotive.get_inventory(defines.inventory.fuel).insert{name = "coal", count = 50}
+    test.locomotive.burner.currently_burning = "coal"
+    test.locomotive.burner.remaining_burning_fuel = 4e6
+    test.train_top_speed = train.max_forward_speed
+    local factor = remote.call("duo-stars", "train_speed_factor", force.name)
+    train.speed = test.train_top_speed
+    remote.call("duo-stars", "train_speed_cap")
+    local capped = train.speed
+    for level = 1, 5 do force.technologies["duo-stars-locomotive-speed-" .. level].researched = true end
+    local researched = remote.call("duo-stars", "train_speed_factor", force.name)
+    train.speed = test.train_top_speed
+    remote.call("duo-stars", "train_speed_cap")
+    local free = train.speed
+    report(math.abs(factor - 1) < 1e-6 and math.abs(capped - test.train_top_speed / 1.5) < 1e-6
+      and math.abs(researched - 1.5) < 1e-6 and math.abs(free - test.train_top_speed) < 1e-6,
+      string.format("Locomotive speed raises the speed cap (x%.2f: %.0f km/h, x%.2f: %.0f km/h)",
+        factor, capped * 216, researched, free * 216))
+    for level = 5, 1, -1 do force.technologies["duo-stars-locomotive-speed-" .. level].researched = false end
+    remote.call("duo-stars", "train_speed_factor", force.name)
+    -- Let it roll: the cap must hold it at the vanilla speed (checked at tick 300).
+    train.speed = test.train_top_speed
+  end
+  if test.cargo_wagon and test.fluid_wagon then
+    test.wagon_color = test.cargo_wagon.color
+    -- Filled behind the script's back: the round robin must find it.
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-plate", count = 500}
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 100}
+    test.fluid_wagon.insert_fluid{name = "water", amount = 1000}
+  end
+
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
@@ -679,6 +754,37 @@ script.on_nth_tick(300, function()
   end
   if drill and drill.valid then drill.destroy() end
   for _, e in pairs(ore) do if e.valid then e.destroy() end end
+
+  -- Trains: the cap held the rolling train at the vanilla speed, and the
+  -- round robin painted the wagons and put their cargo on the roof.
+  if test.locomotive and test.locomotive.valid then
+    local speed = test.locomotive.train.speed
+    report(speed > 0 and speed <= test.train_top_speed / 1.5 + 1e-6, string.format(
+      "a moving train is held to the unresearched top speed (%.0f km/h, cap %.0f)", speed * 216, test.train_top_speed / 1.5 * 216))
+  end
+  if test.cargo_wagon and test.cargo_wagon.valid then
+    local wagon = test.cargo_wagon
+    local info = remote.call("duo-stars", "train_cargo_info", wagon) or {}
+    report(info.cargo == "item.iron-plate" and info.icon and info.map_icon and info.painted ~= nil and wagon.color ~= nil,
+      string.format("a cargo wagon of iron plates is painted and shows them (%s, icon %s, map %s, colour %s, built with %s)",
+        tostring(info.cargo), tostring(info.icon), tostring(info.map_icon),
+        wagon.color and string.format("%.2f %.2f %.2f", wagon.color.r, wagon.color.g, wagon.color.b) or "none",
+        test.wagon_color and string.format("%.2f %.2f %.2f", test.wagon_color.r, test.wagon_color.g, test.wagon_color.b) or "none"))
+    local fluid = remote.call("duo-stars", "train_cargo_info", test.fluid_wagon) or {}
+    report(fluid.cargo == "fluid.water" and fluid.icon and fluid.painted ~= nil, "a fluid wagon of water shows it ("
+      .. tostring(fluid.cargo) .. ")")
+    wagon.get_inventory(defines.inventory.cargo_wagon).clear()
+    local empty = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}
+    local back = (wagon.color == nil and test.wagon_color == nil) or (wagon.color and test.wagon_color
+      and math.abs(wagon.color.r - test.wagon_color.r) < 0.01 and math.abs(wagon.color.b - test.wagon_color.b) < 0.01)
+    report(empty.cargo == nil and not empty.icon and not empty.map_icon and back,
+      "an emptied wagon loses its icon and gets its colour back")
+    wagon.color = {r = 1, g = 0, b = 1, a = 0.5}
+    wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 200}
+    local manual = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}
+    report(manual.cargo == "item.copper-plate" and manual.icon and wagon.color.g < 0.01 and wagon.color.r > 0.99,
+      "a wagon painted by hand keeps its colour (and still shows its cargo)")
+  end
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)

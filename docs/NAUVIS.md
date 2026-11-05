@@ -128,7 +128,7 @@ Tous ont leurs niveaux 2 à 6 (famille « pétrochimie », pièce métier « flu
 
 ### Niveaux des bâtiments à fluides et des trains
 
-Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimique, réservoir, pompe côtière, centrifugeuse, balise, locomotive, wagon, wagon-citerne, wagon d'artillerie, artillerie, recycleur, et les bâtiments ci-dessus. Locomotives : vitesse, puissance, freinage. Wagons : capacité.
+Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimique, réservoir, pompe côtière, centrifugeuse, balise, artillerie, recycleur, et les bâtiments ci-dessus. Les trains n'ont qu'un niveau (voir « Trains : un seul niveau » plus bas).
 
 ### Fait (5 novembre 2026)
 
@@ -179,19 +179,22 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 - **Le séparateur d'air** demande une pression d'au moins 800 (bâtiment et recette) : il marche sur Nauvis, Vulcanus, Fulgora, Gleba, Waxo, Magneta et Muta ; pas sur Aquilo, Lumen, Cendre, Ion, Givre ni les plateformes.
 - **Rien de tout cela sur les satellites** : leurs recettes locales ne prennent ni glycol ni fluide nouveau (test d'autonomie passé).
 
-**Niveaux** (groupes de recherche) : Pétrole (pompe à pétrole, raffinerie, usine de produits chimiques), Réservoirs et pompes côtières, Gaz et saumure (usine de traitement du gaz, cellule chlore-soude), Pétrochimie (vapocraqueur, séparateur d'air, four à arc, convertisseur ; niveaux 2 et 3 à la science bleue), tour de refroidissement (à partir de la science 4), Trains (locomotive, wagon, wagon-citerne), Artillerie (tourelle et wagon), centrifugeuse (science bleue d'abord), diffuseur de modules (science 4), recycleur. L'artillerie et le recycleur n'existent qu'à l'acte IV : leurs niveaux 2 à 5 demandent la science 5, le 6 la science 6.
+**Niveaux** (groupes de recherche) : Pétrole (pompe à pétrole, raffinerie, usine de produits chimiques), Réservoirs et pompes côtières, Gaz et saumure (usine de traitement du gaz, cellule chlore-soude), Pétrochimie (vapocraqueur, séparateur d'air, four à arc, convertisseur ; niveaux 2 et 3 à la science bleue), tour de refroidissement (à partir de la science 4), Artillerie (tourelle), centrifugeuse (science bleue d'abord), diffuseur de modules (science 4), recycleur. L'artillerie et le recycleur n'existent qu'à l'acte IV : leurs niveaux 2 à 5 demandent la science 5, le 6 la science 6.
 
 | Famille | Ce qui monte par niveau |
 | --- | --- |
 | Machines (raffinerie, usine chimique, centrifugeuse, recycleur, les sept nouveaux) | vitesse ×1,5 à ×3,75 (`config.multiplier`), puissance, vie |
 | Pompe à pétrole, pompe côtière | vitesse d'extraction ou de pompage ×1,5 à ×3,75 |
-| Réservoir, wagon-citerne | +25 % de capacité par niveau (×2,25 au niveau 6) |
-| Wagon de marchandises | 40, 50, 60, 70, 80, 90 cases |
-| Locomotive | +10 % de vitesse maximale par niveau, puissance et freinage ×1,5 à ×3,75 |
+| Réservoir | +25 % de capacité par niveau (×2,25 au niveau 6) |
 | Diffuseur de modules | +5 % d'efficacité de diffusion par niveau seulement (×1,25 au niveau 6), même zone et mêmes emplacements |
-| Tourelle et wagon d'artillerie | un canon par niveau : +6 % de portée (291 cases au niveau 6), +10 % de cadence, +15 % de dégâts |
+| Tourelle d'artillerie | un canon par niveau : +6 % de portée (291 cases au niveau 6), +10 % de cadence, +15 % de dégâts |
 
-Les trains ont une teinte douce (pas de fichiers de peinture) : leur sprite tourne avec la voie.
+### Trains : un seul niveau (novembre 2026)
+
+Les niveaux 2 à 6 des locomotives, wagons, wagons-citernes et wagons d'artillerie sont retirés : trop de variantes à gérer pour un gain faible, et un réseau qui mélange les niveaux se lit mal. Les lignes restent dans `lines.lua` avec `tiers = 1`, pour que les trains du jeu gardent leur modèle 3D. Les parties existantes passent sur les trains du jeu (`migrations/0.11.0.json` : entités et objets renommés, les trains restent en place avec leur chargement ; l'excédent d'un wagon plus grand que 40 cases est perdu par le jeu).
+
+- **Vitesse des locomotives** : une recherche à 5 niveaux (`config.locomotive_speed`), +10 % de vitesse maximale chacun (+50 % au niveau 5), de la science verte à la science 6. Le jeu ne sait pas changer la vitesse d'une locomotive en cours de partie : chaque locomotive a dans son prototype la vitesse du niveau 5, et `scripts/train-speed.lua` retient les trains en marche à la vitesse que l'équipe a recherchée (vérifié toutes les 10 ticks, seulement les trains qui roulent, rien du tout quand les 5 niveaux sont faits). Choisi plutôt que des locomotives cachées par niveau échangées sur place : un échange détruit et recrée les locomotives (horaire, interruptions, groupe, attelage, carburant, nom, couleur à recopier, trajet interrompu), alors que ralentir un train ne gêne ni ses freinages ni ses réservations de cantons. Les carburants rapides gardent leur bonus. L'infobulle de la locomotive affiche la vitesse du niveau 5. Les wagons sont rendus au moins aussi rapides pour ne pas retenir un train.
+- **Ce que porte un wagon** (`scripts/train-cargo.lua`) : chaque wagon de marchandises et wagon-citerne prend la couleur de son chargement principal (l'objet qui occupe le plus d'emplacements, ou le fluide ; table `lib/cargo-colors.lua`, sinon la couleur sur la carte du minerai d'origine ou la couleur du fluide, sinon gris) et son icône est dessinée sur le toit, dans le monde et sur la carte. Mise à jour au départ d'une gare, à la fermeture de la fenêtre du wagon, et par un tour lent (20 wagons toutes les 6 ticks) : jamais tous les wagons à chaque tick. Un wagon repeint à la main ou qui copie la couleur des gares garde son choix ; deux réglages de carte coupent la couleur et l'icône.
 
 **Coût des packs** (`python tools\cost-report.py`, objets bruts par pack, Normal) : bleu 149,3 → 171,8 (+15 %), violet 335,6 → 385,6 (+15 %), jaune 379,2 → 419,2 (+11 %). Difficile et Extrême restent à ×1,50 et ×3,00. La hausse vient du chlore des plaquettes (la saumure compte par unité).
 
@@ -223,7 +226,7 @@ Le châssis et la carte de commande restent la base de chaque niveau, en plus pe
 
 | Métier | Familles | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mécanique : **roulement** | Machines d'assemblage, foreuses, bras, locomotives, wagons | Bronze | Bronze et lubrifiant | Titane | Argenfer | Cryolithe |
+| Mécanique : **roulement** | Machines d'assemblage, foreuses, bras, centrifugeuses, recycleurs | Bronze | Bronze et lubrifiant | Titane | Argenfer | Cryolithe |
 | Fluides : **bloc de vannes** | Pompes, raffinerie, usine chimique, pompe à pétrole, réservoir, pétrochimie | Tuyaux en bronze | Joints en PVC | Tuyaux en titane | Goldanium | Cryolithe |
 | Électricité : **stator** | Poteaux, sous-station, solaire, accumulateurs, machines à vapeur, turbines | Fil d'étain | Gaine en PVC | Titane | Fil d'or | Lentille de cryonite |
 | Chaleur : **réfractaire** | Fours, four à alliage, chaudières, réacteur, échangeur | Brique et quartz | Silicium | Titacier | Goldanium | Cryolithe |
@@ -246,7 +249,7 @@ Pour les extensions : le champ `tiers` reçoit un champ facultatif `trade` (sans
 Écarts et choix faits en route :
 
 - **Châssis réduit, carte entière** : un niveau prend 0,75 châssis par petit bâtiment (arrondi au-dessus : 1 petit, 3 moyens, 8 grands) au lieu de 1, et toujours 1 carte. La carte fait l'essentiel du coût (carte 4 : 696 bruts, châssis 4 : 172) ; réduire aussi les cartes faisait baisser la mise en place de 10 % aux actes V et VI. Les familles sans métier profitent aussi du châssis réduit.
-- **Métiers** : pompe à pétrole en fluides (pas en mécanique) ; centrifugeuse et recycleur en mécanique ; diffuseur, paratonnerre et usine électromagnétique en électricité ; caloduc, fonderie, four à arc et convertisseur à oxygène en chaleur ; tour de refroidissement, usine cryogénique et biochambre en fluides ; tourelle réparatrice, artillerie (tourelle et wagon) en défense ; wagons et wagon-citerne en mécanique.
+- **Métiers** : pompe à pétrole en fluides (pas en mécanique) ; centrifugeuse et recycleur en mécanique ; diffuseur, paratonnerre et usine électromagnétique en électricité ; caloduc, fonderie, four à arc et convertisseur à oxygène en chaleur ; tour de refroidissement, usine cryogénique et biochambre en fluides ; tourelle réparatrice, tourelle d'artillerie en défense.
 - **PVC dès le niveau 3 et encore au niveau 4** (joints des vannes, gaine du stator), pour garder la pétrochimie utile après Lumen. Lubrifiant au niveau 3 seulement, comme prévu.
 - Les pièces ne contiennent pas celle du niveau d'avant (pas d'empilement comme les châssis) : leur coût reste petit, ce sont surtout des métaux des satellites à faire venir.
 
@@ -260,7 +263,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 | Chantier | Acte | Bonus |
 | --- | --- | --- |
-| Réseau ferroviaire | II | Vitesse et freinage des trains, capacité des wagons |
+| Réseau ferroviaire | II | Freinage des trains, chargement en gare |
 | Rempart planétaire | II (avant le départ) | Murs et tourelles se réparent seuls, portée de l'artillerie, alerte quand Nauvis est attaquée en l'absence de tous |
 | Tremplin orbital | II bis (pendant Lumen) | Fusées de Nauvis moins chères, plateformes plus rapides |
 | Centre de calcul | IV | Vitesse et productivité des labos |
@@ -287,7 +290,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 *Écarts au plan :*
 
-- *Vitesse des trains et capacité des wagons : impossibles en cours de partie (elles sont dans les prototypes, aucun effet de recherche ne les change). Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. Les niveaux des locomotives et des wagons (partie B) restent le moyen d'aller plus vite et de porter plus.*
+- *Vitesse des trains et capacité des wagons : aucun effet de recherche du jeu ne les change. Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. La vitesse vient de la recherche Vitesse des locomotives (partie B, « Trains : un seul niveau ») ; la capacité des wagons ne change pas.*
 - *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée par +50 % de productivité du carburant et du comburant de propulseur : les propulseurs restent à pleine poussée pour moins cher.*
 - *Phare : « plus de charges » = +2 charges dans la réserve commune des actions (Colis d'urgence 1 ⚡, Bouclier jumelé de la Veille 2 ⚡), et les recharges de l'Œil et du Colis divisées par 3.*
 - *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, porte, tourelle laser) n'y sont exigés que par un jalon de l'acte V (le pack de production demande les rails), même s'ils se font dès l'acte II. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
@@ -328,7 +331,7 @@ Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une 
 
 - Les attaques grandissent avec la taille de la base et sa pollution, y compris quand personne n'est sur Nauvis.
 - Les Titans visent les avant-postes isolés (gisements profonds, gares) : il faut défendre le réseau ferroviaire, pas seulement la base.
-- Outils : niveaux de l'artillerie et des wagons d'artillerie, murs et portes à niveaux, tourelle réparatrice, et le Rempart planétaire.
+- Outils : niveaux de l'artillerie, murs et portes à niveaux, tourelle réparatrice, et le Rempart planétaire.
 
 *Fait (5 novembre 2026) : `scripts/defense.lua`, cinq réglages de carte (modifiables en cours de partie).*
 
@@ -338,7 +341,7 @@ Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une 
 
 ### Trains et robots
 
-- Niveaux des locomotives et des wagons (partie B), gisements profonds loin : le train devient le transport principal.
+- Vitesse des locomotives et wagons qui montrent leur chargement (partie B), gisements profonds loin : le train devient le transport principal.
 - Des milliers de robots : les roboports à niveaux existent ; les chantiers et les gisements profonds donnent la surface à couvrir.
 
 ## E. Mesurer les actes
