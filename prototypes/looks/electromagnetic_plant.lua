@@ -19,5 +19,16 @@ return {
     for _, box in pairs(proto.fluid_boxes or {}) do
       box.pipe_picture, box.pipe_picture_frozen = nil, nil
     end
+    -- The vanilla sounds follow the vanilla working visualisations (warm-up,
+    -- rotate...), gone with its sprites: they play while working instead.
+    local sound = proto.working_sound
+    if sound then
+      for _, main in pairs(sound.main_sounds or {}) do main.play_for_working_visualisations = nil end
+      local accents = {}
+      for _, accent in pairs(sound.sound_accents or {}) do
+        if not accent.play_for_working_visualisation then table.insert(accents, accent) end
+      end
+      sound.sound_accents = accents
+    end
   end,
 }
