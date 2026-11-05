@@ -39,7 +39,6 @@ events.register({
   missions,
   projects,
   defense,
-  require("scripts.tier-badges"),
 })
 
 -- For other mods and for tools/selftest.
@@ -117,10 +116,4 @@ remote.add_interface("duo-stars", {
     return {units = #units, outpost = outpost and outpost.name}
   end,
   defense_wave_size = function() return defense.wave_size() end,
-  --- Tier badges: the badge sprite drawn on `entity` (nil: none).
-  tier_badge = function(entity)
-    local id = entity and entity.valid and storage.tier_badges and storage.tier_badges[entity.unit_number]
-    local object = id and rendering.get_object_by_id(id)
-    return object and object.valid and object.sprite or nil
-  end,
 })

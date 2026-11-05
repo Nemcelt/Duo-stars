@@ -54,6 +54,7 @@ function looks.apply_singles()
     local sheet = family.sheets[1]
     if proto and sheet then
       family.apply(proto, 1, sheet, family.key)
+      remodelled[proto.name] = {key = family.key, tier = 1}
       proto.water_reflection = nil
       local icons = {{icon = graphics.path("icons/families/" .. family.key .. "-1.png"), icon_size = 64}}
       proto.icon, proto.icons = nil, icons
@@ -70,12 +71,16 @@ function looks.family(line_id)
   return by_line[line_id]
 end
 
+-- Remodelled entities: name -> {family key, tier} (for the research pictures).
+local remodelled = {}
+
 --- Gives the prototype of tier `tier` of the line its look; true if it has one.
 function looks.apply(line_id, proto, tier)
   local family = by_line[line_id]
   local sheet = family and family.sheets[tier]
   if not sheet then return false end
   family.apply(proto, tier, sheet, family.key)
+  remodelled[proto.name] = {key = family.key, tier = tier}
   proto.water_reflection = nil  -- the vanilla building's reflection
   local icons = looks.icons(line_id, tier)
   if icons and proto.icons ~= false then
@@ -101,6 +106,67 @@ function looks.technology_icons(line_id, tier)
   local icons = {{icon = graphics.path("technology/families/" .. family.key .. "-" .. tier .. ".png"), icon_size = 256}}
   if tier >= 2 then graphics.tier_badge(icons, tier, 256) end
   return icons
+end
+
+
+local function picture(key, tier)
+  local icons = {{icon = graphics.path("technology/families/" .. key .. "-" .. tier .. ".png"), icon_size = 256}}
+  if tier >= 2 then graphics.tier_badge(icons, tier, 256) end
+  return icons
+end
+
+-- The entity a recipe builds, or nil.
+local function built_by(recipe)
+  local result = recipe and recipe.results and recipe.results[1]
+  local name = result and result.name
+  for _, item_type in ipairs({"item", "item-with-entity-data", "rail-planner"}) do
+    local item = name and data.raw[item_type] and data.raw[item_type][name]
+    if item and item.place_result then return item.place_result end
+  end
+end
+
+--- Research pictures of the vanilla researches: a research that unlocks a
+--- remodelled building shows it (the first one it unlocks); the pictures
+--- listed in prototypes/looks/technologies.lua ({research = family key},
+--- icon-only families) replace the others. Only researches drawn by the base
+--- game change. Items listed in prototypes/looks/items.lua ({item = key})
+--- take the render of that family as their icon.
+function looks.apply_technologies()
+  local ok, listed = pcall(require, "prototypes.looks.technologies")
+  if not ok or type(listed) ~= "table" then listed = {} end
+  for name, technology in pairs(data.raw.technology) do
+    local icon = technology.icon or (technology.icons and technology.icons[1] and technology.icons[1].icon) or ""
+    if string.find(icon, "^__base__") then
+      local icons
+      if listed[name] then
+        icons = picture(listed[name], 1)
+      else
+        for _, effect in ipairs(technology.effects or {}) do
+          local entity = effect.type == "unlock-recipe" and built_by(data.raw.recipe[effect.recipe])
+          local found = entity and remodelled[entity]
+          if found then
+            icons = picture(found.key, found.tier)
+            break
+          end
+        end
+      end
+      if icons then
+        technology.icon, technology.icon_size, technology.icons = nil, nil, icons
+      end
+    end
+  end
+  local ok_items, items = pcall(require, "prototypes.looks.items")
+  if ok_items and type(items) == "table" then
+    for item_name, key in pairs(items) do
+      for _, item_type in pairs({"item", "tool", "ammo", "capsule", "module", "armor", "gun", "repair-tool"}) do
+        local item = data.raw[item_type] and data.raw[item_type][item_name]
+        if item then
+          item.icon, item.icon_size = nil, nil
+          item.icons = {{icon = graphics.path("icons/families/" .. key .. "-1.png"), icon_size = 64}}
+        end
+      end
+    end
+  end
 end
 
 return looks

@@ -22,25 +22,6 @@ local function tier_name(line, tier)
   return line.chain[tier] or ("duo-stars-" .. line.id .. "-" .. tier)
 end
 
--- Buildings of tier 2+ that show their tier badge in Alt mode
--- (scripts/tier-badges.lua): the mod-data "duo-stars-tiers" maps their name
--- to their tier. Buildings narrower than 2 tiles (belts, inserters, poles,
--- pipes, walls) are left out: thousands of badges would hide the base.
-local function record_tier(proto, tier, kind)
-  if tier < 2 or (kind or "entity") ~= "entity" or not proto then return end
-  local box = proto.selection_box
-  if not box then return end
-  local w = (box[2][1] or box[2].x) - (box[1][1] or box[1].x)
-  local h = (box[2][2] or box[2].y) - (box[1][2] or box[1].y)
-  if math.min(w, h) < 1.99 then return end
-  local list = data.raw["mod-data"] and data.raw["mod-data"]["duo-stars-tiers"]
-  if not list then
-    list = {type = "mod-data", name = "duo-stars-tiers", data = {}}
-    data:extend({list})
-  end
-  list.data[proto.name] = tier
-end
-
 local function line_label(line)
   return line.label or {"duo-stars-line." .. line.id}
 end
@@ -162,7 +143,6 @@ function generator.generate(lines)
           line.chain_stats(entities[line.chain[tier]], tier)
         end
         set_weight(find_item(line.chain[tier]), line, tier)
-        record_tier(entities[line.chain[tier]], tier, line.kind)
         -- A remodelled family (prototypes/looks) also redraws the vanilla tiers.
         if entities[line.chain[tier]] and looks.apply(line.id, entities[line.chain[tier]], tier) then
           local item = find_item(line.chain[tier])
@@ -212,8 +192,6 @@ function generator.generate(lines)
         elseif not line.painted then
           graphics.paint_tier(proto, tier)
         end
-
-        record_tier(proto, tier, kind)
 
         local recipe = make_recipe(line, tier, name)
         if kind == "armor" then

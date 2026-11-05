@@ -831,7 +831,6 @@ def repaint(img, tier):
 def make_tiers():
     if not os.path.exists(DUMP):
         sys.exit("prototype dump missing: run tools/test-load.ps1 first (" + DUMP + ")")
-    make_tier_badges()
     with open(DUMP, encoding="utf-8") as f:
         text = f.read()
     refs = set(re.findall(r'__duo-stars__/graphics/((?:paint|tiers/\d)/[^"]+?\.png)', text))
@@ -845,38 +844,6 @@ def make_tiers():
             label = rest.split("/")[-1][:-4] + " " + str(tier) if rest.startswith("technology/") else None
             save(repaint(Image.open(source_file(mod, rest)).convert("RGBA"), tier), ref, label)
     print(len(refs), "tier files")
-
-
-# ---------------------------------------------------------------- tier badges
-# Mode Alt sign of a generated tier, drawn over the building by
-# scripts/tier-badges.lua: the tier number on a dark plate ringed with the
-# tier colour (tiers/badge-<tier>.png).
-
-def tier_badge(tier, size=64):
-    ss = 4
-    S = size * ss
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    color = tuple(int(255 * c) for c in TIER_COLORS[tier])
-    pad = 2 * ss
-    d.ellipse((pad, pad, S - pad, S - pad), fill=(14, 14, 16, 225))
-    ring = 5 * ss
-    d.ellipse((pad, pad, S - pad, S - pad), outline=color + (255,), width=ring)
-    d.ellipse((pad + ring, pad + ring, S - pad - ring, S - pad - ring), outline=(0, 0, 0, 160), width=ss)
-    img = img.resize((size, size), Image.LANCZOS)
-    digit = first_mip(vanilla("base/graphics/icons/signal/signal_%d.png" % tier))
-    k = int(size * 0.62)
-    digit = digit.resize((k, k), Image.LANCZOS)
-    a = to_arr(digit)  # the signal icon has its own dark plate: keep the light digit only
-    a[..., 3] *= smoothstep(0.45, 0.75, luminance(a[..., :3]))
-    digit = to_img(a)
-    img.alpha_composite(digit, ((size - k) // 2, (size - k) // 2))
-    return img
-
-
-def make_tier_badges():
-    for tier in TIER_COLORS:
-        save(tier_badge(tier), "tiers/badge-%d.png" % tier, "badge %d" % tier)
 
 
 # --- reading the sprites of the prototype dump
