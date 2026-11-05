@@ -1,0 +1,378 @@
+"""Plates, parts and intermediate products of the base game."""
+
+import math
+import random
+
+from . import (P, mat, lit, picture, group, prism, polygon, rounded_rect, slab, lathe, tube, helix, star,
+               glow_light, rim, spark)
+from families import kit
+
+
+def plates(m, material, stamp=None, count=3):
+    """A small stack of chamfered plates, slightly fanned."""
+    for k in range(count):
+        with group(m, (0.03 * k - 0.03, -0.04 * k + 0.04, 0.085 * k), (0, 0, 0.18 * k - 0.15)):
+            slab(m, 0.95, 0.62, 0.075, (0, 0, 0), material, r=0.05, bevel=0.022)
+            if stamp and k == count - 1:  # a stamped Duo star on the top plate
+                star(0.1, 0.012, (0.28, -0.14, 0.075), stamp)
+
+
+@picture("item-iron-plate", (10, 55))
+def iron_plate(m):
+    p = P(m)
+    plates(m, p["iron"], mat("iron_stamp", (0.4, 0.42, 0.46), 0.9, 0.5))
+    rim(m, 60)
+
+
+@picture("item-copper-plate", (10, 55))
+def copper_plate(m):
+    p = P(m)
+    plates(m, p["copper"], mat("copper_stamp", (0.6, 0.28, 0.15), 1.0, 0.45))
+    rim(m, 60)
+
+
+@picture("item-steel-plate", (10, 55))
+def steel_plate(m):
+    """Thicker, darker blued plates with a bevelled border."""
+    p = P(m)
+    blue_steel = mat("blued_steel", (0.30, 0.33, 0.40), 0.95, 0.3, noise=0.15)
+    face = mat("steel_face", (0.42, 0.45, 0.52), 0.95, 0.22)
+    for k in range(2):
+        with group(m, (0.02 * k, -0.03 * k, 0.13 * k), (0, 0, 0.16 * k - 0.08)):
+            slab(m, 0.95, 0.66, 0.11, (0, 0, 0), blue_steel, r=0.03, bevel=0.03)
+            slab(m, 0.75, 0.46, 0.02, (0, 0, 0.105), face, r=0.02)
+            if k == 1:
+                star(0.09, 0.014, (0.25, -0.12, 0.128), p["amber"])
+    rim(m, 70)
+
+
+@picture("item-stone-brick", (15, 50))
+def stone_brick(m):
+    stone = mat("brick_stone", (0.62, 0.55, 0.45), 0.0, 0.9, noise=0.45)
+    stone2 = mat("brick_stone2", (0.55, 0.48, 0.40), 0.0, 0.9, noise=0.5)
+    for (x, y, z, r, s) in ((0.0, 0.18, 0.12, 0.05, stone2), (0.0, -0.18, 0.12, -0.04, stone), (0.02, 0.0, 0.37, 0.1, stone)):
+        m.box((0.9, 0.34, 0.24), (x, y, z), s, 0.03, rotation=(0, 0, r))
+
+
+@picture("item-iron-gear-wheel", (0, 60))
+def iron_gear(m):
+    """A spoked iron gear: toothed rim, four spokes, a keyed hub."""
+    p = P(m)
+    outline = kit.H["gear_outline"](12, 0.5, 0.41)
+    prism(outline, -0.07, 0.07, (0, 0, 0), p["iron"], bevel=0.015, hole=0.32)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        m.box((0.24, 0.1, 0.1), (0.24 * math.cos(a), 0.24 * math.sin(a), 0), p["iron"], 0.02, rotation=(0, 0, a))
+    m.cyl(0.15, 0.17, (0, 0, 0), p["iron"], vertices=32)
+    m.cyl(0.075, 0.18, (0, 0, 0.002), p["dark_steel"], vertices=24)
+    m.box((0.04, 0.05, 0.181), (0.075, 0, 0.002), p["dark_steel"], 0.0)
+
+
+@picture("item-iron-stick", (25, 50))
+def iron_stick(m):
+    p = P(m)
+    for y, z in ((-0.06, 0.0), (0.06, 0.0), (0.0, 0.1)):
+        m.cyl(0.055, 1.05, (0, y, z), p["iron"], axis="x", vertices=20)
+    m.cyl(0.14, 0.09, (0, 0, 0.04), p["amber"], axis="x", vertices=32)
+
+
+@picture("item-copper-cable", (15, 45))
+def copper_cable(m):
+    """A coil of copper wire with a loose end."""
+    p = P(m)
+    for k, r in enumerate((0.36, 0.3)):
+        tube(m, helix(r, -0.15 + 0.02 * k, 0.15, 6, 20, phase=k), 0.035, p["copper"])
+    tube(m, [(0.36, 0, 0.15), (0.45, -0.15, 0.2), (0.55, -0.4, 0.1), (0.5, -0.55, 0.0)], 0.035, p["copper"])
+    m.box((0.12, 0.1, 0.34), (-0.37, -0.02, 0.0), p["amber"], 0.02, rotation=(0, 0, 0.2))
+
+
+@picture("item-plastic-bar", (20, 50))
+def plastic_bar(m):
+    """Two glossy white extruded bars with a ribbed top."""
+    white = mat("plastic", (0.88, 0.88, 0.85), 0.0, 0.2, coat=(1, 1, 1))
+    rib = mat("plastic_rib", (0.78, 0.78, 0.74), 0.0, 0.3)
+    for k in range(2):
+        with group(m, (0, 0.22 * k - 0.1, 0.13 * k), (0, 0, 0.05 * k)):
+            prism(rounded_rect(0.95, 0.24, 0.08), 0, 0.14, (0, 0, 0), white, bevel=0.03)
+            for x in (-0.3, 0, 0.3):
+                m.box((0.04, 0.25, 0.02), (x, 0, 0.14), rib, 0.008)
+
+
+@picture("item-sulfur", (20, 45))
+def sulfur(m):
+    """A heap of yellow crystals."""
+    yellow = mat("sulfur", (0.95, 0.82, 0.12), 0.0, 0.45, noise=0.2)
+    rnd = random.Random(4)
+    for k in range(9):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = rnd.uniform(0.1, 0.3) if k else 0
+        h = rnd.uniform(0.25, 0.45) if k else 0.6
+        m.cone(rnd.uniform(0.12, 0.2), 0.02, h, (d * math.cos(a), d * math.sin(a), h / 2 - 0.02), yellow,
+               rotation=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), a), vertices=6)
+
+
+@picture("item-battery", (15, 40))
+def battery(m):
+    """A steel cell with an amber wrap, a copper terminal and a charge gauge."""
+    p = P(m)
+    charge = lit("charge", (0.3, 1.0, 0.35), 2.0)
+    m.cyl(0.28, 0.8, (0, 0, 0.4), p["steel"], vertices=48)
+    m.cyl(0.29, 0.5, (0, 0, 0.4), p["amber"], vertices=48)
+    m.box((0.14, 0.05, 0.36), (0, -0.28, 0.4), p["dark_steel"], 0.01)
+    for k in range(3):
+        m.box((0.09, 0.02, 0.08), (0, -0.305, 0.28 + 0.11 * k), charge, 0.005)
+    m.cyl(0.1, 0.08, (0, 0, 0.84), p["copper"], vertices=32)
+    m.cyl(0.24, 0.02, (0, 0, 0.8), p["dark_steel"], vertices=48)
+    glow_light(m, (0, -0.4, 0.4), (0.3, 1.0, 0.35), 6)
+
+
+def engine_block(m, electric):
+    p = P(m)
+    body = p["blue_paint"] if electric else p["amber"]
+    # a block on its side, ribs, an output shaft
+    m.cyl(0.3, 0.7, (0, 0, 0.32), p["steel"], axis="x", vertices=40)
+    for k in range(6):
+        m.cyl(0.33, 0.04, (-0.28 + 0.112 * k, 0, 0.32), body if electric else p["dark_steel"], axis="x", vertices=40)
+    m.cyl(0.07, 0.25, (0.45, 0, 0.32), p["iron"], axis="x", vertices=20)
+    m.cyl(0.16, 0.06, (0.55, 0, 0.32), p["dark_steel"], axis="x", vertices=32)
+    m.cyl(0.25, 0.08, (-0.38, 0, 0.32), body, axis="x", vertices=40)
+    m.box((0.7, 0.5, 0.06), (0, 0, 0.03), p["dark_steel"], 0.015)
+    if electric:
+        # copper windings in a slot, a glowing coil, a terminal box
+        m.box((0.4, 0.06, 0.12), (0, -0.3, 0.42), p["copper"], 0.01)
+        m.cyl(0.05, 0.02, (-0.15, -0.33, 0.25), lit("motor", (0.3, 0.7, 1.0), 2.5), axis="y", vertices=16)
+        m.box((0.3, 0.2, 0.1), (0.05, 0.0, 0.66), p["dark_steel"], 0.02)
+        for x in (-0.03, 0.12):
+            m.cyl(0.025, 0.08, (x, -0.05, 0.74), p["copper"], vertices=12)
+    else:
+        # cylinder heads on top, an exhaust pipe
+        for x in (-0.15, 0.12):
+            m.box((0.2, 0.3, 0.14), (x, 0, 0.66), p["dark_steel"], 0.025)
+            m.cyl(0.04, 0.06, (x, -0.1, 0.75), p["copper"], vertices=12)
+        tube(m, [(0.25, 0.1, 0.6), (0.35, 0.2, 0.72), (0.42, 0.3, 0.68)], 0.04, p["iron"])
+
+
+@picture("item-engine-unit", (25, 40))
+def engine_unit(m):
+    engine_block(m, False)
+    rim(m, 60)
+
+
+@picture("item-electric-engine-unit", (25, 40))
+def electric_engine_unit(m):
+    engine_block(m, True)
+    rim(m, 60)
+
+
+@picture("item-low-density-structure", (25, 50))
+def low_density_structure(m):
+    """A light lattice panel: a copper honeycomb in a steel frame."""
+    p = P(m)
+    slab(m, 0.95, 0.7, 0.06, (0, 0, 0), p["steel"], r=0.04)
+    for i in range(5):
+        for j in range(4):
+            x = -0.36 + i * 0.18 + (0.09 if j % 2 else 0)
+            y = -0.24 + j * 0.16
+            if abs(x) < 0.42:
+                prism(polygon(0.085, 6, math.pi / 6), 0.06, 0.16, (x, y, 0), p["copper"], bevel=0.004, hole=0.06)
+    m.box((0.97, 0.05, 0.06), (0, -0.33, 0.16), p["dark_steel"], 0.01)
+    m.box((0.97, 0.05, 0.06), (0, 0.33, 0.16), p["dark_steel"], 0.01)
+    rim(m, 50)
+
+
+@picture("item-rocket-fuel", (15, 35))
+def rocket_fuel(m):
+    """A pressurised fuel canister with a hazard band and a glowing gauge."""
+    p = P(m)
+    lathe(m, [(0.26, 0), (0.28, 0.04), (0.28, 0.66), (0.2, 0.78), (0.08, 0.84), (0.08, 0.9)], (0, 0, 0), p["red"])
+    m.cyl(0.29, 0.05, (0, 0, 0.12), p["dark_steel"])
+    m.cyl(0.29, 0.05, (0, 0, 0.58), p["dark_steel"])
+    m.cyl(0.285, 0.12, (0, 0, 0.35), p["hazard"])
+    m.cyl(0.1, 0.06, (0, 0, 0.93), p["steel"])
+    m.cyl(0.07, 0.03, (0, -0.28, 0.48), lit("fuel_gauge", (1.0, 0.55, 0.1), 2.5), axis="y", vertices=24)
+    rim(m, 60)
+
+
+@picture("item-solid-fuel", (20, 50))
+def solid_fuel(m):
+    """Dark fuel briquettes with a band of glowing embers."""
+    dark = mat("fuel_block", (0.12, 0.10, 0.09), 0.0, 0.7, noise=0.4)
+    ember = lit("ember", (1.0, 0.45, 0.1), 1.5)
+    for (x, y, z, r) in ((-0.2, 0.08, 0.12, 0.1), (0.22, 0.05, 0.12, -0.2), (0.0, -0.2, 0.12, 0.3), (0.02, 0.0, 0.35, 0.0)):
+        m.box((0.36, 0.3, 0.22), (x, y, z), dark, 0.05, rotation=(0, 0, r))
+        m.box((0.37, 0.31, 0.04), (x, y, z), ember, 0.01, rotation=(0, 0, r))
+
+
+@picture("item-explosives", (20, 45))
+def explosives(m):
+    """A bundle of red charges strapped together, a lit fuse on top."""
+    p = P(m)
+    end = mat("charge_end", (0.85, 0.8, 0.7), 0.0, 0.8)
+    for (x, y) in ((-0.13, 0.08), (0.13, 0.08), (0.0, -0.13), (-0.26, -0.12), (0.26, -0.12)):
+        m.cyl(0.12, 0.8, (x, y, 0.4), p["red"], vertices=24)
+        m.cyl(0.1, 0.81, (x, y, 0.4), end, vertices=24)
+    for z in (0.2, 0.62):
+        m.box((0.78, 0.5, 0.05), (0, -0.02, z), p["hazard"], 0.02)
+    tube(m, [(0, -0.13, 0.8), (0.05, -0.15, 0.95), (0.15, -0.1, 1.0)], 0.015, p["black"])
+    spark(m, (0.16, -0.1, 1.01), 0.1, lit("fuse", (1.0, 0.7, 0.2), 4), rays=7, seed=2)
+
+
+def tiles(m, material, joints=None, hazard=False):
+    p = P(m)
+    for k in range(2):
+        with group(m, (0.02 * k, -0.02 * k, 0.12 * k), (0, 0, 0.12 * k - 0.06)):
+            m.box((0.9, 0.9, 0.11), (0, 0, 0.055), material, 0.025)
+            if hazard:
+                m.box((0.86, 0.86, 0.01), (0, 0, 0.112), p["hazard"], 0.0)
+            else:
+                for t in (-0.15, 0.15):
+                    m.box((0.9, 0.012, 0.006), (0, t, 0.11), joints, 0)
+                    m.box((0.012, 0.9, 0.006), (t, 0, 0.11), joints, 0)
+
+
+def concrete_mat():
+    return mat("concrete", (0.5, 0.49, 0.47), 0.0, 0.9, noise=0.4)
+
+
+def refined_mat():
+    return mat("refined_concrete", (0.36, 0.38, 0.42), 0.2, 0.55, noise=0.15)
+
+
+@picture("item-concrete", (10, 50))
+def concrete(m):
+    tiles(m, concrete_mat(), mat("joint", (0.25, 0.25, 0.25), 0, 0.9))
+
+
+@picture("item-refined-concrete", (10, 50))
+def refined_concrete(m):
+    tiles(m, refined_mat(), P(m)["steel"])
+
+
+@picture("item-hazard-concrete", (10, 50))
+def hazard_concrete(m):
+    tiles(m, concrete_mat(), hazard=True)
+
+
+@picture("item-refined-hazard-concrete", (10, 50))
+def refined_hazard_concrete(m):
+    tiles(m, refined_mat(), hazard=True)
+
+
+@picture("item-landfill", (15, 45))
+def landfill(m):
+    """A steel tray of packed earth and gravel."""
+    p = P(m)
+    dirt = mat("dirt", (0.36, 0.27, 0.18), 0.0, 0.95, noise=0.5)
+    gravel = mat("gravel", (0.26, 0.24, 0.22), 0, 0.9, noise=0.4)
+    m.box((0.9, 0.9, 0.3), (0, 0, 0.15), p["steel"], 0.03)
+    m.box((0.82, 0.82, 0.3), (0, 0, 0.17), dirt, 0.02)
+    rnd = random.Random(3)
+    m.sphere(0.4, (0, 0, 0.3), dirt, scale=(1, 1, 0.35))
+    for k in range(18):
+        x, y = rnd.uniform(-0.33, 0.33), rnd.uniform(-0.33, 0.33)
+        z = 0.3 + 0.14 * max(0.0, 1 - (x * x + y * y) / 0.16) ** 0.5
+        m.sphere(rnd.uniform(0.035, 0.06), (x, y, z), gravel, scale=(1, 0.8, 0.5))
+    for x in (-0.45, 0.45):
+        m.box((0.05, 0.92, 0.08), (x, 0, 0.28), p["amber"], 0.01)
+
+
+@picture("item-flying-robot-frame", (20, 40))
+def flying_robot_frame(m):
+    """A bare robot chassis: a hull, two rotor rings and a camera eye."""
+    p = P(m)
+    m.sphere(0.3, (0, 0, 0.35), p["steel"], scale=(1.2, 1, 0.75))
+    m.torus(0.33, 0.035, (0, 0, 0.35), p["amber"])
+    for sx in (-1, 1):
+        m.rod((sx * 0.3, 0, 0.4), (sx * 0.55, 0, 0.5), 0.035, p["dark_steel"])
+        m.torus(0.17, 0.03, (sx * 0.6, 0, 0.52), p["dark_steel"])
+        m.cyl(0.03, 0.05, (sx * 0.6, 0, 0.52), p["steel"])
+    m.sphere(0.08, (0, -0.3, 0.33), lit("robot_eye", (1.0, 0.55, 0.1), 3), scale=(1, 0.5, 1))
+    m.cyl(0.1, 0.04, (0, -0.29, 0.33), p["dark_steel"], axis="y")
+    rim(m, 60)
+
+
+def pellets(m, glow, seed=1):
+    rnd = random.Random(seed)
+    for k in range(5):
+        a = 2 * math.pi * k / 4 + rnd.uniform(-0.2, 0.2)
+        d = 0.27 if k else 0
+        m.sphere(0.17, (d * math.cos(a), d * math.sin(a), 0.15 + (0 if k else 0.14)), glow, scale=(1, 1, 0.75))
+
+
+@picture("item-uranium-235", (15, 45))
+def uranium_235(m):
+    pellets(m, lit("u235", (0.25, 0.9, 0.15), 0.9), 2)
+    glow_light(m, (0, -0.3, 0.4), (0.35, 1.0, 0.25), 15)
+
+
+@picture("item-uranium-238", (15, 45))
+def uranium_238(m):
+    pellets(m, mat("u238", (0.12, 0.28, 0.1), 0.6, 0.35, noise=0.2, emit=((0.2, 0.6, 0.15), 0.25)), 3)
+
+
+def fuel_cell(m, glow):
+    p = P(m)
+    m.cyl(0.3, 0.85, (0, 0, 0.43), p["steel"], vertices=40)
+    for k in range(4):  # windows on the pellet stack
+        a = -math.pi / 2 + (k - 1.5) * 0.55
+        m.box((0.09, 0.04, 0.55), (0.29 * math.cos(a), 0.29 * math.sin(a), 0.43), glow, 0.01,
+              rotation=(0, 0, a + math.pi / 2))
+    for z in (0.08, 0.78):
+        m.cyl(0.32, 0.1, (0, 0, z), p["dark_steel"], vertices=40)
+    m.cyl(0.31, 0.04, (0, 0, 0.88), p["hazard"], vertices=40)
+    m.cyl(0.08, 0.06, (0, 0, 0.92), p["steel"], vertices=20)
+
+
+@picture("item-uranium-fuel-cell", (15, 35))
+def uranium_fuel_cell(m):
+    fuel_cell(m, lit("u235", (0.25, 0.9, 0.15), 0.9))
+    glow_light(m, (0, -0.45, 0.45), (0.35, 1.0, 0.25), 12)
+    rim(m, 50)
+
+
+@picture("item-depleted-uranium-fuel-cell", (15, 35))
+def depleted_fuel_cell(m):
+    fuel_cell(m, mat("depleted", (0.12, 0.2, 0.1), 0.3, 0.5, emit=((0.15, 0.4, 0.12), 0.3)))
+    rim(m, 50)
+
+
+@picture("item-nuclear-fuel", (15, 40))
+def nuclear_fuel(m):
+    """A canister of green glowing fuel in a titanium cage."""
+    p = P(m)
+    lathe(m, [(0.24, 0.0), (0.26, 0.05), (0.26, 0.7), (0.15, 0.82), (0.08, 0.86), (0.08, 0.92)], (0, 0, 0), p["clear"],
+          cap_top=False)
+    lathe(m, [(0.22, 0.03), (0.22, 0.6)], (0, 0, 0), lit("nuclear_fuel", (0.3, 1.0, 0.2), 1.0, base=(0.3, 1.0, 0.2)))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        m.box((0.05, 0.05, 0.8), (0.27 * math.cos(a), 0.27 * math.sin(a), 0.42), p["titanium"], 0.01)
+    for z in (0.04, 0.72):
+        m.torus(0.27, 0.03, (0, 0, z), p["titanium"])
+    m.cyl(0.1, 0.06, (0, 0, 0.94), p["red"])
+    glow_light(m, (0, -0.35, 0.35), (0.3, 1.0, 0.2), 15)
+
+
+@picture("item-barrel", (15, 35))
+def barrel(m):
+    """An empty steel barrel: ribs, an amber band, a bung on top."""
+    p = P(m)
+    lathe(m, [(0.3, 0), (0.33, 0.1), (0.34, 0.45), (0.33, 0.8), (0.3, 0.9)], (0, 0, 0), p["steel"])
+    for z in (0.3, 0.6):
+        m.torus(0.343, 0.022, (0, 0, z), p["dark_steel"])
+    m.cyl(0.345, 0.12, (0, 0, 0.45), p["amber"])
+    m.torus(0.29, 0.025, (0, 0, 0.9), p["steel"])
+    m.cyl(0.05, 0.03, (0.15, 0.05, 0.91), p["dark_steel"], vertices=16)
+
+
+@picture("item-rocket-part", (25, 40))
+def rocket_part(m):
+    """A rocket hull section: a white ring with ribs and an amber band."""
+    p = P(m)
+    m.ring(0.5, 0.4, 0, 0.6, (0, 0, 0), p["white"])
+    m.ring(0.505, 0.4, 0.25, 0.35, (0, 0, 0), p["amber"])
+    for z in (0.02, 0.58):
+        m.ring(0.51, 0.45, z - 0.02, z + 0.02, (0, 0, 0), p["steel"])
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        m.box((0.03, 0.06, 0.56), (0.43 * math.cos(a), 0.43 * math.sin(a), 0.3), p["dark_steel"], 0.005, rotation=(0, 0, a))
+    rim(m, 60)
