@@ -32,6 +32,12 @@ local MODULES = {
   "heat_pipe",
   "gun_turret", "laser_turret", "flamethrower_turret", "artillery_turret", "radar", "roboport",
   "construction_robot", "logistic_robot", "stone_wall", "burner_inserter", "long_handed_inserter",
+  -- Space Age
+  "foundry", "big_mining_drill", "electromagnetic_plant", "recycler", "lightning_rod", "lightning_collector",
+  "biochamber", "agricultural_tower", "captive_biter_spawner", "biolab", "cryogenic_plant", "heating_tower",
+  "fusion_reactor", "fusion_generator", "asteroid_collector", "thruster", "crusher", "space_platform_hub",
+  "cargo_bay", "cargo_landing_pad", "rocket_silo", "tesla_turret", "rocket_turret", "railgun_turret",
+  "capture_robot",
 }
 
 local by_line = {}
@@ -128,14 +134,14 @@ end
 --- remodelled building shows it (the first one it unlocks); the pictures
 --- listed in prototypes/looks/technologies.lua ({research = family key},
 --- icon-only families) replace the others. Only researches drawn by the base
---- game change. Items listed in prototypes/looks/items.lua ({item = key})
+--- game or Space Age change. Items listed in prototypes/looks/items.lua ({item = key})
 --- take the render of that family as their icon.
 function looks.apply_technologies()
   local ok, listed = pcall(require, "prototypes.looks.technologies")
   if not ok or type(listed) ~= "table" then listed = {} end
   for name, technology in pairs(data.raw.technology) do
     local icon = technology.icon or (technology.icons and technology.icons[1] and technology.icons[1].icon) or ""
-    if string.find(icon, "^__base__") then
+    if string.find(icon, "^__base__") or string.find(icon, "^__space%-age__") then
       local icons
       if listed[name] then
         icons = picture(listed[name], 1)
