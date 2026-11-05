@@ -11,7 +11,8 @@ entrance, exit side-loaded, entrance side-loaded (no skirts: a belt comes in
 from the side; north and south repeat the plain hoods, vanilla leaves them
 empty). Back patch (east and west: the back top corner of the mouth) and
 front patch (the front strip) are drawn again over the items; frost patches
-for the entrance and the exit.
+for the entrance and the exit. One layer per sprite: the lamps and conduits
+are baked into the colour (no glow layer).
 
 Tiers: 1 steel and amber; 2 bronze straps and rivets; 3 sight ports and blue
 lamps on the lintel; 4 titanium armour on the walls, fins on the roof;
@@ -179,9 +180,9 @@ def render(stage, m):
         tb.shoot(stage, os.path.join(work, "glow.exr"), size, (0, 0), "glow", everything, samples=32)
         colour = tb.load(os.path.join(work, "color.exr"))
         glow = tb.load(os.path.join(work, "glow.exr"))
-        glow[..., 3] = 1
+        # one layer per hood: the lamps and conduits baked into the colour
+        colour[..., :3] += tb.EMISSION * glow[..., :3] * np.clip(colour[..., 3:4], 0, 1)
         tb.write_png(os.path.join(out, prefix + "-color.png"), tb.to_png(tb.half(colour)))
-        tb.write_png(os.path.join(out, prefix + "-glow.png"), tb.to_png(tb.half(glow), glow=True))
         if skirts:  # patches and frost from the plain hoods
             solid = tb.half(tb.solid_alpha(colour)[..., None])[..., 0]
             tb.write_png(os.path.join(out, f"frozen-{c}-{'in' if arrows > 0 else 'out'}-color.png"),
@@ -193,7 +194,7 @@ def render(stage, m):
     sheet = FRAME * px // 2
     common = {"frame": [sheet, sheet], "shift": [0, 0], "line_length": 4}
     return {"parts": {
-        "structure": dict(common, files=[files[(r, c)] for r in range(4) for c in range(4)], passes=["color", "glow"]),
+        "structure": dict(common, files=[files[(r, c)] for r in range(4) for c in range(4)], passes=["color"]),
         "back": dict(common, files=[f"back-{c}" for c in range(4)], passes=["color"]),
         "front": dict(common, files=[f"front-{c}" for c in range(4)], passes=["color"]),
         "frozen": dict(common, files=[f"frozen-{c}-{k}" for k in ("out", "in") for c in range(4)], passes=["color"]),

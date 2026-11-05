@@ -9,20 +9,21 @@ frame made from a scrolling tread texture:
   passes giving, for each pixel of the belt surface, where it is on the belt
   (u along the travel in tiles, v across, the wrap angle around a drum) and
   its lateral direction. The frames are then composited in numpy: the tread
-  texture is sampled at (u - frame offset, v), lit from its relief with the
-  pixel's own frame (curves and drums are lit right), and blurred along the
-  travel by the distance the belt moves in a tick (fast belts streak).
+  texture is sampled at (u - frame offset, v) and lit from its relief with
+  the pixel's own frame (curves and drums are lit right).
 
 The texture moves 1/32 tile per frame (animation_speed_coefficient 32: it
-keeps pace with the items). Period: half a tile (16 frames) at tier 1, a
-tile (32 frames) from tier 2. Bold features are spaced to stay readable at
-the tier's speed (no wagon-wheel effect); "tighter" tread at higher tiers is
-longitudinal grooves, which never strobe.
+keeps pace with the items), over a period of half a tile: 16 frames per
+piece at every tier. The moving pattern is calmed for each tier's speed
+(CALM, SAFE): only slow harmonics survive, at low contrast, so nothing
+flickers; fast tiers are a smooth flow of streaks. The tier reads from the
+static parts: rails, equipment, painted side stripes, glowing lane lines.
+One layer per piece: glowing parts are baked into the colour.
 
 Tiers: 1 rubber ribs, amber chevrons, amber rails; 2 bronze straps on the
-rails, red; 3 steel cleats, blue lamps on the rails; 4 titanium slats,
-armour on the rails, green; 5 gold trim, glowing violet conduits and centre
-dashes; 6 gold paint, cryonite crystals, cyan lane lines.
+rails, red side stripes; 3 steel cleats, blue lamps on the rails; 4 titanium
+slats, armour on the rails, green; 5 gold trim, glowing violet conduits and
+centre line; 6 gold paint, cryonite crystals, cyan lane lines.
 
 Also run as a script (no Blender): python transport_belt.py --preview
 draws a belt loop with an underground and a splitter per tier from the
@@ -41,7 +42,7 @@ import numpy as np
 KEY = "transport-belt"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEP = 1 / 32  # tiles the texture moves per frame
-PERIOD = {1: 0.5, 2: 1.0, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.0}  # tiles; frames = PERIOD * 32
+PERIOD = {t: 0.5 for t in range(1, 7)}  # tiles: 16 frames per piece at every tier
 SPEED = {t: s / 480 for t, s in zip(range(1, 7), (15, 30, 60, 90, 120, 150))}  # tiles per tick (lines.lua)
 PX = 128  # sheet pixels per tile... of the 2x render (the sheet is 64)
 FRAME = 2  # frame side in tiles (128 px sheet frames)
@@ -131,9 +132,19 @@ PAINT = {1: (0.80, 0.52, 0.10), 2: (0.78, 0.14, 0.09), 3: (0.10, 0.32, 0.85),
          4: (0.14, 0.62, 0.20), 5: (0.50, 0.16, 0.80), 6: (0.95, 0.68, 0.14)}  # = kit.TIER_PAINT
 GLOW = {1: (1.0, 0.62, 0.18), 2: (1.0, 0.45, 0.20), 3: (0.30, 0.62, 1.0),
         4: (0.40, 1.0, 0.45), 5: (0.70, 0.30, 1.0), 6: (0.25, 0.85, 1.0)}  # = kit.TIER_GLOW
-MARK_BRIGHT = {1: 0.55, 2: 0.7, 3: 0.85, 4: 1.0, 5: 1.1, 6: 1.2}  # lane chevrons get brighter
-CROSS = {1: 1 / 8, 2: 1 / 4, 3: 1 / 2, 4: 1 / 2, 5: 1.0, 6: 1.0}  # ribs, cleats or slats
-MARK = {1: 0.5, 2: 0.5, 3: 0.5, 4: 1.0, 5: 1.0, 6: 1.0}  # chevron spacing
+MARK_BRIGHT = {1: 0.55, 2: 0.7, 3: 0.85, 4: 1.0, 5: 1.1, 6: 1.2}  # tier paint marks get brighter
+# Chevron paint fades on fast tiers: once calmed, they leave a soft lane tint.
+MARK_OPACITY = {1: 1.0, 2: 0.85, 3: 0.6, 4: 0.4, 5: 0.32, 6: 0.32}
+CROSS = {1: 1 / 8, 2: 1 / 4, 3: 1 / 2, 4: 1 / 2, 5: 1 / 2, 6: 1 / 2}  # ribs, cleats or slats
+MARK = {t: 0.5 for t in range(1, 7)}  # chevron spacing
+# Calm motion: a harmonic k of the moving pattern (period P) moves k * speed / P
+# cycles per tick; it is kept with weight CALM[t] * (1 - (step / SAFE)^2), so
+# nothing that travels ever comes near the half cycle per tick where it
+# flickers or seems to run backward. Tier 1 keeps soft chevrons and ribs,
+# tier 3 a gentle wave, tiers 5-6 no moving pattern: a smooth flow of streaks.
+CALM = {1: 0.7, 2: 0.6, 3: 0.5, 4: 0.45, 5: 0.4, 6: 0.4}
+SAFE = 0.45
+EMISSION = 0.6  # glowing parts baked into the colour (no glow layer on belts)
 GROOVES = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5}  # longitudinal grooves per lane
 H_SCALE = 0.006  # tiles of relief per unit of height
 LANE, LANE_HALF = 0.205, 0.16
@@ -159,7 +170,7 @@ def line_mask(d, width, soft=0.004):
 
 def tread(tier):
     """The belt texture over one period: (NU, NV, 9) = albedo rgb (linear),
-    metal, glow rgb, relief slopes du, dv; motion blurred for the tier."""
+    metal, glow rgb, relief slopes du, dv; calmed for the tier's speed."""
     period = PERIOD[tier]
     nu = int(round(period * RU))
     u = (np.arange(nu) + 0.5) / RU
@@ -225,29 +236,31 @@ def tread(tier):
     q = (U + 0.55 * lane_w) % m
     chevron = line_mask(q - m * 0.5, 0.05 if tier < 4 else 0.07, 0.006) * band(lane_w, -1, 0.13, 0.012)
     wear = np.clip(1.2 + blotch * (1.4 if tier <= 2 else 0.6) + 0.3 * grain, 0, 1)
-    chevron = chevron * wear
+    chevron = chevron * wear * MARK_OPACITY[tier]
     mark = paint * MARK_BRIGHT[tier]
     albedo = albedo * (1 - chevron[..., None]) + np.clip(mark, 0, 1) * chevron[..., None]
 
-    # glowing lane lines from tier 5: moving centre dashes; tier 6 also edge lines
+    # painted side stripes (longitudinal: they never flicker) from tier 2
+    if tier >= 2:
+        stripe = sum(line_mask(V - side * 0.368, 0.012 + 0.002 * tier, 0.003) for side in (-1, 1))
+        albedo = albedo * (1 - stripe[..., None]) + np.clip(paint * MARK_BRIGHT[tier], 0, 1) * stripe[..., None]
+    # glowing lane lines from tier 5 (centre), tier 6 also the edges: steady
     if tier >= 5:
-        dash = band((U % 1.0), 0.05, 0.6, 0.06) * line_mask(V, 0.014, 0.004)
-        lines = dash
+        lines = 0.8 * line_mask(V, 0.014, 0.004)
         if tier >= 6:
-            pulse = 0.55 + 0.45 * np.cos(2 * math.pi * U) ** 2
-            for side in (-1, 1):
-                lines = lines + pulse * line_mask(V - side * 0.383, 0.01, 0.003)
+            lines = lines + sum(line_mask(V - side * 0.383, 0.01, 0.003) for side in (-1, 1))
         lines = np.clip(lines, 0, 1)
         glow += glow_c * lines[..., None] * 1.3
         albedo = albedo * (1 - lines[..., None]) + glow_c * 0.55 * lines[..., None]
         height += 0.3 * lines
 
-    # motion blur over the distance travelled in a tick (shutter 0.75)
+    # calm the moving pattern: low-pass along the travel for the tier's speed
     tex = np.concatenate([albedo, metal[..., None], glow, height[..., None]], axis=2)
-    width = max(1, int(round(SPEED[tier] * 0.75 * RU)))
-    if width > 1:
-        c = np.cumsum(np.concatenate([tex[-width:], tex], axis=0), axis=0)
-        tex = (c[width:] - c[:-width]) / width
+    spectrum = np.fft.rfft(tex, axis=0)
+    k = np.arange(spectrum.shape[0])
+    step = k * SPEED[tier] / period  # cycles per tick of harmonic k
+    weight = np.where(k == 0, 1.0, CALM[tier] * np.clip(1 - (step / SAFE) ** 2, 0, 1))
+    tex = np.fft.irfft(spectrum * weight[:, None, None], n=nu, axis=0)
     h = tex[..., 7] * H_SCALE
     du = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * RU / 2
     dv = np.gradient(h, axis=1) * (NV - 1) / (2 * VMAX)
@@ -672,7 +685,8 @@ VIEW = np.array((0.0, -0.7071, 0.7071))
 
 
 def composite(tier, tex, colour, glow_img, uvd, lat, frames):
-    """Frames of one piece: [(rgba premultiplied 1x, glow 1x)] for each frame."""
+    """Frames of one piece: [rgba premultiplied 1x] for each frame, the
+    glowing parts (static glow pass and the tread's lines) baked in."""
     period = PERIOD[tier]
     a = uvd[..., 3]
     belt = a > 0.5
@@ -707,11 +721,10 @@ def composite(tier, tex, colour, glow_img, uvd, lat, frames):
         spec = metal * 0.35 * np.power(np.maximum(n @ half_vec, 0), 30)[:, None]
         rgb = irradiance * (albedo * shade * (1 - 0.5 * metal) + spec)
         frame = colour.copy()
-        frame[ys, xs, :3] = rgb
+        frame[ys, xs, :3] = rgb + EMISSION * glow_t
         frame[ys, xs, 3] = 1
-        g = glow_img.copy()
-        g[ys, xs, :3] += glow_t
-        out.append((half(frame), half(g)))
+        frame[..., :3] += EMISSION * glow_img[..., :3] * np.clip(frame[..., 3:4], 0, 1)
+        out.append(half(frame))
     return out
 
 
@@ -732,7 +745,6 @@ def render(stage, m):
     work = os.path.join(out, "work")
     os.makedirs(work, exist_ok=True)
     size = (FRAME * PX, FRAME * PX)
-    has_glow = tier >= 3
     files, frozen = [], []
     for row, name in enumerate(ROWS):
         clear(root)
@@ -751,11 +763,9 @@ def render(stage, m):
         glow_img[..., 3] = 1
         uvd = load(os.path.join(work, "uvd.exr"))
         lat = load(os.path.join(work, "lat.exr"))
-        for f, (c, g) in enumerate(composite(tier, tex, colour, glow_img, uvd, lat, frames)):
+        for f, c in enumerate(composite(tier, tex, colour, glow_img, uvd, lat, frames)):
             prefix = f"belt-{row + 1}-{f}"
             write_png(os.path.join(out, prefix + "-color.png"), to_png(c))
-            if has_glow:
-                write_png(os.path.join(out, prefix + "-glow.png"), to_png(g, glow=True))
             files.append(prefix)
         write_png(os.path.join(out, f"frozen-{row + 1}-color.png"), frost(half(solid_alpha(colour)[..., None])[..., 0],
                                                                          seed=row))
@@ -764,7 +774,7 @@ def render(stage, m):
     sheet = FRAME * PX // 2
     return {"parts": {
         "belt": {"files": files, "frame": [sheet, sheet], "shift": [0, 0], "line_length": frames,
-                 "passes": ["color", "glow"] if has_glow else ["color"]},
+                 "passes": ["color"]},
         "frozen": {"files": frozen, "frame": [sheet, sheet], "shift": [0, 0], "line_length": 1, "passes": ["color"]},
     }, "rows": ROWS, "period": PERIOD[tier]}
 
