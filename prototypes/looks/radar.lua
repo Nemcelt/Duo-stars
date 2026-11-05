@@ -3,10 +3,20 @@
 
 local looks = require("prototypes.looks.kit")
 
+local DIRECTIONS = 64
+
 --- A part of the sheet as a RotatedSprite layer: its frames are directions.
+--- Layers of a rotated sprite need the same direction count: a one-frame
+--- part (the fixed base) repeats its file for every direction.
 local function rotated(key, tier, sheet, name, pass)
   local layer = looks.part(key, tier, sheet, name, pass)
-  layer.direction_count = layer.frame_count
+  if layer.frame_count == 1 then
+    local filenames = {}
+    for i = 1, DIRECTIONS do filenames[i] = layer.filename end
+    layer.filenames, layer.filename = filenames, nil
+    layer.lines_per_file, layer.line_length = 1, 1
+  end
+  layer.direction_count = DIRECTIONS
   layer.frame_count = nil
   layer.apply_projection = false
   return layer
