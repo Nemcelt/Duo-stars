@@ -98,6 +98,71 @@ config.locomotive_speed = {
   {bonus = 0.1, science = 6, count = 1000},
 }
 
+-- Role armor (prototypes/role-armor.lua, scripts/role-armor.lua): each role
+-- wears its own armor, never crafted, upgraded for the whole force by the
+-- "Role armor" research. Read in the control stage too: plain data only.
+--   levels: stats of each level, after the vanilla armors (`base` is the
+--     armor copied for sounds and the interim look; grid = {width, height},
+--     nil for no grid; resistances = {type = {decrease, percent}}).
+--   flavour: what each role adds on top (engineer: grid columns from the
+--     first level with a grid; logistician: inventory slots; pilot:
+--     resistance percent, capped at 95, and flat physical decrease).
+--   research: cost of the technology that brings level N (none for level 1:
+--     the armor comes with the role), following the old armor researches.
+--   legacy: old armors and the role armor level they become; legacy
+--     technologies: old researches and the level a force keeps from them.
+local auto, logistic, chemical = "automation-science-pack", "logistic-science-pack", "chemical-science-pack"
+local military, utility, space = "military-science-pack", "utility-science-pack", "space-science-pack"
+config.role_armor = {
+  max_level = 6,
+  roles = {"engineer", "logistician", "pilot"},
+  levels = {
+    {base = "heavy-armor", inventory = 0,
+      resistances = {physical = {6, 30}, explosion = {20, 30}, acid = {0, 40}, fire = {0, 30}}},
+    {base = "modular-armor", grid = {5, 5}, inventory = 10,
+      resistances = {physical = {6, 30}, acid = {0, 50}, explosion = {30, 35}, fire = {0, 40}}},
+    {base = "power-armor", grid = {6, 8}, inventory = 20,
+      resistances = {physical = {8, 30}, acid = {0, 60}, explosion = {40, 40}, fire = {0, 60}}},
+    {base = "power-armor-mk2", grid = {10, 10}, inventory = 30,
+      resistances = {physical = {10, 40}, acid = {0, 70}, explosion = {60, 50}, fire = {0, 70}}},
+    -- Mech armor (flight) with the grid of the old Duo Stars armor 5, so no old armor shrinks.
+    {base = "mech-armor", grid = {12, 14}, inventory = 60, flight = true,
+      resistances = {physical = {10, 55}, acid = {0, 75}, explosion = {60, 55}, fire = {10, 75}}},
+    {base = "mech-armor", grid = {14, 16}, inventory = 70, flight = true,
+      resistances = {physical = {10, 60}, acid = {0, 80}, explosion = {60, 60}, fire = {10, 80}}},
+  },
+  flavour = {
+    engineer = {grid_width = 2},
+    logistician = {inventory = 10},
+    pilot = {resistance_percent = 10, physical_decrease = 2},
+  },
+  research = {
+    [2] = {count = 100, time = 30, packs = {auto, logistic}, prerequisites = {"advanced-circuit", "military"}},
+    [3] = {count = 200, time = 30, packs = {auto, logistic, chemical},
+      prerequisites = {"electric-engine", "processing-unit"}},
+    [4] = {count = 400, time = 30, packs = {auto, logistic, chemical, military, utility},
+      prerequisites = {"military-4", "speed-module", "efficiency-module"}},
+    [5] = {count = 5000, time = 60, packs = {auto, logistic, chemical, military, utility, space,
+      "electromagnetic-science-pack"}, prerequisites = {"electromagnetic-science-pack"}},
+    [6] = {count = 6000, time = 60, packs = {auto, logistic, chemical, military, utility, space,
+      "metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack",
+      "cryogenic-science-pack", "duo-stars-givre-data"}, prerequisites = {"cryogenic-science-pack"}},
+  },
+  legacy = {
+    ["light-armor"] = 1, ["heavy-armor"] = 1, ["modular-armor"] = 2, ["power-armor"] = 3,
+    ["power-armor-mk2"] = 4, ["mech-armor"] = 5, ["duo-stars-armor-5"] = 5, ["duo-stars-armor-6"] = 6,
+  },
+  legacy_technologies = {
+    ["heavy-armor"] = 1, ["modular-armor"] = 2, ["power-armor"] = 3, ["power-armor-mk2"] = 4,
+    ["mech-armor"] = 5, ["duo-stars-tier-5-equipment"] = 5, ["duo-stars-tier-6-equipment"] = 6,
+  },
+}
+
+--- Name of a role armor: duo-stars-armor-<role>-<level>.
+function config.role_armor_name(role, level)
+  return "duo-stars-armor-" .. role .. "-" .. level
+end
+
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 
