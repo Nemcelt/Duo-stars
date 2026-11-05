@@ -223,12 +223,25 @@ local lines = {
     end,
   },
   {
-    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
-    chain = {"bulk-inserter", "stack-inserter"},
+    -- Bulk inserters grab many items at once; stack inserters (below) also
+    -- stack them on belts. Each kind has its own tiers.
+    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", min_science = 3,
+    chain = {"bulk-inserter"},
     stats = function(proto, base, tier)
-      proto.rotation_speed = ({0.04, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
-      proto.extension_speed = ({0.07, 0.07, 0.1, 0.13, 0.16, 0.2})[tier]
-      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 2)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
+    end,
+  },
+  {
+    -- paint = "tint" until the stack inserter has its own model (prototypes/looks).
+    id = "stack-inserter", group = "stack-inserter", trade = "mechanics", size = "small", type = "inserter",
+    science_tier = space_age_science, paint = "tint",
+    chain = {"stack-inserter"},
+    stats = function(proto, base, tier)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
     end,
   },
 

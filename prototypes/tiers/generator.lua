@@ -146,6 +146,14 @@ function generator.generate(lines)
           line.chain_stats(entities[line.chain[tier]], tier)
         end
         set_weight(find_item(line.chain[tier]), line, tier)
+        -- Every tier is named like tier 1 with its number ("Transport belt 2"),
+        -- the vanilla ones too (fast, express, turbo...).
+        if tier >= 2 and entities[line.chain[tier]] then
+          local name = {"duo-stars.tier-name", line_label(line), tostring(tier)}
+          entities[line.chain[tier]].localised_name = name
+          local item = find_item(line.chain[tier])
+          if item then item.localised_name = name end
+        end
         -- A remodelled family (prototypes/looks) also redraws the vanilla tiers.
         if entities[line.chain[tier]] and looks.apply(line.id, entities[line.chain[tier]], tier) then
           local item = find_item(line.chain[tier])

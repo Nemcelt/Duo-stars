@@ -5,6 +5,8 @@ Date: 2026-11-05
     - Locomotive speed research: 5 levels, +10 % top speed for every train each (+50 % at level 5), from green science to science 6. Fast fuels keep their bonus.
     - Wagons show what they carry: every cargo and fluid wagon takes the colour of its main cargo (the item filling the most stacks, or the fluid) and shows its icon on the roof, in the world and on the map. A wagon repainted by hand or copying its colour from train stops keeps its colour. Map settings turn the colour and the icon off.
   Changes:
+    - Every building tier is named like tier 1 with its number (Transport belt 2, 3, 4...), the vanilla tiers too.
+    - Bulk and stack inserters are two lines with their own tiers: bulk inserters 1-6 grab many items, stack inserters 1-6 also stack them on belts. The old tiers 3-6 of the bulk line are now bulk inserters.
     - Locomotives, cargo wagons, fluid wagons and artillery wagons have a single tier again: tiers 2 to 6 are removed, with their recipes and researches. Saves keep their trains: removed tiers become the vanilla locomotive and wagons (cargo above the vanilla capacity is lost). The artillery turret keeps its tiers.
 ---------------------------------------------------------------------------------------------------
 Version: 0.10.0
