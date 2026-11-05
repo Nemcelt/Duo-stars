@@ -5,7 +5,7 @@ Date: 2026-11-05
     - Nauvis petrochemistry: the gas plant splits natural gas into dry gas, natural gas liquids and sulfur; the steam cracker, chlor-alkali cell, air separator, arc furnace, oxygen converter and cooling tower add ethylene, chlorine, caustic soda, oxygen, nitrogen, nitric acid, silane, PVC and a glycol cooling loop for the hot tier 4+ recipes. Ore washing gives concentrates (+50 % plates).
     - Tiers 2 to 6 for pumpjacks, refineries, chemical plants, tanks, offshore pumps, centrifuges, beacons, recyclers, trains, artillery and the new buildings.
     - Trade parts: every building family adds a part of its trade (bearing, valve block, stator, refractory, sight) to its tiers.
-    - Tier materials: tiers 2 to 6 show their material (bronze, glass, titanium, gold, cryonite) on the building and its icon.
+    - Tier badges: in Alt mode, buildings of tier 2 and above show their tier number in their top-left corner, on a plate ringed with the tier colour.
     - Deep deposits far from the start, mined only by tier 3+ drills and pumpjacks; lead, tin and quartz get richer with distance.
     - Survey probes: each satellite survey needs a probe launched from Nauvis.
     - Nauvis projects: rail network, planetary rampart, orbital springboard, computing centre and Duo lighthouse, built in stages for lasting bonuses.

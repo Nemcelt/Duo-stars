@@ -244,7 +244,6 @@ local lines = {
   {
     id = "big-electric-pole", group = "big-electric-pole", trade = "electric", size = "small", type = "electric-pole",
     chain = {"big-electric-pole"},
-    material = false,  -- a thin lattice: parts would float beside it
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 6 * (tier - 1))
     end,
@@ -252,7 +251,6 @@ local lines = {
   {
     id = "substation", group = "substation", trade = "electric", size = "medium", type = "electric-pole", min_science = 3,
     chain = {"substation"},
-    material = false,  -- a pole: parts would float beside it
     stats = function(proto, base, tier)
       proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 4 * (tier - 1))
       proto.supply_area_distance = math.min(64, base.supply_area_distance + 2 * (tier - 1))
@@ -309,7 +307,6 @@ local lines = {
   {
     id = "radar", group = "radar", trade = "defense", size = "medium", type = "radar",
     chain = {"radar"},
-    material = false,  -- the whole sprite turns with the dish
     stats = function(proto, base, tier)
       proto.max_distance_of_sector_revealed = base.max_distance_of_sector_revealed + 3 * (tier - 1)
       proto.max_distance_of_nearby_sector_revealed = base.max_distance_of_nearby_sector_revealed + (tier - 1)
@@ -419,7 +416,6 @@ local lines = {
   {
     id = "lightning-rod", group = "lightning-rod", trade = "electric", size = "medium", type = "lightning-attractor",
     chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
-    material = false,  -- a thin mast: parts would float beside it
     stats = function(proto, base, tier, source)
       proto.range_elongation = source.range_elongation + 5 * (tier - 2)
       proto.efficiency = math.min(0.9, source.efficiency + 0.1 * (tier - 2))
@@ -560,10 +556,9 @@ local lines = {
     chain = {"duo-stars-cooling-tower"}, stats = crafting},
 
   ---------------------------------------------------------------- trains and artillery
-  -- Rolling stock turns with the track: a soft tint instead of paint files,
-  -- and no material parts.
+  -- Rolling stock turns with the track: a soft tint instead of paint files.
   {
-    id = "locomotive", group = "rail", trade = "mechanics", size = "large", type = "locomotive", paint = "tint", material = false,
+    id = "locomotive", group = "rail", trade = "mechanics", size = "large", type = "locomotive", paint = "tint",
     chain = {"locomotive"},
     stats = function(proto, base, tier)
       proto.max_speed = base.max_speed * (1 + 0.1 * (tier - 1))
@@ -573,7 +568,7 @@ local lines = {
     end,
   },
   {
-    id = "cargo-wagon", group = "rail", trade = "mechanics", size = "medium", type = "cargo-wagon", paint = "tint", material = false,
+    id = "cargo-wagon", group = "rail", trade = "mechanics", size = "medium", type = "cargo-wagon", paint = "tint",
     chain = {"cargo-wagon"},
     stats = function(proto, base, tier)
       proto.inventory_size = math.floor(base.inventory_size * capacity(tier))
@@ -581,7 +576,7 @@ local lines = {
     end,
   },
   {
-    id = "fluid-wagon", group = "rail", trade = "mechanics", size = "medium", type = "fluid-wagon", paint = "tint", material = false,
+    id = "fluid-wagon", group = "rail", trade = "mechanics", size = "medium", type = "fluid-wagon", paint = "tint",
     chain = {"fluid-wagon"},
     stats = function(proto, base, tier)
       proto.capacity = base.capacity * capacity(tier)
@@ -589,7 +584,7 @@ local lines = {
     end,
   },
   {
-    id = "artillery-wagon", group = "artillery", trade = "defense", size = "large", type = "artillery-wagon", paint = "tint", material = false,
+    id = "artillery-wagon", group = "artillery", trade = "defense", size = "large", type = "artillery-wagon", paint = "tint",
     chain = {"artillery-wagon"}, science_tier = inner_planet_science,
     stats = function(proto, base, tier)
       proto.gun = artillery_gun(base.gun, tier)

@@ -461,6 +461,16 @@ script.on_nth_tick(300, function()
 
   local nauvis = game.surfaces.nauvis
   local force = game.forces.player
+
+  -- Tier badges: a tier 4 assembler gets its badge, a tier 1 one none.
+  local tier4 = nauvis.create_entity{name = "duo-stars-assembling-machine-4", position = {-60, 60}, force = force, raise_built = true}
+  local tier1 = nauvis.create_entity{name = "assembling-machine-1", position = {-55, 60}, force = force, raise_built = true}
+  local badge = tier4 and remote.call("duo-stars", "tier_badge", tier4)
+  report(badge == "duo-stars-tier-badge-4", "a tier 4 assembler shows its tier badge (" .. tostring(badge) .. ")")
+  report(tier1 and remote.call("duo-stars", "tier_badge", tier1) == nil, "a tier 1 assembler has no tier badge")
+  if tier4 then tier4.destroy() end
+  if tier1 then tier1.destroy() end
+
   local mission = remote.call("duo-stars", "mission_announce")
   report(mission ~= nil, "a mission of a random type is generated" .. (mission and (": " .. mission.type) or ""))
   remote.call("duo-stars", "mission_fail")

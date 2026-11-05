@@ -9,8 +9,6 @@
 --   label  localised name of the line (default {"duo-stars-line.<id>"})
 --   paint  "tint": a soft tier tint on the sprites and icons, for graphics
 --          whose paint files Duo Stars does not make (default: paint files)
---   material  kit of tier material parts: false for none, "small", "medium"
---          or "large" (default: from the footprint, config.material_kits)
 --   trade  trade part of each tier (config.trade_parts): "mechanics",
 --          "fluids", "electric", "heat" or "defense"; nil for none
 
@@ -21,6 +19,25 @@ local generator = {}
 
 local function tier_name(line, tier)
   return line.chain[tier] or ("duo-stars-" .. line.id .. "-" .. tier)
+end
+
+-- Buildings of tier 2+ that show their tier badge in Alt mode
+-- (scripts/tier-badges.lua): the mod-data "duo-stars-tiers" maps their name
+-- to their tier. Buildings narrower than 2 tiles (belts, inserters, poles,
+-- pipes, walls) are left out: thousands of badges would hide the base.
+local function record_tier(proto, tier, kind)
+  if tier < 2 or (kind or "entity") ~= "entity" or not proto then return end
+  local box = proto.selection_box
+  if not box then return end
+  local w = (box[2][1] or box[2].x) - (box[1][1] or box[1].x)
+  local h = (box[2][2] or box[2].y) - (box[1][2] or box[1].y)
+  if math.min(w, h) < 1.99 then return end
+  local list = data.raw["mod-data"] and data.raw["mod-data"]["duo-stars-tiers"]
+  if not list then
+    list = {type = "mod-data", name = "duo-stars-tiers", data = {}}
+    data:extend({list})
+  end
+  list.data[proto.name] = tier
 end
 
 local function line_label(line)
@@ -36,18 +53,6 @@ end
 -- Rocket capacity of the line's items: a rocket lifts 1000 kg.
 local function set_weight(item, line, tier)
   if item and line.rocket_capacity then item.weight = 1000000 / line.rocket_capacity[tier] end
-end
-
--- Kit of material parts for a tier of `line` (nil: none).
-local function material_kit(line, proto, kind)
-  if kind ~= "entity" then return nil end
-  if line.material ~= nil then return line.material or nil end
-  local box = proto.selection_box
-  if not box then return nil end
-  local side = math.min((box[2][1] or box[2].x) - (box[1][1] or box[1].x), (box[2][2] or box[2].y) - (box[1][2] or box[1].y))
-  for _, entry in ipairs(config.material_kits) do
-    if side >= entry.min_side - 0.01 then return entry.kit end
-  end
 end
 
 local function make_recipe(line, tier, name)
@@ -156,6 +161,7 @@ function generator.generate(lines)
           line.chain_stats(entities[line.chain[tier]], tier)
         end
         set_weight(find_item(line.chain[tier]), line, tier)
+        record_tier(entities[line.chain[tier]], tier, line.kind)
         goto next_tier
       end
 
@@ -195,8 +201,8 @@ function generator.generate(lines)
         elseif not line.painted then
           graphics.paint_tier(proto, tier)
         end
-        local kit = material_kit(line, proto, kind)
-        if kit then graphics.material_tier(proto, tier, kit) end
+
+        record_tier(proto, tier, kind)
 
         local recipe = make_recipe(line, tier, name)
         if kind == "armor" then

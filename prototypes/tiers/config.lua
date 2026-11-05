@@ -75,17 +75,6 @@ config.prerequisites = {
 config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power",
   "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "rail", "artillery"}
 
--- Tier materials (graphics.material_tier): the kit of parts a generated tier
--- gets from its footprint, the smaller side of its selection box in tiles.
--- Smaller buildings (belts, inserters, poles, pipes, walls, pumps) and
--- equipment only get the material mark on their icon. A line can choose with
--- its `material` field: false for none, or a kit name.
-config.material_kits = {
-  {min_side = 4, kit = "large"},
-  {min_side = 3, kit = "medium"},
-  {min_side = 2, kit = "small"},
-}
-
 -- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
 -- the lines below also mine these resource categories.
 config.deep_mining = {

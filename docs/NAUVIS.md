@@ -71,6 +71,8 @@ Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis : le Remp
    Les fichiers se font avec `tools/make-graphics.py --only tiers`, comme la peinture. Les familles des extensions les reçoivent aussi (en plus de leur teinte douce).
 
    *Fait : trois jeux partagés (petit 2×2, moyen 3×3, grand 4×4 et plus, d'après le plus petit côté de la boîte de sélection), dessinés en relief éclairé en haut à gauche par `make-graphics.py`, avec un calque de lueur pour l'or et la cryonite. La place des pièces (deux coins avant symétriques et le sommet) est mesurée sur chaque sprite et écrite dans `prototypes/tiers/material-anchors.lua`. Sans pièces : bâtiments de moins de 2 cases (convoyeurs, bras, poteaux, tuyaux, murs, pompes), équipement, et par choix (`material = false` dans `lines.lua`) le grand poteau, la sous-station, le radar et le paratonnerre. Toutes les icônes de niveau ont une marque de la matière en haut à gauche. Seuls les niveaux générés ont les pièces, comme la peinture : les machines d'assemblage 2 et 3 du jeu gardent leur aspect.*
+
+   *Retiré (5 novembre 2026) : en jeu, les pièces collées sur les bâtiments du jeu de base faisaient rapiécé. Elles sont remplacées par une pastille du niveau visible en mode Alt (`scripts/tier-badges.lua`), dans le coin haut gauche des bâtiments de 2 cases et plus ; la peinture du niveau reste. La liste des bâtiments et de leur niveau est le mod-data `duo-stars-tiers`, rempli par le générateur.*
 3. **Silos des satellites** : chacun le sien (Lumen a déjà son faisceau, à faire pour Cendre, Ion, Muta et Givre).
 4. **Chaque nouveau bâtiment de la partie B** a son modèle 3D, avec lueur au travail.
 
@@ -189,7 +191,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Diffuseur de modules | +5 % d'efficacité de diffusion par niveau seulement (×1,25 au niveau 6), même zone et mêmes emplacements |
 | Tourelle et wagon d'artillerie | un canon par niveau : +6 % de portée (291 cases au niveau 6), +10 % de cadence, +15 % de dégâts |
 
-Les trains ont une teinte douce (pas de fichiers de peinture) et pas de pièces de matière : leur sprite tourne avec la voie.
+Les trains ont une teinte douce (pas de fichiers de peinture) : leur sprite tourne avec la voie. Leur pastille de mode Alt est au centre.
 
 **Coût des packs** (`python tools\cost-report.py`, objets bruts par pack, Normal) : bleu 149,3 → 171,8 (+15 %), violet 335,6 → 385,6 (+15 %), jaune 379,2 → 419,2 (+11 %). Difficile et Extrême restent à ×1,50 et ×3,00. La hausse vient du chlore des plaquettes (la saumure compte par unité).
 

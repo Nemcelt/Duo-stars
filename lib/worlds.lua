@@ -30,7 +30,7 @@ local KNOWN_FIELDS = {name = true, start = true, visits = true, keys = true, loc
 
 -- Fields of one building line in `tiers`.
 local KNOWN_LINE_FIELDS = {chain = true, type = true, size = true, stats = true, id = true, group = true,
-                           label = true, min_science = true, science = true, material = true,
+                           label = true, min_science = true, science = true,
                            trade = true}
 
 --- Declare a planet add-on. See docs/ADDONS.md for the fields.
@@ -208,9 +208,6 @@ local function world_lines(world)
     if def.min_science ~= nil and not config.science[def.min_science] then
       fail(world, where .. ": 'min_science' must be a science tier from 1 to " .. config.max_tier)
     end
-    if def.material ~= nil and def.material ~= false and not require("lib.graphics").material_kits[def.material] then
-      fail(world, where .. ": 'material' must be false, \"small\", \"medium\" or \"large\"")
-    end
     if def.trade ~= nil and not config.trade_parts[def.trade] then
       local names = {}
       for name in pairs(config.trade_parts) do table.insert(names, '"' .. name .. '"') end
@@ -236,7 +233,6 @@ local function world_lines(world)
       stats = apply_stats,
       -- add-on graphics have no paint files in Duo Stars: a soft tier tint
       paint = "tint",
-      material = def.material,
       trade = def.trade,
     })
   end
