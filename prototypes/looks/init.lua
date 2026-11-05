@@ -26,7 +26,7 @@ local MODULES = {
   "assembling_machine", "electric_furnace", "stone_furnace", "steel_furnace", "centrifuge", "oil_refinery",
   "chemical_plant", "lab", "beacon",
   "transport_belt", "underground_belt", "splitter",
-  "inserter", "bulk_inserter", "small_electric_pole", "medium_electric_pole", "big_electric_pole", "substation",
+  "inserter", "bulk_inserter", "stack_inserter", "small_electric_pole", "medium_electric_pole", "big_electric_pole", "substation",
   "electric_mining_drill", "burner_mining_drill", "pumpjack", "pump", "offshore_pump", "storage_tank",
   "boiler", "steam_engine", "solar_panel", "accumulator", "nuclear_reactor", "heat_exchanger", "steam_turbine",
   "heat_pipe",

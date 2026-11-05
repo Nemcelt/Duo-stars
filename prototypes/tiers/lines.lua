@@ -234,9 +234,8 @@ local lines = {
     end,
   },
   {
-    -- paint = "tint" until the stack inserter has its own model (prototypes/looks).
     id = "stack-inserter", group = "stack-inserter", trade = "mechanics", size = "small", type = "inserter",
-    science_tier = space_age_science, paint = "tint",
+    science_tier = space_age_science,
     chain = {"stack-inserter"},
     stats = function(proto, base, tier)
       proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
