@@ -1,4 +1,18 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.10.0
+Date: 2026-11-05
+  Features:
+    - Nauvis petrochemistry: the gas plant splits natural gas into dry gas, natural gas liquids and sulfur; the steam cracker, chlor-alkali cell, air separator, arc furnace, oxygen converter and cooling tower add ethylene, chlorine, caustic soda, oxygen, nitrogen, nitric acid, silane, PVC and a glycol cooling loop for the hot tier 4+ recipes. Ore washing gives concentrates (+50 % plates).
+    - Tiers 2 to 6 for pumpjacks, refineries, chemical plants, tanks, offshore pumps, centrifuges, beacons, recyclers, trains, artillery and the new buildings.
+    - Trade parts: every building family adds a part of its trade (bearing, valve block, stator, refractory, sight) to its tiers.
+    - Tier materials: tiers 2 to 6 show their material (bronze, glass, titanium, gold, cryonite) on the building and its icon.
+    - Deep deposits far from the start, mined only by tier 3+ drills and pumpjacks; lead, tin and quartz get richer with distance.
+    - Survey probes: each satellite survey needs a probe launched from Nauvis.
+    - Nauvis projects: rail network, planetary rampart, orbital springboard, computing centre and Duo lighthouse, built in stages for lasting bonuses.
+    - Defense pressure: attack waves grow with the base even when nobody is on Nauvis, and Titan raids hit isolated outposts (map settings).
+  Graphics:
+    - 3D plasma turret, twin turret and Binary turret (a binary star in a gyroscope, new beam, nova and burst).
+---------------------------------------------------------------------------------------------------
 Version: 0.8.0
 Date: 2026-11-04
   Features:
