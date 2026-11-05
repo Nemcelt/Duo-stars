@@ -19,11 +19,8 @@ end
 return {
   line = "underground-belt",
   apply = function(proto, tier, sheet, key)
-    local function hood(row)
-      return {sheets = {
-        sheet_of(key, tier, sheet, "structure", row),
-        sheet_of(key, tier, sheet, "structure", row, "glow", {draw_as_glow = true, blend_mode = "additive"}),
-      }}
+    local function hood(row)  -- one layer: the lamps are baked into the colour
+      return {sheet = sheet_of(key, tier, sheet, "structure", row)}
     end
     proto.structure = {
       direction_out = hood(0),

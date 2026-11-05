@@ -29,9 +29,9 @@ return {
     parts = {
       belt = {
         frame = {128, 128},
-        frame_count = 640,
+        frame_count = 320,
         height = 128,
-        line_length = 32,
+        line_length = 16,
         passes = {"color"},
         shift = {0, 0},
         width = 128,
@@ -46,17 +46,17 @@ return {
         width = 128,
       },
     },
-    period = 1,
+    period = 0.5,
     rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [3] = {
     parts = {
       belt = {
         frame = {128, 128},
-        frame_count = 640,
+        frame_count = 320,
         height = 128,
-        line_length = 32,
-        passes = {"color", "glow"},
+        line_length = 16,
+        passes = {"color"},
         shift = {0, 0},
         width = 128,
       },
@@ -70,17 +70,17 @@ return {
         width = 128,
       },
     },
-    period = 1,
+    period = 0.5,
     rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [4] = {
     parts = {
       belt = {
         frame = {128, 128},
-        frame_count = 640,
+        frame_count = 320,
         height = 128,
-        line_length = 32,
-        passes = {"color", "glow"},
+        line_length = 16,
+        passes = {"color"},
         shift = {0, 0},
         width = 128,
       },
@@ -94,17 +94,17 @@ return {
         width = 128,
       },
     },
-    period = 1,
+    period = 0.5,
     rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [5] = {
     parts = {
       belt = {
         frame = {128, 128},
-        frame_count = 640,
+        frame_count = 320,
         height = 128,
-        line_length = 32,
-        passes = {"color", "glow"},
+        line_length = 16,
+        passes = {"color"},
         shift = {0, 0},
         width = 128,
       },
@@ -118,17 +118,17 @@ return {
         width = 128,
       },
     },
-    period = 1,
+    period = 0.5,
     rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [6] = {
     parts = {
       belt = {
         frame = {128, 128},
-        frame_count = 640,
+        frame_count = 320,
         height = 128,
-        line_length = 32,
-        passes = {"color", "glow"},
+        line_length = 16,
+        passes = {"color"},
         shift = {0, 0},
         width = 128,
       },
@@ -142,7 +142,7 @@ return {
         width = 128,
       },
     },
-    period = 1,
+    period = 0.5,
     rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
 }
