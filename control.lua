@@ -11,6 +11,7 @@ local projects = require("scripts.projects")
 local defense = require("scripts.defense")
 local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
+local role_armor = require("scripts.role-armor")
 
 local welcome = {
   events = {
@@ -37,6 +38,7 @@ events.register({
   distance,
   require("scripts.duo.extras"),
   require("scripts.duo.roles-gui"),
+  role_armor,
   require("scripts.duo.powers"),
   missions,
   projects,
@@ -136,4 +138,21 @@ remote.add_interface("duo-stars", {
   train_speed_cap = function() train_speed.cap_all() end,
   --- Trains: what a wagon shows now, without updating it.
   train_cargo_info = function(wagon) return train_cargo.info(wagon) end,
+  --- Role armor: the armor name of a role and level, the level of a force.
+  role_armor_name = function(role, level) return role_armor.name(role, level) end,
+  role_armor_level = function(force)
+    if type(force) == "string" or type(force) == "number" then force = game.forces[force] end
+    return role_armor.level(force)
+  end,
+  --- Role armor: make a character wear the role armor of `role` at `level`
+  --- (equipment moved, inventory kept); returns the armor it wears.
+  role_armor_wear = function(character, role, level)
+    role_armor.wear(character, role_armor.name(role, level))
+    local slot = character.get_inventory(defines.inventory.character_armor)[1]
+    return slot.valid_for_read and slot.name or nil
+  end,
+  --- Role armor: bring a player's armor in line with role and research now.
+  role_armor_sync = function(player_index) role_armor.sync(game.get_player(player_index)) end,
+  --- Role armor: refund the legacy armors stored in an entity; returns how many.
+  role_armor_convert = function(entity) return role_armor.convert_entity(entity) end,
 })

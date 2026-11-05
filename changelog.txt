@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.12.0
+Date: 2026-11-05
+  Features:
+    - Role armor: each role (engineer, logistician, pilot) wears its own armor, given with the role and never crafted. The Role armor research (levels 2 to 6, at the science of the old armor researches) upgrades the armor of every player of the force: level 1 like the heavy armor, then modular, power, power MK2, mech armor (flight, 12x14 grid) and level 6 (14x16 grid). Engineer: 2 more grid columns; logistician: +10 inventory slots; pilot: +10 % resistances.
+    - Changing role (Retraining) or a new level swaps the armor and keeps the equipment; items that no longer fit in a smaller inventory are spilled next to the player. The role armor cannot be taken off. On death the corpse keeps it and the player respawns with an empty one: picking the old one up puts its equipment back into the new one.
+  Changes:
+    - Vanilla armors and the Duo Stars armors 5 and 6 can no longer be crafted; the armor tier line is removed. The heavy, modular, power, power MK2 and mech armor researches are retired: researches that needed them need the matching Role armor level instead.
+    - Saves: each force keeps the armor level it had reached; worn armors become the role armor of that level with their equipment (players without a role keep theirs until they choose one); stored armors in chests, vehicles and corpses are refunded: their equipment as items and the armor as its ingredients.
+---------------------------------------------------------------------------------------------------
 Version: 0.11.0
 Date: 2026-11-05
   Features:

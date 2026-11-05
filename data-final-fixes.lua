@@ -5,6 +5,8 @@
 require("lib.worlds").apply_all()
 require("prototypes.tiers.sync")
 require("prototypes.turret-research")
+-- Armor only comes from the role: vanilla armor recipes and researches retire.
+require("prototypes.role-armor").finalize()
 require("lib.satellite").add_packs_to_labs()
 require("prototypes.stack-size")
 -- Locomotives get the top speed of the last Locomotive speed level (scripts/train-speed.lua caps it).

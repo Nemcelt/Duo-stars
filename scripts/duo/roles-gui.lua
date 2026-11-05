@@ -6,6 +6,7 @@ local bonuses = require("scripts.duo.bonuses")
 local actions = require("scripts.duo.actions")
 local extras = require("scripts.duo.extras")
 local distance = require("scripts.duo.distance")
+local role_armor = require("scripts.role-armor")
 
 local roles_gui = {}
 
@@ -124,6 +125,14 @@ function roles_gui.open(player)
     add_role_card(row, role, record.role == role, "main", allowed)
   end
 
+  -- Role armor: the one the role wears now, or the promise of one.
+  if record.role then
+    wrapped_label(window, {"duo-stars-gui.role-armor", {"duo-stars-role-armor." .. record.role},
+      role_armor.level(player.force)})
+  else
+    wrapped_label(window, {"duo-stars-gui.role-armor-none"})
+  end
+
   if state.is_solo(player) then
     window.add{type = "label", caption = {"duo-stars-gui.support-title"}, style = "caption_label"}
     local support = window.add{type = "flow", direction = "horizontal"}
@@ -189,6 +198,8 @@ local function choose(player, role, kind)
     player.force.print({"duo-stars-gui.role-chosen", player.name, {"", "[img=duo-stars-role-" .. role .. "] ", {"duo-stars-role." .. role}}})
   end
   bonuses.apply(player)
+  -- The role's armor: given with the first role, swapped on Retraining.
+  role_armor.sync(player)
   roles_gui.open(player)
 end
 

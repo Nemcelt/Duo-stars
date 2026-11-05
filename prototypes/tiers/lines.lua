@@ -486,23 +486,7 @@ local lines = {
     chain = {"fission-reactor-equipment", "fusion-reactor-equipment"},
     stats = function(proto, base, tier, source) proto.power = energy.scale(source.power, from_last(2, tier)) end,
   },
-  {
-    id = "armor", group = "equipment", size = "large", type = "armor", kind = "armor",
-    chain = {"modular-armor", "power-armor", "power-armor-mk2", "mech-armor"},
-    stats = function(proto, base, tier, source)
-      -- Each tier above the last vanilla armor adds 2 rows and 2 columns.
-      local grid = table.deepcopy(data.raw["equipment-grid"][source.equipment_grid])
-      grid.name = "duo-stars-armor-grid-" .. tier
-      grid.width = grid.width + 2 * (tier - 4)
-      grid.height = grid.height + 2 * (tier - 4)
-      data:extend({grid})
-      proto.equipment_grid = grid.name
-      proto.inventory_size_bonus = (source.inventory_size_bonus or 0) + 10 * (tier - 4)
-      for _, resistance in pairs(proto.resistances or {}) do
-        if resistance.percent then resistance.percent = math.min(95, resistance.percent + 5 * (tier - 4)) end
-      end
-    end,
-  },
+  -- Armor is no longer a tier line: each role has its own armor (prototypes/role-armor.lua).
 
   ---------------------------------------------------------------- oil and fluids
   {
