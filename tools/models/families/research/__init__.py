@@ -47,9 +47,10 @@ def mat(name, color, metallic=0.0, roughness=0.5, **kw):
 
 
 def lit(name, color, strength=2.0, base=None):
-    """Always glowing (icons have no glow pass)."""
+    """Always glowing (icons have no glow pass). The strength is capped: the
+    Standard view transform clips bright emission to white."""
     return kit.H["material"]("pic_lit_" + name, base or tuple(0.55 * c for c in color), 0.0, 0.3,
-                             emit=(color, strength))
+                             emit=(color, min(strength, 1.3)))
 
 
 def paint(name, color, roughness=0.45):
@@ -71,8 +72,8 @@ def P(m):
         p["plastic_black"] = mat("plastic_black", (0.04, 0.04, 0.045), 0.0, 0.35)
         p["leather"] = mat("leather", (0.30, 0.17, 0.08), 0.0, 0.7, noise=0.3)
         p["clear"] = mat("clear", (0.92, 0.96, 0.97), 0.0, 0.03, transmission=1.0)
-        p["duo_star"] = lit("duo_star", (1.0, 0.78, 0.35), 3.0, base=(1.0, 0.8, 0.4))
-        p["duo_blue_star"] = lit("duo_blue_star", (0.35, 0.6, 1.0), 3.0, base=(0.4, 0.6, 1.0))
+        p["duo_star"] = lit("duo_star", (1.0, 0.6, 0.12), 1.0, base=(0.9, 0.55, 0.12))
+        p["duo_blue_star"] = lit("duo_blue_star", (0.2, 0.45, 1.0), 1.0, base=(0.15, 0.35, 0.9))
     return p
 
 

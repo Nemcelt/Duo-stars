@@ -68,12 +68,12 @@ def iron_gear(m):
     m.box((0.04, 0.05, 0.181), (0.075, 0, 0.002), p["dark_steel"], 0.0)
 
 
-@picture("item-iron-stick", (25, 50))
+@picture("item-iron-stick", (40, 65))
 def iron_stick(m):
     p = P(m)
     for y, z in ((-0.06, 0.0), (0.06, 0.0), (0.0, 0.1)):
-        m.cyl(0.055, 1.05, (0, y, z), p["iron"], axis="x", vertices=20)
-    m.cyl(0.14, 0.09, (0, 0, 0.04), p["amber"], axis="x", vertices=32)
+        m.cyl(0.075, 1.05, (0, y * 1.3, z * 1.3), p["iron"], axis="x", vertices=20)
+    m.cyl(0.18, 0.1, (0, 0, 0.05), p["amber"], axis="x", vertices=32)
 
 
 @picture("item-copper-cable", (15, 45))
@@ -276,7 +276,7 @@ def landfill(m):
         m.box((0.05, 0.92, 0.08), (x, 0, 0.28), p["amber"], 0.01)
 
 
-@picture("item-flying-robot-frame", (20, 40))
+@picture("item-flying-robot-frame", (20, 60))
 def flying_robot_frame(m):
     """A bare robot chassis: a hull, two rotor rings and a camera eye."""
     p = P(m)
@@ -284,7 +284,8 @@ def flying_robot_frame(m):
     m.torus(0.33, 0.035, (0, 0, 0.35), p["amber"])
     for sx in (-1, 1):
         m.rod((sx * 0.3, 0, 0.4), (sx * 0.55, 0, 0.5), 0.035, p["dark_steel"])
-        m.torus(0.17, 0.03, (sx * 0.6, 0, 0.52), p["dark_steel"])
+        m.torus(0.17, 0.045, (sx * 0.6, 0, 0.52), p["dark_steel"])
+        m.cyl(0.15, 0.015, (sx * 0.6, 0, 0.52), mat("rotor", (0.2, 0.2, 0.22), 0.6, 0.4), vertices=32)
         m.cyl(0.03, 0.05, (sx * 0.6, 0, 0.52), p["steel"])
     m.sphere(0.08, (0, -0.3, 0.33), lit("robot_eye", (1.0, 0.55, 0.1), 3), scale=(1, 0.5, 1))
     m.cyl(0.1, 0.04, (0, -0.29, 0.33), p["dark_steel"], axis="y")
