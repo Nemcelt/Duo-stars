@@ -17,9 +17,9 @@ return {
     body = {
       height = 284,
       shift = {
-        north = {0, -0.703125},
+        north = {0, -0.71875},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -30,7 +30,7 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1, 0.25},
+        north = {1.03125, 0.25},
       },
       width = 344,
     },
@@ -51,9 +51,9 @@ return {
     body = {
       height = 284,
       shift = {
-        north = {0, -0.703125},
+        north = {0, -0.71875},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -64,7 +64,7 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1, 0.25},
+        north = {1.03125, 0.25},
       },
       width = 344,
     },
@@ -85,9 +85,9 @@ return {
     body = {
       height = 284,
       shift = {
-        north = {0, -0.703125},
+        north = {0, -0.71875},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -98,7 +98,7 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1, 0.25},
+        north = {1.03125, 0.25},
       },
       width = 344,
     },
@@ -119,9 +119,9 @@ return {
     body = {
       height = 284,
       shift = {
-        north = {0, -0.703125},
+        north = {0, -0.71875},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -132,7 +132,7 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1, 0.25},
+        north = {1.03125, 0.25},
       },
       width = 344,
     },
@@ -153,9 +153,9 @@ return {
     body = {
       height = 284,
       shift = {
-        north = {0, -0.703125},
+        north = {0, -0.71875},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -166,7 +166,7 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1, 0.25},
+        north = {1.03125, 0.25},
       },
       width = 344,
     },
@@ -185,11 +185,11 @@ return {
       },
     },
     body = {
-      height = 288,
+      height = 296,
       shift = {
-        north = {0, -0.75},
+        north = {0, -0.78125},
       },
-      width = 204,
+      width = 208,
     },
     directions = {"north"},
     points = {
@@ -200,9 +200,9 @@ return {
     shadow = {
       height = 248,
       shift = {
-        north = {1.09375, 0.25},
+        north = {1.140625, 0.25},
       },
-      width = 352,
+      width = 360,
     },
   },
 }
