@@ -6,6 +6,9 @@ require("lib.worlds").apply_all()
 require("prototypes.tiers.sync")
 require("prototypes.turret-research")
 -- Armor only comes from the role: vanilla armor recipes and researches retire.
+-- Role armour looks (prototypes/looks/character.lua) first: finalize() only
+-- gives the vanilla looks to role armours that no animation set lists.
+require("prototypes.looks.character").apply()
 require("prototypes.role-armor").finalize()
 require("lib.satellite").add_packs_to_labs()
 require("prototypes.stack-size")
