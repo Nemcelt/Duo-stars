@@ -48,7 +48,7 @@ def mat(name, color, metallic=0.0, roughness=0.5, **kw):
 
 def lit(name, color, strength=2.0, base=None):
     """Always glowing (icons have no glow pass)."""
-    return kit.H["material"]("pic_lit_" + name, base or color, 0.0, 0.3,
+    return kit.H["material"]("pic_lit_" + name, base or tuple(0.55 * c for c in color), 0.0, 0.3,
                              emit=(color, strength))
 
 
