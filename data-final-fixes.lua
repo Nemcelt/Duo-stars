@@ -12,3 +12,5 @@ require("prototypes.train-speed").raise_top_speeds()
 require("prototypes.enemies")
 require("prototypes.boss-collision")
 require("prototypes.costs")
+-- Pipe covers of every fluid building take the remodelled pipe (prototypes/looks/pipe.lua).
+require("prototypes.looks.pipe").replace_covers()
