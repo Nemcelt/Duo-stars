@@ -233,6 +233,8 @@ import importlib  # noqa: E402
 import os  # noqa: E402
 
 for _name in ("science", "materials", "circuits", "modules", "ammo", "combat", "equipment", "logistics",
-              "technologies"):
+              "technologies",
+              # Space Age
+              "sa_science", "planets", "sa_materials", "gleba", "sa_combat", "sa_technologies"):
     if os.path.exists(os.path.join(os.path.dirname(__file__), _name + ".py")):
         importlib.import_module(__name__ + "." + _name)
