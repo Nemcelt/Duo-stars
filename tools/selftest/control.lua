@@ -490,9 +490,167 @@ script.on_init(function()
   if test.cargo_wagon and test.fluid_wagon then
     test.wagon_color = test.cargo_wagon.color
     -- Filled behind the script's back: the round robin must find it.
-    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-plate", count = 500}
-    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 100}
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-ore", count = 500}
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-ore", count = 100}
     test.fluid_wagon.insert_fluid{name = "water", amount = 1000}
+  end
+
+  -- Role armor: one armor per role and level, never crafted; wearing it keeps
+  -- the equipment and the inventory; legacy armors in chests are refunded.
+  do
+    local force = game.forces.player
+    local roles = {"engineer", "logistician", "pilot"}
+    local missing, grows, flight = {}, true, true
+    for _, role in pairs(roles) do
+      local last = 0
+      for level = 1, 6 do
+        local item = prototypes.item["duo-stars-armor-" .. role .. "-" .. level]
+        if not item then
+          table.insert(missing, role .. "-" .. level)
+        else
+          local grid = item.equipment_grid
+          local cells = grid and grid.width * grid.height or 0
+          if cells < last then grows = false end
+          last = cells
+          if (level >= 5) ~= (item.provides_flight == true) then flight = false end
+        end
+      end
+    end
+    report(#missing == 0 and grows and flight, "role armors: 3 roles x 6 levels, grids only grow, flight from level 5"
+      .. (#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or ""))
+    if #missing == 0 then
+      local engineer, logistician, pilot = prototypes.item["duo-stars-armor-engineer-4"],
+        prototypes.item["duo-stars-armor-logistician-4"], prototypes.item["duo-stars-armor-pilot-4"]
+      report(engineer.equipment_grid.width > logistician.equipment_grid.width
+        and logistician.get_inventory_size_bonus() > engineer.get_inventory_size_bonus()
+        and pilot.resistances.physical.percent > engineer.resistances.physical.percent,
+        string.format("role flavour: engineer grid %d wide, logistician +%d slots, pilot %.0f %% physical",
+          engineer.equipment_grid.width, logistician.get_inventory_size_bonus(), pilot.resistances.physical.percent * 100))
+    end
+
+    local crafted = {}
+    for name, recipe in pairs(prototypes.recipe) do
+      if not recipe.hidden then
+        for _, product in pairs(recipe.products) do
+          local item = product.type == "item" and prototypes.item[product.name]
+          if item and item.type == "armor" then table.insert(crafted, name) end
+        end
+      end
+    end
+    report(#crafted == 0 and not force.recipes["light-armor"].enabled,
+      "no armor is crafted" .. (#crafted > 0 and (": " .. table.concat(crafted, ", ")) or ""))
+
+    local techs_ok, old_needed = true, {}
+    for level = 2, 6 do
+      if not prototypes.technology["duo-stars-role-armor-" .. level] then techs_ok = false end
+    end
+    local old = {"heavy-armor", "modular-armor", "power-armor", "power-armor-mk2", "mech-armor"}
+    for _, name in pairs(old) do
+      if not prototypes.technology[name].hidden then techs_ok = false end
+    end
+    for name, technology in pairs(prototypes.technology) do
+      if not technology.hidden then
+        for _, prerequisite in pairs(old) do
+          if technology.prerequisites[prerequisite] then table.insert(old_needed, name) end
+        end
+      end
+    end
+    report(techs_ok and #old_needed == 0, "Role armor 2-6 replace the armor researches"
+      .. (#old_needed > 0 and (", still needing an old one: " .. table.concat(old_needed, ", ")) or ""))
+    report(prototypes.technology["solar-panel-equipment"].prerequisites["duo-stars-role-armor-2"] ~= nil,
+      "portable solar panel needs Role armor 2 (was modular armor)")
+
+    -- Research upgrade: the force level follows the research.
+    local level_before = remote.call("duo-stars", "role_armor_level", force.name)
+    force.technologies["duo-stars-role-armor-2"].researched = true
+    force.technologies["duo-stars-role-armor-3"].researched = true
+    local level_after = remote.call("duo-stars", "role_armor_level", force.name)
+    force.technologies["duo-stars-role-armor-3"].researched = false
+    force.technologies["duo-stars-role-armor-2"].researched = false
+    report(level_before == 1 and level_after == 3, "researching Role armor 2 and 3 raises the level ("
+      .. level_before .. " -> " .. level_after .. ")")
+
+    local surface = game.surfaces.nauvis
+    local spot = {x = -140, y = 260}
+    surface.request_to_generate_chunks(spot, 1)
+    surface.force_generate_chunk_requests()
+    local character = surface.create_entity{name = "character", position = spot, force = force}
+    local slot = character.get_inventory(defines.inventory.character_armor)[1]
+
+    -- Given: an empty armor slot gets the role armor.
+    local given = remote.call("duo-stars", "role_armor_wear", character, "pilot", 1)
+    report(given == "duo-stars-armor-pilot-1", "a character without armor gets its role armor (" .. tostring(given) .. ")")
+    slot.clear()
+
+    -- A legacy power armor with equipment becomes the engineer armor 3, equipment in place.
+    slot.set_stack{name = "power-armor"}
+    local grid = slot.grid or slot.create_grid()
+    grid.put{name = "solar-panel-equipment", position = {0, 0}}
+    local battery = grid.put{name = "battery-equipment", position = {1, 0}}
+    battery.energy = battery.max_energy / 2
+    grid.put{name = "energy-shield-equipment", position = {2, 0}}
+    local stored = battery.energy
+    local function equipment_summary()
+      local list, energy = {}, 0
+      for _, equipment in pairs(slot.grid and slot.grid.equipment or {}) do
+        table.insert(list, equipment.name .. "@" .. equipment.position.x .. "," .. equipment.position.y)
+        if equipment.name == "battery-equipment" then energy = equipment.energy end
+      end
+      table.sort(list)
+      return table.concat(list, " "), energy
+    end
+    local before = equipment_summary()
+    local worn = remote.call("duo-stars", "role_armor_wear", character, "engineer", 3)
+    local after, energy = equipment_summary()
+    report(worn == "duo-stars-armor-engineer-3" and after == before and math.abs(energy - stored) < 1,
+      "power armor becomes engineer armor 3 with its equipment in place (" .. after .. ")")
+
+    -- Level up: same equipment in the bigger grid.
+    worn = remote.call("duo-stars", "role_armor_wear", character, "engineer", 4)
+    after = equipment_summary()
+    report(worn == "duo-stars-armor-engineer-4" and after == before, "engineer armor 3 -> 4 keeps the equipment")
+
+    -- Role change to a narrower grid: the equipment in the engineer's extra
+    -- columns moves elsewhere or comes back as an item.
+    slot.grid.put{name = "solar-panel-equipment", position = {slot.grid.width - 1, 0}}
+    local main = character.get_inventory(defines.inventory.character_main)
+    worn = remote.call("duo-stars", "role_armor_wear", character, "logistician", 4)
+    local in_grid = slot.grid.count("solar-panel-equipment")
+    local in_inventory = main.get_item_count("solar-panel-equipment")
+    report(worn == "duo-stars-armor-logistician-4" and in_grid + in_inventory == 2 and slot.grid.count("battery-equipment") == 1,
+      "engineer -> logistician keeps every equipment (" .. in_grid .. " solar in the grid, " .. in_inventory .. " as items)")
+
+    -- Smaller inventory bonus with a full inventory: nothing is lost (spilled at worst).
+    main.clear()
+    local size_before = #main
+    main.insert{name = "iron-plate", count = size_before * prototypes.item["iron-plate"].stack_size}
+    local plates = main.get_item_count("iron-plate")
+    remote.call("duo-stars", "role_armor_wear", character, "engineer", 4)
+    local kept = main.get_item_count("iron-plate")
+    local spilled = 0
+    for _, entity in pairs(surface.find_entities_filtered{type = "item-entity", position = spot, radius = 20}) do
+      if entity.stack.name == "iron-plate" then spilled = spilled + entity.stack.count end
+      entity.destroy()
+    end
+    report(#main < size_before and spilled > 0 and kept + spilled == plates,
+      string.format("a smaller inventory bonus loses nothing (%d slots -> %d, %d plates kept, %d spilled of %d)",
+        size_before, #main, kept, spilled, plates))
+    character.destroy()
+
+    -- A stored legacy armor is refunded: its equipment and ingredients stay in the chest.
+    local chest = surface.create_entity{name = "steel-chest", position = {spot.x + 5, spot.y}, force = force}
+    local chest_inventory = chest.get_inventory(defines.inventory.chest)
+    chest_inventory.insert{name = "mech-armor"}
+    local armor = chest_inventory.find_item_stack("mech-armor")
+    local armor_grid = armor.grid or armor.create_grid()
+    armor_grid.put{name = "solar-panel-equipment"}
+    local converted = remote.call("duo-stars", "role_armor_convert", chest)
+    report(converted == 1 and chest_inventory.get_item_count("mech-armor") == 0
+      and chest_inventory.get_item_count("power-armor-mk2") == 0
+      and chest_inventory.get_item_count("solar-panel-equipment") == 1 and chest_inventory.get_item_count("holmium-plate") > 0,
+      "a stored mech armor is refunded with its equipment (" .. chest_inventory.get_item_count("holmium-plate")
+        .. " holmium plates, " .. chest_inventory.get_item_count("speed-module") .. " speed modules)")
+    chest.destroy()
   end
 
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
@@ -765,8 +923,8 @@ script.on_nth_tick(300, function()
   if test.cargo_wagon and test.cargo_wagon.valid then
     local wagon = test.cargo_wagon
     local info = remote.call("duo-stars", "train_cargo_info", wagon) or {}
-    report(info.cargo == "item.iron-plate" and info.icon and info.map_icon and info.painted ~= nil and wagon.color ~= nil,
-      string.format("a cargo wagon of iron plates is painted and shows them (%s, icon %s, map %s, colour %s, built with %s)",
+    report(info.cargo == "item.iron-ore" and info.icon and info.map_icon and info.painted ~= nil and wagon.color ~= nil,
+      string.format("a cargo wagon of iron ore is painted and shows it (%s, icon %s, map %s, colour %s, built with %s)",
         tostring(info.cargo), tostring(info.icon), tostring(info.map_icon),
         wagon.color and string.format("%.2f %.2f %.2f", wagon.color.r, wagon.color.g, wagon.color.b) or "none",
         test.wagon_color and string.format("%.2f %.2f %.2f", test.wagon_color.r, test.wagon_color.g, test.wagon_color.b) or "none"))
@@ -779,6 +937,13 @@ script.on_nth_tick(300, function()
       and math.abs(wagon.color.r - test.wagon_color.r) < 0.01 and math.abs(wagon.color.b - test.wagon_color.b) < 0.01)
     report(empty.cargo == nil and not empty.icon and not empty.map_icon and back,
       "an emptied wagon loses its icon and gets its colour back")
+    -- Only ores and fluids colour a wagon: plates show their icon only.
+    wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-plate", count = 500}
+    local plates = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}
+    report(plates.cargo == "item.iron-plate" and plates.icon and plates.painted == nil,
+      "a wagon of plates shows its icon but keeps its own colour")
+    wagon.get_inventory(defines.inventory.cargo_wagon).clear()
+    remote.call("duo-stars", "train_cargo_refresh", wagon)
     wagon.color = {r = 1, g = 0, b = 1, a = 0.5}
     wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 200}
     local manual = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}

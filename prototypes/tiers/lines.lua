@@ -223,12 +223,24 @@ local lines = {
     end,
   },
   {
-    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
-    chain = {"bulk-inserter", "stack-inserter"},
+    -- Bulk inserters grab many items at once; stack inserters (below) also
+    -- stack them on belts. Each kind has its own tiers.
+    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", min_science = 3,
+    chain = {"bulk-inserter"},
     stats = function(proto, base, tier)
-      proto.rotation_speed = ({0.04, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
-      proto.extension_speed = ({0.07, 0.07, 0.1, 0.13, 0.16, 0.2})[tier]
-      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 2)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
+    end,
+  },
+  {
+    id = "stack-inserter", group = "stack-inserter", trade = "mechanics", size = "small", type = "inserter",
+    science_tier = space_age_science,
+    chain = {"stack-inserter"},
+    stats = function(proto, base, tier)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
     end,
   },
 
@@ -474,23 +486,7 @@ local lines = {
     chain = {"fission-reactor-equipment", "fusion-reactor-equipment"},
     stats = function(proto, base, tier, source) proto.power = energy.scale(source.power, from_last(2, tier)) end,
   },
-  {
-    id = "armor", group = "equipment", size = "large", type = "armor", kind = "armor",
-    chain = {"modular-armor", "power-armor", "power-armor-mk2", "mech-armor"},
-    stats = function(proto, base, tier, source)
-      -- Each tier above the last vanilla armor adds 2 rows and 2 columns.
-      local grid = table.deepcopy(data.raw["equipment-grid"][source.equipment_grid])
-      grid.name = "duo-stars-armor-grid-" .. tier
-      grid.width = grid.width + 2 * (tier - 4)
-      grid.height = grid.height + 2 * (tier - 4)
-      data:extend({grid})
-      proto.equipment_grid = grid.name
-      proto.inventory_size_bonus = (source.inventory_size_bonus or 0) + 10 * (tier - 4)
-      for _, resistance in pairs(proto.resistances or {}) do
-        if resistance.percent then resistance.percent = math.min(95, resistance.percent + 5 * (tier - 4)) end
-      end
-    end,
-  },
+  -- Armor is no longer a tier line: each role has its own armor (prototypes/role-armor.lua).
 
   ---------------------------------------------------------------- oil and fluids
   {

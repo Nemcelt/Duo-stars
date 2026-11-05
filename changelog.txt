@@ -1,10 +1,21 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.12.0
+Date: 2026-11-05
+  Features:
+    - Role armor: each role (engineer, logistician, pilot) wears its own armor, given with the role and never crafted. The Role armor research (levels 2 to 6, at the science of the old armor researches) upgrades the armor of every player of the force: level 1 like the heavy armor, then modular, power, power MK2, mech armor (flight, 12x14 grid) and level 6 (14x16 grid). Engineer: 2 more grid columns; logistician: +10 inventory slots; pilot: +10 % resistances.
+    - Changing role (Retraining) or a new level swaps the armor and keeps the equipment; items that no longer fit in a smaller inventory are spilled next to the player. The role armor cannot be taken off. On death the corpse keeps it and the player respawns with an empty one: picking the old one up puts its equipment back into the new one.
+  Changes:
+    - Vanilla armors and the Duo Stars armors 5 and 6 can no longer be crafted; the armor tier line is removed. The heavy, modular, power, power MK2 and mech armor researches are retired: researches that needed them need the matching Role armor level instead.
+    - Saves: each force keeps the armor level it had reached; worn armors become the role armor of that level with their equipment (players without a role keep theirs until they choose one); stored armors in chests, vehicles and corpses are refunded: their equipment as items and the armor as its ingredients.
+---------------------------------------------------------------------------------------------------
 Version: 0.11.0
 Date: 2026-11-05
   Features:
     - Locomotive speed research: 5 levels, +10 % top speed for every train each (+50 % at level 5), from green science to science 6. Fast fuels keep their bonus.
-    - Wagons show what they carry: every cargo and fluid wagon takes the colour of its main cargo (the item filling the most stacks, or the fluid) and shows its icon on the roof, in the world and on the map. A wagon repainted by hand or copying its colour from train stops keeps its colour. Map settings turn the colour and the icon off.
+    - Wagons show what they carry: every cargo and fluid wagon shows the icon of its main cargo (the item filling the most stacks, or the fluid) on the roof, and takes its colour when it is an ore or a fluid, in the world and on the map. A wagon repainted by hand or copying its colour from train stops keeps its colour. Map settings turn the colour and the icon off.
   Changes:
+    - Every building tier is named like tier 1 with its number (Transport belt 2, 3, 4...), the vanilla tiers too.
+    - Bulk and stack inserters are two lines with their own tiers: bulk inserters 1-6 grab many items, stack inserters 1-6 also stack them on belts. The old tiers 3-6 of the bulk line are now bulk inserters.
     - Locomotives, cargo wagons, fluid wagons and artillery wagons have a single tier again: tiers 2 to 6 are removed, with their recipes and researches. Saves keep their trains: removed tiers become the vanilla locomotive and wagons (cargo above the vanilla capacity is lost). The artillery turret keeps its tiers.
 ---------------------------------------------------------------------------------------------------
 Version: 0.10.0
