@@ -490,8 +490,8 @@ script.on_init(function()
   if test.cargo_wagon and test.fluid_wagon then
     test.wagon_color = test.cargo_wagon.color
     -- Filled behind the script's back: the round robin must find it.
-    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-plate", count = 500}
-    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 100}
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-ore", count = 500}
+    test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-ore", count = 100}
     test.fluid_wagon.insert_fluid{name = "water", amount = 1000}
   end
 
@@ -765,8 +765,8 @@ script.on_nth_tick(300, function()
   if test.cargo_wagon and test.cargo_wagon.valid then
     local wagon = test.cargo_wagon
     local info = remote.call("duo-stars", "train_cargo_info", wagon) or {}
-    report(info.cargo == "item.iron-plate" and info.icon and info.map_icon and info.painted ~= nil and wagon.color ~= nil,
-      string.format("a cargo wagon of iron plates is painted and shows them (%s, icon %s, map %s, colour %s, built with %s)",
+    report(info.cargo == "item.iron-ore" and info.icon and info.map_icon and info.painted ~= nil and wagon.color ~= nil,
+      string.format("a cargo wagon of iron ore is painted and shows it (%s, icon %s, map %s, colour %s, built with %s)",
         tostring(info.cargo), tostring(info.icon), tostring(info.map_icon),
         wagon.color and string.format("%.2f %.2f %.2f", wagon.color.r, wagon.color.g, wagon.color.b) or "none",
         test.wagon_color and string.format("%.2f %.2f %.2f", test.wagon_color.r, test.wagon_color.g, test.wagon_color.b) or "none"))
@@ -779,6 +779,13 @@ script.on_nth_tick(300, function()
       and math.abs(wagon.color.r - test.wagon_color.r) < 0.01 and math.abs(wagon.color.b - test.wagon_color.b) < 0.01)
     report(empty.cargo == nil and not empty.icon and not empty.map_icon and back,
       "an emptied wagon loses its icon and gets its colour back")
+    -- Only ores and fluids colour a wagon: plates show their icon only.
+    wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-plate", count = 500}
+    local plates = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}
+    report(plates.cargo == "item.iron-plate" and plates.icon and plates.painted == nil,
+      "a wagon of plates shows its icon but keeps its own colour")
+    wagon.get_inventory(defines.inventory.cargo_wagon).clear()
+    remote.call("duo-stars", "train_cargo_refresh", wagon)
     wagon.color = {r = 1, g = 0, b = 1, a = 0.5}
     wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-plate", count = 200}
     local manual = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}

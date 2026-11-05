@@ -1,6 +1,6 @@
 -- Shows what each cargo and fluid wagon carries without opening it: the wagon
--- takes the colour of its main cargo (lib/cargo-colors.lua) and the cargo's
--- icon is drawn on its roof, in the world and on the map. An empty wagon gets
+-- takes the colour of its main cargo when it is an ore or a fluid
+-- (lib/cargo-colors.lua), and the cargo's icon is drawn on its roof, in the world and on the map. An empty wagon gets
 -- its own colour back and loses the icon.
 --
 -- Main cargo: the item filling the most stacks (all qualities together), or
@@ -81,7 +81,7 @@ local function color_for(kind, name)
     if base then return {r = base.r, g = base.g, b = base.b, a = 0.5} end
     return colors.neutral
   end
-  return colors.items[name] or ore_color(name) or colors.neutral
+  return colors.items[name] or ore_color(name)  -- nil: not an ore, the wagon keeps its colour
 end
 
 local stack_sizes = {}
@@ -187,6 +187,10 @@ local function paint(entry, wagon, kind, name)
     return
   end
   local color = color_for(kind, name)
+  if not color then
+    restore_color(entry, wagon)
+    return
+  end
   if entry.painted and same_color(entry.painted, color) then return end
   if not entry.painted then entry.original = current end
   wagon.color = color
