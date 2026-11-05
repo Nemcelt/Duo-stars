@@ -147,5 +147,20 @@ data:extend({
     minimum_value = 10,
     maximum_value = 480,
     order = "e-f"
+  },
+  -- Trains (scripts/train-cargo.lua): wagons show their main cargo.
+  {
+    type = "bool-setting",
+    name = "duo-stars-train-cargo-color",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "t-a"
+  },
+  {
+    type = "bool-setting",
+    name = "duo-stars-train-cargo-icon",
+    setting_type = "runtime-global",
+    default_value = true,
+    order = "t-b"
   }
 })

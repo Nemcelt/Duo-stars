@@ -73,7 +73,7 @@ config.prerequisites = {
 -- Technology groups: one technology per group and tier. Each line is its own
 -- group (its "group" in lines.lua is its id) except these shared ones.
 config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power",
-  "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "rail", "artillery"}
+  "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "artillery"}
 
 -- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
 -- the lines below also mine these resource categories.
@@ -83,6 +83,19 @@ config.deep_mining = {
     ["electric-mining-drill"] = "duo-stars-deep",
     pumpjack = "duo-stars-deep-fluid",
   },
+}
+
+-- Locomotive speed research (prototypes/train-speed.lua, scripts/train-speed.lua):
+-- one level per science tier from green science. `bonus` is the top speed each
+-- level adds, relative to the vanilla locomotive (+10 % each, +50 % in all);
+-- `science` names the config.science entry whose packs and time it costs.
+-- Read in the control stage too: plain numbers only.
+config.locomotive_speed = {
+  {bonus = 0.1, science = 2, count = 200},
+  {bonus = 0.1, science = 3, count = 400},
+  {bonus = 0.1, science = 4, count = 600},
+  {bonus = 0.1, science = 5, count = 800},
+  {bonus = 0.1, science = 6, count = 1000},
 }
 
 -- Generic stat multiplier relative to the line's vanilla tier 1.

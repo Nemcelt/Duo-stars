@@ -1,6 +1,6 @@
-"""Bulk inserter (1x1): the inserter model (inserter.py) made heavy: a wider
-footing with feet, two drives and hydraulic rams on the drum, an I-beam arm
-with a hydraulic line, a double strut and a four-finger claw."""
+"""Bulk inserter (1x1): the heavy inserter of inserter.py: a wide platform
+with twin drive motors and rams, a double-beam arm and a six-finger shovel
+claw with a scoop plate."""
 
 from families.inserter import family
 

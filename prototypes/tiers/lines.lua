@@ -223,12 +223,24 @@ local lines = {
     end,
   },
   {
-    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", science_tier = function(tier) return ({1, 1, 5, 5, 5, 6})[tier] end,
-    chain = {"bulk-inserter", "stack-inserter"},
+    -- Bulk inserters grab many items at once; stack inserters (below) also
+    -- stack them on belts. Each kind has its own tiers.
+    id = "bulk-inserter", group = "bulk-inserter", trade = "mechanics", size = "small", type = "inserter", min_science = 3,
+    chain = {"bulk-inserter"},
     stats = function(proto, base, tier)
-      proto.rotation_speed = ({0.04, 0.04, 0.06, 0.08, 0.1, 0.125})[tier]
-      proto.extension_speed = ({0.07, 0.07, 0.1, 0.13, 0.16, 0.2})[tier]
-      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 2)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
+    end,
+  },
+  {
+    id = "stack-inserter", group = "stack-inserter", trade = "mechanics", size = "small", type = "inserter",
+    science_tier = space_age_science,
+    chain = {"stack-inserter"},
+    stats = function(proto, base, tier)
+      proto.rotation_speed = ({0.04, 0.06, 0.08, 0.1, 0.125, 0.15})[tier]
+      proto.extension_speed = ({0.1, 0.13, 0.16, 0.2, 0.24, 0.28})[tier]
+      proto.stack_size_bonus = (base.stack_size_bonus or 0) + 2 * (tier - 1)
     end,
   },
 
@@ -556,41 +568,19 @@ local lines = {
     chain = {"duo-stars-cooling-tower"}, stats = crafting},
 
   ---------------------------------------------------------------- trains and artillery
-  -- Rolling stock turns with the track: a soft tint instead of paint files.
-  {
-    id = "locomotive", group = "rail", trade = "mechanics", size = "large", type = "locomotive", paint = "tint",
-    chain = {"locomotive"},
-    stats = function(proto, base, tier)
-      proto.max_speed = base.max_speed * (1 + 0.1 * (tier - 1))
-      proto.max_power = energy.scale(base.max_power, m[tier])
-      proto.braking_force = base.braking_force * m[tier]
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "cargo-wagon", group = "rail", trade = "mechanics", size = "medium", type = "cargo-wagon", paint = "tint",
-    chain = {"cargo-wagon"},
-    stats = function(proto, base, tier)
-      proto.inventory_size = math.floor(base.inventory_size * capacity(tier))
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "fluid-wagon", group = "rail", trade = "mechanics", size = "medium", type = "fluid-wagon", paint = "tint",
-    chain = {"fluid-wagon"},
-    stats = function(proto, base, tier)
-      proto.capacity = base.capacity * capacity(tier)
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
-    id = "artillery-wagon", group = "artillery", trade = "defense", size = "large", type = "artillery-wagon", paint = "tint",
-    chain = {"artillery-wagon"}, science_tier = inner_planet_science,
-    stats = function(proto, base, tier)
-      proto.gun = artillery_gun(base.gun, tier)
-      scale_health(proto, base, tier)
-    end,
-  },
+  -- Rolling stock has a single tier (`tiers = 1`): the lines only give the
+  -- vanilla trains their remodelled look. Locomotive speed comes from the
+  -- Locomotive speed research (scripts/train-speed.lua), and every wagon shows
+  -- what it carries (scripts/train-cargo.lua). Older saves map the removed
+  -- tiers back to the vanilla trains (migrations/0.11.0.json).
+  {id = "locomotive", group = "rail", size = "large", type = "locomotive", paint = "tint", tiers = 1,
+    chain = {"locomotive"}},
+  {id = "cargo-wagon", group = "rail", size = "medium", type = "cargo-wagon", paint = "tint", tiers = 1,
+    chain = {"cargo-wagon"}},
+  {id = "fluid-wagon", group = "rail", size = "medium", type = "fluid-wagon", paint = "tint", tiers = 1,
+    chain = {"fluid-wagon"}},
+  {id = "artillery-wagon", group = "artillery", size = "large", type = "artillery-wagon", paint = "tint", tiers = 1,
+    chain = {"artillery-wagon"}},
   {
     id = "artillery-turret", group = "artillery", trade = "defense", size = "large", type = "artillery-turret",
     chain = {"artillery-turret"}, science_tier = inner_planet_science,

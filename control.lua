@@ -9,6 +9,8 @@ local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
 local projects = require("scripts.projects")
 local defense = require("scripts.defense")
+local train_cargo = require("scripts.train-cargo")
+local train_speed = require("scripts.train-speed")
 
 local welcome = {
   events = {
@@ -39,6 +41,8 @@ events.register({
   missions,
   projects,
   defense,
+  train_cargo,
+  train_speed,
 })
 
 -- For other mods and for tools/selftest.
@@ -116,4 +120,20 @@ remote.add_interface("duo-stars", {
     return {units = #units, outpost = outpost and outpost.name}
   end,
   defense_wave_size = function() return defense.wave_size() end,
+  --- Trains: update a wagon's cargo display now and return what it shows
+  --- ({cargo, color, painted, manual, icon, map_icon}, nil for other entities).
+  train_cargo_refresh = function(wagon)
+    train_cargo.refresh(wagon)
+    return train_cargo.info(wagon)
+  end,
+  --- Trains: top speed of a force's trains relative to vanilla (1 to 1.5),
+  --- after re-reading its research; cap every moving train now.
+  train_speed_factor = function(force)
+    if type(force) == "string" or type(force) == "number" then force = game.forces[force] end
+    train_speed.refresh(force)
+    return train_speed.factor(force)
+  end,
+  train_speed_cap = function() train_speed.cap_all() end,
+  --- Trains: what a wagon shows now, without updating it.
+  train_cargo_info = function(wagon) return train_cargo.info(wagon) end,
 })

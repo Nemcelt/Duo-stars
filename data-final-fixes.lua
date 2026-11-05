@@ -7,6 +7,10 @@ require("prototypes.tiers.sync")
 require("prototypes.turret-research")
 require("lib.satellite").add_packs_to_labs()
 require("prototypes.stack-size")
+-- Locomotives get the top speed of the last Locomotive speed level (scripts/train-speed.lua caps it).
+require("prototypes.train-speed").raise_top_speeds()
 require("prototypes.enemies")
 require("prototypes.boss-collision")
 require("prototypes.costs")
+-- Pipe covers of every fluid building take the remodelled pipe (prototypes/looks/pipe.lua).
+require("prototypes.looks.pipe").replace_covers()
