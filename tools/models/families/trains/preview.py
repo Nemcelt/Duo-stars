@@ -123,9 +123,10 @@ def preview(key, out=None, extra=()):
     body = frames_of(key, m["parts"], "r")
     n = len(body)
     span = 0.5 if m.get("half") else 1.0
-    picks = list(range(n))[:8]
+    picks = [k * n // 8 for k in range(8)]  # eight directions, evenly spaced
     cell = 520
     canvas = Canvas(cell * 4, cell * 2)
+    wn = len(frames_of("locomotive", meta("locomotive")["parts"], "wheelsr"))
     for j, i in enumerate(picks):
         orientation = span * i / n
         tint = COLOURS[j % len(COLOURS)]
