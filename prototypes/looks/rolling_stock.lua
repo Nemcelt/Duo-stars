@@ -66,12 +66,18 @@ function stock.body(key, sheet, prefix, extra)
   }}
 end
 
+-- Sloped sprites do not accept allow_low_quality_rotation (rotated ones do).
+local function sloped(graphics)
+  for _, layer in ipairs(graphics.layers or {graphics}) do layer.allow_low_quality_rotation = nil end
+  return graphics
+end
+
 --- RollingStockRotatedSlopedGraphics of the sets "r" (rotated) and "s" (sloped).
 --- `layers(prefix)` gives the RotatedSprite of a set prefix.
 function stock.graphics(layers, back_equals_front)
   return {
     rotated = layers("r"),
-    sloped = layers("s"),
+    sloped = sloped(layers("s")),
     slope_angle_between_frames = 1.25,
     slope_back_equals_front = back_equals_front or nil,
   }
@@ -82,7 +88,7 @@ function stock.wheels()
   local sheet = require("prototypes.looks.sheets.locomotive")[1]
   return {
     rotated = stock.layer("locomotive", sheet, "wheelsr", {allow_low_quality_rotation = true}),
-    sloped = stock.layer("locomotive", sheet, "wheelss"),
+    sloped = sloped(stock.layer("locomotive", sheet, "wheelss")),
     slope_angle_between_frames = 1.25,
   }
 end
