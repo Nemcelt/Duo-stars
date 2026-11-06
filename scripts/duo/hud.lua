@@ -1,4 +1,5 @@
--- Duo HUD: the strip always shown at the top left. Role badge and stage,
+-- Duo HUD: the strip always shown at the bottom right, above the shortcut
+-- bar (the player may drag it elsewhere by its handle; it remembers). Role badge and stage,
 -- the player's abilities (button, key, cooldown bar) and the aura state
 -- ("Duo active: +25 %", "Partner 63 tiles away" with an arrow, "Partner on
 -- Vulcanus"). Clicking the badge folds it down to the badge and buttons.
@@ -11,6 +12,8 @@ local hud = {}
 
 local NAME = "duo_stars_hud"
 local INFO_WIDTH = 158
+-- Space kept free at the bottom right for the game's shortcut bar (GUI px).
+local SHORTCUT_BAR = {right = 12, bottom = 118}
 local COLORS = {
   ready = {r = 0.36, g = 0.84, b = 0.46},
   cooldown = {r = 0.95, g = 0.58, b = 0.2},
@@ -209,20 +212,39 @@ local function add_power(parent, view, power, solo, compact)
   view.powers[power.id] = {button = button, bar = bar}
 end
 
+-- Where the strip goes when the player has not moved it: its bottom right
+-- corner just above the shortcut bar. The size is estimated from the layout.
+local function default_location(player, compact, count)
+  local width = 24 + 12 + 48 + (compact and 0 or (8 + INFO_WIDTH)) + 8 + count * (compact and 44 or 52)
+  local height = compact and 72 or 96
+  local scale, resolution = player.display_scale, player.display_resolution
+  return {
+    x = math.max(0, math.floor(resolution.width - (width + SHORTCUT_BAR.right) * scale)),
+    y = math.max(0, math.floor(resolution.height - (height + SHORTCUT_BAR.bottom) * scale)),
+  }
+end
+
 local function build(player, role, stage, list, status)
   local rec = record(player)
-  local old = player.gui.left[NAME]
+  if player.gui.left[NAME] then player.gui.left[NAME].destroy() end  -- where it used to be
+  local old = player.gui.screen[NAME]
   if old then old.destroy() end
   local compact = rec.compact and role ~= nil
   local view = {powers = {}}
-  -- First in the left column, above the mission HUD.
-  local left = player.gui.left
-  local frame = left.add{type = "frame", name = NAME, style = "duo_stars_hud_frame",
-    index = #left.children > 0 and 1 or nil}
+  local frame = player.gui.screen.add{type = "frame", name = NAME, style = "duo_stars_hud_frame"}
+  rec.placing = true  -- not a move by the player
+  frame.location = rec.location or default_location(player, compact, #list)
+  rec.placing = nil
   view.frame = frame
   local row = frame.add{type = "flow", direction = "horizontal"}
   row.style.vertical_align = "center"
   row.style.horizontal_spacing = 8
+
+  -- drag handle: the player may move the strip; its place is remembered
+  local handle = row.add{type = "empty-widget", style = "draggable_space", tooltip = {"duo-hud.drag-tooltip"}}
+  handle.style.width = 10
+  handle.style.height = 48
+  handle.drag_target = frame
 
   row.add{type = "sprite-button", style = "duo_stars_hud_badge", sprite = badge_sprite(role),
     tooltip = badge_tooltip(role, stage), tags = {duo_stars_hud = "badge"}}
@@ -390,6 +412,23 @@ end
 
 hud.events = {
   [defines.events.on_gui_click] = on_click,
+  [defines.events.on_gui_location_changed] = function(event)
+    local element = event.element
+    local rec = record(game.get_player(event.player_index))
+    if element and element.valid and element.name == NAME and not rec.placing then
+      rec.location = element.location
+    end
+  end,
+  [defines.events.on_player_display_resolution_changed] = function(event)
+    local player = game.get_player(event.player_index)
+    record(player).location = nil  -- back to its default corner
+    hud.rebuild(player)
+  end,
+  [defines.events.on_player_display_scale_changed] = function(event)
+    local player = game.get_player(event.player_index)
+    record(player).location = nil
+    hud.rebuild(player)
+  end,
   [defines.events.on_player_created] = on_player,
   [defines.events.on_player_joined_game] = on_player,
   [defines.events.on_player_respawned] = on_player,
