@@ -11,15 +11,24 @@ Drawn in 2D with numpy (the ground is flat and seen without distortion: a
 ground circle is a circle on screen, 64 px per tile), so Blender only builds
 a placeholder for the unused icon.
 
-Parts (FAMILY["render"]):
-  aura-under   FRAMES frames, one turn in LOOP_SECONDS, colour and glow
-               passes, centred on the character's feet
+Parts (FAMILY["render"]), colour and glow passes:
+  aura-under    FRAMES frames, one turn in LOOP_SECONDS, centred on the
+                character's feet (game name duo-aura)
+  beacon-under  the return beacon standing on the ground (loop, 2.4 s): a
+                small Duo rune and a thin light column (duo-beacon)
+  recall-under, recall
+                the arrival on the beacon (one-shot, 0.6 s): a ground flash
+                and rings, a fading column and rising motes (duo-recall)
+  ping-under    a ping at a point (one-shot, 1.2 s): three rings opening
+                (duo-ping)
 
 Previews (plain Python, after make.py fam.duo-aura):
   python tools/models/families/duo_aura.py
 writes tools/models/build/families/duo-aura/preview.gif (the engineer and
 the pilot by day on dark and light ground, and at night, at game zoom),
-preview-close.gif (the same at 64 px per tile) and preview-frames.png.
+preview-close.gif (the same at 64 px per tile), preview-frames.png, and
+preview-beacon/-recall/-recall-pilot/-ping.gif (game zoom, then 64 px per
+tile) with their -frames.png.
 """
 
 import math
@@ -124,6 +133,133 @@ def frame(f):
             np.clip(glow * 255 + 0.5, 0, 255).astype(np.uint8))
 
 
+# ---------------------------------------------------------------- beacon, recall, ping
+
+class Paint:
+    """Layers of light over a frame: `over` stacks a translucent colour
+    (premultiplied), `glow` adds light to the glow pass."""
+
+    def __init__(self, w, h, origin):
+        y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+        self.x, self.y = x - origin[0], y - origin[1]  # px from the ground point, y down
+        self.r = np.hypot(self.x, self.y)
+        self.p = np.zeros((h, w, 3), np.float32)
+        self.a = np.zeros((h, w), np.float32)
+        self.g = np.zeros((h, w, 3), np.float32)
+
+    def add(self, shape, tint, alpha, glow):
+        a = np.clip(alpha * shape, 0, 1)
+        self.p = self.p * (1 - a[..., None]) + np.asarray(tint) * a[..., None]
+        self.a = self.a * (1 - a) + a
+        self.g += np.asarray(tint) * (glow * shape)[..., None]
+
+    def ring(self, radius, sigma):
+        return np.exp(-((self.r - radius) ** 2) / (2 * sigma ** 2))
+
+    def dot(self, sx, sy, sigma):
+        return np.exp(-((self.x - sx) ** 2 + (self.y - sy) ** 2) / (2 * sigma ** 2))
+
+    def star(self, sx, sy, size=1.0):
+        return star(self.x, self.y, sx, sy, size)
+
+
+def pale(tint, k=0.5):
+    return np.asarray(tint) + (1 - np.asarray(tint)) * k
+
+
+def ease_out(t):
+    return 1 - (1 - t) ** 3
+
+
+def beacon(p, t):
+    """The return beacon, standing on the ground (loop): a small Duo rune (two
+    thin circles, the two stars at the centre turning slowly) and a thin light
+    column with a soft glint climbing it."""
+    p.add(p.ring(0.36 * PX, 0.8), AMBER, 0.32, 0.30)
+    p.add(p.ring(0.27 * PX, 0.6), CYAN, 0.22, 0.20)
+    for k in range(4):  # four ticks on the outer circle, like a compass rose
+        a = 2 * math.pi * t * 0.25 + k * math.pi / 2
+        p.add(p.dot(0.36 * PX * math.cos(a), -0.36 * PX * math.sin(a), 1.1), pale(AMBER), 0.45, 0.45)
+    p.add(p.dot(0, 0, 9.0), AMBER, 0.08, 0.10)  # warm light on the ground
+    for k, tint in enumerate((AMBER, CYAN)):
+        a = 2 * math.pi * t + k * math.pi
+        p.add(p.star(7 * math.cos(a), -7 * math.sin(a), 0.7), pale(tint, 0.3), 0.75, 0.8)
+    height = 2.6 * PX
+    up = np.clip(-p.y / height, 0, 1)
+    rising = np.where(p.y <= 0, (1 - up) ** 1.6, 0)
+    core = np.exp(-p.x ** 2 / (2 * 0.9 ** 2)) * rising
+    haze = np.exp(-p.x ** 2 / (2 * 4.0 ** 2)) * rising
+    glint = np.exp(-((up - t) % 1.0 - 0.5) ** 2 / (2 * 0.06 ** 2))  # one glint a loop, climbing
+    p.add(haze, CYAN, 0.10, 0.10)
+    p.add(core, pale(AMBER, 0.6), 0.34, 0.40)
+    p.add(core * glint, pale(CYAN, 0.6), 0.35, 0.45)
+
+
+def recall_under(p, t):
+    """Arrival on the beacon (ground): a flash and two rings opening fast."""
+    fade = (1 - t) ** 1.5
+    p.add(p.dot(0, 0, 14), pale(AMBER, 0.5), 0.45 * (1 - t) ** 2, 0.7 * (1 - t) ** 2)
+    p.add(p.ring((0.15 + 0.95 * ease_out(t)) * PX, 1.2), AMBER, 0.8 * fade, 1.2 * fade)
+    p.add(p.ring((0.1 + 0.7 * ease_out(max(t - 0.12, 0) / 0.88)) * PX, 1.0), CYAN, 0.7 * fade, 1.1 * fade)
+
+
+def recall(p, t):
+    """Arrival on the beacon (over the player): a thin column of light
+    narrowing and fading, motes rising round the body. Translucent."""
+    fade = (1 - t) ** 2
+    up = np.clip(-p.y / (2.2 * PX), 0, 1)
+    column = np.exp(-p.x ** 2 / (2 * (1 + 4 * (1 - t)) ** 2)) * np.where(p.y <= 6, 1 - up, 0)
+    p.add(column, pale(CYAN, 0.6), 0.22 * fade, 0.45 * fade)
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + 0.4
+        sx = 0.32 * PX * math.cos(a)
+        sy = -0.2 * PX * math.sin(a) - (14 + (60 + 8 * (k % 3)) * ease_out(t))
+        tint = AMBER if k % 2 else CYAN
+        p.add(p.dot(sx, sy, 1.3), pale(tint, 0.4), 0.7 * (1 - t), 0.9 * (1 - t))
+
+
+def ping(p, t):
+    """A ping (one-shot): three thin rings opening from the point, amber,
+    cyan, amber, and a bright dot that pops and fades."""
+    for k, tint in enumerate((AMBER, CYAN, AMBER)):
+        u = (t - 0.14 * k) / 0.72
+        if not 0 <= u <= 1:
+            continue
+        fade = (1 - u) ** 1.3
+        p.add(p.ring((0.1 + 1.45 * ease_out(u)) * PX, 1.3 - 0.3 * u), pale(tint, 0.15), 0.85 * fade, 1.5 * fade)
+    pop = math.exp(-((t - 0.06) / 0.05) ** 2) if t < 0.06 else (1 - t) ** 2
+    p.add(p.dot(0, 0, 6), AMBER, 0.25 * pop, 0.35 * pop)
+    p.add(p.star(0, 0, 1.0), pale(AMBER, 0.4), 0.9 * pop, 1.0 * pop)
+
+
+# name: (draw, frames, seconds, loop, frame size, origin in the frame (px), sub-frames)
+EFFECTS = {
+    "beacon-under": (beacon, 32, 2.4, True, (64, 200), (32, 172), 3),
+    "recall-under": (recall_under, 18, 0.6, False, (160, 160), (80, 80), 2),
+    "recall": (recall, 18, 0.6, False, (64, 168), (32, 152), 2),
+    "ping-under": (ping, 36, 1.2, False, (212, 212), (106, 106), 2),
+}
+
+
+def effect_frame(name, f):
+    draw, n, _, loop, (w, h), origin, sub = EFFECTS[name]
+    p_sum = np.zeros((h, w, 3), np.float32)
+    a_sum = np.zeros((h, w), np.float32)
+    g_sum = np.zeros((h, w, 3), np.float32)
+    for s in range(sub):
+        t = (f + (s + 0.5) / sub - 0.5) / n if loop else min(max((f + (s + 0.5) / sub - 0.5) / (n - 1), 0), 1)
+        p = Paint(w, h, origin)
+        draw(p, t % 1.0 if loop else t)
+        p_sum += p.p
+        a_sum += p.a
+        g_sum += p.g
+    a = a_sum / sub
+    rgb = p_sum / sub / np.maximum(a, 1e-6)[..., None]
+    color = np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)])
+    return (np.clip(color * 255 + 0.5, 0, 255).astype(np.uint8),
+            np.clip(g_sum / sub * 255 + 0.5, 0, 255).astype(np.uint8))
+
+
 def write_png(path, pixels):
     """A plain PNG writer (Blender's Python has no Pillow): RGB or RGBA uint8."""
     h, w, n = pixels.shape
@@ -157,10 +293,21 @@ def render(stage, m):
         write_png(os.path.join(stage.out, prefix + "-color.png"), color)
         write_png(os.path.join(stage.out, prefix + "-glow.png"), glow)
         files.append(prefix)
-    part = {"files": files, "frame": [SIZE, SIZE], "shift": [0, 0], "line_length": 8,
-            "passes": ["color", "glow"], "loop": True, "scale": 0.5,
-            "animation_speed": FRAMES / (LOOP_SECONDS * 60)}
-    return {"parts": {"aura-under": part}}
+    parts = {"aura-under": {"files": files, "frame": [SIZE, SIZE], "shift": [0, 0], "line_length": 8,
+                            "passes": ["color", "glow"], "loop": True, "scale": 0.5,
+                            "animation_speed": FRAMES / (LOOP_SECONDS * 60)}}
+    for name, (_, n, seconds, loop, (w, h), (ox, oy), _) in EFFECTS.items():
+        files = []
+        for f in range(n):
+            color, glow = effect_frame(name, f)
+            prefix = f"{name}-{f}"
+            write_png(os.path.join(stage.out, prefix + "-color.png"), color)
+            write_png(os.path.join(stage.out, prefix + "-glow.png"), glow)
+            files.append(prefix)
+        parts[name] = {"files": files, "frame": [w, h], "shift": [(w / 2 - ox) / PX, (h / 2 - oy) / PX],
+                       "line_length": 8, "passes": ["color", "glow"], "loop": loop, "scale": 0.5,
+                       "animation_speed": n / (seconds * 60)}
+    return {"parts": parts}
 
 
 FAMILY = {"key": KEY, "build": build, "render": render, "tiers": [1], "icon_view": (0, 60)}
@@ -213,12 +360,13 @@ def previews():
 
     W, H, ORIGIN = 200, 220, (100, 150)
 
-    def put(canvas, img, shift, scale, mode, night):
+    def put(canvas, img, shift, scale, mode, night, origin=ORIGIN):
+        H, W = canvas.shape[:2]
         if scale == 1:
             img = img.resize((img.size[0] * 2, img.size[1] * 2), Image.BILINEAR)
         w, h = img.size
-        x = int(round(ORIGIN[0] + shift[0] * PX - w / 2))
-        y = int(round(ORIGIN[1] + shift[1] * PX - h / 2))
+        x = int(round(origin[0] + shift[0] * PX - w / 2))
+        y = int(round(origin[1] + shift[1] * PX - h / 2))
         x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
         region = canvas[y0:y1, x0:x1]
         if mode == "glow":
@@ -273,6 +421,60 @@ def previews():
         out.paste(scene(chars[0], grounds[0][0], False, f), (i * W, 0))
         out.paste(scene(chars[0], grounds[0][0], True, f), (i * W, H))
     out.save(os.path.join(out_dir, "preview-frames.png"))
+
+    # the beacon, the recall and the ping: day on dark and light ground, night; one-shots then a pause
+    effects = {}
+    for name, part in sheet_parts(KEY)[1]["parts"].items():
+        if name != "aura-under":
+            k = part["frame_count"]
+            effects[name] = (part, cells(os.path.join(graphics, KEY, f"{KEY}-1-{name}.png"), part, k),
+                             cells(os.path.join(graphics, KEY, f"{KEY}-1-{name}-glow.png"), part, k))
+
+    def draw_effect(canvas, name, f, night, origin):
+        part, color, glow = effects[name]
+        if f < len(color):
+            shift = (part["shift"][1], part["shift"][2])
+            put(canvas, color[f], shift, 0.5, "normal", night, origin)
+            put(canvas, glow[f], shift, 0.5, "glow", night, origin)
+
+    def effect_board(under, over, character_layers, n_frames, size, origin):
+        frames = []
+        for f in range(n_frames):
+            row = []
+            for g, night, _ in grounds:
+                canvas = np.zeros((size[1], size[0], 3), np.float32)
+                canvas[...] = np.array(g) / 255 * (0.14 if night else 1.0)
+                layers = character_layers or []
+                if layers:
+                    imgs, shift, scale, mode = layers[0]
+                    put(canvas, imgs[f % len(imgs)], shift, scale, mode, night, origin)
+                draw_effect(canvas, under, f, night, origin)
+                for imgs, shift, scale, mode in layers[1:]:
+                    put(canvas, imgs[f % len(imgs)], shift, scale, mode, night, origin)
+                if over:
+                    draw_effect(canvas, over, f, night, origin)
+                row.append(Image.fromarray((canvas * 255).astype(np.uint8)))
+            w, h = size[0] // 2, size[1] // 2  # game zoom
+            out = Image.new("RGB", (w * 3 + size[0] * 3, max(h, size[1])), (30, 30, 32))
+            for j, img in enumerate(row):
+                out.paste(img.resize((w, h), Image.LANCZOS), (j * w, 0))
+                out.paste(img, (3 * w + j * size[0], 0))
+            frames.append(out)
+        return frames
+
+    for gif, under, over, who, extra, size, origin in (
+            ("preview-beacon.gif", "beacon-under", None, None, 0, (160, 240), (80, 200)),
+            ("preview-recall.gif", "recall-under", "recall", chars[0], 18, (200, 220), (100, 150)),
+            ("preview-recall-pilot.gif", "recall-under", "recall", chars[1], 18, (200, 220), (100, 150)),
+            ("preview-ping.gif", "ping-under", None, None, 18, (240, 240), (120, 120))):
+        part = effects[under][0]
+        frames = effect_board(under, over, who, part["frame_count"] + extra, size, origin)
+        ms = int(round(1000 / (part["animation_speed"] * 60)))
+        frames[0].save(os.path.join(out_dir, gif), save_all=True, append_images=frames[1:], duration=ms, loop=0)
+        sheet = Image.new("RGB", (frames[0].width, frames[0].height * 4), (30, 30, 32))
+        for i, f in enumerate(range(0, part["frame_count"], max(1, part["frame_count"] // 4))[:4]):
+            sheet.paste(frames[f], (0, i * frames[0].height))
+        sheet.save(os.path.join(out_dir, gif.replace(".gif", "-frames.png")))
     print("previews:", out_dir)
 
 
