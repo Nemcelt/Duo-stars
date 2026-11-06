@@ -15,7 +15,7 @@ local INFO_WIDTH = 158
 -- Where the strip sits by default (GUI px): just above the shortcut bar, its
 -- left edge on the bar's left edge, i.e. right of the quickbar, which is
 -- centred at the bottom of the screen.
-local ABOVE_SHORTCUTS = {from_centre = 210, bottom = 92}
+local ABOVE_SHORTCUTS = {from_centre = 210, bottom = 102}
 local COLORS = {
   ready = {r = 0.36, g = 0.84, b = 0.46},
   cooldown = {r = 0.95, g = 0.58, b = 0.2},
