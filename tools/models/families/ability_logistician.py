@@ -3,12 +3,13 @@ wind): visuals drawn on the player by scripts/duo/abilities.lua.
 
 Effects (parts of the sheet; "<effect>-under" is drawn on the ground under
 the player, "<effect>" over the player):
-  gust   one-shot, 1 s: glowing mint feathers swirl up round the player in a
-         spiral and scatter, a swirl of wind on the ground
+  gust   one-shot, 1.3 s: a soft mint swirl on the ground, a few feathers
+         drifting up slowly and fading
   call   one-shot, 1.2 s: rings of mint light converge on the ground from
          4 tiles onto the player, a pulse of light at the feet
-  veil   loop, 2.7 s: two light veils orbit slowly round the body, a few
-         feathers drift down
+  veil   loop, 2 s: a luminous band round the waist that breathes, two slow
+         motes rising
+Motion stays small from frame to frame (30 / 24 fps): calm, not busy.
 
 Painted in 2D with numpy (soft light reads better than a render), in the
 character's projection: screen x = x, screen y = -(z + y * ORBIT) in tiles
@@ -245,65 +246,47 @@ class Canvas:
 # t from 0 to 1 over the effect (a loop: t = k / frames, it wraps).
 
 def gust_feathers(t):
-    """The feathers of the gust at time t: (x, y, z, screen angle, alpha, twist, side, trail points)."""
+    """A few feathers drifting up slowly: (x, y, z, screen x, screen y, angle, alpha, twist, side)."""
     out = []
-    count = 14
-    for i in range(count):
-        rnd = (i * 0.618034) % 1.0
-        start = 0.2 * ((i * 0.381966) % 1.0)
+    for i in range(5):
+        start = 0.02 + 0.12 * ((i * 0.618034) % 1.0)
         s = (t - start) / 0.8
         if s <= 0 or s >= 1:
             continue
-        a0 = 2 * math.pi * i / count + 0.4 * rnd
-        top = 1.0 + 1.0 * rnd
-
-        def at(s):
-            q = min(s / 0.75, 1)
-            rise = q * q * (3 - 2 * q) * 0.6 + 0.4 * q  # climbs the whole time, eases at the top
-            spread = max(s - 0.45, 0) / 0.55  # scatters
-            angle = a0 + 2 * math.pi * (1.2 * rise + 0.3 * spread)
-            r = 0.36 + 0.3 * rise + 1.3 * spread ** 1.4
-            z = 0.06 + top * rise + 0.2 * spread - 0.45 * spread ** 2
-            return r * math.cos(angle), r * math.sin(angle), z
-
-        x, y, z = at(s)
-        x2, y2, z2 = at(min(s + 0.03, 1))
+        a = 2 * math.pi * i / 5 + 0.5 + 0.9 * s  # a quarter turn or so, no more
+        r = 0.5 + 0.25 * s
+        z = 0.3 + (0.9 + 0.2 * (i % 3)) * s
+        x, y = r * math.cos(a), r * math.sin(a)
         sx, sy = project(x, y, z)
-        tx, ty = project(x2, y2, z2)
-        angle = math.atan2(ty - sy, tx - sx) + math.pi  # the quill leads, the tip trails
-        alpha = sm(0.0, 0.08, s) * (1 - sm(0.6, 1.0, s))
-        twist = 0.35 + 0.65 * abs(math.cos(6 * s + 7 * rnd))
-        trail = [project(*at(max(s - 0.02 * j, 0))) for j in range(9)]
-        out.append((x, y, z, sx, sy, angle, alpha, twist, 1 if i % 2 else -1, trail))
+        sway = math.sin(math.pi * 1.5 * s + i)
+        angle = -math.pi / 2 + 0.35 * sway + (0.5 if i % 2 else -0.5)
+        alpha = sm(0.0, 0.2, s) * (1 - sm(0.55, 1.0, s))
+        out.append((x, y, z, sx, sy, angle, alpha, 0.7 + 0.3 * sway, 1 if i % 2 else -1))
     return out
 
 
 def paint_gust(c, t, under):
     if under:
-        # a swirl of wind on the ground, opening and fading
-        s = t / 0.6
-        if s < 1:
-            fade = sm(0.0, 0.12, s) * (1 - sm(0.35, 1.0, s))
+        # a soft swirl of wind on the ground, turning slowly as it opens and fades
+        fade = sm(0.0, 0.08, t) * (1 - sm(0.45, 0.95, t))
+        if fade > 0:
             for arm in range(3):
                 pts, w, f = [], [], []
-                base = 2 * math.pi * arm / 3 + 2.2 * s
+                base = 2 * math.pi * arm / 3 + 0.8 * t
                 for j in range(28):
                     u = j / 27
-                    a = base + 2.4 * u
-                    r = (0.3 + 1.1 * s) * (0.45 + 0.55 * u)
+                    a = base + 2.2 * u
+                    r = (0.45 + 0.6 * t) * (0.45 + 0.55 * u)
                     pts.append((r * math.cos(a), -r * math.sin(a)))
-                    w.append(0.035 + 0.05 * math.sin(math.pi * u))
+                    w.append(0.04 + 0.05 * math.sin(math.pi * u))
                     f.append(math.sin(math.pi * u) ** 1.2)
-                c.stroke(pts, w, np.array(f) * fade, color=JADE, alpha=0.35, glow=MINT_SOFT, light=0.55)
-            c.dot(0, 0, 0.45 + 0.4 * s, glow=MINT_SOFT, light=0.35 * fade)
-            c.ring(0, 0, 0.35 + 1.2 * s, 0.025, color=GOLD, alpha=0.35 * fade, glow=GOLD, light=0.2 * fade)
-    for x, y, z, sx, sy, angle, alpha, twist, side, trail in gust_feathers(t):
+                c.stroke(pts, w, np.array(f) * fade, color=JADE, alpha=0.3, glow=MINT_SOFT, light=0.5)
+            c.dot(0, 0, 0.6 + 0.3 * t, glow=MINT_SOFT, light=0.3 * fade)
+    for x, y, z, sx, sy, angle, alpha, twist, side in gust_feathers(t):
         if (y > 0) != under:
             continue
-        tw = [0.05 * (1 - j / 8) + 0.008 for j in range(len(trail))]
-        tf = [alpha * (1 - j / 8) ** 1.5 for j in range(len(trail))]
-        c.stroke(trail, tw, tf, glow=MINT, light=0.35, soft=True)
-        c.feather(sx, sy, angle, 0.34, 0.1, alpha=0.85 * alpha, light=0.7 * alpha, twist=twist, side=side)
+        c.dot(sx, sy, 0.1, glow=MINT_SOFT, light=0.25 * alpha)
+        c.feather(sx, sy, angle, 0.32, 0.1, alpha=0.8 * alpha, light=0.6 * alpha, twist=twist, side=side)
 
 
 def paint_call(c, t, under):
@@ -356,85 +339,51 @@ def paint_call(c, t, under):
                     c.dot(sx, sy, 0.035, glow=MINT, light=1.1 * k)
 
 
-VEIL_FRAMES = 32
-
-
-def veil_ribbons(t):
-    """Points of the two veils at loop time t: list of (bottom, top, fades, depth per point)."""
-    out = []
-    for n in range(2):
-        head = 2 * math.pi * (t + n / 2)
-        z0 = 1.05 if n == 0 else 0.7
-        pts = []
-        for j in range(40):
-            u = j / 39  # 0 tail, 1 head
-            theta = head - 2.6 * (1 - u)
-            r = 0.62 + 0.05 * math.sin(2 * theta + n)
-            z = z0 + 0.16 * math.sin(theta + 1.3 * n) + 0.04 * math.sin(3 * theta - 2 * math.pi * 2 * t)
-            ripple = 1 + 0.25 * math.sin(2 * math.pi * (3 * u - 2 * t) + n)
-            half = (0.07 + 0.09 * math.sin(math.pi * u ** 0.7)) * (0.6 + 0.4 * u) * ripple
-            x, y = r * math.cos(theta), r * math.sin(theta)
-            fade = sm(0.0, 0.55, u) * (1 - sm(0.93, 1.0, u) * 0.6)
-            pts.append((x, y, z, half, fade))
-        out.append(pts)
-    return out
+VEIL_FRAMES = 48
 
 
 def paint_veil(c, t, under):
+    """A luminous band round the waist that breathes, two slow motes."""
+    breath = 0.5 - 0.5 * math.cos(2 * math.pi * t)  # 0..1..0 over the loop
+    z = 0.85 + 0.04 * breath
+    r = 0.62 + 0.03 * breath
+    glint = 2 * math.pi * t  # a brighter spot slides once round the band
     if under:
-        c.dot(0, 0, 0.55, glow=MINT_SOFT, light=0.12)
-    for pts in veil_ribbons(t):
-        # split where the ribbon passes behind / in front of the body
-        runs, run = [], []
-        for p in pts:
-            if (p[1] > 0) == under:
-                run.append(p)
-            elif run:
-                runs.append(run)
-                run = []
-        if run:
-            runs.append(run)
-        for run in runs:
-            if len(run) < 2:
-                continue
-            bottom = [project(x, y, z - h) for x, y, z, h, f in run]
-            top = [project(x, y, z + h) for x, y, z, h, f in run]
-            mid = [project(x, y, z) for x, y, z, h, f in run]
-            fades = [f for *_, f in run]
-            back = 0.75 if under else 1.0
-            c.quads(bottom, top, fades, color=JADE, alpha=0.2 * back, glow=MINT_SOFT, light=0.2 * back)
-            c.stroke(mid, 0.12, np.array(fades) * 0.6, glow=MINT_SOFT, light=0.3 * back, soft=True)
-            c.stroke(top, 0.018, fades, color=PALE, alpha=0.55 * back, glow=MINT, light=0.85 * back)
-            c.stroke(bottom, 0.015, fades, color=GOLD, alpha=0.6 * back, glow=GOLD, light=0.3 * back)
-            if run is pts or run[-1] is pts[-1]:  # the leading edge: a bright mote
-                x, y, z, h, f = run[-1]
-                hx, hy = project(x, y, z + h)
-                c.dot(hx, hy, 0.05, color=PALE, alpha=0.6, glow=MINT, light=1.2 * back)
-    # feathers drifting down, swaying (each fades in and out: the loop is seamless)
-    for i in range(4):
-        q = (t + i / 4 + 0.13 * (i % 2)) % 1.0
-        a = 2 * math.pi * (i / 4 + 0.35 * q) + 0.7
-        r = 0.85 + 0.12 * math.sin(2 * math.pi * q + i)
-        x, y = r * math.cos(a), r * math.sin(a)
+        c.dot(0, 0, 0.6, glow=MINT_SOFT, light=0.08 + 0.05 * breath)
+    for lo, hi in ((0.0, math.pi), (math.pi, 2 * math.pi)):
+        behind = lo == 0.0  # sin(theta) > 0: north of the body
+        if behind != under:
+            continue
+        thetas = np.linspace(lo, hi, 33)
+        pts = [project(r * math.cos(a), r * math.sin(a), z) for a in thetas]
+        shine = [0.55 + 0.45 * math.cos(a - glint) ** 8 if math.cos(a - glint) > 0 else 0.55 for a in thetas]
+        back = 0.7 if under else 1.0
+        level = (0.65 + 0.35 * breath) * back
+        c.stroke(pts, 0.16, np.array(shine) * 0.7, glow=MINT_SOFT, light=0.5 * level, soft=True)
+        c.stroke(pts, 0.026, shine, color=PALE, alpha=0.5 * back, glow=MINT, light=1.0 * level)
+        low = [project(r * math.cos(a), r * math.sin(a), z - 0.09) for a in thetas]
+        c.stroke(low, 0.012, 1.0, color=GOLD, alpha=0.4 * back, glow=GOLD, light=0.2 * level)
+    # two motes rising slowly round the body, fading at both ends (seamless)
+    for i in range(2):
+        q = (t + i / 2) % 1.0
+        a = 2 * math.pi * (i / 2 + 0.25 * q) + 0.6
+        x, y = 0.72 * math.cos(a), 0.72 * math.sin(a)
         if (y > 0) != under:
             continue
-        z = 2.0 - 1.7 * q
-        sway = math.sin(2 * math.pi * (2 * q) + i)
-        sx, sy = project(x + 0.12 * sway, y, z)
-        alpha = sm(0.0, 0.2, q) * (1 - sm(0.75, 1.0, q))
-        angle = math.pi / 2 + 0.9 * sway + (math.pi if i % 2 else 0)
-        c.feather(sx, sy, angle - math.pi / 2 - 1.2, 0.3, 0.09, alpha=0.8 * alpha, light=0.55 * alpha,
-                  twist=0.45 + 0.55 * abs(math.cos(2 * math.pi * 2 * q + i)), side=1 if i % 2 else -1)
+        sx, sy = project(x, y, 0.4 + 1.2 * q)
+        k = math.sin(math.pi * q) ** 2
+        c.dot(sx, sy, 0.1, glow=MINT_SOFT, light=0.3 * k)
+        c.dot(sx, sy, 0.035, color=PALE, alpha=0.7 * k, glow=MINT, light=1.0 * k)
 
 
 EFFECTS = {
     # name: frames, animation speed (frames per tick), loop, parts {part: (box, ppt, scale)}
-    "gust": (24, 0.4, False, paint_gust, {"gust-under": ((-2.0, -3.5, 2.0, 1.5), 64, 0.5),
-                                          "gust": ((-2.0, -3.5, 2.0, 0.75), 64, 0.5)}),
+    "gust": (40, 0.5, False, paint_gust, {"gust-under": ((-1.75, -2.5, 1.75, 1.5), 64, 0.5),
+                                          "gust": ((-1.75, -2.5, 1.75, 0.75), 64, 0.5)}),
     "call": (28, 0.4, False, paint_call, {"call-under": ((-4.5, -4.5, 4.5, 4.5), 32, 1),
                                           "call": ((-1.0, -3.25, 1.0, 0.25), 64, 0.5)}),
-    "veil": (VEIL_FRAMES, 0.2, True, paint_veil, {"veil-under": ((-1.5, -2.75, 1.5, 1.0), 64, 0.5),
-                                                  "veil": ((-1.5, -2.75, 1.5, 0.75), 64, 0.5)}),
+    "veil": (VEIL_FRAMES, 0.4, True, paint_veil, {"veil-under": ((-1.25, -2.25, 1.25, 1.0), 64, 0.5),
+                                                  "veil": ((-1.25, -2.25, 1.25, 0.75), 64, 0.5)}),
 }
 
 
