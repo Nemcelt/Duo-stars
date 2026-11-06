@@ -1,4 +1,17 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.13.0
+Date: 2026-11-06
+  Features:
+    - The Duo, redesigned (docs/DUO.md): one role for the whole game, chosen once, that grows with its role armor; together, the Duo aura makes you stronger.
+    - Two roles. Valkyrie (the base): hand crafting +30 % and one-hit lumberjack (+50 % wood and stone); machines in her zone +25 % from role armor 3; labs in her zone +25 % and a 20 % chance to get hand-craft ingredients back from role armor 5; ability Forge (Ctrl+1): machines within 8 tiles +100 % speed for 30 s, 90 s cooldown. Pilot (the field): mining drills in his zone +25 %, immune to impacts with his vehicle; car and tank +30 % speed and swift personal robots (area x1.5, charging x2, +50 % robots) from role armor 3; driven vehicle -40 % damage, repairs 1 % per second, armor shields +50 % from role armor 5; ability Express workshop (Ctrl+1): hand crafting x5 for 30 s, 180 s cooldown.
+    - Role zones reach every machine, drill or lab in range, whoever built it, through invisible beacons placed and removed only at the edges.
+    - For both: a return beacon (Shift+Ctrl+2 to place, Ctrl+2 to come back on the same planet, 120 s cooldown) and a ping for the partner on the map and in the world (Ctrl+3).
+    - The Duo aura, when you stand close: crafting and running speed, regeneration, a Duo shield that takes damage first and recharges, and each role zone also works around the other. The Link research (3 levels, red; red, green, blue; and space science) widens and strengthens it up to the whole planet; each effect line says exactly what it changes.
+  Changes:
+    - Removed: the engineer and logistician roles (the valkyrie wears the jade and gold look), support role, second role, Retraining, Mastery, Relief, Shared satchel, Double competence, combined actions, duo energy, Duo at a distance (eye, parcel, watch, synchro), absence relay and pair synergies.
+    - Duo lighthouse: abilities recharge twice as fast and the Duo shield is 1.5 times stronger.
+    - Research is still 20 % faster while the two players are on different planets.
+---------------------------------------------------------------------------------------------------
 Version: 0.12.0
 Date: 2026-11-05
   Features:

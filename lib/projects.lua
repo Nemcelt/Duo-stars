@@ -93,7 +93,7 @@ projects.LIST = {
     },
   },
 
-  -- Act V, after Givre: Duo at a distance gets stronger.
+  -- Act V, after Givre: faster abilities, a stronger Duo shield.
   ["duo-lighthouse"] = {
     unlock = {prerequisites = {"duo-stars-givre-survey", "duo-stars-goldanium", "duo-stars-duo-alloy", "duo-stars-link-3"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 1500, time = 60},
@@ -105,15 +105,15 @@ projects.LIST = {
       {crafts = 10, time = 60, ingredients = {{"duo-stars-cryonite-lens", 10}, {"duo-stars-duo-alloy", 5}, {"processing-unit", 20}}},
     },
     bonus = {
-      {type = "nothing", effect_description = {"duo-stars-effect.project-charges", "2"}},
-      {type = "nothing", effect_description = {"duo-stars-effect.project-distance-cooldown"}},
+      {type = "nothing", effect_description = {"duo-stars-effect.project-power-cooldown"}},
+      {type = "nothing", effect_description = {"duo-stars-effect.project-duo-shield"}},
     },
   },
 }
 
--- Phare du duo (scripts/duo): extra combined-action charges, and the
--- cooldowns of Duo's eye and Emergency parcel divided by this.
-projects.LIGHTHOUSE = {charges = 2, cooldown_divisor = 3}
+-- Phare du duo (scripts/duo): ability cooldowns divided by `cooldown_divisor`,
+-- Duo shield multiplied by `shield`.
+projects.LIGHTHOUSE = {cooldown_divisor = 2, shield = 1.5}
 
 -- Rampart (scripts/projects.lua): walls, gates and turrets of the force heal
 -- this share of their health per second, `delay` seconds after their last

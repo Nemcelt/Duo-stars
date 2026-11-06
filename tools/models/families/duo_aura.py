@@ -24,7 +24,7 @@ Parts (FAMILY["render"]), colour and glow passes:
 
 Previews (plain Python, after make.py fam.duo-aura):
   python tools/models/families/duo_aura.py
-writes tools/models/build/families/duo-aura/preview.gif (the engineer and
+writes tools/models/build/families/duo-aura/preview.gif (the valkyrie and
 the pilot by day on dark and light ground, and at night, at game zoom),
 preview-close.gif (the same at 64 px per tile), preview-frames.png, and
 preview-beacon/-recall/-recall-pilot/-ping.gif (game zoom, then 64 px per
@@ -392,7 +392,7 @@ def previews():
             put(canvas, imgs[(f * 2) % len(imgs)], shift, scale, mode, night)
         return Image.fromarray((canvas * 255).astype(np.uint8))
 
-    looks = [("armor-engineer", 2), ("armor-pilot", 3)]
+    looks = [("armor-logistician", 2), ("armor-pilot", 3)]
     chars = [character(k, s) for k, s in looks]
     grounds = [((72, 64, 52), False, "dark ground"), ((170, 152, 118), False, "light ground"),
                ((72, 64, 52), True, "night")]
@@ -414,7 +414,7 @@ def previews():
         frames = [board(f, zoom) for f in range(n)]
         frames[0].save(os.path.join(out_dir, name), save_all=True, append_images=frames[1:], duration=ms,
                        loop=0)
-    # still frames: every 6th frame, the engineer on dark ground, night below, at 64 px per tile
+    # still frames: every 6th frame, the valkyrie on dark ground, night below, at 64 px per tile
     picks = list(range(0, n, 6))
     out = Image.new("RGB", (W * len(picks), H * 2), (30, 30, 32))
     for i, f in enumerate(picks):

@@ -1,4 +1,4 @@
--- Role armor: each role (engineer, logistician, pilot) wears its own armor,
+-- Role armor: each role (valkyrie, pilot) wears its own armor,
 -- duo-stars-armor-<role>-<level>, given by scripts/role-armor.lua and never
 -- crafted. The "Role armor" research (levels 2 to 6) upgrades the armor of
 -- every player of the force. Stats live in config.role_armor.
@@ -115,13 +115,19 @@ local function technology(level)
   local ingredients = {}
   for _, pack in pairs(cost.packs) do table.insert(ingredients, {pack, 1}) end
   local icon_source = data.raw.technology[TECHNOLOGY_ICON[level]]
+  local effects = {{type = "nothing", effect_description = {"duo-stars-effect.role-armor", tostring(level)}}}
+  -- Levels that raise the role stage (config.duo.stages) say so.
+  local stages = config.duo.stages
+  if stages[level] > stages[level - 1] then
+    table.insert(effects, {type = "nothing", effect_description = {"duo-stars-effect.role-stage", tostring(stages[level])}})
+  end
   return {
     type = "technology",
     name = "duo-stars-role-armor-" .. level,
     icons = icon_source.icons and table.deepcopy(icon_source.icons)
       or {{icon = icon_source.icon, icon_size = icon_source.icon_size or 256}},
     upgrade = true,
-    effects = {{type = "nothing", effect_description = {"duo-stars-effect.role-armor", tostring(level)}}},
+    effects = effects,
     prerequisites = prerequisites,
     unit = {count = cost.count, time = cost.time, ingredients = ingredients},
   }

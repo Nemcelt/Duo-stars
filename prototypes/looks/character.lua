@@ -1,7 +1,7 @@
 -- Character looks: the role armours drawn on the character.
 --
 -- Each role has its own armour look (rendered by tools/models/families/
--- armor_<role>.py, see tools/models/families/character/__init__.py) in 3
+-- armor_<look>.py, see tools/models/families/character/__init__.py) in 3
 -- stages: armour duo-stars-armor-<role>-<level> shows stage 1 at levels 1-2,
 -- stage 2 at 3-4 and stage 3 at 5-6 (stage 3 also has the flight animations).
 -- apply() adds one animation set per role and stage to every character
@@ -11,10 +11,10 @@ local looks = require("prototypes.looks.kit")
 
 local character = {}
 
--- look key per role (the sheets prototypes/looks/sheets/armor_<role>.lua)
+-- look key per role (the sheets prototypes/looks/sheets/armor_<key>.lua); the
+-- valkyrie wears the jade and gold look first drawn for the logistician
 local LOOKS = {
-  engineer = "armor-engineer",
-  logistician = "armor-logistician",
+  valkyrie = "armor-logistician",
   pilot = "armor-pilot",
 }
 local STAGE_LEVELS = {{1, 2}, {3, 4}, {5, 6}}

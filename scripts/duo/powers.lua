@@ -1,134 +1,247 @@
--- Role powers: Engineer's Economy, Logistician's Magnet, Pilot's vehicle
--- protection, fuel saving and Recall.
+-- The abilities (docs/DUO.md, sections 1, 2 and 5):
+--   forge    valkyrie: assemblers and furnaces within 8 tiles +100 % speed for 30 s
+--   atelier  pilot (Express workshop): hand crafting x5 for 30 s
+--   beacon   both: place a beacon anywhere, then come back to it (same planet)
+--   ping     both: mark a spot for the partner, on the map and in the world
+-- Keys: Ctrl+1 (role ability), Ctrl+2 (beacon: return; Shift+Ctrl+2: place),
+-- Ctrl+3 (ping). The Duo lighthouse halves the cooldowns.
+--
+--   powers.list(player), powers.cast(player, id, opts) for the HUD.
 
 local state = require("scripts.duo.state")
+local roles = require("scripts.duo.roles")
+local zones = require("scripts.duo.zones")
+local bonuses = require("scripts.duo.bonuses")
+local abilities = require("scripts.duo.abilities")
 
 local powers = {}
 
-local ECONOMY_CHANCE = 0.2
-local MAGNET_RADIUS = 10
-local VEHICLE_DAMAGE_REDUCTION = 0.5
-local FUEL_SAVING = 0.3
-local RECALL_TYPES = {car = true, ["spider-vehicle"] = true}
+local POWERS = state.DUO.powers
 
-local function effects(index)
-  return storage.duo and storage.duo.effects and storage.duo.effects[index] or {}
-end
-
-local function driver_player(vehicle)
-  local driver = vehicle.get_driver()
-  if not driver then return nil end
-  if driver.object_name == "LuaPlayer" then return driver end
-  return driver.player
-end
-
-local function magnet(player)
-  local character = player.character
-  if not (character and character.valid) then return end
-  local items = character.surface.find_entities_filtered{position = character.position, radius = MAGNET_RADIUS, type = "item-entity"}
-  for _, item in pairs(items) do
-    if item.valid and item.stack.valid_for_read then
-      local stack = item.stack
-      local inserted = character.insert(stack)
-      if inserted >= stack.count then item.destroy() elseif inserted > 0 then stack.count = stack.count - inserted end
-    end
-  end
-end
-
-local function pilot_vehicle(player, repair)
-  local vehicle = player.character and player.character.vehicle
-  if not (vehicle and vehicle.valid) then return end
-
-  if repair and vehicle.health and vehicle.max_health then
-    vehicle.health = math.min(vehicle.max_health, vehicle.health + vehicle.max_health * 0.01)
-  end
-
-  -- Fuel saving: give back part of the energy burnt while driving.
-  local burner = vehicle.burner
-  if burner and vehicle.speed ~= 0 and burner.currently_burning then
-    pcall(function()
-      local fuel = prototypes.item[burner.currently_burning.name.name or burner.currently_burning.name]
-      local refund = vehicle.prototype.get_max_energy_usage(vehicle.quality) * 60 * FUEL_SAVING
-      burner.remaining_burning_fuel = math.min(fuel.fuel_value, burner.remaining_burning_fuel + refund)
-    end)
-  end
-end
-
-powers.on_nth_tick = {
-  [30] = function()
-    for _, player in pairs(game.connected_players) do
-      if effects(player.index).magnet then magnet(player) end
-    end
-  end,
-  [60] = function()
-    for _, player in pairs(game.connected_players) do
-      local current = effects(player.index)
-      if current.pilot then pilot_vehicle(player, current.vehicle_repair) end
-    end
-  end,
+local INPUT = {
+  forge = "duo-stars-power-role",
+  atelier = "duo-stars-power-role",
+  beacon = "duo-stars-power-beacon",
+  ping = "duo-stars-power-ping",
 }
-
-local DAMAGED_VEHICLES = {car = true, ["spider-vehicle"] = true, locomotive = true}
-
-powers.event_filters = {
-  [defines.events.on_entity_damaged] = {
-    {filter = "type", type = "car"},
-    {filter = "type", type = "spider-vehicle"},
-    {filter = "type", type = "locomotive"},
-  },
+local SPRITE = {
+  forge = "item/assembling-machine-2",
+  atelier = "item/iron-gear-wheel",
+  beacon = "item/small-lamp",
+  ping = "item/radar",
 }
+local ROLE_POWER = {valkyrie = "forge", pilot = "atelier"}
+
+local function record_of(key)
+  local record = state.player(key)
+  record.ready = record.ready or {}
+  return record
+end
+
+local function ready_in(record, id)
+  return math.max(0, (record.ready[id] or 0) - game.tick)
+end
+
+local function start_cooldown(record, force, id)
+  record.ready[id] = game.tick + state.cooldown(force, id)
+end
+
+local function tell(actor, text)
+  if actor.player and actor.player.valid then
+    actor.player.create_local_flying_text{text = text, create_at_cursor = true}
+  end
+end
+
+---------------------------------------------------------------- casts
+
+local CAST = {}
+
+function CAST.forge(actor)
+  local spec = POWERS.forge
+  local count = zones.forge(actor.character, spec.radius, spec.duration)
+  if count == 0 then return false, {"duo-stars.power-forge-none", tostring(spec.radius)} end
+  state.player(actor.key).forge_until = game.tick + spec.duration * 60
+  abilities.play(actor.character, "valkyrie-forge")
+  return true
+end
+
+function CAST.atelier(actor)
+  local spec = POWERS.atelier
+  state.player(actor.key).atelier_until = game.tick + spec.duration * 60
+  bonuses.apply_actor(actor)
+  abilities.play(actor.character, "pilot-atelier", {seconds = spec.duration})
+  return true
+end
+
+local function clear_beacon(record)
+  if record.beacon then abilities.stop(record.beacon.objects) end
+  record.beacon = nil
+end
+
+local function place_beacon(actor)
+  local record = state.player(actor.key)
+  clear_beacon(record)
+  local character = actor.character
+  local surface, position = character.surface, {x = character.position.x, y = character.position.y}
+  local objects = abilities.play({surface = surface, position = position}, "duo-beacon")
+  if not objects then
+    -- No beacon art yet: a plain ring that only its owner sees.
+    objects = {rendering.draw_circle{color = {0.95, 0.75, 0.3, 0.8}, radius = 0.6, width = 3, target = position,
+      surface = surface, players = actor.player and {actor.player} or nil, draw_on_ground = true}}
+  end
+  record.beacon = {surface = surface.index, position = position, objects = objects}
+  tell(actor, {"duo-stars.power-beacon-placed"})
+  return true
+end
+
+local function return_to_beacon(actor)
+  local record = state.player(actor.key)
+  local beacon = record.beacon
+  if not beacon then return false, {"duo-stars.power-beacon-none"} end
+  local character = actor.character
+  local surface = game.get_surface(beacon.surface)
+  if not surface or surface ~= character.surface then return false, {"duo-stars.power-beacon-elsewhere"} end
+  if actor.player and actor.player.driving then actor.player.driving = false end
+  if character.vehicle then character.driving = false end
+  local position = surface.find_non_colliding_position(character.name, beacon.position, 10, 0.5) or beacon.position
+  if not character.teleport(position) then return false, {"duo-stars.power-beacon-blocked"} end
+  if actor.player and actor.player.controller_type == defines.controllers.remote then actor.player.exit_remote_view() end
+  abilities.play(character, "duo-recall")
+  return true
+end
+
+function CAST.beacon(actor, opts)
+  if opts and opts.place then return place_beacon(actor) end
+  return return_to_beacon(actor)
+end
+
+function CAST.ping(actor, opts)
+  local player = actor.player
+  local partner = player and state.partner(player)
+  if not (partner and partner.connected) then return false, {"duo-stars.power-ping-alone"} end
+  local surface = opts and opts.surface or player.surface
+  if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
+  local position = opts and opts.position or player.position
+  position = {x = position.x or position[1], y = position.y or position[2]}
+  local gps = state.gps(position, surface)
+  partner.print({"duo-stars.power-ping-received", player.name, gps})
+  partner.play_sound{path = "utility/new_objective"}
+  player.print({"duo-stars.power-ping-sent", gps})
+  abilities.play({surface = surface, position = position}, "duo-ping")
+  -- In the world, for both: a ring that fades out; on the map: a tag.
+  rendering.draw_circle{color = {0.3, 0.75, 1, 0.9}, radius = 1.5, width = 4, target = position, surface = surface,
+    players = {player, partner}, time_to_live = 600, draw_on_ground = true}
+  local ok, tag = pcall(player.force.add_chart_tag, surface,
+    {position = position, icon = {type = "item", name = "radar"}, text = player.name})
+  if ok and tag then
+    local root = state.root()
+    root.ping_tags = root.ping_tags or {}
+    table.insert(root.ping_tags, {tag = tag, ends = game.tick + POWERS.ping.marker * 60})
+  end
+  return true
+end
+
+---------------------------------------------------------------- the list
+
+local function unlocked(id, role, solo)
+  if id == "forge" or id == "atelier" then return ROLE_POWER[role] == id end
+  if id == "ping" then return not solo end
+  return true
+end
+
+--- The ids of a player's abilities, in order.
+local function ids_of(role)
+  local list = {}
+  if ROLE_POWER[role] then table.insert(list, ROLE_POWER[role]) end
+  table.insert(list, "beacon")
+  table.insert(list, "ping")
+  return list
+end
+
+--- The player's abilities: {id, input, unlocked, ready_in, cooldown, active_for, sprite}.
+function powers.list(player)
+  local role = roles.get(player)
+  local record = record_of(player.index)
+  local solo = state.partner(player) == nil
+  local list = {}
+  for _, id in ipairs(ids_of(role)) do
+    local active_for = 0
+    if id == "forge" then active_for = math.max(0, (record.forge_until or 0) - game.tick) end
+    if id == "atelier" then active_for = math.max(0, (record.atelier_until or 0) - game.tick) end
+    table.insert(list, {
+      id = id,
+      input = INPUT[id],
+      unlocked = unlocked(id, role, solo),
+      ready_in = ready_in(record, id),
+      cooldown = state.cooldown(player.force, id),
+      active_for = active_for,
+      sprite = SPRITE[id],
+      placed = id == "beacon" and record.beacon ~= nil or nil,
+    })
+  end
+  return list
+end
+
+--- Casts an ability for an actor. Returns ok, and a reason (LocalisedString) when not.
+function powers.cast_actor(actor, id, opts)
+  local cast = CAST[id]
+  if not cast then return false end
+  local record = record_of(actor.key)
+  local solo = actor.partner_key == nil
+  if not unlocked(id, actor.role, solo) then return false, {"duo-stars.power-locked"} end
+  local placing = id == "beacon" and opts and opts.place
+  if not placing then
+    local wait = ready_in(record, id)
+    if wait > 0 then return false, {"duo-stars.power-cooldown", {"duo-stars-power." .. id}, tostring(math.ceil(wait / 60))} end
+  end
+  local ok, reason = cast(actor, opts)
+  if ok and not placing then start_cooldown(record, actor.force, id) end
+  return ok, reason
+end
+
+function powers.cast(player, id, opts)
+  local actor = state.actor_of_player(player)
+  if not actor then return false end
+  local ok, reason = powers.cast_actor(actor, id, opts)
+  if not ok and reason then tell(actor, reason) end
+  return ok
+end
+
+---------------------------------------------------------------- events
+
+local function on_input(id, opts_of)
+  return function(event)
+    local player = game.get_player(event.player_index)
+    if not player then return end
+    local power = id or ROLE_POWER[roles.get(player) or ""]
+    if not power then
+      player.create_local_flying_text{text = {"duo-stars.power-no-role"}, create_at_cursor = true}
+      return
+    end
+    powers.cast(player, power, opts_of and opts_of(event, player) or nil)
+  end
+end
 
 powers.events = {
-  [defines.events.on_player_crafted_item] = function(event)
-    if not state.has_role(event.player_index, "engineer") then return end
-    if state.rng()() >= ECONOMY_CHANCE then return end
-    local player = game.get_player(event.player_index)
-    for _, ingredient in pairs(event.recipe.ingredients) do
-      if ingredient.type == "item" then
-        player.insert{name = ingredient.name, count = ingredient.amount}
+  ["duo-stars-power-role"] = on_input(nil),
+  ["duo-stars-power-beacon"] = on_input("beacon"),
+  ["duo-stars-power-beacon-place"] = on_input("beacon", function() return {place = true} end),
+  ["duo-stars-power-ping"] = on_input("ping", function(event, player)
+    return {position = event.cursor_position, surface = player.surface}
+  end),
+}
+
+powers.on_nth_tick = {
+  [60] = function()
+    local root = state.root()
+    local tags = root.ping_tags
+    if not tags then return end
+    for i = #tags, 1, -1 do
+      local entry = tags[i]
+      if game.tick >= entry.ends or not entry.tag.valid then
+        if entry.tag.valid then entry.tag.destroy() end
+        table.remove(tags, i)
       end
-    end
-  end,
-
-  [defines.events.on_entity_damaged] = function(event)
-    local vehicle = event.entity
-    if not (vehicle and vehicle.valid and vehicle.health and vehicle.health > 0) then return end
-    -- Other modules widen the damage filters (scripts/projects.lua): vehicles only here.
-    if not DAMAGED_VEHICLES[vehicle.type] then return end
-    local player = driver_player(vehicle)
-    if player and state.has_role(player.index, "pilot") then
-      vehicle.health = vehicle.health + event.final_damage_amount * VEHICLE_DAMAGE_REDUCTION
-    end
-  end,
-
-  [defines.events.on_player_driving_changed_state] = function(event)
-    if event.entity and event.entity.valid and RECALL_TYPES[event.entity.type] then
-      state.player(event.player_index).last_vehicle = event.entity
-    end
-  end,
-
-  ["duo-stars-recall"] = function(event)
-    local player = game.get_player(event.player_index)
-    if not state.has_role(player.index, "pilot") then return end
-    local record = state.player(player.index)
-    local character = player.character
-    local vehicle = record.last_vehicle
-    if not (character and vehicle and vehicle.valid) then
-      player.create_local_flying_text{text = {"duo-stars-gui.recall-none"}, create_at_cursor = true}
-      return
-    end
-    local wait = (record.recall_tick or -math.huge) + state.RECALL_COOLDOWN - game.tick
-    if wait > 0 then
-      player.create_local_flying_text{text = {"duo-stars-gui.recall-cooldown", math.ceil(wait / 60)}, create_at_cursor = true}
-      return
-    end
-    if vehicle.surface ~= character.surface or vehicle.get_driver() then
-      player.create_local_flying_text{text = {"duo-stars-gui.recall-none"}, create_at_cursor = true}
-      return
-    end
-    local position = character.surface.find_non_colliding_position(vehicle.name, character.position, 20, 0.5)
-    if position and vehicle.teleport(position) then
-      record.recall_tick = game.tick
     end
   end,
 }

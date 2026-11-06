@@ -1,29 +1,35 @@
--- Shared duo state and lookups used by the roles, bonuses and powers modules.
+-- Shared Duo state and lookups (docs/DUO.md) for the roles, aura, bonuses,
+-- zones and powers modules.
+--
+-- Actors: the gameplay runs on "actors", one per character that plays a role:
+-- every connected player with a character, plus test actors (characters the
+-- selftest registers through the remote interface, with no player). An actor
+-- is {key, player (nil for a test actor), character, force, role, partner_key}.
+-- Records (storage.duo.players[key]) hold the role, cooldowns and shield.
+
+local config = require("prototypes.tiers.config")
+local projects = require("lib.projects")
 
 local state = {}
 
-state.ROLES = {"engineer", "logistician", "pilot"}
-
--- Permanent role bonuses, before mastery and synergy.
-state.ROLE_BONUS = {
-  engineer = {crafting = 1.0},
-  logistician = {running = 0.3, inventory = 40},
-  pilot = {},
-}
-
-state.RETRAINING_COOLDOWN = 10 * 60 * 60 -- 10 minutes
-state.RECALL_COOLDOWN = 2 * 60 * 60      -- 2 minutes
+state.DUO = config.duo
+state.ROLES = config.duo.roles
+state.MAX_LINK = #config.duo.link_research
 
 function state.root()
-  storage.duo = storage.duo or {players = {}, lab_bonus = {}}
-  return storage.duo
+  storage.duo = storage.duo or {}
+  local root = storage.duo
+  root.players = root.players or {}
+  root.lab_bonus = root.lab_bonus or {}
+  root.test_actors = root.test_actors or {}
+  return root
 end
 
---- Per-player record: role, second_role, support_role, timers, last vehicle.
-function state.player(index)
+--- Per-actor record (a player index or a test actor key).
+function state.player(key)
   local root = state.root()
-  root.players[index] = root.players[index] or {}
-  return root.players[index]
+  root.players[key] = root.players[key] or {}
+  return root.players[key]
 end
 
 function state.rng()
@@ -32,76 +38,59 @@ function state.rng()
   return root.rng
 end
 
---- True if the player holds `role` as main or second role.
-function state.has_role(index, role)
-  local record = state.player(index)
-  return record.role == role or record.second_role == role
+function state.researched(force, name)
+  local technology = force.technologies[name]
+  return technology ~= nil and technology.researched
+end
+
+--- Lien level of a force: 0 to 3.
+function state.lien(force)
+  local level = 0
+  for i = 1, state.MAX_LINK do
+    if state.researched(force, "duo-stars-link-" .. i) then level = i else break end
+  end
+  return level
+end
+
+--- True once the Duo lighthouse project is finished.
+function state.lighthouse(force)
+  return state.researched(force, projects.bonus("duo-lighthouse"))
+end
+
+--- The aura values at the force's Lien level ({lien, radius, zone, crafting,
+--- running, regen, shield}); radius and zone are math.huge for the whole planet.
+function state.link(force)
+  local lien = state.lien(force)
+  local entry = config.duo.link[lien + 1]
+  return {
+    lien = lien,
+    radius = entry.radius or math.huge,
+    zone = entry.zone or math.huge,
+    crafting = entry.crafting,
+    running = entry.running,
+    regen = entry.regen,
+    shield = entry.shield * (state.lighthouse(force) and projects.LIGHTHOUSE.shield or 1),
+  }
+end
+
+--- Cooldown of an ability in ticks (the Duo lighthouse halves it).
+function state.cooldown(force, power)
+  local seconds = config.duo.powers[power].cooldown
+  if state.lighthouse(force) then seconds = seconds / projects.LIGHTHOUSE.cooldown_divisor end
+  return math.floor(seconds * 60 + 0.5)
 end
 
 --- The other player of the duo: the first other player of the same force,
 --- preferring one who is connected.
 function state.partner(player)
   local fallback
-  for _, other in pairs(game.players) do
-    if other.index ~= player.index and other.force == player.force then
+  for _, other in pairs(player.force.players) do
+    if other.index ~= player.index then
       if other.connected then return other end
       fallback = fallback or other
     end
   end
   return fallback
-end
-
-function state.is_solo(player)
-  return state.partner(player) == nil
-end
-
-function state.researched(force, name)
-  local technology = force.technologies[name]
-  return technology ~= nil and technology.researched
-end
-
---- Highest researched level of a numbered technology series ("name-1", "name-2"...).
-function state.level(force, name, max)
-  local level = 0
-  for i = 1, max do
-    if state.researched(force, name .. "-" .. i) then level = i else break end
-  end
-  return level
-end
-
---- Duo research hooks (the technologies are added in a later phase; until then
---- the defaults apply).
-function state.link_radius(force)
-  return ({30, 60, 120, math.huge, math.huge})[state.level(force, "duo-stars-link", 5)] or 30
-end
-
-function state.link_bonus(force)
-  return ({0.25, 0.35, 0.45, 0.6, 0.75})[state.level(force, "duo-stars-link", 5)] or 0.25
-end
-
-function state.link_everywhere(force)
-  return state.level(force, "duo-stars-link", 5) >= 5
-end
-
-function state.mastery_multiplier(force)
-  return 1 + 0.5 * state.level(force, "duo-stars-mastery", 3)
-end
-
----------------------------------------------------------------- distance
-
--- Duo powers at a distance: the Link level that unlocks each one, its cost in
--- duo energy and its cooldown in seconds (see scripts/duo/distance.lua).
-state.DISTANCE = {
-  remote_actions = {link = 1},             -- machine actions cast on another planet
-  eye = {link = 1, cost = 0, cooldown = 20},
-  parcel = {link = 1, cost = 1, cooldown = 60},
-  watch = {link = 2},                      -- Watch: Twin shield on the partner's base when it is attacked
-}
-state.DISTANCE_ORDER = {"eye", "parcel", "watch"}
-
-function state.distance_unlocked(force, power)
-  local entry = state.DISTANCE[power]
-  return entry ~= nil and state.level(force, "duo-stars-link", 5) >= entry.link
 end
 
 --- Where the player's body is: in remote view, `surface` and `position` are
@@ -117,6 +106,75 @@ end
 --- "[gps=x,y,surface]" rich text, clickable in chat.
 function state.gps(position, surface)
   return string.format("[gps=%d,%d,%s]", math.floor(position.x), math.floor(position.y), surface.name)
+end
+
+function state.valid_character(character)
+  return character ~= nil and character.valid
+end
+
+---------------------------------------------------------------- actors
+
+local function player_actor(player)
+  local character = player.character
+  if not (player.connected and state.valid_character(character)) then return nil end
+  local partner = state.partner(player)
+  return {key = player.index, player = player, character = character, force = player.force,
+    role = state.player(player.index).role, partner_key = partner and partner.index}
+end
+
+local function test_actor(key, test)
+  return {key = key, character = test.character, force = test.character.force,
+    role = state.player(key).role, partner_key = test.partner}
+end
+
+--- The actor of a player, nil without a character.
+function state.actor_of_player(player)
+  return player_actor(player)
+end
+
+--- The actor of a key (player index or test key), nil if it has no character.
+function state.actor(key)
+  if type(key) == "number" then
+    local player = game.get_player(key)
+    return player and player_actor(player)
+  end
+  local test = state.root().test_actors[key]
+  if not (test and state.valid_character(test.character)) then return nil end
+  return test_actor(key, test)
+end
+
+--- Every actor: connected players with a character, then test actors.
+function state.actors()
+  local list = {}
+  for _, player in pairs(game.connected_players) do
+    local actor = player_actor(player)
+    if actor then table.insert(list, actor) end
+  end
+  local root = state.root()
+  for key, test in pairs(root.test_actors) do
+    if state.valid_character(test.character) then
+      table.insert(list, test_actor(key, test))
+    else
+      root.test_actors[key] = nil
+    end
+  end
+  return list
+end
+
+--- The actor that controls `character`, nil if none.
+function state.actor_of_character(character)
+  local player = character.player
+  if player then return player_actor(player) end
+  for key, test in pairs(state.root().test_actors) do
+    if test.character == character then return state.actor(key) end
+  end
+  return nil
+end
+
+--- Selftest: registers `character` as a test actor `key` (a string) with a
+--- partner key (another test actor) or nil; a nil character removes it.
+function state.set_test_actor(key, character, partner)
+  state.root().test_actors[key] = character and {character = character, partner = partner} or nil
 end
 
 return state

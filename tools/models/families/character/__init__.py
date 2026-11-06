@@ -3,7 +3,7 @@
 one is loaded through the thin family modules that use it).
 
 A look is a full character (body, armour, cape, weapon) in 3 stages. Duo
-Stars has one look per role (families/armor_engineer.py, armor_logistician.py,
+Stars has one look per role (families/armor_logistician.py for the valkyrie,
 armor_pilot.py); armour `duo-stars-armor-<role>-<level>` (levels 1 to 6)
 shows stage 1 at levels 1-2, stage 2 at 3-4 and stage 3 at 5-6
 (prototypes/looks/character.lua). Stage 3 armours fly: they also get the

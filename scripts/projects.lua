@@ -15,7 +15,7 @@
 --
 -- Scripted bonuses: Planetary rampart (walls, gates and turrets heal after
 -- a few seconds without damage; an alert when Nauvis is attacked while no
--- player stands on it). Duo lighthouse: scripts/duo/actions.lua and distance.lua.
+-- player stands on it). Duo lighthouse: scripts/duo/powers.lua and aura.lua.
 --
 -- storage.projects:
 --   progress   force index -> project name -> {stage = k, crafts = n, done = bool}
