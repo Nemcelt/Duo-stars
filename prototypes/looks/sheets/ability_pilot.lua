@@ -3,6 +3,30 @@
 return {
   [1] = {
     parts = {
+      atelier = {
+        animation_speed = 0.5,
+        frame = {112, 96},
+        frame_count = 48,
+        height = 96,
+        line_length = 8,
+        loop = true,
+        passes = {"glow"},
+        scale = 0.5,
+        shift = {0, -1},
+        width = 112,
+      },
+      ["atelier-under"] = {
+        animation_speed = 0.5,
+        frame = {64, 64},
+        frame_count = 48,
+        height = 64,
+        line_length = 8,
+        loop = true,
+        passes = {"color", "glow"},
+        scale = 1,
+        shift = {0, 0},
+        width = 64,
+      },
       boost = {
         animation_speed = 0.5,
         frame = {112, 184},

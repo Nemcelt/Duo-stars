@@ -11,6 +11,10 @@ player, both of an effect with the same frames and speed):
   scan-under                    one-shot 40 frames, 0.9 s: a ticked ring
                                 widens evenly on the ground to 4.5 tiles and
                                 fades (kept quiet: small steps per frame)
+  atelier, atelier-under        loop 48 frames, 1.6 s (Atelier express, fast
+                                hand crafting): a gear of light turning slowly
+                                round the chest, sparks rising from the hands,
+                                a faint ticked ring on the ground
   overcharge, overcharge-under  loop 24 frames, 1 s: arcs crackle over the
                                 body inside two orbiting rings and a faint aura;
                                 a flickering ring on the ground
@@ -322,11 +326,54 @@ def overcharge_under(cv, f, n=24):
         cv.line(bolt(rng, p0, p1, 0.3, 3), 0.018, CORE, 0.9)
 
 
+def ellipse_point(cx, cy, rx, ry, a):
+    return cx + rx * math.cos(a), cy + ry * math.sin(a)
+
+
+def atelier_over(cv, f, n=48):
+    """A gear of light turning slowly round the chest (1/12 turn per loop:
+    its 12 teeth make it seamless) and a few sparks drifting up from the hands."""
+    rot = 2 * math.pi / 12 * f / n
+    cx, cy, rx, ry = 0, -0.95, 0.52, 0.17
+    pts = [ellipse_point(cx, cy, rx, ry, 2 * math.pi * i / 64) for i in range(65)]
+    for i, (p, q) in enumerate(zip(pts, pts[1:])):
+        front = 0.45 + 0.55 * max(0, math.sin(2 * math.pi * (i + 0.5) / 64))  # the near half brighter
+        cv.seg(p, q, 0.014, BLUE, 0.5 * front)
+    for i in range(12):
+        a = 2 * math.pi * i / 12 + rot
+        front = 0.4 + 0.6 * max(0, math.sin(a))
+        cv.seg(ellipse_point(cx, cy, rx, ry, a), ellipse_point(cx, cy, rx * 1.16, ry * 1.16, a), 0.018,
+               CORE, 0.8 * front)
+    # sparks: each lives a fixed part of the loop, so they repeat seamlessly
+    for k in range(7):
+        u = (f / n + k / 7) % 1.0
+        side = -1 if k % 2 else 1
+        x = side * (0.22 + 0.05 * (k % 3)) + 0.06 * math.sin(2 * math.pi * (u + k * 0.3))
+        y = -0.8 - 0.55 * u
+        life = math.sin(math.pi * u) ** 2
+        cv.dot((x, y), 0.02, RED if k == 3 else CORE, 0.9 * life)
+
+
+def atelier_under(cv, f, n=48):
+    """A faint ground ring with ticks turning the other way, breathing a little."""
+    rot = -2 * math.pi / 12 * f / n
+    breath = 0.85 + 0.15 * math.cos(2 * math.pi * f / n)
+    cv.ring((0, 0), 0.72, 0.025, BLUE, 0.45 * breath)
+    for i in range(12):
+        a = 2 * math.pi * i / 12 + rot
+        cv.seg((0.6 * math.cos(a), 0.6 * math.sin(a)), (0.68 * math.cos(a), 0.68 * math.sin(a)), 0.02, CORE,
+               0.5 * breath)
+
+
 def box(r):
     return (-r, -r, r, r)
 
 
 EFFECTS = {
+    "atelier": (0.5, True, 48, {
+        "atelier-under": (box(1.0), 32, atelier_under, 0.8, 0.4),
+        "atelier": ((-0.875, -1.75, 0.875, -0.25), 64, atelier_over, 0.0, 0.0),
+    }),
     # name: animation_speed, loop, frames, {part: (box, px per tile, draw, colour gain, colour max)}
     "boost": (0.5, False, 24, {
         "boost-under": (box(2.625), 32, boost_under, 1.3, 0.75),
