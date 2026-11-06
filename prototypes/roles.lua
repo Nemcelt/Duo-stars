@@ -64,9 +64,9 @@ end
 
 -- Ability keys (scripts/duo/powers.lua).
 data:extend({
-  {type = "custom-input", name = "duo-stars-power-role", key_sequence = "CONTROL + 1", consuming = "game-only"},
-  {type = "custom-input", name = "duo-stars-power-beacon", key_sequence = "CONTROL + 2", consuming = "game-only"},
-  {type = "custom-input", name = "duo-stars-power-beacon-place", key_sequence = "SHIFT + CONTROL + 2",
+  {type = "custom-input", name = "duo-stars-power-role", key_sequence = "F1", consuming = "game-only"},
+  {type = "custom-input", name = "duo-stars-power-beacon", key_sequence = "F2", consuming = "game-only"},
+  {type = "custom-input", name = "duo-stars-power-beacon-place", key_sequence = "SHIFT + F2",
     consuming = "game-only"},
-  {type = "custom-input", name = "duo-stars-power-ping", key_sequence = "CONTROL + 3", consuming = "game-only"},
+  {type = "custom-input", name = "duo-stars-power-ping", key_sequence = "F3", consuming = "game-only"},
 })

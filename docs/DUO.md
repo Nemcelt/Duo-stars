@@ -75,6 +75,6 @@ Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le re
 - **Choix du rôle** : un écran à deux grandes cartes, qui dit que le choix est définitif et demande de confirmer.
   Il s'ouvre dès que le joueur a un personnage au sol et aucun autre écran devant (le choix de planète d'un add-on
   passe donc toujours avant ; Duo Stars ne connaît pas l'add-on).
-- **Touches** : capacité de rôle Ctrl+1, repère Ctrl+2 (poser : Maj+Ctrl+2), ping Ctrl+3.
+- **Touches** : capacité de rôle F1, repère F2 (poser : Maj+F2), ping F3.
 - **Explications** : 3 entrées dans les Astuces du jeu (Le Duo, Les rôles, L'aura et le Lien), et des infobulles
   avec les chiffres partout.

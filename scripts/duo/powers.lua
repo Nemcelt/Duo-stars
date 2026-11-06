@@ -3,8 +3,8 @@
 --   atelier  pilot (Express workshop): hand crafting x5 for 30 s
 --   beacon   both: place a beacon anywhere, then come back to it (same planet)
 --   ping     both: mark a spot for the partner, on the map and in the world
--- Keys: Ctrl+1 (role ability), Ctrl+2 (beacon: return; Shift+Ctrl+2: place),
--- Ctrl+3 (ping). The Duo lighthouse halves the cooldowns.
+-- Keys: F1 (role ability), F2 (beacon: return; Shift+F2: place),
+-- F3 (ping). The Duo lighthouse halves the cooldowns.
 --
 --   powers.list(player), powers.cast(player, id, opts) for the HUD.
 
