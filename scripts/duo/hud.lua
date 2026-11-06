@@ -12,9 +12,10 @@ local hud = {}
 
 local NAME = "duo_stars_hud"
 local INFO_WIDTH = 158
--- Gap between the strip and the bottom right corner of the screen (GUI px):
--- right of the shortcut bar, a little above its top.
-local CORNER = {right = 10, bottom = 150}
+-- Where the strip sits by default (GUI px): just above the shortcut bar, its
+-- left edge on the bar's left edge, i.e. right of the quickbar, which is
+-- centred at the bottom of the screen.
+local ABOVE_SHORTCUTS = {from_centre = 210, bottom = 92}
 local COLORS = {
   ready = {r = 0.36, g = 0.84, b = 0.46},
   cooldown = {r = 0.95, g = 0.58, b = 0.2},
@@ -221,13 +222,15 @@ local function size(compact, count)
   return 12 + 10 + 8 + 48 + 8 + INFO_WIDTH + 8 + 52 * count, 82
 end
 
--- Where the strip goes when the player has not moved it: the bottom right
--- corner of the screen, right of the shortcut bar.
+-- Where the strip goes when the player has not moved it: right above the
+-- shortcut bar (kept on screen on narrow screens).
 local function default_location(player, width, height)
   local scale, resolution = player.display_scale, player.display_resolution
+  local x = resolution.width / 2 + ABOVE_SHORTCUTS.from_centre * scale
+  x = math.min(x, resolution.width - width * scale)
   return {
-    x = math.max(0, math.floor(resolution.width - (width + CORNER.right) * scale)),
-    y = math.max(0, math.floor(resolution.height - (height + CORNER.bottom) * scale)),
+    x = math.max(0, math.floor(x)),
+    y = math.max(0, math.floor(resolution.height - (height + ABOVE_SHORTCUTS.bottom) * scale)),
   }
 end
 

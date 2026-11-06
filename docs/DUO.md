@@ -69,7 +69,7 @@ Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le re
 
 ## 5. L'interface
 
-- **Pas de fenêtre à ouvrir.** Un petit bandeau toujours visible (en bas à droite, au-dessus de la barre de raccourcis ; on peut le déplacer) : le badge du rôle et son palier,
+- **Pas de fenêtre à ouvrir.** Un petit bandeau toujours visible (en bas, juste au-dessus de la barre de raccourcis ; on peut le déplacer) : le badge du rôle et son palier,
   les capacités (bouton, touche, recharge), l'état de l'aura (« Duo actif : +25 % » ou « Binôme à 63 cases »
   avec une flèche vers lui, ou « Binôme sur Vulcanus »).
 - **Choix du rôle** : un écran à deux grandes cartes, qui dit que le choix est définitif et demande de confirmer.
