@@ -3,6 +3,7 @@
 -- always derived from the current situation rather than accumulated.
 
 local state = require("scripts.duo.state")
+local abilities = require("scripts.duo.abilities")
 
 local bonuses = {}
 
@@ -65,6 +66,7 @@ function bonuses.compute(player)
     pilot = state.has_role(player.index, "pilot"),
     engineer = state.has_role(player.index, "engineer"),
     vehicle_repair = false,
+    together = is_together and true or false,
   }
 
   if is_together then
@@ -190,6 +192,7 @@ function bonuses.apply(player)
   if not player.connected then return end
   local result = bonuses.compute(player)
   update_character(player, result.pilot)
+  abilities.aura(player, result.together)
 
   local character = player.character
   if not (character and character.valid) then return end
@@ -228,6 +231,9 @@ bonuses.on_nth_tick = {
 bonuses.events = {
   [defines.events.on_player_respawned] = function(event)
     bonuses.apply(game.get_player(event.player_index))
+  end,
+  [defines.events.on_player_left_game] = function(event)
+    abilities.aura(game.get_player(event.player_index), false)
   end,
 }
 

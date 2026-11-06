@@ -12,6 +12,7 @@ local defense = require("scripts.defense")
 local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
 local role_armor = require("scripts.role-armor")
+local abilities = require("scripts.duo.abilities")
 
 local welcome = {
   events = {
@@ -49,6 +50,19 @@ events.register({
 
 -- For other mods and for tools/selftest.
 remote.add_interface("duo-stars", {
+  --- Plays the role ability effect `name` on a player (see scripts/duo/abilities.lua).
+  --- Returns true if it was drawn.
+  play_ability = function(player_index, name, opts)
+    return abilities.play(game.get_player(player_index), name, opts) ~= nil
+  end,
+  --- Names of the role ability effects.
+  ability_names = function()
+    return abilities.names()
+  end,
+  --- True while the Duo aura of the player is shown.
+  duo_aura_shown = function(player_index)
+    return abilities.aura_shown(game.get_player(player_index))
+  end,
   --- Runs a combined action's effect on `target` (an entity) without using charges.
   run_action = function(name, target)
     return actions.run_effect(name, target, target and target.force)
