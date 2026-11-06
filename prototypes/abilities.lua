@@ -55,7 +55,7 @@ for _, entry in ipairs(KEYS) do
   for name, part in pairs(parts or {}) do
     data:extend({animation(entry.key, name, part)})
     local effect = string.gsub(name, "%-under$", "")
-    local id = entry.key == "duo-aura" and "duo-aura" or (entry.prefix .. effect)
+    local id = entry.prefix .. effect
     local info = listed[id] or {}
     info[effect == name and "over" or "under"] = "duo-stars-" .. entry.key .. "-" .. name
     -- timing from the main part (or the ground part when there is no other)
