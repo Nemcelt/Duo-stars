@@ -32,7 +32,7 @@ Les règles :
 | Éthanol | Waxo | Pas d'« éthane » à côté : le gaz naturel donne des **LGN** (liquides de gaz naturel) |
 | Bobine | Ion (bobine ionique), Magneta (bobineuse, bobines de champ) | La pièce électrique s'appelle **stator** |
 | Relais | Waxo & Magneta (le Relais) | La fusée d'un relevé porte une **sonde de relevé** |
-| Bouclier | Action Bouclier jumelé | Le grand chantier de défense s'appelle **Rempart planétaire** |
+| Bouclier | Bouclier Duo (aura Duo) | Le grand chantier de défense s'appelle **Rempart planétaire** |
 | Balise | Balise du jeu (beacon, en français) | Pas de « balise » pour autre chose |
 | Cryogénique, fluorocétone | Aquilo (Space Age) | Le refroidissement de Nauvis passe par le **glycol** et une tour à eau |
 | Saumure | Duo Stars (Nauvis) ; saumure de lithium (Aquilo) | Déjà le cas ; on garde « saumure » seul pour celle de Nauvis |

@@ -36,7 +36,7 @@ toute la planète. Quand l'aura est active, la zone de chacun s'applique aussi a
 
 ## 2. Pour vous deux
 
-- **Balise de retour** : poser une balise (n'importe où), puis y revenir (même planète ; recharge 120 s).
+- **Repère de retour** : poser un repère (n'importe où), puis y revenir (même planète ; recharge 120 s).
 - **Ping** : marque un point sur la carte et dans le monde chez le binôme, avec un son (recharge 5 s).
 - **L'aura Duo** (section 3).
 - **Recherche à distance** : +20 % de vitesse de recherche quand vous êtes sur deux planètes différentes (gardé
@@ -65,7 +65,7 @@ Lien 3 = 1000 × rouge, vert, bleu, espace.
 
 ## 4. Seul
 
-Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, la balise. Pas d'aura, pas de ping.
+Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le repère. Pas d'aura, pas de ping.
 
 ## 5. L'interface
 
@@ -75,6 +75,6 @@ Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, la ba
 - **Choix du rôle** : un écran à deux grandes cartes, qui dit que le choix est définitif et demande de confirmer.
   Il s'ouvre dès que le joueur a un personnage au sol et aucun autre écran devant (le choix de planète d'un add-on
   passe donc toujours avant ; Duo Stars ne connaît pas l'add-on).
-- **Touches** : capacité de rôle Ctrl+1, balise Ctrl+2 (poser : Maj+Ctrl+2), ping Ctrl+3.
+- **Touches** : capacité de rôle Ctrl+1, repère Ctrl+2 (poser : Maj+Ctrl+2), ping Ctrl+3.
 - **Explications** : 3 entrées dans les Astuces du jeu (Le Duo, Les rôles, L'aura et le Lien), et des infobulles
   avec les chiffres partout.
