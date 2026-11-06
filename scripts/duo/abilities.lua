@@ -49,8 +49,9 @@ end
 
 --- What to draw on: {target, surface} of a player, a character or a spot.
 local function resolve(target)
-  if type(target) ~= "table" then return nil end
-  if target.object_name then
+  -- LuaPlayer and LuaEntity are userdata; a spot is a plain table
+  if type(target) ~= "table" and type(target) ~= "userdata" then return nil end
+  if type(target) == "userdata" or target.object_name then
     if not target.valid then return nil end
     local character = target.object_name == "LuaPlayer" and target.character or target
     if character and character.valid then return character, character.surface end
@@ -113,7 +114,8 @@ function abilities.aura(key, character, active)
     all[key] = nil
   end
   if wanted then
-    all[key] = {character = character, objects = abilities.play(character, "duo-aura")}
+    local objects = abilities.play(character, "duo-aura")
+    if objects then all[key] = {character = character, objects = objects} end
   end
 end
 

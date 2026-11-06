@@ -455,6 +455,15 @@ script.on_init(function()
   end
   local test = {}
 
+  -- The world the mission and reward checks below rely on: a working
+  -- machine, a powered network and a research in progress.
+  test.machine = place("assembling-machine-2", {40, 40})
+  test.machine.set_recipe("iron-gear-wheel")
+  test.engine = place("steam-engine", {60, 40})
+  place("small-electric-pole", {57, 40})
+  force.technologies["automation-science-pack"].researched = true
+  force.add_research("automation")
+
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))
 

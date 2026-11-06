@@ -41,9 +41,8 @@ function roles.choose_key(key, role)
   return true
 end
 
-local function role_armor()
-  return require("scripts.role-armor")
-end
+local armor = require("scripts.role-armor")
+local function role_armor() return armor end
 
 function roles.choose(player, role)
   if not roles.choose_key(player.index, role) then return false end
