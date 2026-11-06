@@ -1,6 +1,6 @@
-"""The logistician's armour: a light jade and gold valkyrie (character look,
-see families/character/__init__.py). Lighter and slimmer than the engineer:
-feathers and veils instead of a heavy cape.
+"""The valkyrie's armour: a light jade and gold valkyrie (character look,
+see families/character/__init__.py). Light and slim: feathers and veils
+instead of a heavy cape.
 
   stage 1 (levels 1-2)  jade plates over light leather, gold filigree, a
                         winged helm with a gold circlet, flowing hair, a
@@ -14,7 +14,6 @@ feathers and veils instead of a heavy cape.
 
 import numpy as np
 
-from .armor_engineer import mirror_arc, rimmed_band
 from .character import Look, body as body_mod, family, rig, shapes
 
 RUNE = (1.0, 0.84, 0.42)    # glowing gold runes
@@ -22,6 +21,26 @@ WING = (0.26, 0.92, 0.56)    # the mint light of the wings
 
 BREAST = ((0.198, 0.168, 0.222), (0, 0.0, 0.085))   # breastplate radii, centre (chest joint)
 HELM = ((0.108, 0.12, 0.125), (0, -0.008, 0.138))   # helm radii, centre (head joint)
+
+
+def mirror_arc(arc, s):
+    a0, a1 = arc
+    return (a0, a1) if s > 0 else (-a1, -a0)
+
+
+def rimmed_band(c, name, joint, p, profile, arc=None, sx=1.0, sy=1.0, rim=True, rim_mat=None, at=(0, 0, 0),
+                rot=(0, 0, 0), thickness=0.012, mat=None, mask=False, glow_rim=False, n=28, rim_r=0.008):
+    """A plate band (lathe), with a gold rim tube along its lower edge."""
+    obj = c.add(shapes.lathe(name, mat or p["enamel"], profile, at=at, rot=rot, sx=sx, sy=sy, n=n, arc=arc,
+                             thickness=thickness, cap=False), joint, mask=mask)
+    if rim:
+        g = np.array(obj["grid"])
+        line = g[-1]
+        centre = g.reshape(-1, 3).mean(axis=0) * np.array([1, 1, 0]) + line * np.array([0, 0, 1])
+        line = line + (line - centre) / (np.linalg.norm(line - centre, axis=1)[:, None] + 1e-9) * 0.004
+        c.add(shapes.tube(name + "_rim", rim_mat or p["gold"], line, rim_r, n=8, closed=arc is None), joint,
+              glow=glow_rim)
+    return obj
 
 
 def palette(c):

@@ -1,7 +1,7 @@
 """Game-like previews of a character look, from its raw renders (no need to
 run make.py first). Plain Python (Pillow, numpy):
 
-  python tools/models/families/character/preview.py armor-engineer [stage ...]
+  python tools/models/families/character/preview.py armor-pilot [stage ...]
 
 Writes in tools/models/build/families/<key>/:
   preview-<stage>.png   every direction of idle and running (and the others'

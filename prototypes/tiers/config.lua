@@ -104,8 +104,7 @@ config.locomotive_speed = {
 --   levels: stats of each level, after the vanilla armors (`base` is the
 --     armor copied for sounds and the interim look; grid = {width, height},
 --     nil for no grid; resistances = {type = {decrease, percent}}).
---   flavour: what each role adds on top (engineer: grid columns from the
---     first level with a grid; logistician: inventory slots; pilot:
+--   flavour: what each role adds on top (valkyrie: inventory slots; pilot:
 --     resistance percent, capped at 95, and flat physical decrease).
 --   research: cost of the technology that brings level N (none for level 1:
 --     the armor comes with the role), following the old armor researches.
@@ -115,7 +114,7 @@ local auto, logistic, chemical = "automation-science-pack", "logistic-science-pa
 local military, utility, space = "military-science-pack", "utility-science-pack", "space-science-pack"
 config.role_armor = {
   max_level = 6,
-  roles = {"engineer", "logistician", "pilot"},
+  roles = {"valkyrie", "pilot"},
   levels = {
     {base = "heavy-armor", inventory = 0,
       resistances = {physical = {6, 30}, explosion = {20, 30}, acid = {0, 40}, fire = {0, 30}}},
@@ -132,8 +131,7 @@ config.role_armor = {
       resistances = {physical = {10, 60}, acid = {0, 80}, explosion = {60, 60}, fire = {10, 80}}},
   },
   flavour = {
-    engineer = {grid_width = 2},
-    logistician = {inventory = 10},
+    valkyrie = {inventory = 10},
     pilot = {resistance_percent = 10, physical_decrease = 2},
   },
   research = {
@@ -162,6 +160,72 @@ config.role_armor = {
 function config.role_armor_name(role, level)
   return "duo-stars-armor-" .. role .. "-" .. level
 end
+
+-- The Duo (docs/DUO.md; scripts/duo, prototypes/duo.lua). Read in the control
+-- stage too: plain data only.
+--   link: the Duo aura and what it gives, without Lien (1) then Lien 1 to 3
+--     (2 to 4). radius: aura reach, zone: role zone radius, in tiles (false:
+--     the whole planet); crafting and running: speed bonus; regen: health per
+--     second; shield: Duo shield points.
+--   link_research: cost of each Lien level.
+--   stages: role armour level -> role stage.
+--   valkyrie / pilot: the role bonuses (scripts/duo/bonuses.lua, zones.lua).
+--   bonuses: the bonus list of each role, in order, for the tooltips
+--     (locale duo-stars-bonus.<key>).
+--   powers: cooldowns and durations in seconds.
+local auto_pack, logistic_pack, chemical_pack, space_pack =
+  "automation-science-pack", "logistic-science-pack", "chemical-science-pack", "space-science-pack"
+config.duo = {
+  roles = {"valkyrie", "pilot"},
+  link = {
+    {radius = 20, zone = 24, crafting = 0.15, running = 0.15, regen = 1, shield = 50},
+    {radius = 40, zone = 36, crafting = 0.25, running = 0.25, regen = 2, shield = 100},
+    {radius = 80, zone = 50, crafting = 0.35, running = 0.35, regen = 3, shield = 200},
+    {radius = false, zone = false, crafting = 0.5, running = 0.5, regen = 5, shield = 400},
+  },
+  link_research = {
+    {count = 100, time = 30, packs = {auto_pack}, prerequisites = {"automation-science-pack"}},
+    {count = 300, time = 30, packs = {auto_pack, logistic_pack, chemical_pack}, prerequisites = {"chemical-science-pack"}},
+    {count = 1000, time = 30, packs = {auto_pack, logistic_pack, chemical_pack, space_pack},
+      prerequisites = {"space-science-pack"}},
+  },
+  shield_recharge = 0.1,   -- share of the Duo shield recharged per second while the aura is on
+  remote_research = 0.2,   -- research speed while the two players are on different planets
+  stages = {1, 1, 2, 2, 3, 3},
+  valkyrie = {
+    crafting = 0.3,        -- Nimble hands
+    lumberjack = 0.5,      -- Lumberjack: extra wood and stone
+    machines = 0.25,       -- Foreman: zone speed of assemblers and furnaces
+    labs = 0.25,           -- Researcher: zone speed of labs
+    economy = 0.2,         -- Thrift: chance to get a hand craft's ingredients back
+  },
+  pilot = {
+    drills = 0.25,         -- Site manager: zone speed of mining drills
+    vehicle_speed = 0.3,   -- Pedal to the metal: car and tank
+    roboport = {radius = 1.5, charging = 2, robots = 1.5},  -- Swift robots
+    vehicle_damage = 0.4,  -- Armour plating: damage taken by the driven vehicle
+    vehicle_repair = 0.01, -- Mechanic: share of health repaired per second
+    shields = 0.5,         -- Charged shields
+  },
+  bonuses = {
+    valkyrie = {
+      {stage = 1, key = "valkyrie-crafting"}, {stage = 1, key = "valkyrie-lumberjack"},
+      {stage = 2, key = "valkyrie-machines"},
+      {stage = 3, key = "valkyrie-labs"}, {stage = 3, key = "valkyrie-economy"},
+    },
+    pilot = {
+      {stage = 1, key = "pilot-drills"}, {stage = 1, key = "pilot-ram"},
+      {stage = 2, key = "pilot-speed"}, {stage = 2, key = "pilot-robots"},
+      {stage = 3, key = "pilot-armor"}, {stage = 3, key = "pilot-mechanic"}, {stage = 3, key = "pilot-shields"},
+    },
+  },
+  powers = {
+    forge = {cooldown = 90, duration = 30, radius = 8, speed = 1.0},
+    atelier = {cooldown = 180, duration = 30, factor = 5},
+    beacon = {cooldown = 120},
+    ping = {cooldown = 5, marker = 20},  -- marker: seconds the map tag stays
+  },
+}
 
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}

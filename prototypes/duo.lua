@@ -1,11 +1,11 @@
--- Duo research and the hidden helpers behind combined actions and the twin
--- turret (see scripts/duo/actions.lua and scripts/twin-turret.lua).
+-- The Duo (docs/DUO.md): the Lien research, the hidden beacons behind the role
+-- zones and the Forge (scripts/duo/zones.lua), and the twin turret
+-- (scripts/twin-turret.lua). Numbers: config.duo (prototypes/tiers/config.lua).
 
 local graphics = require("lib.graphics")
+local config = require("prototypes.tiers.config")
 
-local auto, logistic, military, chemical, space =
-  "automation-science-pack", "logistic-science-pack", "military-science-pack", "chemical-science-pack", "space-science-pack"
-local planets = {"metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack"}
+local auto, logistic, military = "automation-science-pack", "logistic-science-pack", "military-science-pack"
 
 local function packs_of(list)
   local ingredients = {}
@@ -17,91 +17,53 @@ local function icon(file, size)
   return {{icon = file, icon_size = size or 256}}
 end
 
-local function duo_tech(name, icons, prerequisites, count, packs, description_key)
-  return {
-    type = "technology",
-    name = name,
-    icons = icons,
-    effects = {{type = "nothing", effect_description = {"duo-stars-effect." .. (description_key or name)}}},
-    prerequisites = prerequisites,
-    unit = {count = count, time = 30, ingredients = packs_of(packs)},
-  }
+---------------------------------------------------------------- Lien
+-- One research in 3 levels. Each effect line says what changes, with its own
+-- icon: aura reach, role zone, crafting and running, regeneration, Duo shield.
+local link = config.duo.link
+
+local EFFECT_ICONS = {
+  aura = {{icon = graphics.path("technology/families/tech-duo-link-1.png"), icon_size = 256}},
+  zone = {{icon = graphics.path("icons/families/beacon-1.png"), icon_size = 64}},
+  speed = {{icon = "__core__/graphics/icons/entity/character.png", icon_size = 64}},
+  regen = {{icon = "__base__/graphics/icons/fish.png", icon_size = 64}},
+  shield = {{icon = graphics.path("icons/families/item-energy-shield-equipment-1.png"), icon_size = 64}},
+}
+
+local function percent(value) return tostring(math.floor(value * 100 + 0.5)) end
+
+--- A "from -> to" effect line; `planet` keys are used when the new value is the whole planet.
+local function change(key, icon_key, from, to)
+  local description
+  if to == false then
+    description = {"duo-stars-effect.link-" .. key .. "-planet", tostring(from)}
+  else
+    description = {"duo-stars-effect.link-" .. key, tostring(from), tostring(to)}
+  end
+  return {type = "nothing", icons = EFFECT_ICONS[icon_key], use_icon_overlay_constant = false,
+    effect_description = description}
 end
 
-local duo_icon = icon(graphics.path("technology/duo-stars-duo.png"))
-
----------------------------------------------------------------- duo research
-local link_packs = {
-  {auto},
-  {auto, logistic},
-  {auto, logistic, chemical},
-  {auto, logistic, chemical, space},
-  {auto, logistic, chemical, space, planets[1], planets[2], planets[3]},
-}
-local link_prerequisites = {{"automation-science-pack"}, {"logistic-science-pack"}, {"chemical-science-pack"},
-  {"space-science-pack"}, {"metallurgic-science-pack", "electromagnetic-science-pack", "agricultural-science-pack"}}
-
--- Duo powers at a distance unlocked by each Link level (state.DISTANCE and
--- the Synchro action in scripts/duo): one more effect line in the tooltip.
-local link_distance = {[1] = true, [2] = true, [3] = true}
-
-for level = 1, 5 do
-  local prerequisites = table.deepcopy(link_prerequisites[level])
+for level = 1, #config.duo.link_research do
+  local cost = config.duo.link_research[level]
+  local before, after = link[level], link[level + 1]
+  local prerequisites = table.deepcopy(cost.prerequisites)
   if level > 1 then table.insert(prerequisites, "duo-stars-link-" .. (level - 1)) end
-  local technology = duo_tech("duo-stars-link-" .. level, duo_icon, prerequisites, 50 * level * level, link_packs[level])
-  if link_distance[level] then
-    table.insert(technology.effects, {type = "nothing", effect_description = {"duo-stars-effect.distance-link-" .. level}})
-  end
-  data:extend({technology})
-end
-
-local mastery_packs = {
-  {auto, logistic, chemical},
-  {auto, logistic, chemical, space},
-  {auto, logistic, chemical, space, planets[1], planets[2], planets[3]},
-}
-for level = 1, 3 do
-  local prerequisites = level == 1 and {"duo-stars-retraining", "chemical-science-pack"} or {"duo-stars-mastery-" .. (level - 1)}
-  data:extend({duo_tech("duo-stars-mastery-" .. level, duo_icon, prerequisites, 300 * level, mastery_packs[level])})
-end
-
-data:extend({
-  duo_tech("duo-stars-relief", duo_icon, {"military-science-pack"}, 150, {auto, logistic, military}),
-  duo_tech("duo-stars-shared-satchel", duo_icon, {"duo-stars-lumen-discovery"}, 300, {auto, logistic, chemical, space}),
-  duo_tech("duo-stars-double-skill", duo_icon, {"duo-stars-mastery-2", "cryogenic-science-pack"}, 1000,
-    {auto, logistic, chemical, space, planets[1], planets[2], planets[3], "cryogenic-science-pack"}),
-})
-
----------------------------------------------------------------- combined actions
--- Each action is unlocked by a cheap research; duo energy upgrades raise the
--- number of charges and shorten their recharge.
-local actions = {
-  {"overdrive", {"automation-science-pack"}, {auto}, "__base__/graphics/technology/automation-2.png"},
-  {"tandem-drilling", {"duo-stars-action-overdrive"}, {auto}, "__base__/graphics/technology/mining-productivity.png"},
-  {"eureka", {"logistic-science-pack"}, {auto, logistic}, "__base__/graphics/technology/research-speed.png"},
-  {"twin-shield", {"stone-wall", "logistic-science-pack"}, {auto, logistic}, "__base__/graphics/technology/stone-wall.png"},
-  {"rally-cry", {"military-science-pack"}, {auto, logistic, military}, "__base__/graphics/technology/military.png"},
-  {"combined-strike", {"military-science-pack", "chemical-science-pack"}, {auto, logistic, military, chemical}, "__base__/graphics/technology/military.png"},
-  {"synced-reactor", {"logistic-science-pack"}, {auto, logistic}, "__base__/graphics/technology/steam-power.png"},
-}
-for _, action in pairs(actions) do
-  local name, prerequisites, packs, file = action[1], action[2], action[3], action[4]
-  data:extend({duo_tech("duo-stars-action-" .. name, icon(file), prerequisites, 75, packs, "action-" .. name)})
-end
-
-local energy_packs = {{auto, logistic}, {auto, logistic, chemical}, {auto, logistic, chemical, space}}
-for level = 1, 3 do
-  local prerequisites = level == 1 and {"duo-stars-action-overdrive", "logistic-science-pack"} or {"duo-stars-duo-energy-" .. (level - 1)}
-  data:extend({duo_tech("duo-stars-duo-energy-" .. level, duo_icon, prerequisites, 150 * level, energy_packs[level], "duo-energy")})
-end
-
--- Drop vanilla prerequisites this game version does not have.
-for name, technology in pairs(data.raw.technology) do
-  if string.find(name, "^duo%-stars%-action%-") then
-    for i = #technology.prerequisites, 1, -1 do
-      if not data.raw.technology[technology.prerequisites[i]] then table.remove(technology.prerequisites, i) end
-    end
-  end
+  data:extend({{
+    type = "technology",
+    name = "duo-stars-link-" .. level,
+    icons = icon(graphics.path("technology/families/tech-duo-link-1.png")),
+    upgrade = true,
+    effects = {
+      change("aura", "aura", before.radius, after.radius),
+      change("zone", "zone", before.zone, after.zone),
+      change("speed", "speed", percent(before.crafting), after.crafting and percent(after.crafting)),
+      change("regen", "regen", before.regen, after.regen),
+      change("shield", "shield", before.shield, after.shield),
+    },
+    prerequisites = prerequisites,
+    unit = {count = cost.count, time = cost.time, ingredients = packs_of(cost.packs)},
+  }})
 end
 
 ---------------------------------------------------------------- hidden helpers
@@ -120,15 +82,13 @@ local function boost_module(name, speed)
   }
 end
 
-data:extend({
-  {type = "module-category", name = "duo-stars-boost", hidden = true},
-  boost_module("duo-stars-boost-x2", 1.0),
-  boost_module("duo-stars-boost-x3", 2.0),
-  {
-    -- Invisible beacon placed on a machine during Overdrive / Tandem drilling.
-    -- It only counts itself, so it never weakens the player's own beacons.
+--- Invisible beacon placed on one building (scripts/duo/zones.lua): it only
+--- reaches the building under it and only counts itself, so it never weakens
+--- the players' own beacons. One per bonus kind, so a building gets each once.
+local function boost_beacon(name)
+  return {
     type = "beacon",
-    name = "duo-stars-boost-beacon",
+    name = name,
     icons = icon("__base__/graphics/icons/beacon.png", 64),
     flags = hidden_flags,
     hidden = true,
@@ -145,9 +105,19 @@ data:extend({
     allowed_module_categories = {"duo-stars-boost"},
     beacon_counter = "same_type",
     profile = {1},
-  },
+  }
+end
+
+local zone_speed = config.duo.valkyrie.machines
+data:extend({
+  {type = "module-category", name = "duo-stars-boost", hidden = true},
+  -- Role zones: Foreman, Researcher and Site manager share one speed (+25 %).
+  boost_module("duo-stars-boost-zone", zone_speed),
+  boost_module("duo-stars-boost-forge", config.duo.powers.forge.speed),
+  boost_beacon("duo-stars-zone-beacon"),
+  boost_beacon("duo-stars-forge-beacon"),
   {
-    -- Invisible generator placed on an electric pole during Synced reactor.
+    -- Invisible generator placed on an electric pole by the Free power mission reward.
     type = "electric-energy-interface",
     name = "duo-stars-sync-generator",
     icons = icon("__base__/graphics/icons/steam-engine.png", 64),

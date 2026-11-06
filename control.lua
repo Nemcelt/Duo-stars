@@ -1,9 +1,11 @@
-local util = require("util")
 local events = require("lib.events")
 local difficulty = require("lib.difficulty")
-local actions = require("scripts.duo.actions")
-local distance = require("scripts.duo.distance")
 local duo_state = require("scripts.duo.state")
+local roles = require("scripts.duo.roles")
+local aura = require("scripts.duo.aura")
+local zones = require("scripts.duo.zones")
+local bonuses = require("scripts.duo.bonuses")
+local powers = require("scripts.duo.powers")
 local repair_turret = require("scripts.repair-turret")
 local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
@@ -23,8 +25,6 @@ local welcome = {
   },
 }
 
--- Modules handling the same GUI click run in this order: actions must run
--- before the role window, which rebuilds itself (and its buttons) on click.
 events.register({
   welcome,
   require("scripts.starter-kit"),
@@ -34,13 +34,11 @@ events.register({
   repair_turret,
   require("scripts.twin-turret"),
   require("scripts.adjustable-inserter"),
-  require("scripts.duo.bonuses"),
-  actions,
-  distance,
-  require("scripts.duo.extras"),
+  bonuses,
+  zones,
   require("scripts.duo.roles-gui"),
   role_armor,
-  require("scripts.duo.powers"),
+  powers,
   missions,
   projects,
   defense,
@@ -60,39 +58,52 @@ remote.add_interface("duo-stars", {
   ability_names = function()
     return abilities.names()
   end,
-  --- True while the Duo aura of the player is shown.
-  duo_aura_shown = function(player_index)
-    return abilities.aura_shown(game.get_player(player_index))
+  --- True while the Duo aura of the player (index, or a test actor key) is shown.
+  duo_aura_shown = function(key)
+    return abilities.aura_shown(key)
   end,
-  --- Runs a combined action's effect on `target` (an entity) without using charges.
-  run_action = function(name, target)
-    return actions.run_effect(name, target, target and target.force)
+  --- The Duo, for tools/selftest (no players there): "test actors" are
+  --- characters that play a role like a player (scripts/duo/state.lua).
+  --- Registers `character` as test actor `key` (a string), partnered with
+  --- the test actor `partner` (or nil); a nil character removes it.
+  duo_test_actor = function(key, character, partner)
+    duo_state.set_test_actor(key, character, partner)
   end,
-  --- Duo at a distance: the powers with their Link level, cost and cooldown,
-  --- and the reach of each combined action ("remote", "anywhere", "together", "local").
-  distance_powers = function()
-    local reach = {}
-    for name, definition in pairs(actions.DEFINITIONS) do reach[name] = definition.reach end
-    return {powers = util.table.deepcopy(duo_state.DISTANCE), reach = reach}
+  --- Chooses the role of a player (index) or test actor (key): true if set,
+  --- false when a role is already chosen (final) or unknown.
+  duo_choose_role = function(key, role)
+    local player = type(key) == "number" and game.get_player(key)
+    if player then return roles.choose(player, role) end
+    return roles.choose_key(key, role)
   end,
-  --- Duo at a distance: Twin shield at `position` on `surface` for `force`, as
-  --- Watch casts it, without charges. Returns the number of shielded entities.
-  run_shield_at = function(surface, position, force)
-    -- Surface and force by name, index or object.
-    if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
+  --- Runs the Duo tick now (aura, bonuses; the role zones when `with_zones`:
+  --- returns the number of buildings in a zone).
+  duo_tick = function(with_zones) return bonuses.tick(with_zones) end,
+  --- An actor's state: {role, stage, aura, shield, shield_max, distance,
+  --- crafting, running} (crafting and running: its character's modifiers).
+  duo_actor = function(key)
+    local actor = duo_state.actor(key)
+    if not actor then return nil end
+    local record = duo_state.player(key)
+    local active, _, distance = aura.of(actor)
+    return {role = actor.role, stage = roles.actor_stage(actor), aura = active, distance = distance,
+      shield = record.shield or 0, shield_max = duo_state.link(actor.force).shield,
+      crafting = actor.character.character_crafting_speed_modifier,
+      running = actor.character.character_running_speed_modifier}
+  end,
+  --- The Lien values of a force: {lien, radius, zone, crafting, running, regen, shield}.
+  duo_link = function(force)
     if type(force) == "string" or type(force) == "number" then force = game.forces[force] end
-    local spot = {surface = surface, position = position, force = force}
-    if not actions.run_effect("twin-shield", spot, spot.force) then return 0 end
-    local count = 0
-    for _, entity in pairs(spot.surface.find_entities_filtered{position = position, radius = 20, force = spot.force}) do
-      if not entity.destructible then count = count + 1 end
-    end
-    return count
+    return duo_state.link(force)
   end,
-  --- Duo at a distance: true if the player is a remote caster for `target`
-  --- (on another surface than the player's body).
-  is_remote = function(player_index, target)
-    return actions.is_remote(game.get_player(player_index), target)
+  --- True if the building has its role zone bonus now.
+  duo_zone_boosted = function(entity) return zones.boosted(entity) end,
+  --- Casts an ability ("forge", "atelier", "beacon", "ping") for a player or
+  --- test actor; opts.place = true places the beacon. True if cast.
+  duo_cast = function(key, id, opts)
+    local actor = duo_state.actor(key)
+    if not actor then return false end
+    return (powers.cast_actor(actor, id, opts))
   end,
   --- Number of repair and twin turrets the scripts are tracking.
   rescan_turrets = function()

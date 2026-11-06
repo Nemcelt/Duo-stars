@@ -1,14 +1,17 @@
 -- Role ability effects and the Duo aura, drawn on the player's character.
 --
 -- The effects (prototypes/abilities.lua) are only visuals: abilities wire
--- their gameplay elsewhere and call
---   abilities.play(player, "engineer-aegis", {seconds = 8})
+-- their gameplay elsewhere (scripts/duo/powers.lua) and call
+--   abilities.play(player, "valkyrie-forge", {seconds = 8})
+--   abilities.play({surface = surface, position = position}, "duo-ping")
 -- (also remote.call("duo-stars", "play_ability", player_index, name, opts)).
+-- The target is a player, a character (the effect follows it) or a spot.
 -- One-shot effects play once; looping ones play for `seconds`, or until
--- abilities.stop(handle) when no time is given.
+-- abilities.stop(handle) when no time is given. A missing effect draws
+-- nothing and returns nil.
 --
--- The Duo aura: a discreet ring under a player while the Duo bonus (being
--- together, see scripts/duo/bonuses.lua) is active. Refreshed every second.
+-- The Duo aura: a discreet ring under a character while its Duo aura is on
+-- (scripts/duo/aura.lua). Refreshed every second.
 --
 -- Test in game: /duo-ability <name> [seconds] (no name: the list).
 
@@ -29,12 +32,12 @@ function abilities.names()
   return names
 end
 
-local function draw(character, animation, info, under, ttl, tint)
+local function draw(target, surface, animation, info, under, ttl, tint)
   local speed = info.speed
   return rendering.draw_animation{
     animation = animation,
-    target = character,
-    surface = character.surface,
+    target = target,
+    surface = surface,
     render_layer = under and "lower-object-above-shadow" or "higher-object-under",
     animation_speed = speed,
     -- start on the first frame
@@ -44,14 +47,31 @@ local function draw(character, animation, info, under, ttl, tint)
   }
 end
 
---- Plays the effect `name` on `target` (a player or a character).
+--- What to draw on: {target, surface} of a player, a character or a spot.
+local function resolve(target)
+  if type(target) ~= "table" then return nil end
+  if target.object_name then
+    if not target.valid then return nil end
+    local character = target.object_name == "LuaPlayer" and target.character or target
+    if character and character.valid then return character, character.surface end
+    return nil
+  end
+  local surface = target.surface
+  if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
+  if not (surface and surface.valid and target.position) then return nil end
+  return target.position, surface
+end
+
+--- Plays the effect `name` on `target` (a player, a character, or
+--- {surface = LuaSurface|name, position = MapPosition}).
 --- opts: seconds (looping effects), tint.
 --- @return table|nil handle for abilities.stop, nil if nothing was drawn
 function abilities.play(target, name, opts)
   opts = opts or {}
-  local character = target and target.valid and (target.object_name == "LuaPlayer" and target.character or target)
   local info = list()[name]
-  if not (character and character.valid and info) then return nil end
+  if not info then return nil end
+  local anchor, surface = resolve(target)
+  if not anchor then return nil end
   local ttl
   if not info.loop then
     ttl = math.ceil(info.frame_count / info.speed)
@@ -59,8 +79,8 @@ function abilities.play(target, name, opts)
     ttl = math.ceil(opts.seconds * 60)
   end
   local handle = {}
-  if info.under then table.insert(handle, draw(character, info.under, info, true, ttl, opts.tint)) end
-  if info.over then table.insert(handle, draw(character, info.over, info, false, ttl, opts.tint)) end
+  if info.under then table.insert(handle, draw(anchor, surface, info.under, info, true, ttl, opts.tint)) end
+  if info.over then table.insert(handle, draw(anchor, surface, info.over, info, false, ttl, opts.tint)) end
   return handle
 end
 
@@ -79,27 +99,27 @@ local function auras()
   return storage.duo.auras
 end
 
---- Shows or hides the Duo aura of `player`.
-function abilities.aura(player, active)
+--- Shows or hides the Duo aura of the actor `key` (a player index or a
+--- test actor key) on its character.
+function abilities.aura(key, character, active)
   local all = auras()
-  local current = all[player.index]
-  local character = player.character
+  local current = all[key]
   local wanted = active and character and character.valid and not character.vehicle and list()["duo-aura"]
   if current then
     local alive = current.character and current.character.valid and current.character == character
     for _, object in pairs(current.objects) do alive = alive and object.valid end
     if wanted and alive then return end
     abilities.stop(current.objects)
-    all[player.index] = nil
+    all[key] = nil
   end
   if wanted then
-    all[player.index] = {character = character, objects = abilities.play(character, "duo-aura")}
+    all[key] = {character = character, objects = abilities.play(character, "duo-aura")}
   end
 end
 
---- True while the Duo aura of `player` is drawn.
-function abilities.aura_shown(player)
-  local current = auras()[player.index]
+--- True while the Duo aura of the actor `key` is drawn.
+function abilities.aura_shown(key)
+  local current = auras()[key]
   return current ~= nil and current.objects[1] ~= nil and current.objects[1].valid
 end
 

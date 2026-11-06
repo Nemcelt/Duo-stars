@@ -11,7 +11,7 @@ rendered by tools/models/make.py):
 
 Needs Factorio installed (vanilla sprites are read from its data folder) and
 Pillow + numpy:  python -m pip install pillow numpy
-Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons|ores]
+Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons|ores|roles]
 The output is deterministic; re-run after changing a palette.
 """
 
@@ -1171,10 +1171,19 @@ def make_repair_tower():
 # ---------------------------------------------------------------- role badges
 
 ROLES = {
-    "engineer": (255, 160, 50),
-    "logistician": (80, 160, 255),
-    "pilot": (235, 75, 70),
+    "valkyrie": (40, 168, 122),   # jade, like her armour
+    "pilot": (52, 86, 190),       # night blue
 }
+
+
+def feather(cx, cy, length, width, angle, n=24):
+    """Points of a pointed ellipse (a feather) rotated by `angle`."""
+    pts = []
+    for i in range(n):
+        t = i / n * 2 * math.pi
+        x, y = math.cos(t) * length / 2, math.sin(t) * width / 2 * abs(math.cos(t / 2)) ** 0.3
+        pts.append((cx + x * math.cos(angle) - y * math.sin(angle), cy + x * math.sin(angle) + y * math.cos(angle)))
+    return pts
 
 
 def gear(d, cx, cy, r_out, r_in, teeth, color, hole, background):
@@ -1192,17 +1201,15 @@ def role_emblem(role, S):
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     white, clear, c = (250, 250, 250, 255), (0, 0, 0, 0), S / 2
-    if role == "engineer":  # gear and wrench
-        gear(d, c - S * 0.08, c - S * 0.08, S * 0.25, S * 0.19, 9, white, S * 0.08, clear)
-        draw_wrench(d, c + S * 0.1, c + S * 0.1, S * 0.74, clear, clear, angle=0.785)  # gap around the wrench
-        draw_wrench(d, c + S * 0.1, c + S * 0.1, S * 0.62, white, clear, angle=0.785)
-    elif role == "logistician":  # crate on the move
-        d.polygon([(c - S * 0.04, c - S * 0.32), (c + S * 0.22, c - S * 0.19), (c - S * 0.04, c - S * 0.06), (c - S * 0.3, c - S * 0.19)], fill=white)
-        d.polygon([(c - S * 0.3, c - S * 0.19), (c - S * 0.04, c - S * 0.06), (c - S * 0.04, c + S * 0.24), (c - S * 0.3, c + S * 0.11)], fill=(214, 222, 234, 255))
-        d.polygon([(c - S * 0.04, c - S * 0.06), (c + S * 0.22, c - S * 0.19), (c + S * 0.22, c + S * 0.11), (c - S * 0.04, c + S * 0.24)], fill=(178, 190, 208, 255))
-        d.line([(c - S * 0.17, c - S * 0.255), (c + S * 0.09, c - S * 0.125)], fill=clear, width=int(S * 0.03))
-        d.polygon([(c + S * 0.02, c + S * 0.29), (c + S * 0.24, c + S * 0.29), (c + S * 0.24, c + S * 0.2), (c + S * 0.38, c + S * 0.33),
-                   (c + S * 0.24, c + S * 0.46), (c + S * 0.24, c + S * 0.37), (c + S * 0.02, c + S * 0.37)], fill=white)
+    if role == "valkyrie":  # a pair of wings around a gold spear point
+        for side in (-1, 1):
+            for k, (length, angle) in enumerate(((0.33, -0.75), (0.29, -0.35), (0.23, 0.05))):
+                ang = angle if side > 0 else math.pi - angle   # 0 points right (y grows downwards)
+                rx, ry = c + side * S * 0.07, c - S * 0.06 + S * 0.06 * k
+                fx, fy = rx + math.cos(ang) * S * length / 2, ry + math.sin(ang) * S * length / 2
+                d.polygon(feather(fx, fy, S * length, S * 0.11, ang), fill=white)
+        d.polygon([(c, c - S * 0.36), (c + S * 0.07, c - S * 0.12), (c, c + S * 0.34), (c - S * 0.07, c - S * 0.12)],
+                  fill=(255, 214, 120, 255))
     elif role == "pilot":  # steering wheel
         R, w = S * 0.3, S * 0.07
         d.ellipse((c - R, c - R, c + R, c + R), outline=white, width=int(w))
@@ -1238,10 +1245,6 @@ def role_badge(role, size=128):
 def make_roles():
     for role in ROLES:
         save(role_badge(role, 128), f"gui/role-{role}.png", "role " + role)
-    tech = Image.new("RGBA", (512, 512), (0, 0, 0, 0))  # Retraining: the three badges
-    for role, pos in zip(ROLES, ((128, 24), (8, 248), (248, 248))):
-        tech.alpha_composite(role_badge(role, 256), pos)
-    save(mipmaps(tech, 256), "technology/duo-stars-retraining.png", "retraining (tech)")
 
 
 # ------------------------------------------------------------------- missions
@@ -1587,7 +1590,7 @@ def main():
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
     ap.add_argument("--tier-preview", help="draw a few families at tiers 1 to 6 as the game does")
-    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores"],
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores", "roles"],
                     help="build one group only (missions needs no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
@@ -1615,6 +1618,10 @@ def main():
         make_satellite_graphics()
         if args.preview:
             make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
+    if args.only == "roles":
+        make_roles()
         print("graphics written to", OUT)
         return
     if args.only == "tiers":

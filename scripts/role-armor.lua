@@ -1,7 +1,7 @@
 -- Role armor: every player with a role wears duo-stars-armor-<role>-<level>,
 -- where the level is 1 + the Role armor research of the force. The armor is
 -- never crafted and stays in the armor slot:
---   * picking a role gives it; changing role (Retraining) or researching a
+--   * picking a role gives it (the choice is final); researching a
 --     level swaps it for the new one, moving the equipment of the grid;
 --   * taken off by hand, it goes straight back into the slot;
 --   * on death the corpse keeps the worn armor and its equipment; the player

@@ -13,6 +13,189 @@ local function count(surface, names)
   return found
 end
 
+-- The Duo (docs/DUO.md), with test actors: characters that play a role like a
+-- player (no players on a test map). Layout, x from the spot: the valkyrie A
+-- at 0, the pilot B at 18 (aura on, base reach 20); an assembler at 4 (A's
+-- zone and Forge), a lab at -4 (stage 2: no lab bonus yet), an assembler at 38
+-- (only in A's zone through B), an assembler at 80 (out of every zone), a
+-- drill at -12 (B's zone through A).
+local function duo_checks(test)
+  local force = game.forces.player
+  local function duo(name, ...) return remote.call("duo-stars", name, ...) end
+
+  -- Prototypes: the Lien, the keys, nothing of the old system.
+  local link_ok, link_text = true, {}
+  for level, expected in pairs({[1] = {100, 1}, [2] = {300, 3}, [3] = {1000, 4}}) do
+    local technology = prototypes.technology["duo-stars-link-" .. level]
+    if not technology then
+      link_ok = false
+    else
+      local with_icons = 0
+      for _, effect in pairs(technology.effects) do
+        if effect.type == "nothing" then with_icons = with_icons + 1 end
+      end
+      local count = technology.research_unit_count
+      local packs = #technology.research_unit_ingredients
+      table.insert(link_text, string.format("Lien %d: %d effects, %d x %d packs", level, with_icons, count, packs))
+      if with_icons ~= 5 or packs ~= expected[2] then link_ok = false end
+    end
+  end
+  report(link_ok and prototypes.technology["duo-stars-link-4"] == nil,
+    "Lien 1-3 list their 5 effects (" .. table.concat(link_text, "; ") .. ")")
+  local inputs = {"duo-stars-power-role", "duo-stars-power-beacon", "duo-stars-power-beacon-place", "duo-stars-power-ping"}
+  local inputs_ok = true
+  for _, name in pairs(inputs) do inputs_ok = inputs_ok and prototypes.custom_input[name] ~= nil end
+  report(inputs_ok, "the four Duo keys exist")
+  local old = {"duo-stars-retraining", "duo-stars-mastery-1", "duo-stars-relief", "duo-stars-shared-satchel",
+    "duo-stars-double-skill", "duo-stars-action-overdrive", "duo-stars-duo-energy-1"}
+  local left = {}
+  for _, name in pairs(old) do
+    if prototypes.technology[name] then table.insert(left, name) end
+  end
+  if prototypes.item["duo-stars-armor-engineer-1"] then table.insert(left, "duo-stars-armor-engineer-1") end
+  if prototypes.custom_input["duo-stars-recall"] then table.insert(left, "duo-stars-recall") end
+  report(#left == 0, "the old Duo system is gone" .. (#left > 0 and (": " .. table.concat(left, ", ")) or ""))
+  report(prototypes.equipment["duo-stars-swift-personal-roboport-equipment"] ~= nil
+    and prototypes.equipment["duo-stars-charged-energy-shield-equipment"] ~= nil
+    and prototypes.equipment["duo-stars-charged-energy-shield-equipment"].get_shield() >= 74,
+    "pilot equipment variants exist (Swift robots, Charged shields)")
+
+  -- Lien radius, from the research.
+  local radii = {}
+  for level = 0, 3 do
+    for i = 1, 3 do force.technologies["duo-stars-link-" .. i].researched = i <= level end
+    local link = duo("duo_link", force.name)
+    table.insert(radii, link.radius == math.huge and "planet" or tostring(link.radius))
+  end
+  for i = 1, 3 do force.technologies["duo-stars-link-" .. i].researched = false end
+  report(table.concat(radii, ",") == "20,40,80,planet", "the aura reach grows with the Lien (" .. table.concat(radii, ", ") .. ")")
+
+  -- The test ground.
+  local surface = game.surfaces.nauvis
+  local spot = {x = -300, y = 300}
+  surface.request_to_generate_chunks(spot, 4)
+  surface.force_generate_chunk_requests()
+  local floor = {}
+  for x = -30, 100 do
+    for y = -15, 15 do table.insert(floor, {name = "concrete", position = {spot.x + x, spot.y + y}}) end
+  end
+  surface.set_tiles(floor, true)
+  for _, entity in pairs(surface.find_entities_filtered{area = {{spot.x - 30, spot.y - 15}, {spot.x + 100, spot.y + 15}}}) do
+    if entity.valid and entity.type ~= "character" then entity.destroy() end
+  end
+  local function at(dx, dy) return {spot.x + dx, spot.y + dy} end
+  local function machine(name, dx, dy)
+    local entity = surface.create_entity{name = name, position = at(dx, dy), force = force}
+    if entity and entity.type == "assembling-machine" then entity.set_recipe("iron-gear-wheel") end
+    return entity
+  end
+  test.duo_near = machine("assembling-machine-2", 4, 4)
+  test.duo_lab = machine("lab", -4, 4)
+  test.duo_through = machine("assembling-machine-2", 38, 4)
+  test.duo_far = machine("assembling-machine-2", 80, 4)
+  for x = -14, -10 do
+    for y = -2, 2 do surface.create_entity{name = "iron-ore", position = at(x, y), amount = 10000} end
+  end
+  test.duo_drill = machine("electric-mining-drill", -12, 0)
+
+  local a = surface.create_entity{name = "character", position = at(0, 0), force = force}
+  local b = surface.create_entity{name = "character", position = at(18, 0), force = force}
+  test.duo_a, test.duo_b = a, b
+  duo("duo_test_actor", "test-a", a, "test-b")
+  duo("duo_test_actor", "test-b", b, "test-a")
+
+  -- Role choice: once, final.
+  local chosen = duo("duo_choose_role", "test-a", "valkyrie")
+  local again = duo("duo_choose_role", "test-a", "pilot")
+  local unknown = duo("duo_choose_role", "test-c", "engineer")
+  duo("duo_choose_role", "test-b", "pilot")
+  report(chosen and not again and not unknown and duo("duo_actor", "test-a").role == "valkyrie",
+    "a role is chosen once and the choice is final")
+
+  -- Stages follow the role armour.
+  remote.call("duo-stars", "role_armor_wear", a, "valkyrie", 1)
+  remote.call("duo-stars", "role_armor_wear", b, "pilot", 1)
+  local stage_1 = duo("duo_actor", "test-a").stage
+  remote.call("duo-stars", "role_armor_wear", a, "valkyrie", 3)
+  local stage_2 = duo("duo_actor", "test-a").stage
+  report(stage_1 == 1 and stage_2 == 2, "the role stage follows the armour (level 1: " .. stage_1 .. ", level 3: " .. stage_2 .. ")")
+
+  -- Together: the aura and its bonuses; the zones.
+  local zoned = duo("duo_tick", true)
+  local actor_a, actor_b = duo("duo_actor", "test-a"), duo("duo_actor", "test-b")
+  report(actor_a.aura and actor_b.aura and math.abs(actor_a.crafting - 0.45) < 0.001
+    and math.abs(actor_a.running - 0.15) < 0.001 and math.abs(actor_b.crafting - 0.15) < 0.001,
+    string.format("together, the aura gives its bonuses (valkyrie crafting %+.2f, running %+.2f; pilot crafting %+.2f)",
+      actor_a.crafting, actor_a.running, actor_b.crafting))
+  local boosted = function(entity) return duo("duo_zone_boosted", entity) end
+  report(boosted(test.duo_near) and not boosted(test.duo_far) and not boosted(test.duo_lab),
+    "the valkyrie's zone reaches the machine in range, not the one out of range nor a lab at stage 2 ("
+      .. tostring(zoned) .. " in zones)")
+  report(boosted(test.duo_through) and boosted(test.duo_drill),
+    "with the aura on, each zone also works around the partner (machine and drill)")
+
+  -- Apart: no aura.
+  b.teleport(at(30, -8))
+  duo("duo_tick", false)
+  local apart = duo("duo_actor", "test-b")
+  force.technologies["duo-stars-link-1"].researched = true
+  duo("duo_tick", false)
+  local with_link = duo("duo_actor", "test-b")
+  force.technologies["duo-stars-link-1"].researched = false
+  b.teleport(at(18, 0))
+  report(not apart.aura and with_link.aura, string.format("31 tiles apart, the aura is off, and on with Lien 1 (%.0f tiles)",
+    apart.distance or -1))
+
+  -- Duo shield: recharges while together, then takes the damage first.
+  for _ = 1, 10 do duo("duo_tick", false) end
+  local before = duo("duo_actor", "test-a")
+  a.damage(20, "enemy", "physical")
+  local after = duo("duo_actor", "test-a")
+  report(before.shield >= 49 and a.health >= a.max_health - 0.01 and after.shield < before.shield,
+    string.format("the Duo shield absorbs damage (shield %.0f -> %.0f, health %.0f / %.0f)", before.shield, after.shield,
+      a.health, a.max_health))
+  a.health = a.max_health - 50
+  duo("duo_tick", false)
+  report(a.health > a.max_health - 50, string.format("the aura regenerates (%.0f / %.0f)", a.health, a.max_health))
+  a.health = a.max_health
+
+  -- Abilities.
+  report(duo("duo_cast", "test-a", "forge") and not duo("duo_cast", "test-a", "forge")
+    and surface.count_entities_filtered{name = "duo-stars-forge-beacon", position = test.duo_near.position, radius = 1} == 1,
+    "Forge boosts the machine nearby, then waits for its cooldown")
+  report(not duo("duo_cast", "test-b", "forge"), "the pilot cannot use the Forge")
+  report(duo("duo_cast", "test-b", "atelier"), "Express workshop is cast")
+  local workshop = duo("duo_actor", "test-b")
+  report(math.abs(workshop.crafting - ((1 + 0.15) * 5 - 1)) < 0.001,
+    string.format("Express workshop: hand crafting x5 (modifier %+.2f)", workshop.crafting))
+  local placed = duo("duo_cast", "test-b", "beacon", {place = true})
+  b.teleport(at(30, 8))
+  local back = duo("duo_cast", "test-b", "beacon")
+  local dx, dy = b.position.x - (spot.x + 18), b.position.y - spot.y
+  report(placed and back and dx * dx + dy * dy < 4 and not duo("duo_cast", "test-b", "beacon"),
+    string.format("the return beacon brings the pilot back (%.1f tiles off), then waits", math.sqrt(dx * dx + dy * dy)))
+
+  -- Battering ram: the pilot's car takes no impact damage.
+  local car = surface.create_entity{name = "car", position = at(18, -8), force = force}
+  car.set_driver(b)
+  local health = car.health
+  car.damage(100, "enemy", "impact")
+  report(car.health >= health - 0.01, string.format("the pilot's car takes no impact damage (%.0f -> %.0f)", health, car.health))
+  car.set_driver(nil)
+  car.destroy()
+  b.teleport(at(18, 0))  -- together again for the runtime checks
+end
+
+local function duo_runtime(test)
+  local near, far = test.duo_near, test.duo_far
+  report(near and near.valid and near.speed_bonus >= 1.24 and far and far.valid and far.speed_bonus < 0.01,
+    string.format("zone and Forge speed the machine up (speed bonus %.2f near, %.2f far)",
+      near and near.valid and near.speed_bonus or -1, far and far.valid and far.speed_bonus or -1))
+  local drill = test.duo_drill
+  report(drill and drill.valid and drill.speed_bonus >= 0.24,
+    string.format("the pilot's zone speeds the drill up (speed bonus %.2f)", drill and drill.valid and drill.speed_bonus or -1))
+end
+
 script.on_init(function()
   local nauvis = game.surfaces.nauvis
   nauvis.request_to_generate_chunks({0, 0}, 16)
@@ -263,8 +446,8 @@ script.on_init(function()
   end
   report(math.abs(rocket_bonus - 1) < 0.001, "rocket cost levels give +100 % productivity (" .. rocket_bonus .. ")")
 
-  -- Combined actions, run directly through the remote interface (no players
-  -- on a test map). Effects that need a few ticks are checked in on_nth_tick.
+  -- Buildings and Duo checks, run directly through the remote interface (no
+  -- players on a test map). Effects that need a few ticks are checked in on_nth_tick.
   local force = game.forces.player
   local function place(name, position)
     nauvis.set_tiles({{name = "concrete", position = position}}, true)
@@ -272,68 +455,8 @@ script.on_init(function()
   end
   local test = {}
 
-  test.machine = place("assembling-machine-2", {40, 40})
-  test.machine.set_recipe("iron-gear-wheel")
-  report(remote.call("duo-stars", "run_action", "overdrive", test.machine), "overdrive places its beacon")
-
-  test.engine = place("steam-engine", {60, 40})
-  place("small-electric-pole", {57, 40})
-  report(remote.call("duo-stars", "run_action", "synced-reactor", test.engine), "synced reactor places its generator")
-
-  force.technologies["automation-science-pack"].researched = true
-  force.add_research("automation")
-  report(remote.call("duo-stars", "run_action", "eureka", test.machine) and force.research_progress >= 0.09,
-    "eureka advances the current research")
-
-  test.turret = place("gun-turret", {80, 40})
-  test.wall = place("stone-wall", {82, 40})
-  remote.call("duo-stars", "run_action", "twin-shield", test.turret)
-  report(not test.wall.destructible, "twin shield makes nearby buildings invulnerable")
-
-  local before = force.get_ammo_damage_modifier("bullet")
-  remote.call("duo-stars", "run_action", "rally-cry", test.turret)
-  report(force.get_ammo_damage_modifier("bullet") >= before + 0.49, "rally cry raises damage")
-
-  -- Duo at a distance: shortcuts, Link effects, reach table, and actions cast
-  -- on another surface (as a partner's planet seen through remote view).
-  report(prototypes.custom_input["duo-stars-parcel"] ~= nil and prototypes.custom_input["duo-stars-eye"] ~= nil,
-    "the Emergency parcel and Duo's eye shortcuts exist")
-  local link_effects = {}
-  for level = 1, 3 do table.insert(link_effects, #prototypes.technology["duo-stars-link-" .. level].effects) end
-  report(link_effects[1] == 2 and link_effects[2] == 2 and link_effects[3] == 2,
-    "Link 1 to 3 list their distance powers (" .. table.concat(link_effects, ", ") .. " effects)")
-  local distance = remote.call("duo-stars", "distance_powers")
-  report(distance.powers.eye.link == 1 and distance.powers.parcel.link == 1 and distance.powers.watch.link == 2
-    and distance.powers.remote_actions.link == 1, "distance powers are unlocked by Link 1 and 2")
-  report(distance.reach.overdrive == "remote" and distance.reach["twin-shield"] == "remote"
-    and distance.reach.synchro == "anywhere" and distance.reach["rally-cry"] == "together",
-    "each combined action says how far it works")
-
-  local far = game.create_surface("duo-stars-selftest-far")
-  far.request_to_generate_chunks({0, 0}, 2)
-  far.force_generate_chunk_requests()
-  local floor = {}
-  for x = -20, 20 do
-    for y = -10, 10 do table.insert(floor, {name = "concrete", position = {x, y}}) end
-  end
-  far.set_tiles(floor, true)
-  for _, entity in pairs(far.find_entities_filtered{area = {{-20, -10}, {20, 10}}}) do
-    if entity.valid and entity.type ~= "character" then entity.destroy() end
-  end
-  test.far_machine = far.create_entity{name = "assembling-machine-2", position = {-10, 0}, force = force}
-  test.far_machine.set_recipe("iron-gear-wheel")
-  report(remote.call("duo-stars", "run_action", "overdrive", test.far_machine)
-    and far.count_entities_filtered{name = "duo-stars-boost-beacon"} == 1, "overdrive works on another surface")
-  far.create_entity{name = "gun-turret", position = {10, 0}, force = force}
-  test.far_wall = far.create_entity{name = "stone-wall", position = {13, 0}, force = force}
-  local shielded = remote.call("duo-stars", "run_shield_at", far.name, {x = 10, y = 0}, force.name)
-  report(shielded >= 2 and not test.far_wall.destructible,
-    "Watch's Twin shield protects a spot on another surface (" .. shielded .. " buildings)")
-
-  local mining_before, labs_before = force.mining_drill_productivity_bonus, force.laboratory_speed_modifier
-  report(remote.call("duo-stars", "run_action", "synchro", test.machine)
-    and force.mining_drill_productivity_bonus >= mining_before + 0.49 and force.laboratory_speed_modifier >= labs_before + 0.49,
-    "synchro speeds up mining and labs")
+  local duo_ok, duo_error = pcall(duo_checks, test)
+  report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))
 
   test.repair = place("duo-stars-repair-turret-1", {100, 40})
   test.repair.get_inventory(defines.inventory.roboport_material).insert{name = "repair-pack", count = 10}
@@ -499,7 +622,7 @@ script.on_init(function()
   -- the equipment and the inventory; legacy armors in chests are refunded.
   do
     local force = game.forces.player
-    local roles = {"engineer", "logistician", "pilot"}
+    local roles = {"valkyrie", "pilot"}
     local missing, grows, flight = {}, true, true
     for _, role in pairs(roles) do
       local last = 0
@@ -516,16 +639,14 @@ script.on_init(function()
         end
       end
     end
-    report(#missing == 0 and grows and flight, "role armors: 3 roles x 6 levels, grids only grow, flight from level 5"
+    report(#missing == 0 and grows and flight, "role armors: 2 roles x 6 levels, grids only grow, flight from level 5"
       .. (#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or ""))
     if #missing == 0 then
-      local engineer, logistician, pilot = prototypes.item["duo-stars-armor-engineer-4"],
-        prototypes.item["duo-stars-armor-logistician-4"], prototypes.item["duo-stars-armor-pilot-4"]
-      report(engineer.equipment_grid.width > logistician.equipment_grid.width
-        and logistician.get_inventory_size_bonus() > engineer.get_inventory_size_bonus()
-        and pilot.resistances.physical.percent > engineer.resistances.physical.percent,
-        string.format("role flavour: engineer grid %d wide, logistician +%d slots, pilot %.0f %% physical",
-          engineer.equipment_grid.width, logistician.get_inventory_size_bonus(), pilot.resistances.physical.percent * 100))
+      local valkyrie, pilot = prototypes.item["duo-stars-armor-valkyrie-4"], prototypes.item["duo-stars-armor-pilot-4"]
+      report(valkyrie.get_inventory_size_bonus() > pilot.get_inventory_size_bonus()
+        and pilot.resistances.physical.percent > valkyrie.resistances.physical.percent,
+        string.format("role flavour: valkyrie +%d slots, pilot %.0f %% physical",
+          valkyrie.get_inventory_size_bonus(), pilot.resistances.physical.percent * 100))
     end
 
     local crafted = {}
@@ -582,7 +703,7 @@ script.on_init(function()
     report(given == "duo-stars-armor-pilot-1", "a character without armor gets its role armor (" .. tostring(given) .. ")")
     slot.clear()
 
-    -- A legacy power armor with equipment becomes the engineer armor 3, equipment in place.
+    -- A legacy power armor with equipment becomes the valkyrie armor 3, equipment in place.
     slot.set_stack{name = "power-armor"}
     local grid = slot.grid or slot.create_grid()
     grid.put{name = "solar-panel-equipment", position = {0, 0}}
@@ -600,32 +721,29 @@ script.on_init(function()
       return table.concat(list, " "), energy
     end
     local before = equipment_summary()
-    local worn = remote.call("duo-stars", "role_armor_wear", character, "engineer", 3)
+    local worn = remote.call("duo-stars", "role_armor_wear", character, "valkyrie", 3)
     local after, energy = equipment_summary()
-    report(worn == "duo-stars-armor-engineer-3" and after == before and math.abs(energy - stored) < 1,
-      "power armor becomes engineer armor 3 with its equipment in place (" .. after .. ")")
+    report(worn == "duo-stars-armor-valkyrie-3" and after == before and math.abs(energy - stored) < 1,
+      "power armor becomes valkyrie armor 3 with its equipment in place (" .. after .. ")")
 
     -- Level up: same equipment in the bigger grid.
-    worn = remote.call("duo-stars", "role_armor_wear", character, "engineer", 4)
+    worn = remote.call("duo-stars", "role_armor_wear", character, "valkyrie", 4)
     after = equipment_summary()
-    report(worn == "duo-stars-armor-engineer-4" and after == before, "engineer armor 3 -> 4 keeps the equipment")
+    report(worn == "duo-stars-armor-valkyrie-4" and after == before, "valkyrie armor 3 -> 4 keeps the equipment")
 
-    -- Role change to a narrower grid: the equipment in the engineer's extra
-    -- columns moves elsewhere or comes back as an item.
-    slot.grid.put{name = "solar-panel-equipment", position = {slot.grid.width - 1, 0}}
+    -- The other role's armor of the same level: same grid, same equipment.
     local main = character.get_inventory(defines.inventory.character_main)
-    worn = remote.call("duo-stars", "role_armor_wear", character, "logistician", 4)
-    local in_grid = slot.grid.count("solar-panel-equipment")
-    local in_inventory = main.get_item_count("solar-panel-equipment")
-    report(worn == "duo-stars-armor-logistician-4" and in_grid + in_inventory == 2 and slot.grid.count("battery-equipment") == 1,
-      "engineer -> logistician keeps every equipment (" .. in_grid .. " solar in the grid, " .. in_inventory .. " as items)")
+    worn = remote.call("duo-stars", "role_armor_wear", character, "pilot", 4)
+    after = equipment_summary()
+    report(worn == "duo-stars-armor-pilot-4" and after == before, "valkyrie -> pilot armor keeps every equipment")
 
     -- Smaller inventory bonus with a full inventory: nothing is lost (spilled at worst).
+    remote.call("duo-stars", "role_armor_wear", character, "valkyrie", 4)
     main.clear()
     local size_before = #main
     main.insert{name = "iron-plate", count = size_before * prototypes.item["iron-plate"].stack_size}
     local plates = main.get_item_count("iron-plate")
-    remote.call("duo-stars", "role_armor_wear", character, "engineer", 4)
+    remote.call("duo-stars", "role_armor_wear", character, "pilot", 4)
     local kept = main.get_item_count("iron-plate")
     local spilled = 0
     for _, entity in pairs(surface.find_entities_filtered{type = "item-entity", position = spot, radius = 20}) do
@@ -676,13 +794,7 @@ script.on_nth_tick(300, function()
   test.done = true
   lines = {}
 
-  report(test.machine.valid and test.machine.speed_bonus >= 0.99,
-    "overdrive doubles the machine speed (speed bonus " .. (test.machine.valid and test.machine.speed_bonus or -1) .. ")")
-  report(test.far_machine.valid and test.far_machine.speed_bonus >= 0.99,
-    "overdrive on another surface doubles the machine speed (speed bonus "
-    .. (test.far_machine.valid and test.far_machine.speed_bonus or -1) .. ")")
-  local generators = game.surfaces.nauvis.find_entities_filtered{name = "duo-stars-sync-generator"}
-  report(#generators == 1 and generators[1].power_production > 0, "synced reactor generator produces power")
+  duo_runtime(test)
   local ok, err = pcall(remote.call, "duo-stars", "rescan_turrets")
   report(ok, "repair turret rescan runs" .. (ok and "" or (": " .. tostring(err))))
   local repair_count = remote.call("duo-stars", "tracked_turrets")
@@ -959,7 +1071,7 @@ script.on_nth_tick(300, function()
     for _, name in pairs(names) do
       if remote.call("duo-stars", "play_ability", character, name, {seconds = 1}) then drawn = drawn + 1 end
     end
-    report(#names >= 9 and drawn == #names, "every role ability effect draws on a character (" .. drawn .. " / " .. #names .. ")")
+    report(#names >= 6 and drawn == #names, "every role ability effect draws on a character (" .. drawn .. " / " .. #names .. ")")
     report(not remote.call("duo-stars", "play_ability", character, "no-such-effect"), "an unknown ability effect draws nothing")
     character.destroy()
   end

@@ -1,6 +1,6 @@
 """Research pictures that are not an item: still lifes of the research's
 subject. Shared motifs: a glowing red gear gem for productivity, the Duo
-pair of stars (amber and blue) for the combined actions."""
+pair of stars (amber and blue) for the Duo researches."""
 
 import math
 import random
@@ -511,98 +511,21 @@ def flask_rack(m):
             fn(m)
 
 
-# ---------------------------------------------------------------- the combined actions
+# ---------------------------------------------------------------- the Duo
 
-@picture("tech-action-overdrive", (10, 30))
-def action_overdrive(m):
-    """A gear struck by two bolts, amber and blue: a machine at double speed."""
+@picture("tech-duo-link", (10, 25))
+def duo_link(m):
+    """The Lien: two rings, amber and blue, linked like a chain, under the Duo
+    stars, with a bright thread between them."""
     p = P(m)
-    with group(m, (0, 0.1, 0.5), (math.pi / 2, 0, 0)):
-        materials.iron_gear(m)
-    bolt = [(-0.04, 0.2), (0.08, 0.2), (0.01, 0.03), (0.09, 0.03), (-0.08, -0.22), (-0.02, -0.03), (-0.1, -0.03)]
-    for x, material in ((-0.2, p["duo_star"]), (0.2, p["duo_blue_star"])):
-        prism([(1.6 * a, 1.6 * b) for a, b in bolt], -0.03, 0.03, (x, -0.15, 0.5), material, (math.pi / 2, 0, 0), 0.01)
-    glow_light(m, (0, -0.5, 0.5), AMBER_GLOW, 10)
-    rim(m, 60)
-
-
-@picture("tech-action-tandem-drilling", (10, 25))
-def action_tandem_drilling(m):
-    """Two drill bits side by side, amber and blue collars."""
-    p = P(m)
-    for x, collar in ((-0.22, p["amber"]), (0.22, p["blue_paint"])):
-        with group(m, (x, 0, 0.35), (0, 0, 0)):
-            m.cone(0.13, 0.0, 0.35, (0, 0, -0.17), p["steel"], rotation=(math.pi, 0, 0))
-            m.cyl(0.13, 0.45, (0, 0, 0.22), p["dark_steel"])
-            tube(m, helix(0.13, -0.3, 0.42, 3.5, 14), 0.025, p["steel"])
-            m.cyl(0.16, 0.08, (0, 0, 0.5), collar)
-            m.cyl(0.06, 0.15, (0, 0, 0.6), p["steel"])
-    with group(m, (0, 0.05, -0.05), (0, 0, 0), 1.0):
-        ore_pile(m, mat("ore_iron", (0.35, 0.38, 0.45), 0.3, 0.6, noise=0.4), 7, 0.5, 11, 0.15)
-    duo(m, (0, -0.25, 1.0), 0.11)
-
-
-@picture("tech-action-eureka", (10, 25))
-def action_eureka(m):
-    """A flask bursting with light: research done at once."""
-    science.chemical(m)
-    burst = lit("eureka_burst", (1.0, 0.85, 0.45), 3)
-    spark(m, (0, 0, 1.15), 0.4, burst, rays=10, seed=12)
-    duo(m, (0, -0.3, 1.15), 0.1)
-    glow_light(m, (0, -0.3, 1.1), (1.0, 0.85, 0.45), 15)
-
-
-@picture("tech-action-twin-shield", (10, 25))
-def action_twin_shield(m):
-    """Two overlapping energy shields, amber and blue."""
-    p = P(m)
-    for x, y, color, frame in ((-0.18, 0.05, AMBER_GLOW, p["amber"]), (0.18, -0.08, BLUE_GLOW, p["blue_paint"])):
-        outline = [(0, 0.45), (0.32, 0.36), (0.32, 0.0), (0, -0.4), (-0.32, 0.0), (-0.32, 0.36)]
-        prism(outline, -0.03, 0.03, (x, y, 0.5), frame, (math.pi / 2, 0, 0), bevel=0.02)
-        prism([(a * 0.82, b * 0.82) for a, b in outline], -0.045, 0.045, (x, y - 0.005, 0.51),
-              lit("shield_" + str(x), color, 0.9), (math.pi / 2, 0, 0), bevel=0.01)
-        glow_light(m, (x, y - 0.4, 0.5), color, 8)
+    # the amber link faces the viewer; the blue one is turned about the vertical so they interlock
+    m.torus(0.24, 0.05, (-0.15, 0, 0.42), p["amber"], (math.pi / 2, 0, 0))
+    m.torus(0.24, 0.05, (0.15, 0, 0.42), p["blue_paint"], (math.pi / 2, 0, 0.75))
+    m.torus(0.24, 0.014, (-0.15, -0.045, 0.42), p["gold"], (math.pi / 2, 0, 0))
+    thread = lit("link_thread", (1.0, 0.9, 0.7), 0.9)
+    tube(m, [(-0.42, -0.06, 0.42), (-0.2, -0.12, 0.52), (0.0, -0.14, 0.42), (0.2, -0.12, 0.32), (0.42, -0.06, 0.42)],
+         0.01, thread)
+    duo(m, (0, -0.15, 0.82), 0.09)
+    glow_light(m, (-0.2, -0.5, 0.45), AMBER_GLOW, 6)
+    glow_light(m, (0.2, -0.5, 0.45), BLUE_GLOW, 6)
     rim(m, 50)
-
-
-@picture("tech-action-rally-cry", (10, 25))
-def action_rally_cry(m):
-    """A banner carrying the Duo stars."""
-    p = P(m)
-    m.cyl(0.03, 1.3, (-0.35, 0, 0.65), p["steel"], vertices=16)
-    m.sphere(0.06, (-0.35, 0, 1.32), p["gold"])
-    cloth = mat("banner", (0.55, 0.08, 0.05), 0.0, 0.7, noise=0.2)
-    with group(m, (0.0, 0, 0.95), (0, 0, 0)):
-        for k in range(6):  # a waving cloth in strips
-            x = -0.32 + 0.12 * k
-            m.box((0.125, 0.03, 0.5), (x, 0.04 * math.sin(k * 1.1), -0.02 * k), cloth, 0.005, rotation=(0, 0, 0.3 * math.cos(k * 1.1)))
-        m.box((0.74, 0.04, 0.04), (0.0, 0, 0.26), p["gold"], 0.01)
-    duo(m, (0.0, -0.08, 0.88), 0.13)
-    rim(m, 60)
-
-
-@picture("tech-action-combined-strike", (10, 25))
-def action_combined_strike(m):
-    """An artillery shell falling on a target, under the Duo stars."""
-    with group(m, (0, 0, 0.1), (0, -0.4, 0), 0.8):
-        ammo.artillery_shell(m)
-    ring = lit("target_ring", (1.0, 0.25, 0.12), 1.8)
-    m.torus(0.45, 0.025, (0, 0, 0.02), ring)
-    m.torus(0.25, 0.02, (0, 0, 0.02), ring)
-    duo(m, (0.15, -0.2, 1.1), 0.12)
-
-
-@picture("tech-action-synced-reactor", (10, 30))
-def action_synced_reactor(m):
-    """Two power cores, amber and blue, joined by an arc."""
-    p = P(m)
-    for x, color, name in ((-0.3, AMBER_GLOW, "a"), (0.3, BLUE_GLOW, "b")):
-        m.cyl(0.2, 0.12, (x, 0, 0.06), p["dark_steel"], vertices=32)
-        m.cyl(0.15, 0.5, (x, 0, 0.37), p["clear"], vertices=32)
-        m.cyl(0.11, 0.46, (x, 0, 0.37), lit("core_" + name, color, 1.2), vertices=32)
-        for z in (0.14, 0.62):
-            m.torus(0.15, 0.025, (x, 0, z), p["gold"])
-        m.cyl(0.07, 0.08, (x, 0, 0.66), p["steel"])
-        glow_light(m, (x, -0.35, 0.4), color, 10)
-    arc = lit("sync_arc", (1.0, 0.95, 0.85), 3)
-    tube(m, [(-0.3, 0, 0.7), (-0.15, 0, 0.88), (0.0, -0.02, 0.82), (0.15, 0, 0.9), (0.3, 0, 0.7)], 0.02, arc)

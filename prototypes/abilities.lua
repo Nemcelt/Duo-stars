@@ -12,14 +12,16 @@
 -- Every effect becomes an animation "duo-stars-<key>-<effect>[-under]", and
 -- the mod-data "duo-stars-abilities" lists them for the control stage:
 --   [name] = {over = animation, under = animation, frame_count, speed, loop}
--- with name "<role>-<effect>" (ability-<role> sheets) or "duo-aura".
+-- with name "<prefix><effect>": "valkyrie-" for the ability-logistician sheets
+-- (the valkyrie's look keeps its art key), "pilot-" for ability-pilot, and for
+-- duo-aura the part "aura" is "duo-aura" and any other is "duo-<effect>"
+-- (duo-beacon, duo-recall, duo-ping).
 -- An effect whose sheets are missing is simply not listed.
 
 local looks = require("prototypes.looks.kit")
 
 local KEYS = {
-  {key = "ability-engineer", prefix = "engineer-"},
-  {key = "ability-logistician", prefix = "logistician-"},
+  {key = "ability-logistician", prefix = "valkyrie-"},
   {key = "ability-pilot", prefix = "pilot-"},
   {key = "duo-aura", prefix = "duo-"},
 }
@@ -55,7 +57,7 @@ for _, entry in ipairs(KEYS) do
   for name, part in pairs(parts or {}) do
     data:extend({animation(entry.key, name, part)})
     local effect = string.gsub(name, "%-under$", "")
-    local id = entry.key == "duo-aura" and "duo-aura" or (entry.prefix .. effect)
+    local id = entry.prefix .. effect  -- "duo-" .. "aura" is the aura itself
     local info = listed[id] or {}
     info[effect == name and "over" or "under"] = "duo-stars-" .. entry.key .. "-" .. name
     -- timing from the main part (or the ground part when there is no other)
