@@ -12,8 +12,9 @@ local hud = {}
 
 local NAME = "duo_stars_hud"
 local INFO_WIDTH = 158
--- Space kept free at the bottom right for the game's shortcut bar (GUI px).
-local SHORTCUT_BAR = {right = 12, bottom = 118}
+-- Gap between the strip and the bottom right corner of the screen (GUI px):
+-- right of the shortcut bar, a little above its top.
+local CORNER = {right = 10, bottom = 150}
 local COLORS = {
   ready = {r = 0.36, g = 0.84, b = 0.46},
   cooldown = {r = 0.95, g = 0.58, b = 0.2},
@@ -212,15 +213,21 @@ local function add_power(parent, view, power, solo, compact)
   view.powers[power.id] = {button = button, bar = bar}
 end
 
--- Where the strip goes when the player has not moved it: its bottom right
--- corner just above the shortcut bar. The size is estimated from the layout.
-local function default_location(player, compact, count)
-  local width = 24 + 12 + 48 + (compact and 0 or (8 + INFO_WIDTH)) + 8 + count * (compact and 44 or 52)
-  local height = compact and 72 or 96
+-- The strip's size (GUI px), fixed from its layout so that it can be placed
+-- exactly: frame padding 6, handle 10, badge 48, info column, 52 px per
+-- ability (40 px buttons 4 px apart when folded), 8 px between parts.
+local function size(compact, count)
+  if compact then return 12 + 10 + 8 + 48 + 8 + 44 * count, 62 end
+  return 12 + 10 + 8 + 48 + 8 + INFO_WIDTH + 8 + 52 * count, 82
+end
+
+-- Where the strip goes when the player has not moved it: the bottom right
+-- corner of the screen, right of the shortcut bar.
+local function default_location(player, width, height)
   local scale, resolution = player.display_scale, player.display_resolution
   return {
-    x = math.max(0, math.floor(resolution.width - (width + SHORTCUT_BAR.right) * scale)),
-    y = math.max(0, math.floor(resolution.height - (height + SHORTCUT_BAR.bottom) * scale)),
+    x = math.max(0, math.floor(resolution.width - (width + CORNER.right) * scale)),
+    y = math.max(0, math.floor(resolution.height - (height + CORNER.bottom) * scale)),
   }
 end
 
@@ -232,8 +239,10 @@ local function build(player, role, stage, list, status)
   local compact = rec.compact and role ~= nil
   local view = {powers = {}}
   local frame = player.gui.screen.add{type = "frame", name = NAME, style = "duo_stars_hud_frame"}
+  local width, height = size(compact, #list)
+  frame.style.width, frame.style.height = width, height
   rec.placing = true  -- not a move by the player
-  frame.location = rec.location or default_location(player, compact, #list)
+  frame.location = rec.location or default_location(player, width, height)
   rec.placing = nil
   view.frame = frame
   local row = frame.add{type = "flow", direction = "horizontal"}
