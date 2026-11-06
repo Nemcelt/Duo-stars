@@ -9,6 +9,8 @@ the player, "<effect>" over the player):
          4 tiles onto the player, a pulse of light at the feet
   veil   loop, 2 s: a luminous band round the waist that breathes, two slow
          motes rising
+  forge  one-shot, 1 s: a gold-and-mint ring stamps on the ground at 8 tiles
+         (the ability's reach) and fades, a short light rises round her
 Motion stays small from frame to frame (30 / 24 fps): calm, not busy.
 
 Painted in 2D with numpy (soft light reads better than a render), in the
@@ -376,6 +378,41 @@ def paint_veil(c, t, under):
         c.dot(sx, sy, 0.035, color=PALE, alpha=0.7 * k, glow=MINT, light=1.0 * k)
 
 
+FORGE_RADIUS = 8.0  # the reach of the ability (machines within 8 tiles)
+
+
+def paint_forge(c, t, under):
+    """A gold-and-mint ring stamps at 8 tiles and settles, then fades; light rises at her feet."""
+    settle = sm(0.0, 0.3, t)
+    fade = sm(0.0, 0.12, t) * (1 - sm(0.6, 1.0, t))
+    if under:
+        r = FORGE_RADIUS + 0.4 * (1 - settle)  # the stamp: comes down from a bit wider
+
+        def ticks(theta):  # 24 gold marks round the ring
+            return 0.35 + 0.65 * np.cos(12 * theta) ** 16
+
+        c.ring(0, 0, r, 0.32, glow=MINT_SOFT, light=0.22 * fade, soft=True)
+        c.ring(0, 0, r, 0.07, color=DEEP_JADE, alpha=0.4 * fade)
+        c.ring(0, 0, r, 0.035, color=GOLD, alpha=0.7 * fade, glow=GOLD, light=0.35 * fade)
+        c.ring(0, 0, r - 0.22, 0.09, color=GOLD, alpha=0.6 * fade, glow=MINT, light=0.5 * fade, angular=ticks)
+        c.ring(0, 0, r - 0.45, 0.02, color=PALE, alpha=0.3 * fade, glow=MINT, light=0.3 * fade)
+        # the anvil mark at her feet
+        c.ring(0, 0, 0.8 + 0.1 * settle, 0.035, color=GOLD, alpha=0.6 * fade, glow=GOLD, light=0.3 * fade)
+        c.dot(0, 0, 0.6, glow=MINT, light=0.45 * fade * (1 - 0.4 * settle))
+        return
+    # a short soft column of light rising round her, a few motes
+    k = sm(0.05, 0.3, t) * (1 - sm(0.5, 0.95, t))
+    for j in range(10):
+        z = 0.2 + 1.5 * j / 9 + 0.3 * t
+        c.dot(0, -z, 0.24, glow=MINT_SOFT, light=0.08 * k * (1 - j / 12))
+    for j in range(4):
+        a = 2 * math.pi * j / 4 + 0.6
+        x, y = 0.45 * math.cos(a), 0.45 * math.sin(a)
+        if y < 0.1:
+            sx, sy = project(x, y, 0.3 + 1.4 * t + 0.15 * j)
+            c.dot(sx, sy, 0.035, glow=GOLD if j % 2 else MINT, light=1.0 * k)
+
+
 EFFECTS = {
     # name: frames, animation speed (frames per tick), loop, parts {part: (box, ppt, scale)}
     "gust": (40, 0.5, False, paint_gust, {"gust-under": ((-1.75, -2.5, 1.75, 1.5), 64, 0.5),
@@ -384,6 +421,8 @@ EFFECTS = {
                                           "call": ((-1.0, -3.25, 1.0, 0.25), 64, 0.5)}),
     "veil": (VEIL_FRAMES, 0.4, True, paint_veil, {"veil-under": ((-1.25, -2.25, 1.25, 1.0), 64, 0.5),
                                                   "veil": ((-1.25, -2.25, 1.25, 0.75), 64, 0.5)}),
+    "forge": (30, 0.5, False, paint_forge, {"forge-under": ((-8.75, -8.75, 8.75, 8.75), 32, 1),
+                                            "forge": ((-1.0, -3.25, 1.0, 0.25), 64, 0.5)}),
 }
 
 
@@ -564,7 +603,7 @@ def preview(effects):
     for effect in effects:
         count, speed, loop, _, _ = EFFECTS[effect]
         data = frames_of(effect)
-        size = (9, 9) if effect == "call" else (4, 5)
+        size = {"call": (9, 9), "forge": (18, 18)}.get(effect, (4, 5))
         cells = [((72, 64, 52), 4, False), ((150, 136, 104), 1, False), ((72, 64, 52), 4, True)]
         total = count * (2 if loop else 1) + (0 if loop else 12)
         gif = []
