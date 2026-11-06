@@ -67,7 +67,7 @@ for level = 1, #config.duo.link_research do
 end
 
 ---------------------------------------------------------------- hidden helpers
-local hidden_flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "placeable-off-grid", "not-upgradable", "not-in-kill-statistics"}
+local hidden_flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "placeable-off-grid", "not-upgradable", "not-in-kill-statistics", "hide-alt-info"}
 
 local function boost_module(name, speed)
   return {

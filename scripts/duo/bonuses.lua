@@ -315,7 +315,15 @@ local function forget(player_index)
   aura.clear(player_index)
 end
 
+-- A force reset wipes the research bonus: apply it again on the next tick.
+local function forget_lab_bonus(event)
+  local root = state.root()
+  if root.lab_bonus and event.force then root.lab_bonus[event.force.index] = nil end
+end
+
 bonuses.events = {
+  [defines.events.on_force_reset] = forget_lab_bonus,
+  [defines.events.on_technology_effects_reset] = forget_lab_bonus,
   [defines.events.on_entity_damaged] = function(event)
     local entity = event.entity
     if not (entity and entity.valid) then return end

@@ -14,6 +14,9 @@ local TEXT_WIDTH = CARD_WIDTH - 24
 local ROLE_POWER = {valkyrie = "forge", pilot = "atelier"}
 local ROLE_INPUT = "duo-stars-power-role"
 
+-- Our own windows, which never count as "something in front".
+local OURS = {duo_stars_role_choice = true, duo_stars_hud = true}
+
 local function root()
   storage.duo_role_choice = storage.duo_role_choice or {}
   return storage.duo_role_choice
@@ -45,7 +48,7 @@ end
 function choice.screen_free(player)
   if player.opened_gui_type and player.opened_gui_type ~= defines.gui_type.none then return false end
   for _, child in pairs(player.gui.screen.children) do
-    if child.visible and child.name ~= WINDOW then return false end
+    if child.visible and not OURS[child.name] then return false end
   end
   for _, child in pairs(player.gui.center.children) do
     if child.visible then return false end
@@ -60,7 +63,7 @@ function choice.pushed_aside(player, window)
   if not (character and character.valid) or player.controller_type ~= defines.controllers.character then return true end
   if player.opened and player.opened ~= window then return true end
   for _, child in pairs(player.gui.screen.children) do
-    if child.visible and child.name ~= WINDOW then return true end
+    if child.visible and not OURS[child.name] then return true end
   end
   return false
 end
@@ -214,9 +217,12 @@ end
 
 --- Opens the choice screen (the cards, or the confirmation of a picked role).
 function choice.open(player)
-  close(player)
-  if roles.get(player) then return end
   local rec = record(player)
+  -- rebuilding is not the player closing it (on_gui_closed must not dismiss)
+  rec.stepping_aside = true
+  close(player)
+  rec.stepping_aside = nil
+  if roles.get(player) then return end
   rec.dismissed = nil
   local window = player.gui.screen.add{type = "frame", name = WINDOW, direction = "vertical"}
   if rec.pending then build_confirm(window, rec.pending) else build_cards(window, player) end
@@ -265,7 +271,9 @@ choice.events = {
     if element and element.valid and element.name == WINDOW then
       local player = game.get_player(event.player_index)
       local rec = record(player)
-      if rec.stepping_aside or (player.opened and player.opened ~= element) then
+      if rec.stepping_aside then
+        return  -- our own close (rebuild or stepping aside)
+      elseif player.opened and player.opened ~= element then
         -- Pushed aside by something else (another mod's window): open again later.
         close(player)
       else

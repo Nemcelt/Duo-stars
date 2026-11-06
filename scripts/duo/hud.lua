@@ -7,6 +7,7 @@
 local roles = require("scripts.duo.roles")
 local powers = require("scripts.duo.powers")
 local aura = require("scripts.duo.aura")
+local state = require("scripts.duo.state")
 
 local hud = {}
 
@@ -138,7 +139,7 @@ end
 
 local function place_name(status)
   local partner = status.partner
-  local surface = partner and partner.valid and partner.surface
+  local surface = partner and partner.valid and state.physical_surface(partner)
   if surface then
     if surface.platform then return surface.platform.name end
     if surface.planet then
@@ -163,7 +164,7 @@ function hud.status_line(player, status)
   end
   local partner = status.partner
   if partner and partner.valid and status.distance then
-    local arrow = "duo-stars-hud-arrow-" .. hud.direction(player.position, partner.position)
+    local arrow = "duo-stars-hud-arrow-" .. hud.direction(state.physical_position(player), state.physical_position(partner))
     return {"", "[img=" .. arrow .. "] ", {"duo-hud.status-distance", math.floor(status.distance + 0.5)}}, "near", tooltip
   end
   if status.surface_name or partner then

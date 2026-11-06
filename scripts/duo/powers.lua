@@ -209,7 +209,14 @@ end
 
 function powers.cast(player, id, opts)
   local actor = state.actor_of_player(player)
-  if not actor then return false end
+  if not actor and id == "ping" then
+    -- the ping needs no character (dead, on a space platform, in remote view)
+    actor = {key = player.index, player = player, force = player.force}
+  end
+  if not actor then
+    player.create_local_flying_text{text = {"duo-stars.power-no-character"}, create_at_cursor = true}
+    return false
+  end
   local ok, reason = powers.cast_actor(actor, id, opts)
   if not ok and reason then tell(actor, reason) end
   return ok
@@ -237,6 +244,14 @@ powers.events = {
   ["duo-stars-power-ping"] = on_input("ping", function(event, player)
     return {position = event.cursor_position, surface = player.surface}
   end),
+  -- Player indexes are reused: forget a removed player's role, beacon and aura.
+  [defines.events.on_player_removed] = function(event)
+    local root = state.root()
+    local record = root.players[event.player_index]
+    if record then clear_beacon(record) end
+    abilities.aura(event.player_index, nil, false)
+    root.players[event.player_index] = nil
+  end,
 }
 
 powers.on_nth_tick = {

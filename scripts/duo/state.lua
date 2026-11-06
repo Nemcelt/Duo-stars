@@ -165,6 +165,10 @@ end
 function state.actor_of_character(character)
   local player = character.player
   if player then return player_actor(player) end
+  -- in remote view the character may have no player: find its owner
+  for _, other in pairs(game.connected_players) do
+    if other.character == character then return player_actor(other) end
+  end
   for key, test in pairs(state.root().test_actors) do
     if test.character == character then return state.actor(key) end
   end

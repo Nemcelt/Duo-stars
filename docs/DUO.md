@@ -22,7 +22,7 @@ palier 2 = armure 3-4, palier 3 = armure 5-6 (recherches « Armure de rôle 2..6
 | | Valkyrie — la base | Pilote — le terrain |
 |---|---|---|
 | Palier 1 | **Mains habiles** : fabrication à la main +30 %. **Bûcheron** : arbres et rochers abattus d'un coup, +50 % de bois et de pierre | **Chef de chantier** : foreuses dans sa zone +25 % de vitesse. **Bélier** : immunité aux chocs (le personnage) et le véhicule conduit ne prend aucun dégât d'impact |
-| Palier 2 | **Contremaître** : machines (assembleurs, fours, usines chimiques...) dans sa zone +25 % de vitesse | **Pied au plancher** : véhicule conduit +30 % de vitesse. **Robots vifs** : roboports perso zone ×1,5, recharge ×2, +50 % de robots |
+| Palier 2 | **Contremaître** : machines (assembleurs, fours, usines chimiques...) dans sa zone +25 % de vitesse | **Pied au plancher** : voiture ou tank conduit +30 % de puissance (Factorio ne permet pas d'accélérer l'araignée ni la locomotive). **Robots vifs** : roboports perso zone ×1,5, recharge ×2, +50 % de robots |
 | Palier 3 | **Chercheur** : labos dans sa zone +25 % de vitesse. **Économie** : 20 % de chance de récupérer les ingrédients d'une fabrication à la main | **Blindage** : le véhicule conduit (voiture, tank, araignée, locomotive) subit −40 % de dégâts. **Mécano** : il se répare de 1 % par seconde. **Boucliers chargés** : boucliers d'armure +50 % |
 | Capacité | **Forge** : machines à 8 cases +100 % de vitesse pendant 30 s (recharge 90 s) | **Atelier express** : fabrication à la main ×5 pendant 30 s (recharge 180 s) |
 
