@@ -50,10 +50,11 @@ events.register({
 
 -- For other mods and for tools/selftest.
 remote.add_interface("duo-stars", {
-  --- Plays the role ability effect `name` on a player (see scripts/duo/abilities.lua).
-  --- Returns true if it was drawn.
-  play_ability = function(player_index, name, opts)
-    return abilities.play(game.get_player(player_index), name, opts) ~= nil
+  --- Plays the role ability effect `name` on a player (by index) or a character
+  --- (see scripts/duo/abilities.lua). Returns true if it was drawn.
+  play_ability = function(target, name, opts)
+    if type(target) == "number" then target = game.get_player(target) end
+    return abilities.play(target, name, opts) ~= nil
   end,
   --- Names of the role ability effects.
   ability_names = function()

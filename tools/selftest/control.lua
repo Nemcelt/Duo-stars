@@ -951,6 +951,19 @@ script.on_nth_tick(300, function()
       "a wagon painted by hand keeps its colour (and still shows its cargo)")
   end
 
+  -- Role ability effects: every listed effect draws on a character.
+  do
+    local character = game.surfaces.nauvis.create_entity{name = "character", position = {x = -150, y = 260}, force = force}
+    local names = remote.call("duo-stars", "ability_names")
+    local drawn = 0
+    for _, name in pairs(names) do
+      if remote.call("duo-stars", "play_ability", character, name, {seconds = 1}) then drawn = drawn + 1 end
+    end
+    report(#names >= 9 and drawn == #names, "every role ability effect draws on a character (" .. drawn .. " / " .. #names .. ")")
+    report(not remote.call("duo-stars", "play_ability", character, "no-such-effect"), "an unknown ability effect draws nothing")
+    character.destroy()
+  end
+
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
