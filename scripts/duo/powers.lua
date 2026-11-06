@@ -74,7 +74,11 @@ function CAST.atelier(actor)
 end
 
 local function clear_beacon(record)
-  if record.beacon then abilities.stop(record.beacon.objects) end
+  local beacon = record.beacon
+  if beacon then
+    abilities.stop(beacon.objects)
+    if beacon.tag and beacon.tag.valid then beacon.tag.destroy() end
+  end
   record.beacon = nil
 end
 
@@ -89,7 +93,11 @@ local function place_beacon(actor)
     objects = {rendering.draw_circle{color = {0.95, 0.75, 0.3, 0.8}, radius = 0.6, width = 3, target = position,
       surface = surface, players = actor.player and {actor.player} or nil, draw_on_ground = true}}
   end
-  record.beacon = {surface = surface.index, position = position, objects = objects}
+  -- on the map: a tag with the owner's name (the partner sees it too)
+  local owner = actor.player and actor.player.name or ""
+  local ok, tag = pcall(character.force.add_chart_tag, surface,
+    {position = position, icon = {type = "item", name = "small-lamp"}, text = owner})
+  record.beacon = {surface = surface.index, position = position, objects = objects, tag = ok and tag or nil}
   tell(actor, {"duo-stars.power-beacon-placed"})
   return true
 end
