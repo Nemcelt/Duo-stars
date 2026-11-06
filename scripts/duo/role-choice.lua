@@ -53,6 +53,18 @@ function choice.screen_free(player)
   return true
 end
 
+--- True when the open choice screen should step aside: the character is gone
+--- (an add-on's start sequence), or another window came in front.
+function choice.pushed_aside(player, window)
+  local character = player.character
+  if not (character and character.valid) or player.controller_type ~= defines.controllers.character then return true end
+  if player.opened and player.opened ~= window then return true end
+  for _, child in pairs(player.gui.screen.children) do
+    if child.visible and child.name ~= WINDOW then return true end
+  end
+  return false
+end
+
 --- True when the choice screen may open by itself for this player.
 function choice.can_open(player)
   if not player.connected or roles.get(player) then return false end
@@ -229,7 +241,11 @@ local function confirm(player, role)
 end
 
 local ACTIONS = {
-  open = function(player) record(player).pending = nil; choice.open(player) end,
+  open = function(player)
+    local rec = record(player)
+    rec.pending, rec.opened_by_hand = nil, true
+    choice.open(player)
+  end,
   close = dismiss,
   pick = function(player, element) record(player).pending = element.tags.role; choice.open(player) end,
   back = function(player) record(player).pending = nil; choice.open(player) end,
@@ -247,7 +263,14 @@ choice.events = {
   [defines.events.on_gui_closed] = function(event)
     local element = event.element
     if element and element.valid and element.name == WINDOW then
-      dismiss(game.get_player(event.player_index))
+      local player = game.get_player(event.player_index)
+      local rec = record(player)
+      if rec.stepping_aside or (player.opened and player.opened ~= element) then
+        -- Pushed aside by something else (another mod's window): open again later.
+        close(player)
+      else
+        dismiss(player)
+      end
     end
   end,
 
@@ -271,13 +294,35 @@ if roles.on_chosen then
   end
 end
 
--- Opens by itself as soon as nothing stands in front (checked every second).
+-- Seconds the player must stay free (character on the ground, nothing in
+-- front) before the screen opens: an add-on's start screen (a planet choice)
+-- often appears a few ticks after the player is created.
+local STEADY_SECONDS = 3
+
+-- Opens by itself once nothing has stood in front for a few seconds (checked
+-- every second); steps aside, without being dismissed, when something else
+-- comes up (it opens again later).
 choice.on_nth_tick = {
   [60] = function()
     for _, player in pairs(game.connected_players) do
-      if not player.gui.screen[WINDOW] and not record(player).dismissed and choice.can_open(player) then
-        choice.open(player)
+      local rec = record(player)
+      local free = choice.can_open(player)
+      local window = player.gui.screen[WINDOW]
+      if window then
+        if not rec.opened_by_hand and choice.pushed_aside(player, window) then
+          rec.stepping_aside = true
+          close(player)
+          rec.stepping_aside = nil
+          free = false
+        end
+      elseif free and not rec.dismissed then
+        rec.steady = (rec.steady or 0) + 1
+        if rec.steady >= STEADY_SECONDS then
+          rec.opened_by_hand = nil
+          choice.open(player)
+        end
       end
+      if not free then rec.steady = 0 end
     end
   end,
 }
