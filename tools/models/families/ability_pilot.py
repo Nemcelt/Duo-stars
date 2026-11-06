@@ -8,9 +8,9 @@ player, both of an effect with the same frames and speed):
   boost, boost-under            one-shot 24 frames, 0.8 s: a flash of the jets
                                 under the feet, a shock ring and blue streaks
                                 on the ground, speed lines rising past the body
-  scan, scan-under              one-shot 32 frames, 1.33 s: a rune ring with a
-                                radar sweep expands on the ground to 6 tiles;
-                                a ping rings out from the helmet
+  scan-under                    one-shot 40 frames, 0.9 s: a ticked ring
+                                widens evenly on the ground to 4.5 tiles and
+                                fades (kept quiet: small steps per frame)
   overcharge, overcharge-under  loop 24 frames, 1 s: arcs crackle over the
                                 body inside two orbiting rings and a faint aura;
                                 a flickering ring on the ground
@@ -253,45 +253,18 @@ def boost_over(cv, f, n=24):
     cv.blob((0, -0.25), 0.35, 0.3, BLUE, 0.5 * math.exp(-t * 10))
 
 
-def scan_under(cv, f, n=32):
+def scan_under(cv, f, n=40):
+    """One ring widening at an even pace (small steps between frames), fixed
+    ticks just inside it, fading out; a faint glint at the feet to start."""
     t = f / (n - 1)
-    k = fade(t, 0.55)
-    r = 0.35 + 5.75 * ease_out(t / 0.9, 2.2)
-    # the wavefront: a thin bright edge, a soft wake behind it
-    cv.ring((0, 0), r, 0.035, CORE, 1.0 * k, inner=(0.12 * k, 0.6))
-    # the rune band, turning slowly
-    band = r - 0.32
-    count = 30
-    size = min(0.3, 0.55 * 2 * math.pi * band / count)
-    if band > 0.25:
-        for i in range(count):
-            a = 2 * math.pi * i / count + 0.25 * t
-            rune(cv, (band * math.cos(a), band * math.sin(a)), a, size, 0.022, BLUE, 1.15 * k, i)
-        cv.ring((0, 0), band - 0.24 * size / 0.3 - 0.05, 0.022, BLUE, 0.5 * k,
-                mod=lambda ang: 0.55 + 0.45 * np.cos(ang * 60) ** 2)
-    # the radar sweep: one turn over the scan, a fading trail behind the beam
-    beam = -math.pi / 2 + 2 * math.pi * ease_out(t, 1.4)
-
-    def sweep(ang):
-        lag = (beam - ang) % (2 * math.pi)
-        return np.exp(-lag / 0.5) * 0.9
-    cv.ring((0, 0), r * 0.55, r * 0.45, BLUE, 0.3 * k, mod=sweep, clip=r - 0.05)
-    # the emitter circle at the feet, gone early
-    e = fade(t, 0.15) * (1 - math.exp(-f * 1.5))
-    cv.ring((0, 0), 0.55, 0.03, CORE, 0.9 * e)
-    for i in range(8):
-        a = 2 * math.pi * i / 8 - t
-        rune(cv, (0.75 * math.cos(a), 0.75 * math.sin(a)), a, 0.18, 0.02, BLUE, 0.9 * e, i + 3)
-
-
-def scan_over(cv, f, n=32):
-    t = f / (n - 1)
-    # a ping rings out from the helmet, twice
-    for start in (0.0, 0.18):
-        u = (t - start) / 0.4
-        if 0 <= u <= 1:
-            cv.ring((0, -1.55), 0.08 + 0.5 * ease_out(u), 0.018, CORE, 0.9 * (1 - u) ** 1.5)
-    cv.blob((0, -1.55), 0.12, 0.1, BLUE, 0.8 * math.exp(-t * 12))
+    k = min(1.0, (f + 1) / 4) * fade(t, 0.35)
+    r = 0.4 + 4.1 * ease_out(t, 1.35)
+    cv.ring((0, 0), r, 0.04, CORE, 0.85 * k, inner=(0.08 * k, 0.45))
+    for i in range(24):  # the ticks stay put: no turning
+        a = 2 * math.pi * (i + 0.5) / 24
+        c, sn = math.cos(a), math.sin(a)
+        cv.seg(((r - 0.12) * c, (r - 0.12) * sn), ((r - 0.3) * c, (r - 0.3) * sn), 0.022, BLUE, 0.6 * k)
+    cv.ring((0, 0), 0.5, 0.03, BLUE, 0.6 * fade(t, 0.0) ** 2)
 
 
 def overcharge_over(cv, f, n=24):
@@ -359,9 +332,8 @@ EFFECTS = {
         "boost-under": (box(2.625), 32, boost_under, 1.3, 0.75),
         "boost": ((-0.875, -2.625, 0.875, 0.25), 64, boost_over, 0.0, 0.0),
     }),
-    "scan": (0.4, False, 32, {
-        "scan-under": (box(6.375), 32, scan_under, 1.1, 0.55),
-        "scan": ((-0.75, -2.25, 0.75, -0.75), 64, scan_over, 0.0, 0.0),
+    "scan": (0.75, False, 40, {
+        "scan-under": (box(4.75), 32, scan_under, 1.0, 0.5),
     }),
     "overcharge": (0.4, True, 24, {
         "overcharge-under": (box(1.125), 32, overcharge_under, 0.9, 0.5),
