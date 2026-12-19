@@ -145,4 +145,4 @@ def build(m):
             m.core((0, 0, 0.84), r=0.14)
 
 
-FAMILY = {"key": "assembling-machine", "build": build, "directions": 1, "icon_view": (0, 45)}
+FAMILY = {"key": "assembling-machine", "build": build, "directions": 1, "icon_view": (0, 45), "height": 0.5}

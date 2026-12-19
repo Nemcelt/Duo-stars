@@ -5,334 +5,334 @@ return {
     anims = {
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 96,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 96,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 304,
+      height = 272,
       shift = {
-        north = {0, -0.4375},
+        north = {0, -0.1875},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {0.984375, 0.109375},
+        north = {0.515625, 0.078125},
       },
-      width = 392,
+      width = 332,
     },
   },
   [2] = {
     anims = {
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 96,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 96,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 304,
+      height = 272,
       shift = {
-        north = {0, -0.4375},
+        north = {0, -0.1875},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {0.984375, 0.109375},
+        north = {0.515625, 0.078125},
       },
-      width = 392,
+      width = 332,
     },
   },
   [3] = {
     anims = {
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 96,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 96,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 304,
+      height = 272,
       shift = {
-        north = {0, -0.4375},
+        north = {0, -0.1875},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {0.984375, 0.109375},
+        north = {0.515625, 0.078125},
       },
-      width = 392,
+      width = 332,
     },
   },
   [4] = {
     anims = {
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 108,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 108,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 304,
+      height = 276,
       shift = {
-        north = {0, -0.4375},
+        north = {0, -0.203125},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {0.984375, 0.109375},
+        north = {0.515625, 0.078125},
       },
-      width = 392,
+      width = 332,
     },
   },
   [5] = {
     anims = {
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 108,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 108,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 304,
+      height = 276,
       shift = {
-        north = {0, -0.4375},
+        north = {0, -0.203125},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {0.984375, 0.109375},
+        north = {0.515625, 0.078125},
       },
-      width = 392,
+      width = 332,
     },
   },
   [6] = {
     anims = {
       core = {
         frames = 48,
-        height = 48,
+        height = 44,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -2.671875},
+          north = {0, -2},
         },
         width = 40,
       },
       rings = {
         frames = 48,
-        height = 128,
-        kind = "color",
-        line_length = 8,
-        shift = {
-          north = {0, -1.546875},
-        },
-        width = 108,
-      },
-      rotor = {
-        frames = 48,
-        height = 176,
+        height = 120,
         kind = "color",
         line_length = 8,
         shift = {
           north = {0, -1.15625},
         },
+        width = 108,
+      },
+      rotor = {
+        frames = 48,
+        height = 172,
+        kind = "color",
+        line_length = 8,
+        shift = {
+          north = {0, -0.859375},
+        },
         width = 152,
       },
       vials = {
         frames = 48,
-        height = 180,
+        height = 176,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.1875},
+          north = {0, -0.890625},
         },
         width = 160,
       },
     },
     body = {
-      height = 312,
+      height = 276,
       shift = {
-        north = {0, -0.5},
+        north = {0, -0.21875},
       },
       width = 252,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -1.40625},
+        light = {0, -1.046875},
       },
     },
     shadow = {
-      height = 284,
+      height = 280,
       shift = {
-        north = {1.109375, 0.109375},
+        north = {0.625, 0.078125},
       },
-      width = 412,
+      width = 348,
     },
   },
 }

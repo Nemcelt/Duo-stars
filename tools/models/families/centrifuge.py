@@ -133,4 +133,4 @@ def bucket(c, s):
     return centre - d * 0.15, centre + d * 0.15, d
 
 
-FAMILY = {"key": "centrifuge", "build": build, "directions": 1, "icon_view": (0, 50)}
+FAMILY = {"key": "centrifuge", "build": build, "directions": 1, "icon_view": (0, 50), "height": 0.65}

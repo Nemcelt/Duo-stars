@@ -20,6 +20,10 @@ A family module (tools/models/families/<name>.py) defines FAMILY:
   render     optional function(stage, m) replacing the standard building
              render (inserters, belts, turrets... draw several parts)
   icon_view  (yaw, pitch) of the icon camera (default (0, 45))
+  height     vertical scale of the whole model (default 1). The game draws
+             a building's height above its footprint, so a tall model sticks
+             out of its box at the back: a lower one keeps its top over the
+             tiles it stands on, where inserters reach it.
 and models are named "fam.<key>.<tier>" (python tools/models/make.py
 fam.assembling-machine.3, or fam.assembling-machine for every tier).
 
@@ -139,6 +143,7 @@ class Model:
         self.tier = tier
         self.p = tier_palette(tier)
         self.root = H["ROOT"]["root"]
+        self.root.scale = (1, 1, FAMILIES[key].get("height", 1))
         self.anims = {}  # name: {"kind", "frames", "group", "members", "set"}
         self.points = {}  # name: model point, written to frames.json as screen points
 

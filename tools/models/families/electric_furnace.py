@@ -126,4 +126,4 @@ def build(m):
             m.torus(R + 0.045, 0.03, (0, 0, zs[lit]), pulse)
 
 
-FAMILY = {"key": "electric-furnace", "build": build, "directions": 1, "icon_view": (0, 45)}
+FAMILY = {"key": "electric-furnace", "build": build, "directions": 1, "icon_view": (0, 45), "height": 0.5}

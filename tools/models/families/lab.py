@@ -165,4 +165,4 @@ def build(m):
                 m.sphere(0.045, (0.7 * math.cos(a), 0.7 * math.sin(a), -0.05), p["paint"])
 
 
-FAMILY = {"key": "lab", "build": build, "directions": 1, "icon_view": (0, 45)}
+FAMILY = {"key": "lab", "build": build, "directions": 1, "icon_view": (0, 45), "height": 0.75}
