@@ -1,6 +1,6 @@
 -- Transport belt (tools/models/families/transport_belt.py): the 20 pieces of
 -- the belt animation set (straights, curves, starting and ending caps; one
--- row each, Factorio's default order), scrolling with the items, and their
+-- row each, in the order of the sheet's `rows`), scrolling with the items, and their
 -- frost patch: 16 frames per piece, one layer (glowing parts baked in).
 -- belt.animation_set is shared by the underground belts, splitters (and,
 -- through the belt prototype, the loaders) of the same tier.
@@ -22,7 +22,7 @@ function belt.animation_set(tier, reader)
   local part = sheet.parts.belt
   local frames = part.line_length  -- frames per piece (frame_count is the whole sheet)
   local frozen = sheet.parts.frozen
-  return {
+  local set = {
     -- one layer per piece (thousands of tiles): glowing parts are baked in
     animation_set = {
       filename = looks.file(KEY, tier, "-belt"), priority = "extra-high",
@@ -35,6 +35,12 @@ function belt.animation_set(tier, reader)
     },
     belt_reader = reader,
   }
+  -- the sheet's own row order (its curves are not in Factorio's default order)
+  for index, name in ipairs(sheet.rows) do
+    set[name .. "_index"] = index
+    set[name .. "_index_frozen"] = index
+  end
+  return set
 end
 
 function belt.apply(proto, tier, sheet, key)

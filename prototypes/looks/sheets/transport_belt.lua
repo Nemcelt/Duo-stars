@@ -23,7 +23,7 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [2] = {
     parts = {
@@ -47,7 +47,7 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [3] = {
     parts = {
@@ -71,7 +71,7 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [4] = {
     parts = {
@@ -95,7 +95,7 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [5] = {
     parts = {
@@ -119,7 +119,7 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
   [6] = {
     parts = {
@@ -143,6 +143,6 @@ return {
       },
     },
     period = 0.5,
-    rows = {"east", "west", "north", "south", "east_to_north", "north_to_east", "west_to_north", "north_to_west", "south_to_east", "east_to_south", "south_to_west", "west_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
+    rows = {"east", "west", "north", "south", "west_to_north", "south_to_east", "east_to_north", "south_to_west", "north_to_east", "west_to_south", "north_to_west", "east_to_south", "starting_south", "ending_south", "starting_west", "ending_west", "starting_north", "ending_north", "starting_east", "ending_east"},
   },
 }

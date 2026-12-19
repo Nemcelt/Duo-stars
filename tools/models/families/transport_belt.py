@@ -55,10 +55,14 @@ RAIL_MID = (RAIL_IN + RAIL_OUT) / 2
 DRUM = 0.047  # radius of the end drums
 CAP = 0.11  # length of the flat part of a starting / ending cap
 
-# Rows of the animation set (Factorio's default indices).
+# Rows of the animation set. Factorio names a curve by the sides it joins:
+# "west_to_north" comes in on the west side and leaves on the north side.
+# The curves are not in Factorio's default order (the first sheets were
+# rendered that way): prototypes/looks/transport_belt.lua sets the *_index
+# of every piece from this list, written into the sheet as `rows`.
 ROWS = ["east", "west", "north", "south",
-        "east_to_north", "north_to_east", "west_to_north", "north_to_west",
-        "south_to_east", "east_to_south", "south_to_west", "west_to_south",
+        "west_to_north", "south_to_east", "east_to_north", "south_to_west",
+        "north_to_east", "west_to_south", "north_to_west", "east_to_south",
         "starting_south", "ending_south", "starting_west", "ending_west",
         "starting_north", "ending_north", "starting_east", "ending_east"]
 
@@ -112,10 +116,10 @@ def end_cap(edge, t):
 PIECES = {
     "east": line((-0.5, 0), (1, 0)), "west": line((0.5, 0), (-1, 0)),
     "north": line((0, -0.5), (0, 1)), "south": line((0, 0.5), (0, -1)),
-    "east_to_north": arc((-0.5, 0.5), -90, 0), "north_to_east": arc((0.5, -0.5), 180, 90),
-    "west_to_north": arc((0.5, 0.5), 270, 180), "north_to_west": arc((-0.5, -0.5), 0, 90),
-    "south_to_east": arc((0.5, 0.5), 180, 270), "east_to_south": arc((-0.5, -0.5), 90, 0),
-    "south_to_west": arc((-0.5, 0.5), 0, -90), "west_to_south": arc((0.5, -0.5), 90, 180),
+    "west_to_north": arc((-0.5, 0.5), -90, 0), "south_to_east": arc((0.5, -0.5), 180, 90),
+    "east_to_north": arc((0.5, 0.5), 270, 180), "south_to_west": arc((-0.5, -0.5), 0, 90),
+    "north_to_east": arc((0.5, 0.5), 180, 270), "west_to_south": arc((-0.5, -0.5), 90, 0),
+    "north_to_west": arc((-0.5, 0.5), 0, -90), "east_to_south": arc((0.5, -0.5), 90, 180),
     "starting_south": start_cap((0, 0.5), (0, 1)), "ending_south": end_cap((0, 0.5), (0, -1)),
     "starting_west": start_cap((0.5, 0), (1, 0)), "ending_west": end_cap((0.5, 0), (-1, 0)),
     "starting_north": start_cap((0, -0.5), (0, -1)), "ending_north": end_cap((0, -0.5), (0, 1)),
@@ -832,8 +836,8 @@ def belt_pieces(cells):
         fed = feeds(back, (x, y))
         if kind == "belt" and not fed:
             sides = [s for s in ((d[1], -d[0]), (-d[1], d[0])) if feeds((x + s[0], y + s[1]), (x, y))]
-            if len(sides) == 1:  # a curve: it comes from that side
-                row = NAME[(-sides[0][0], -sides[0][1])] + "_to_" + NAME[d]
+            if len(sides) == 1:  # a curve: it comes in on that side
+                row = NAME[sides[0]] + "_to_" + NAME[d]
         belts.append((x, y, ROWS.index(row)))
         if row in NAME.values() and not fed and kind != "under-out":
             caps.append((back[0], back[1], ROWS.index("starting_" + OPPOSITE[row])))
