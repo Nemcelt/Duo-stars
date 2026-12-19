@@ -125,19 +125,4 @@ function abilities.aura_shown(key)
   return current ~= nil and current.objects[1] ~= nil and current.objects[1].valid
 end
 
----------------------------------------------------------------- test command
-
-commands.add_command("duo-ability", {"duo-stars.ability-command-help"}, function(command)
-  local player = game.get_player(command.player_index)
-  if not player then return end
-  local name, seconds = string.match(command.parameter or "", "^%s*(%S+)%s*(%S*)")
-  if not name then
-    player.print(table.concat(abilities.names(), ", "))
-    return
-  end
-  if not abilities.play(player, name, {seconds = tonumber(seconds) or 5}) then
-    player.print({"duo-stars.ability-unknown", name, table.concat(abilities.names(), ", ")})
-  end
-end)
-
 return abilities

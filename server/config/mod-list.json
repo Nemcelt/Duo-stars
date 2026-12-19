@@ -1,0 +1,14 @@
+{
+  "mods": [
+    { "name": "base", "enabled": true },
+    { "name": "elevated-rails", "enabled": true },
+    { "name": "quality", "enabled": true },
+    { "name": "recycler", "enabled": true },
+    { "name": "space-age", "enabled": true },
+    { "name": "duo-stars", "enabled": true },
+    { "name": "duo-stars-buildings", "enabled": true },
+    { "name": "duo-stars-vehicles", "enabled": true },
+    { "name": "duo-stars-characters", "enabled": true },
+    { "name": "wax-o", "enabled": true }
+  ]
+}

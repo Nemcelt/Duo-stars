@@ -1,8 +1,21 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.14.0
+Date: 2026-12-19
+  Info:
+    - First public release, in early development: not yet tested through a full playthrough.
+  Features:
+    - Duo HUD: a strip above the shortcut bar, in the bottom right corner, with your role and its stage, your abilities (button, key, cooldown) and the aura. Click the badge to fold it.
+    - The return beacon is marked on the big map.
+  Changes:
+    - Duo keys: F1 role ability, F2 back to the return beacon, Shift+F2 place it, F3 ping.
+    - The role choice waits for other start screens (such as a starting planet choice) and steps aside for them.
+  Locale:
+    - English texts use "armor" everywhere.
+---------------------------------------------------------------------------------------------------
 Version: 0.13.0
 Date: 2026-11-06
   Features:
-    - The Duo, redesigned (docs/DUO.md): one role for the whole game, chosen once, that grows with its role armor; together, the Duo aura makes you stronger.
+    - The Duo, redesigned: one role for the whole game, chosen once, that grows with its role armor; together, the Duo aura makes you stronger.
     - Two roles. Valkyrie (the base): hand crafting +30 % and one-hit lumberjack (+50 % wood and stone); machines in her zone +25 % from role armor 3; labs in her zone +25 % and a 20 % chance to get hand-craft ingredients back from role armor 5; ability Forge (Ctrl+1): machines within 8 tiles +100 % speed for 30 s, 90 s cooldown. Pilot (the field): mining drills in his zone +25 %, immune to impacts with his vehicle; car and tank +30 % speed and swift personal robots (area x1.5, charging x2, +50 % robots) from role armor 3; driven vehicle -40 % damage, repairs 1 % per second, armor shields +50 % from role armor 5; ability Express workshop (Ctrl+1): hand crafting x5 for 30 s, 180 s cooldown.
     - Role zones reach every machine, drill or lab in range, whoever built it, through invisible beacons placed and removed only at the edges.
     - For both: a return beacon (Shift+Ctrl+2 to place, Ctrl+2 to come back on the same planet, 120 s cooldown) and a ping for the partner on the map and in the world (Ctrl+3).
@@ -48,7 +61,7 @@ Date: 2026-11-05
 Version: 0.8.0
 Date: 2026-11-04
   Features:
-    - Planet add-ons: a planet mod that depends on Duo Stars declares itself with DuoStars.register_world (docs/ADDONS.md). Duo Stars places it in the journey, adds its gate research before the next step, adds its key item to a Duo Stars recipe, keeps its own recipes and buildings on the planet, and forbids chosen Duo Stars recipes there. An installed planet is required to finish the game. Without add-ons, nothing changes.
+    - Planet add-ons: a planet mod that depends on Duo Stars declares itself with DuoStars.register_world. Duo Stars places it in the journey, adds its gate research before the next step, adds its key item to a Duo Stars recipe, keeps its own recipes and buildings on the planet, and forbids chosen Duo Stars recipes there. An installed planet is required to finish the game. Without add-ons, nothing changes.
 ---------------------------------------------------------------------------------------------------
 Version: 0.7.0
 Date: 2026-11-02

@@ -20,3 +20,6 @@ tools/build/
 
 # Python caches
 __pycache__/
+
+# Dedicated server settings (game password)
+server/.env

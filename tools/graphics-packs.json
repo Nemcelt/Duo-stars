@@ -1,0 +1,20 @@
+{
+    "duo-stars-buildings":  {
+                                "title":  "Duo Stars - Buildings",
+                                "description":  "3D models of the six building tiers of Duo Stars. Required by Duo Stars and installed with it.",
+                                "version":  "1.0.0",
+                                "hash":  "911b3879217bd911b7bb1b91d13319cb2d6fdadbbcb283dfc0798bd70610c061"
+                            },
+    "duo-stars-vehicles":  {
+                               "title":  "Duo Stars - Vehicles",
+                               "description":  "3D models of the trains, rails and vehicles of Duo Stars. Required by Duo Stars and installed with it.",
+                               "version":  "1.0.0",
+                               "hash":  "2722c1bbe61b36b36d483f5af0da565fc0e18d588ab82f8bc24833099b6edbdb"
+                           },
+    "duo-stars-characters":  {
+                                 "title":  "Duo Stars - Characters",
+                                 "description":  "Role armors, role abilities and creatures of Duo Stars. Required by Duo Stars and installed with it.",
+                                 "version":  "1.0.0",
+                                 "hash":  "b1935ad2540fbca87f351f0006cb4edeadb1138cc10d4fc144078c06c7efbbcb"
+                             }
+}

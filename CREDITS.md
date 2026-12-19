@@ -1,8 +1,13 @@
 # Credits
 
-The code of Duo Stars is under the MIT licence (see [LICENSE](LICENSE)). The
-creature sprites below are rendered from third-party 3D models with
-`tools/creatures` and keep the licence of their model.
+The code of Duo Stars and its original graphics are under the MIT licence
+(see [LICENSE](LICENSE)), with two exceptions:
+
+- Graphics derived from Factorio and Space Age sprites by Wube Software (all
+  of `graphics/paint/`, and the recoloured ores, turrets and icons) stay
+  Wube's and may only be used in Factorio mods, under Wube's terms.
+- The creature sprites below are rendered from third-party 3D models with
+  `tools/creatures` and keep the licence of their model.
 
 | Creature | Model | Author | Licence | Changes |
 | --- | --- | --- | --- | --- |

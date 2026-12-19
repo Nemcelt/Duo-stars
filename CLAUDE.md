@@ -21,6 +21,7 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 - Code, comments and commit messages in English; README and design docs in French; every text in `locale/en` and `locale/fr` (`python tools\check-locale.py`).
 - Balance lives in tables (`prototypes/tiers/config.lua`), not in generators.
 - Close Factorio before running the tests.
+- Releases: Duo Stars ships as `duo-stars` plus required graphics packs (`duo-stars-buildings`, `-vehicles`, `-characters`), because the mod portal caps a zip at about 250 MB. `lib/graphics-packs.lua` maps folders of `graphics/` to packs; always build graphics paths with `graphics.path()` (or `graphics.resolve()` for generated full paths), never a literal `__duo-stars__/graphics/...`. Each pack has its own version in `tools/graphics-packs.json`; `tools/package.ps1` stops when a pack's files changed without a version bump. Portal page texts: `docs/portal/`.
 
 ## Related
 

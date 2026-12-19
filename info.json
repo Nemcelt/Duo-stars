@@ -1,9 +1,14 @@
 {
   "name": "duo-stars",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "title": "Duo Stars",
-  "author": "Duo Stars",
+  "author": "Nemcelt",
   "description": "Overhaul for Factorio 2.1 + Space Age, designed for two players: 6-tier buildings, new ores, a satellite near each planet and configurable difficulty.",
   "factorio_version": "2.1",
-  "dependencies": ["base >= 2.1.0", "space-age >= 2.1.0"]
+  "dependencies": [
+    "base >= 2.1.0",
+    "space-age >= 2.1.0",
+    "quality >= 2.1.0",
+    "elevated-rails >= 2.1.0"
+  ]
 }

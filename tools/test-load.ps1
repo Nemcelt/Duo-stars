@@ -35,13 +35,19 @@ New-Item -ItemType Directory -Force $modsDir, $writeDir, (Join-Path $repo ".test
 # Link the repository into the test mods folder (a junction needs no admin
 # rights), or with -FromZip use the package built by tools\package.ps1.
 $link = Join-Path $modsDir "duo-stars"
-Get-ChildItem $modsDir -Filter "duo-stars_*.zip" | Remove-Item
+Get-ChildItem $modsDir -Filter "duo-stars*_*.zip" | Remove-Item
 if ($FromZip) {
   if (Test-Path $link) { (Get-Item $link).Delete() }
-  $zip = Get-ChildItem (Join-Path $repo "dist") -Filter "duo-stars_*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
-  if (-not $zip) { Write-Host "FAILED: no package in dist\, run tools\package.ps1" -ForegroundColor Red; exit 1 }
-  Copy-Item $zip.FullName $modsDir
-  Write-Host "Testing package $($zip.Name)"
+  # The duo-stars zip and its graphics packs (tools\package.ps1).
+  $version = (Get-Content (Join-Path $repo "info.json") -Raw | ConvertFrom-Json).version
+  $packs = Get-Content (Join-Path $PSScriptRoot "graphics-packs.json") -Raw | ConvertFrom-Json
+  $zips = @("duo-stars_$version.zip") + ($packs.PSObject.Properties.Name | ForEach-Object { "${_}_$($packs.$_.version).zip" })
+  foreach ($name in $zips) {
+    $zip = Join-Path $repo "dist\$name"
+    if (-not (Test-Path $zip)) { Write-Host "FAILED: no $name in dist\, run tools\package.ps1" -ForegroundColor Red; exit 1 }
+    Copy-Item $zip $modsDir
+  }
+  Write-Host "Testing the packages: $($zips -join ', ')"
 } else {
   # A test from another checkout (a worktree) points the junction at it.
   if ((Test-Path $link) -and ((Get-Item $link).Target -ne $repo)) { (Get-Item $link).Delete() }

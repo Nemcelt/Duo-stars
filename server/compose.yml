@@ -1,0 +1,26 @@
+# Dedicated Factorio server for Duo Stars, on the VPS in /opt/docker/factorio.
+# Deployed by server/deploy.ps1: do not edit the copy on the VPS by hand.
+#
+# The image tag must match the players' Factorio version exactly
+# (FACTORIO_VERSION in server/.env, set by deploy.ps1).
+services:
+  factorio:
+    image: factoriotools/factorio:${FACTORIO_VERSION}
+    container_name: factorio
+    restart: unless-stopped
+    ports:
+      - "34197:34197/udp"
+    environment:
+      SAVE_NAME: duo
+      GENERATE_NEW_SAVE: "true"   # only when saves/duo.zip does not exist yet
+      LOAD_LATEST_SAVE: "false"   # always load saves/duo.zip
+      DLC_SPACE_AGE: "true"
+      UPDATE_MODS_ON_START: "false"
+    volumes:
+      - ./data:/factorio
+    stop_grace_period: 60s        # lets the server write its last save
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
