@@ -23,6 +23,7 @@ __pycache__/
 
 # Dedicated server settings (game password)
 server/.env
+.env
 
 # Mockups and plans (not versioned)
 tmp/
