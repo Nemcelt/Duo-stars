@@ -177,8 +177,10 @@ function looks.apply_technologies()
           "space-platform-starter-pack"}) do
         local item = data.raw[item_type] and data.raw[item_type][item_name]
         if item then
-          item.icon, item.icon_size = nil, nil
-          item.icons = {{icon = graphics.path("icons/families/" .. key .. "-1.png"), icon_size = 64}}
+          -- a single icon, not icons: the base game's barrel generator (base/data-updates.lua)
+          -- reads the empty barrel's singular icon and makes no fluid barrel at all without it
+          item.icons = nil
+          item.icon, item.icon_size = graphics.path("icons/families/" .. key .. "-1.png"), 64
         end
       end
     end

@@ -425,6 +425,17 @@ script.on_init(function()
   end
   report(#orphans == 0, "every Duo Stars recipe is unlockable" .. (#orphans > 0 and (": " .. table.concat(orphans, ", ")) or ""))
 
+  -- Fluids travel by rocket in barrels: the base game makes them only if the
+  -- empty barrel keeps a singular icon (base/data-updates.lua).
+  local barrels_missing = {}
+  for _, fluid in pairs({"water", "crude-oil", "light-oil", "heavy-oil", "petroleum-gas", "sulfuric-acid", "lubricant"}) do
+    if not (prototypes.item[fluid .. "-barrel"] and unlocked[fluid .. "-barrel"] and unlocked["empty-" .. fluid .. "-barrel"]) then
+      table.insert(barrels_missing, fluid)
+    end
+  end
+  report(#barrels_missing == 0, "fluid barrels exist and are unlocked"
+    .. (#barrels_missing > 0 and (": none for " .. table.concat(barrels_missing, ", ")) or ""))
+
   -- Underground belts: 50 tiles at tier 1, 5 more per tier.
   local undergrounds = {"underground-belt", "fast-underground-belt", "express-underground-belt", "turbo-underground-belt",
     "duo-stars-underground-belt-5", "duo-stars-underground-belt-6"}
