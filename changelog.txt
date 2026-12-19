@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.14.3
+Date: 2026-12-19
+  Graphics:
+    - Assembling machines, electric furnaces, centrifuges and labs are lower, so they are drawn over the tiles they stand on.
+---------------------------------------------------------------------------------------------------
 Version: 0.14.2
 Date: 2026-12-19
   Bugfixes:
