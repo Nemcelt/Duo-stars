@@ -913,6 +913,31 @@ script.on_nth_tick(300, function()
       wall.destroy()
       report(through_tree and not through_wall, "the Colossus crosses trees but not walls ("
         .. tostring(through_tree) .. ", " .. tostring(through_wall) .. ")")
+      -- a shore: water north of y0, land from y0; the Colossus stays out of the
+      -- water, and its layers must not keep offshore pumps off the shore
+      local x0, y0 = math.floor(spot.x) + 10, math.floor(spot.y)
+      local shore = {}
+      for tx = x0 - 4, x0 + 4 do
+        for ty = y0 - 5, y0 + 4 do
+          table.insert(shore, {name = ty < y0 and "water" or "grass-1", position = {tx, ty}})
+        end
+      end
+      surface.set_tiles(shore, true)
+      local in_water = surface.can_place_entity{name = "duo-stars-boss", position = {x0 + 0.5, y0 - 3}, force = "enemy"}
+      local pumps, placed = 0, 0
+      for name in pairs(prototypes.get_entity_filtered{{filter = "type", type = "offshore-pump"}}) do
+        pumps = pumps + 1
+        local ok = false  -- some direction and some spot across the shore line
+        for _, direction in pairs{defines.direction.north, defines.direction.east, defines.direction.south, defines.direction.west} do
+          for dy = -2, 1 do
+            ok = ok or surface.can_place_entity{name = name, position = {x0 + 0.5, y0 + dy + 0.5}, direction = direction,
+              force = "player", build_check_type = defines.build_check_type.manual}
+          end
+        end
+        if ok then placed = placed + 1 end
+      end
+      report(not in_water, "the Colossus does not walk into water")
+      report(pumps > 0 and placed == pumps, "every offshore pump can be placed on a shore (" .. placed .. " / " .. pumps .. ")")
       local escorts = #mission.escort
       boss.health = boss.max_health * 0.5
       mission = remote.call("duo-stars", "mission_update")

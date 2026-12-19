@@ -1,7 +1,9 @@
 -- The Colossus walks through forests like a bulldozer: it collides only with
 -- its own layer (prototypes/boss.lua), added here to everything a unit would
--- bump into except trees, rocks, cliffs and the other enemies, and to the
--- tiles units cannot cross. Its path then goes straight through the trees,
+-- bump into except trees, rocks, cliffs and the other enemies, and a second
+-- layer added to the tiles units cannot cross. Two layers, so that buildings
+-- do not collide with water through the boss layer (offshore pumps must
+-- stand half on water). Its path then goes straight through the trees,
 -- which its mission knocks down as it passes (scripts/missions/types.lua).
 -- Runs in data-final-fixes so the buildings of other mods block it too.
 
@@ -9,8 +11,10 @@ local collision_mask_util = require("collision-mask-util")
 local defaults = require("collision-mask-defaults")
 
 local LAYER = "duo-stars-boss"
+local TILE_LAYER = "duo-stars-boss-tile"
 local UNIT = collision_mask_util.get_default_mask("unit")
-local THROUGH = {tree = true, ["simple-entity"] = true, cliff = true, unit = true}
+-- tiles get TILE_LAYER below, never LAYER
+local THROUGH = {tree = true, ["simple-entity"] = true, cliff = true, unit = true, tile = true}
 
 for kind in pairs(defaults) do
   if not THROUGH[kind] then
@@ -29,6 +33,6 @@ end
 for _, tile in pairs(data.raw.tile) do
   local mask = tile.collision_mask
   if mask and mask.layers and mask.layers.player then
-    mask.layers[LAYER] = true
+    mask.layers[TILE_LAYER] = true
   end
 end
