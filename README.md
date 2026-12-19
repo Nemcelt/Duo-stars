@@ -4,8 +4,6 @@ Refonte de Factorio 2.1 + Space Age pensée pour deux joueurs : bâtiments à 6 
 
 *Overhaul for Factorio 2.1 + Space Age, designed for two players: 6-tier buildings, new ores, a satellite near each planet, roles and combined actions, configurable difficulty.*
 
-Cahier des charges : Duo Stars – Cahier des charges.
-
 ## Contenu
 
 | Domaine | Ce que fait le mod |
@@ -23,7 +21,7 @@ Cahier des charges : Duo Stars – Cahier des charges.
 | Duo | Un rôle pour toute la partie, qui grandit avec son armure ; ensemble, l'aura Duo vous renforce (référence : [docs/DUO.md](docs/DUO.md)). Deux rôles, choisis une fois : la **Valkyrie** fait tourner la base (fabrication à la main +30 %, bûcheron d'un coup ; puis machines de sa zone +25 % ; puis labos de sa zone +25 % et économie ; capacité **Forge** : machines à 8 cases +100 % pendant 30 s), le **Pilote** tient le terrain (foreuses de sa zone +25 %, insensible aux chocs ; puis véhicule +30 % et robots vifs ; puis véhicule blindé qui se répare et boucliers chargés ; capacité **Atelier express** : fabrication à la main ×5 pendant 30 s). Un palier par armure de rôle (1-2, 3-4, 5-6). Les zones de rôle touchent toutes les machines à portée, par des balises invisibles posées et retirées seulement en bordure. Pour vous deux : repère de retour, ping, recherche +20 % sur deux planètes. L'**aura Duo** quand vous êtes proches : fabrication et course, régénération, bouclier Duo, et la zone de chacun marche aussi autour de l'autre ; la recherche **Lien** (3 niveaux) étend tout jusqu'à la planète entière. Touches : F1 capacité, F2 repère (Maj+F2 : poser), F3 ping. Valeurs dans `config.duo`. |
 | Actions combinées | Surcharge, Forage tandem, Eurêka, Bouclier jumelé, Cri de ralliement, Frappe combinée, Réacteur synchronisé : déclenchées à deux, avec une réserve de charges. |
 | Recherches infinies | Productivité par recette, dégâts plasma, cadence de tir, labos, robots, bras, personnage. Pièces de fusée jusqu'à 50 % moins chères, 10 % par satellite relevé. |
-| Missions | De temps en temps, une mission de production sur Nauvis (seulement quand un joueur s'y trouve : avec une planète de départ, à partir de l'acte II), calibrée sur le rythme de la base. Le minuteur part quand tous les joueurs sont prêts ; aucune pénalité en cas d'échec. Missions de boss : le Colosse marche sur la base avec une escorte. Réglages de carte « Missions » ; conception : Duo Stars – Missions. |
+| Missions | De temps en temps, une mission de production sur Nauvis (seulement quand un joueur s'y trouve : avec une planète de départ, à partir de l'acte II), calibrée sur le rythme de la base. Le minuteur part quand tous les joueurs sont prêts ; aucune pénalité en cas d'échec. Missions de boss : le Colosse marche sur la base avec une escorte. Réglages de carte « Missions ». |
 
 ## Structure
 

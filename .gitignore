@@ -26,3 +26,6 @@ server/.env
 
 # Mockups and plans (not versioned)
 tmp/
+
+# Personal notes for Claude (private links)
+CLAUDE.local.md

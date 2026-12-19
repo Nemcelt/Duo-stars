@@ -26,4 +26,3 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 ## Related
 
 - Waxo & Magneta (mod `wax-o`, planets `wax-o` and `magneta`): `..\wax-o` (its own git repository).
-- Duo Stars spec: (private link)
