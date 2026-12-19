@@ -4,7 +4,8 @@
   Uses its own Factorio instance under %LOCALAPPDATA%\duo-stars-showcase
   (config, mods, saves), with the helper mod tools\showcase: it builds the
   scenes on a new map, then Factorio opens that map with graphics and the
-  helper takes the pictures. They are copied to tools\build\showcase\.
+  helper takes the pictures, then the frames of the trailer. They are copied to
+  tools\build\showcase\ (frames in video\, see tools\make-trailer.py).
   Close Factorio first. Run it from a normal terminal: the game window must
   open on the desktop.
 
@@ -12,7 +13,7 @@
 #>
 param(
   [string]$FactorioExe = "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe",
-  [int]$TimeoutSeconds = 300
+  [int]$TimeoutSeconds = 900
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
@@ -75,4 +76,8 @@ New-Item -ItemType Directory -Force $target | Out-Null
 Get-ChildItem $target -Filter "*.png" | Remove-Item
 $pictures = @(Get-ChildItem $output -Filter "*.png" -ErrorAction SilentlyContinue)
 $pictures | Copy-Item -Destination $target -Force
+# The frames of the trailer (tools/make-trailer.py).
+$videoTarget = Join-Path $target "video"
+Remove-Item $videoTarget -Recurse -ErrorAction SilentlyContinue
+if (Test-Path (Join-Path $output "video")) { Copy-Item (Join-Path $output "video") $videoTarget -Recurse }
 Write-Host "$($pictures.Count) pictures in $target (expected $(if (Test-Path $done) { Get-Content $done } else { '?' }))"

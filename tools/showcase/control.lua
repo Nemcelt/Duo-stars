@@ -3,6 +3,7 @@
 -- portal page into script-output/showcase/. Never published.
 
 local OUT = "showcase/"
+local video = require("video")
 local shots = {}  -- {file, surface, position, zoom, daytime}
 
 local function shot(file, surface, position, zoom, daytime)
@@ -250,6 +251,8 @@ script.on_init(function()
   end
   local ok, err = pcall(scene_moons)
   if not ok then log("showcase moons failed: " .. tostring(err)) end
+  ok, err = pcall(video.build, nauvis, {clear = clear, floor = floor, place = place, tier_names = tier_names})
+  if not ok then log("showcase video scenes failed: " .. tostring(err)) end
   storage.shots = shots
   storage.start = game.tick
 end)
@@ -259,11 +262,18 @@ local function take_all()
     game.take_screenshot{surface = s.surface, position = s.position, resolution = {1920, 1080}, zoom = s.zoom,
                          daytime = s.daytime, path = OUT .. s.file, show_entity_info = false, anti_alias = true}
   end
-  helpers.write_file(OUT .. "done.txt", tostring(#(storage.shots or {})))
 end
 
 script.on_event(defines.events.on_tick, function(event)
-  if not storage.start or storage.taken or #game.connected_players == 0 then return end
+  if not storage.start or storage.finished or #game.connected_players == 0 then return end
+  if storage.taken then
+    -- Then the frames of the video, clip after clip.
+    if video.tick(event.tick) then
+      storage.finished = true
+      helpers.write_file(OUT .. "done.txt", tostring(#(storage.shots or {})))
+    end
+    return
+  end
   local since = event.tick - storage.start
   local duo = storage.duo
   if since == 240 and duo then
