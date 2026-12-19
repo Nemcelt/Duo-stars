@@ -58,7 +58,7 @@ def mods():
             "name": "duo-stars",
             "zip": ROOT / "dist" / f"duo-stars_{duo_version}.zip",
             "description": (ROOT / "docs" / "portal" / "description.md").read_text(encoding="utf-8"),
-            # Shown under the title; info.json's description should match at the next release.
+            # Shown under the title; info.json's description and [mod-description] (en, fr) say the same.
             "summary": "A Space Age overhaul built for two players: six tiers for every building, new ores and alloys, "
                        "a moon to survey near each planet, and a Duo system that makes you stronger side by side.",
             "category": "overhaul",

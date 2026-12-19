@@ -1,9 +1,9 @@
 {
   "name": "duo-stars",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "title": "Duo Stars",
   "author": "Nemcelt",
-  "description": "Overhaul for Factorio 2.1 + Space Age, designed for two players: 6-tier buildings, new ores, a satellite near each planet and configurable difficulty.",
+  "description": "A Space Age overhaul built for two players: six tiers for every building, new ores and alloys, a moon to survey near each planet, and a Duo system that makes you stronger side by side.",
   "factorio_version": "2.1",
   "dependencies": [
     "base >= 2.1.0",
