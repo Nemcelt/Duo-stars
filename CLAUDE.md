@@ -26,3 +26,9 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 ## Related
 
 - Waxo & Magneta (mod `wax-o`, planets `wax-o` and `magneta`): `..\wax-o` (its own git repository).
+
+## State (2026-12-19)
+
+- Published on the mod portal: duo-stars 0.14.0, its three packs 1.0.0, wax-o 0.5.0 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Next Duo release: align `info.json` description and `[mod-description]` (en, fr) with the portal summary in `tools/publish.py` (they still say "satellite").
+- Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
