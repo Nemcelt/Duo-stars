@@ -1,0 +1,9 @@
+{
+  "name": "duo-stars-showcase",
+  "version": "0.1.0",
+  "title": "Duo Stars showcase",
+  "author": "Nemcelt",
+  "description": "Tool-only helper loaded by tools/showcase.ps1: builds scenes and takes the pictures of the portal page. Not published.",
+  "factorio_version": "2.1",
+  "dependencies": ["duo-stars"]
+}

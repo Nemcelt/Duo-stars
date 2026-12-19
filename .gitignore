@@ -29,3 +29,4 @@ tmp/
 
 # Personal notes for Claude (private links)
 CLAUDE.local.md
+.claude/launch.json

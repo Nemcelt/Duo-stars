@@ -1,23 +1,23 @@
-# Duo Stars
+![Duo Stars](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/banner.jpg)
 
 **A Space Age overhaul built for two players.** Six tiers for every building, new ores and alloys, a moon to survey near each planet, and a Duo system that makes you stronger when you play side by side.
 
 > **Early development.** Duo Stars is played and tested by its authors, but it has not been through a full playthrough yet. Expect balance changes and the odd bug, and keep backups of your saves. Bug reports are very welcome in the Discussion tab.
 
-Requires **Space Age**. The 3D graphics come in three companion mods, *Duo Stars - Buildings*, *Vehicles* and *Characters*, downloaded automatically with Duo Stars. Built for multiplayer with two players; it also works solo, but the Duo features are made for a pair.
+Requires **Space Age**. The 3D graphics come in three companion mods, *Duo Stars - Buildings*, *Vehicles* and *Characters*, downloaded automatically. Made for two players; it also works solo, but the Duo features are made for a pair.
 
 ---
 
 ## The Duo
 
-At the start, each player picks a **role** for the whole game. It grows with your **role armor**, which you never craft: it is upgraded by research for every player of your team.
+![The Valkyrie and the Pilot](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/duo.jpg)
 
-- **Valkyrie** keeps the base running: faster hand crafting, one-hit lumberjack, then faster machines and labs in her zone. Ability **Forge**: machines within 8 tiles work twice as fast for 30 s.
-- **Pilot** holds the field: faster mining drills in his zone, a tougher and faster vehicle that repairs itself, swift personal robots. Ability **Express workshop**: hand crafting x5 for 30 s.
+Each player picks a **role** for the whole game, and it grows with your **role armor**, upgraded by research.
 
-When you stand close, the **Duo aura** kicks in: crafting and running speed, regeneration, a Duo shield, and each role zone also works around your partner. The **Link** research widens it, up to the whole planet.
+- **Valkyrie** keeps the base running: faster crafting, then faster machines and labs in her zone. Ability **Forge**: nearby machines work twice as fast for 30 s.
+- **Pilot** holds the field: faster drills in his zone, a tougher vehicle that repairs itself. Ability **Express workshop**: hand crafting x5 for 30 s.
 
-For both players: a **return beacon** to come back to a chosen spot, and a **ping** to show your partner where to look. Research is 20 % faster while you are on different planets.
+Stand close and the **Duo aura** kicks in: speed, regeneration, a shield, and each zone also works around your partner. Both players also get a **return beacon** and a **ping**.
 
 | Key | Action |
 | --- | --- |
@@ -27,41 +27,47 @@ For both players: a **return beacon** to come back to a chosen spot, and a **pin
 
 ## Six tiers for every building
 
-Every building family has six tiers, the vanilla building being tier 1: assemblers, furnaces, drills, pumps, refineries, chemical plants, turrets, artillery, recyclers and more. Tier N+1 is made from tier N, a frame and a control board of its tier, and a **trade part**: bearing, valve block, stator, refractory or scope. Upgrade planners work.
+![Assemblers and labs, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/tiers.jpg)
 
-Each family has its own 3D model that evolves with the tier: bronze fittings, portholes, titanium plating, gold trims, then cryonite crystals.
+Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turrets, recyclers and more: the vanilla building is tier 1, and each family has its own 3D model that evolves with the tier, from bronze fittings to cryonite crystals. Tier N+1 is made from tier N, a frame, a control board and a **trade part**. Upgrade planners work.
 
-## Logistics
-
-- Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
-- Iron, bronze and titanium pipes; adjustable inserters (pick up and drop at 1, 2 or 3 tiles).
-- Locomotive speed research. Wagons show their cargo icon on the roof, and take the colour of the ore or fluid they carry.
+![Nuclear reactors, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/reactors.jpg)
 
 ## Ores, alloys and petrochemistry
 
-- **Nauvis**: lead, tin, quartz, natural gas, brine, and the air itself. **Deep deposits**, about nine times richer, far from the start, for high-tier drills only.
+![The petrochemistry buildings](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/petrochemistry.jpg)
+
+- **Nauvis**: lead, tin, quartz, natural gas, brine and the air itself. **Deep deposits**, about nine times richer, for high-tier drills.
 - **Alloy furnace**: bronze, silicon, Titasteel, Silferon, Goldanium, Cryolite and the Duo alloy.
-- **Petrochemistry** on Nauvis: gas processing, steam cracking, chlor-alkali, air separation, electric arc furnace. PVC, ethylene, silane, nitric acid, oxygen steel... Seven new buildings, each with its own animated 3D model.
+- **Petrochemistry**: gas processing, steam cracking, chlor-alkali, air separation, arc furnace. Seven new animated buildings.
+
+## Logistics
+
+![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
+
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, iron, bronze and titanium pipes, adjustable inserters. Wagons show their cargo and take its colour.
 
 ## A moon near each planet
 
-**Lumen** opens the first journey; every other moon must be surveyed before you can land on its planet. While one player surveys the moon, the other builds and launches the survey probe from Nauvis.
+![Lumen, Cendre, Ion, Muta and Givre](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/moons.jpg)
 
-Each moon is self-contained: you arrive empty-handed and leave with a 10-part rocket built on site. Surveying a moon gives a lasting bonus.
-
-- **Lumen**: regolith, glowing crystals, titanium.
-- **Cendre**: slag, embers, gold.
-- **Ion**: ionized debris, silver, lightning rods.
-- **Muta**: silt, biomass, mutanium.
-- **Givre**, frozen like Aquilo: moraine, frozen methane, cryonite.
+**Lumen** opens the first journey; every other moon must be surveyed before you can land on its planet. One player surveys the moon while the other launches the survey probe from Nauvis. You arrive empty-handed and leave with a rocket built on site, and each survey gives a lasting bonus.
 
 ## Danger and goals
 
-- Plasma, repair and twin turrets; six tiers of gun, laser, Tesla, plasma and rocket turrets.
-- **Titans** above behemoths, and enemies of quality.
-- Nauvis defends itself: attack waves that grow with your base, even while you are away, and Titan raids on isolated outposts.
-- **Production missions** now and then, timed only once everyone is ready, with no penalty on failure. Boss missions: a Colossus marches on your base.
-- Five **great projects** on Nauvis, built step by step, each giving both players a lasting bonus.
+![Titans and a Colossus](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/enemies.jpg)
+
+- Six tiers of gun, laser, Tesla, plasma and rocket turrets, plus repair and twin turrets.
+- **Titans** above behemoths, enemies of quality, and attack waves that grow with your base, even while you are away.
+- **Production missions** now and then, with no penalty on failure. Boss missions: a Colossus marches on your base.
+
+![Gun and laser turrets, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/defense.jpg)
+
+## Great projects
+
+![The five great projects](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/projects.jpg)
+
+Five huge buildings on Nauvis, built step by step, each giving both players a lasting bonus.
 
 ## Settings
 
@@ -70,7 +76,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
 ## Planet add-ons
 
-Duo Stars is the core of a family of planet mods that slot into the journey. First one: **Waxo & Magneta**, two twin starting planets, one for each player.
+Duo Stars is the core of a family of planet mods that slot into the journey. First one: **[Waxo & Magneta](https://mods.factorio.com/mod/wax-o)**, two twin starting planets, one for each player.
 
 ## Compatibility
 
