@@ -31,4 +31,5 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 - Published on the mod portal: duo-stars 0.14.4, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.1 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Building models are drawn at their true height above their footprint: keep 3x3 machines low (`height` in a family's FAMILY) so their top stays over their own tiles.
+- 2026-12-20, not committed nor released: world surface property named after its planet (lib/worlds.lua, fixes the "Unknown key surface-property-name.duo-stars-world-*" tooltips), battery mk2/mk3 description; in wax-o: Logicire curves (no longer copies Duo's belt indices), steady Relay power (one transfer per tick with flow limits, surplus only), 2 MW then 20 MW then no limit (one Relay link research), stronger field coils (400 kW peak, 50 % at noon), 5 coils in Magneta's kit.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
