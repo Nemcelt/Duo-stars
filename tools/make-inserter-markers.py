@@ -39,20 +39,6 @@ def bar(size):
     return im
 
 
-def lock(size):
-    s = size * SS
-    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    w = max(2, s // 12)
-    grey, dark = (200, 200, 200, 255), (40, 40, 40, 255)
-    d.arc((s * 0.32, s * 0.16, s * 0.68, s * 0.56), 180, 360, fill=grey, width=w)
-    d.line((s * 0.32 + w / 2, s * 0.36, s * 0.32 + w / 2, s * 0.48), fill=grey, width=w)
-    d.line((s * 0.68 - w / 2, s * 0.36, s * 0.68 - w / 2, s * 0.48), fill=grey, width=w)
-    d.rounded_rectangle((s * 0.24, s * 0.46, s * 0.76, s * 0.84), radius=s * 0.06, fill=grey, outline=dark, width=max(1, s // 40))
-    d.ellipse((s * 0.46, s * 0.57, s * 0.54, s * 0.65), fill=dark)
-    return im
-
-
 def finish(im, size, angle, alpha=1.0):
     im = im.rotate(-angle, resample=Image.BICUBIC)  # PIL turns counter-clockwise
     im = im.resize((size, size), Image.LANCZOS)
@@ -70,7 +56,6 @@ def main():
         finish(arrow(64), 64, angle, 0.4).save(os.path.join(OUT, f"inserter-drop-{d}-ghost.png"))
         finish(bar(64), 64, angle).save(os.path.join(OUT, f"inserter-pickup-{d}.png"))
         finish(bar(64), 64, angle, 0.4).save(os.path.join(OUT, f"inserter-pickup-{d}-ghost.png"))
-    finish(lock(64), 64, 0, 0.7).save(os.path.join(OUT, "inserter-lock.png"))
     # technology badges: an arrow (sides), a diagonal arrow, a bar under an arrow (precise drop)
     finish(arrow(128), 128, 90).save(os.path.join(OUT, "inserter-badge-sides.png"))
     finish(arrow(128), 128, 45).save(os.path.join(OUT, "inserter-badge-diagonal.png"))

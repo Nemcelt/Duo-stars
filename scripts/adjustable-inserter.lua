@@ -3,8 +3,9 @@
 -- a 3x3 grid the drop point inside its tile (on a belt: the near or far lane).
 -- Research widens what may be set (prototypes/inserters.lua): at start only
 -- the inserter's own line at 1 tile, then the four sides, 2 tiles, the drop
--- point, diagonals and 3 tiles. A setting made before (or by a blueprint) is
--- kept even when it goes past the research; only new clicks follow it.
+-- point, diagonals and 3 tiles; the panel shows only what is open. A setting
+-- made before (or by a blueprint) is kept even when it goes past the
+-- research; only new clicks follow it.
 -- Markers: the game's look, a bar for the pickup and an arrow for the drop
 -- (tools/make-inserter-markers.py).
 
@@ -109,8 +110,6 @@ local function marker(kind, dx, dy, ghost)
   return "duo-stars-inserter-" .. kind .. "-" .. orientation(dx, dy) .. (ghost and "-ghost" or "")
 end
 
-local function tech_name(key) return {"technology-name." .. TECH .. key} end
-
 local function header(parent, sprite, caption)
   local flow = parent.add{type = "flow", direction = "horizontal"}
   flow.style.vertical_align = "center"
@@ -128,68 +127,81 @@ local function box(parent)
   return frame
 end
 
+--- How far the grid reaches: the farthest tile open to `entity`, or set on it.
+local function grid_reach(entity, state)
+  local reach = 1
+  for _, at in pairs({state.pickup, state.drop}) do
+    reach = math.max(reach, math.abs(at.dx), math.abs(at.dy))
+  end
+  for r = reach + 1, REACH do
+    if adjustable_inserter.allowed(entity, r, 0) or adjustable_inserter.allowed(entity, 0, r) then reach = r end
+  end
+  return math.min(reach, REACH)
+end
+
+-- Only the tiles open to research are shown; the others are blank gaps, so the
+-- grid keeps its shape (a line, a cross, then the full square).
 local function tile_grid(parent, entity, kind, state)
   local frame = box(parent)
   -- header: a bar for the pickup, an arrow pointing down for the drop
   header(frame, kind == "pickup" and "duo-stars-inserter-pickup-0" or "duo-stars-inserter-drop-4",
          {"duo-stars-gui.inserter-" .. kind})
-  local grid = frame.add{type = "table", column_count = 2 * REACH + 1, style = "slot_table"}
+  local reach = grid_reach(entity, state)
+  local grid = frame.add{type = "table", column_count = 2 * reach + 1, style = "slot_table"}
   local mine = kind == "pickup" and state.pickup or state.drop
   local other_kind = kind == "pickup" and "drop" or "pickup"
   local other = kind == "pickup" and state.drop or state.pickup
-  for dy = -REACH, REACH do
-    for dx = -REACH, REACH do
-      local button
+  for dy = -reach, reach do
+    for dx = -reach, reach do
+      local cell
       if dx == 0 and dy == 0 then
-        button = grid.add{type = "sprite-button", style = "slot_button", sprite = "entity/" .. entity.name,
-                          tooltip = entity.localised_name}
-        button.enabled = false
+        cell = grid.add{type = "sprite-button", style = "slot_button", sprite = "entity/" .. entity.name,
+                        tooltip = entity.localised_name}
+        cell.enabled = false
       else
-        local ok, needs = adjustable_inserter.allowed(entity, dx, dy)
-        local params = {type = "sprite-button", style = "slot_button",
-                        tags = {duo_stars_inserter = true, kind = kind, a = dx, b = dy}}
-        if mine.dx == dx and mine.dy == dy then
-          params.sprite = marker(kind, dx, dy)
-          params.style = "yellow_slot_button"
-        elseif other.dx == dx and other.dy == dy then
-          params.sprite = marker(other_kind, dx, dy, true)
-        elseif not ok then
-          params.sprite = "duo-stars-inserter-lock"
+        local ok = adjustable_inserter.allowed(entity, dx, dy)
+        local is_mine = mine.dx == dx and mine.dy == dy
+        local is_other = other.dx == dx and other.dy == dy
+        if ok or is_mine or is_other then
+          -- a tile set before the research (or by a blueprint) still shows its marker
+          local params = {type = "sprite-button", style = "slot_button",
+                          tags = {duo_stars_inserter = true, kind = kind, a = dx, b = dy}}
+          if is_mine then
+            params.sprite = marker(kind, dx, dy)
+            params.style = "yellow_slot_button"
+          elseif is_other then
+            params.sprite = marker(other_kind, dx, dy, true)
+          end
+          cell = grid.add(params)
+          if not ok then cell.enabled = false end
+        else
+          cell = grid.add{type = "empty-widget"}
         end
-        if not ok and needs then params.tooltip = {"duo-stars-gui.inserter-locked", tech_name(needs)} end
-        button = grid.add(params)
-        if not ok then button.enabled = false end
       end
-      button.style.size = CELL
+      cell.style.size = CELL
     end
   end
 end
 
+-- Shown once Precise drop is researched; before, the drop point is the base game's.
 local function offset_grid(parent, entity, state)
+  if not researched(entity.force, "offset") then return end
   local frame = box(parent)
   header(frame, nil, {"duo-stars-gui.inserter-offset"})
-  local open = researched(entity.force, "offset")
-  local dox, doy = default_offset(state.drop.dx, state.drop.dy)
   local grid = frame.add{type = "table", column_count = 3, style = "slot_table"}
   for oy = -1, 1 do
     for ox = -1, 1 do
       local params = {type = "sprite-button", style = "slot_button",
                       tags = {duo_stars_inserter = true, kind = "offset", a = ox, b = oy}}
-      local allowed = open or (ox == dox and oy == doy)
       if state.offset.ox == ox and state.offset.oy == oy then
         params.sprite = "duo-stars-inserter-drop-4"
         params.style = "yellow_slot_button"
-      elseif not allowed then
-        params.sprite = "duo-stars-inserter-lock"
-        params.tooltip = {"duo-stars-gui.inserter-locked", tech_name("offset")}
       end
       local button = grid.add(params)
       button.style.size = OFFSET_CELL
-      if not allowed then button.enabled = false end
     end
   end
-  local hint = frame.add{type = "label", caption = open and {"duo-stars-gui.inserter-offset-hint"}
-                         or {"duo-stars-gui.inserter-offset-locked", tech_name("offset")}}
+  local hint = frame.add{type = "label", caption = {"duo-stars-gui.inserter-offset-hint"}}
   hint.style.single_line = false
   hint.style.maximal_width = (2 * REACH + 1) * CELL
   hint.style.font_color = {0.7, 0.7, 0.7}

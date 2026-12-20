@@ -52,8 +52,6 @@ for d = 0, 7 do
     end
   end
 end
-table.insert(sprites, {type = "sprite", name = "duo-stars-inserter-lock", filename = graphics.path("gui/inserter-lock.png"),
-                       size = 64, flags = {"gui-icon"}})
 data:extend(sprites)
 
 local RED, GREEN, BLUE = "automation-science-pack", "logistic-science-pack", "chemical-science-pack"
