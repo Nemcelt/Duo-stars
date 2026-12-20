@@ -29,7 +29,8 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 ## State (2026-12-19)
 
-- Published on the mod portal: duo-stars 0.14.4, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.1 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Published on the mod portal: duo-stars 0.14.5, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.2 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Building models are drawn at their true height above their footprint: keep 3x3 machines low (`height` in a family's FAMILY) so their top stays over their own tiles.
-- duo-stars 0.14.5 and wax-o 0.5.2 prepared, not published yet: adjustable inserters (7x7 pickup and drop grids, 3x3 drop point, five researches), planet names in tooltips; in wax-o: steady Relay power (2 MW, 20 MW, then no limit), stronger field coils, Logicire curves.
+- Not checked in game yet (0.14.5 / 0.5.2): the adjustable inserter panel, Logicire curves, steady Relay power.
+- Walls redesign in progress on branch walls-redesign (its own worktree), for a later release.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
