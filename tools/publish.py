@@ -108,7 +108,8 @@ def zip_version(path):
 
 def portal_state(name):
     """None if the mod does not exist yet, else the list of its release versions."""
-    r = requests.get(f"{API}/mods/{name}", timeout=30)
+    # the short endpoint is cached for a while after an upload: /full is current
+    r = requests.get(f"{API}/mods/{name}/full", timeout=30)
     if r.status_code == 404:
         return None
     r.raise_for_status()
