@@ -196,6 +196,73 @@ local function duo_runtime(test)
     string.format("the pilot's zone speeds the drill up (speed bonus %.2f)", drill and drill.valid and drill.speed_bonus or -1))
 end
 
+-- Splitters following the belt (scripts/splitter-snap.lua). Headless runs
+-- have no player, so each case does what a build from the cursor does: the
+-- plan (on_pre_build), the belts under the cursor replaced by the splitter
+-- facing the cursor's direction (the game's fast replace), then the fix
+-- (on_built_entity).
+local function splitter_checks()
+  local surface = game.surfaces.nauvis
+  local d = defines.direction
+  local origin = {x = -260.5, y = 220.5}
+  surface.request_to_generate_chunks(origin, 2)
+  surface.force_generate_chunk_requests()
+  local tiles = {}
+  for x = -40, 40 do for y = -10, 10 do table.insert(tiles, {name = "concrete", position = {origin.x + x, origin.y + y}}) end end
+  surface.set_tiles(tiles, true)
+  -- {text, belts {x, y, dir}, splitter, cursor dir, cursor position, want {x, y, dir}, belt put back {x, y, dir}}
+  local cases = {
+    {"north cursor over an east belt", {{-2, 0, d.east}, {-1, 0, d.east}, {0, 0, d.east}, {1, 0, d.east}},
+      "splitter", d.north, {-0.5, 0}, {-1, 0.5, d.east}, {0, 0, d.east}},
+    {"north cursor over a west belt", {{-2, 0, d.west}, {-1, 0, d.west}, {0, 0, d.west}, {1, 0, d.west}},
+      "splitter", d.north, {-0.5, 0}, {-1, -0.5, d.west}, {0, 0, d.west}},
+    {"east cursor over a south belt", {{0, -2, d.south}, {0, -1, d.south}, {0, 0, d.south}, {0, 1, d.south}},
+      "fast-splitter", d.east, {0, -0.5}, {-0.5, -1, d.south}, {0, 0, d.south}},
+    {"east cursor over a north belt", {{0, -2, d.north}, {0, -1, d.north}, {0, 0, d.north}, {0, 1, d.north}},
+      "express-splitter", d.east, {0, -0.5}, {0.5, -1, d.north}, {0, 0, d.north}},
+    {"north cursor over two south belts", {{0, -1, d.south}, {0, 0, d.south}, {1, -1, d.south}, {1, 0, d.south}},
+      "turbo-splitter", d.north, {0.5, 0}, {0.5, 0, d.south}},
+    {"north cursor over two east belts side by side", {{-1, 0, d.east}, {0, 0, d.east}, {-1, -1, d.east}, {0, -1, d.east}},
+      "splitter", d.north, {-0.5, 0}, {-1, -0.5, d.east}, {0, 0, d.east}},
+    {"north cursor over an east belt, a chest on one side", {{-1, 0, d.east}, {0, 0, d.east}},
+      "splitter", d.north, {-0.5, 0}, {-1, -0.5, d.east}, {0, 0, d.east}, chest = {-1, 1}},
+    {"north cursor over an east belt, no room on either side", {{-1, 0, d.east}, {0, 0, d.east}},
+      "splitter", d.north, {-0.5, 0}, {-0.5, 0, d.north}, chest = {-1, 1}, chest2 = {-1, -1}},
+  }
+  if prototypes.entity["lane-splitter"] then
+    table.insert(cases, {"lane splitter: north cursor over an east belt", {{-1, 0, d.east}, {0, 0, d.east}, {1, 0, d.east}},
+      "lane-splitter", d.north, {0, 0}, {0, 0, d.east}})
+  end
+  for i, c in ipairs(cases) do
+    local text, belts, name, dir, at, want, back = c[1], c[2], c[3], c[4], c[5], c[6], c[7]
+    local o = {x = origin.x + (i - 5) * 8, y = origin.y}
+    for _, e in pairs(surface.find_entities_filtered{area = {{o.x - 3, o.y - 3}, {o.x + 3, o.y + 3}}}) do e.destroy() end
+    for _, b in ipairs(belts) do
+      surface.create_entity{name = "transport-belt", position = {o.x + b[1], o.y + b[2]}, direction = b[3], force = "player"}
+    end
+    for _, key in ipairs({"chest", "chest2"}) do
+      if c[key] then surface.create_entity{name = "wooden-chest", position = {o.x + c[key][1], o.y + c[key][2]}, force = "player"} end
+    end
+    local position = {x = o.x + at[1], y = o.y + at[2]}
+    local info = remote.call("duo-stars", "splitter_plan", surface, name, position, dir)
+    for _, tile in ipairs(info and info.tiles or {}) do
+      for _, belt in pairs(surface.find_entities_filtered{position = tile, type = "transport-belt"}) do belt.destroy() end
+    end
+    local built = surface.create_entity{name = name, position = position, direction = dir, force = "player"}
+    if info and built then remote.call("duo-stars", "splitter_fix", built, info) end
+    local found = surface.find_entities_filtered{area = {{o.x - 3, o.y - 3}, {o.x + 3, o.y + 3}}, type = {"splitter", "lane-splitter"}}
+    local got = found[1]
+    local ok = #found == 1 and got.position.x - o.x == want[1] and got.position.y - o.y == want[2] and got.direction == want[3]
+    local seen = got and string.format("%s at %.1f,%.1f facing %d", got.name, got.position.x - o.x, got.position.y - o.y, got.direction) or "none"
+    if back then
+      local belt = surface.find_entities_filtered{position = {o.x + back[1], o.y + back[2]}, type = "transport-belt"}[1]
+      ok = ok and belt ~= nil and belt.direction == back[3]
+      seen = seen .. (belt and ", the other belt is back" or ", the other belt is missing")
+    end
+    report(ok, "a splitter follows the belt, " .. text .. " (" .. seen .. ")")
+  end
+end
+
 -- Adjustable inserters (scripts/adjustable-inserter.lua), on a force of their
 -- own so the research steps can be set one by one. The inserter is then set
 -- to pick up 3 tiles east and drop 3 tiles north-west, with chests there;
@@ -553,6 +620,9 @@ script.on_init(function()
 
   local inserter_ok, inserter_error = pcall(inserter_checks, test)
   report(inserter_ok, "the adjustable inserter checks run" .. (inserter_ok and "" or (": " .. tostring(inserter_error))))
+
+  local splitter_ok, splitter_error = pcall(splitter_checks)
+  report(splitter_ok, "the splitter checks run" .. (splitter_ok and "" or (": " .. tostring(splitter_error))))
 
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))

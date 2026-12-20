@@ -16,6 +16,7 @@ local train_speed = require("scripts.train-speed")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
 local adjustable_inserter = require("scripts.adjustable-inserter")
+local splitter_snap = require("scripts.splitter-snap")
 
 local welcome = {
   events = {
@@ -35,6 +36,7 @@ events.register({
   repair_turret,
   require("scripts.twin-turret"),
   adjustable_inserter,
+  splitter_snap,
   bonuses,
   zones,
   require("scripts.duo.hud"),
@@ -54,6 +56,13 @@ remote.add_interface("duo-stars", {
   --- inserter, and setting one as the panel does (returns ok, reason, research).
   inserter_read = function(entity) return adjustable_inserter.read(entity) end,
   inserter_set = function(entity, kind, a, b) return adjustable_inserter.set(entity, kind, a, b) end,
+  --- Splitters following the belt (scripts/splitter-snap.lua): what a splitter
+  --- `name` about to be built at `position` facing `direction` should follow
+  --- (nil if nothing), then the fix of the splitter built there.
+  splitter_plan = function(surface, name, position, direction)
+    return splitter_snap.plan(surface, prototypes.entity[name], position, direction)
+  end,
+  splitter_fix = function(entity, info) splitter_snap.fix(entity, info) end,
   --- Plays the role ability effect `name` on a player (by index) or a character
   --- (see scripts/duo/abilities.lua). Returns true if it was drawn.
   play_ability = function(target, name, opts)
