@@ -27,11 +27,10 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 - Waxo & Magneta (mod `wax-o`, planets `wax-o` and `magneta`): `..\wax-o` (its own git repository).
 
-## State (2026-12-19)
+## State (2026-12-20)
 
-- Published on the mod portal: duo-stars 0.14.5, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.2 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Published on the mod portal: duo-stars 0.14.6, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.3 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Building models are drawn at their true height above their footprint: keep 3x3 machines low (`height` in a family's FAMILY) so their top stays over their own tiles.
-- Not checked in game yet (0.14.5 / 0.5.2): the adjustable inserter panel, Logicire curves, steady Relay power.
-- duo-stars 0.14.6 and wax-o 0.5.3 prepared (zips in dist/), not published yet: splitters follow the belt they are placed on, inserter panel shows only unlocked tiles; in wax-o: rush farming, crafts sorted into the Waxo and Magneta tabs, Logicire underground fixed (50 tiles), crates lowered, recipe icons.
+- Not checked in game yet (0.14.6 / 0.5.3): the adjustable inserter panel, splitters following the belt, Logicire curves and underground, steady Relay power, rush farming, the Waxo and Magneta crafting tabs, the lowered crates.
 - Walls redesign in progress on branch walls-redesign (its own worktree), for a later release.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
