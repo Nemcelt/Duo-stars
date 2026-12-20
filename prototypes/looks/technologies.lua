@@ -168,7 +168,7 @@ return {
   ["automobilism"] = "car",
   ["circuit-network"] = "item-arithmetic-combinator",
   ["fluid-wagon"] = "fluid-wagon",
-  ["gate"] = "item-gate",
+  ["gate"] = "gate",
   ["lamp"] = "item-small-lamp",
   ["land-mine"] = "item-land-mine",
   ["logistic-system"] = "item-requester-chest",

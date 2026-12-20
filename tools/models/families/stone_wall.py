@@ -1,14 +1,20 @@
-"""Stone wall (1x1): cast stone posts with a steel cap, joined by panels of
-stone blocks under a steel rail. Each picture of the prototype is a post with
-the arms toward its connected neighbours (left, right, down: the wall above
-draws its own arm down); variations change the block seams and the wear.
+"""Stone wall (1x1): a precast concrete barrier with sloped faces, a dark
+steel cap along the top and a band of tier paint on the slope. The wall has
+one section everywhere (no posts): each picture of the prototype is the core
+of the tile with the arms toward its connected neighbours (left, right, down:
+the wall above draws its own arm down, to the centre of this tile).
 
-Tiers: 1 stone and steel; 2 bronze bands on the posts and rivets on the rail;
-3 arrow slits glowing in the posts; 4 titanium plates on the faces; 5 gold
-trim and a violet conduit along the rail; 6 cryonite crystals on the posts.
+The game draws the wall below a north-south run over the end of its arm, so
+the top of the wall is one uniform surface, and whatever stands above it sits
+outside the core of the tile below. Variations change the stains and chips.
+
+Tiers: 1 concrete, steel cap and the tier band; 2 bronze clamps over the
+joints; 3 reflectors glowing on the slope; 4 titanium kick plates at the foot;
+5 a gold edge under the cap; 6 cryonite crystals over the joints.
 
 Renders <picture>-<variation>-<pass>.png, the patches toward water and
 gates in 4 directions, and the circuit diodes (green, red) in 4 directions.
+The gate (families/gate.py) uses the same section.
 """
 
 import math
@@ -16,117 +22,212 @@ import random
 
 from families import gun_turret as turret
 
+try:
+    import bmesh
+    import bpy
+except ImportError:  # the preview runs outside Blender
+    bmesh = bpy = None
+
 kit = turret.kit
-POST, PANEL = 0.8, 0.62  # heights
-T = 0.48  # panel thickness at the foot
+TOP = 0.55  # top of the concrete; the cap rises 0.03 above it
+OV = 0.01  # the W/E arms reach past the tile edge, under the neighbour's
 # picture: (arms, variations); arms among "W", "E", "S"
 PICTURES = {
     "single": ((), 2),
-    "straight_vertical": (("S",), 5),
-    "straight_horizontal": (("W", "E"), 6),
+    "straight_vertical": (("S",), 2),
+    "straight_horizontal": (("W", "E"), 4),
     "corner_right_down": (("E", "S"), 2),
     "corner_left_down": (("W", "S"), 2),
-    "t_up": (("W", "E", "S"), 4),
+    "t_up": (("W", "E", "S"), 2),
     "ending_right": (("E",), 2),
     "ending_left": (("W",), 2),
 }
-FILLING = 8
+FILLING = 2
 DIRS4 = ("N", "E", "S", "W")
 ARM = {"N": (0, 1), "E": (1, 0), "S": (0, -1), "W": (-1, 0)}
 
 
-def post(m, rnd):
-    p, t = m.p, m.tier
-    p["stone"] = kit.H["material"]("fam_wall_stone", (0.21, 0.195, 0.175), 0.0, 0.85, noise=0.45)
-    m.box((0.66, 0.66, 0.08), (0, 0, 0.04), p["concrete"], 0.02)
-    m.box((0.56, 0.56, POST - 0.14), (0, 0, 0.08 + (POST - 0.14) / 2), p["stone"], 0.04, taper=0.82)
-    m.box((0.53, 0.53, 0.12), (0, 0, POST - 0.16), p["paint"], 0.015, taper=0.95)  # the tier band
-    m.box((0.5, 0.5, 0.07), (0, 0, POST - 0.03), p["frame"], 0.02, rotation=(0, 0, rnd.uniform(-0.03, 0.03)))
-    m.cyl(0.05, 0.03, (0, 0, POST + 0.01), p["dark_steel"], vertices=12)
-    seam = rnd.uniform(0.3, 0.5)  # a course line on the front face
-    m.box((0.5, 0.012, 0.015), (0, -0.283, seam), p["dark_steel"], 0.003)
-    for _ in range(rnd.randint(0, 2)):  # chips
-        x, z = rnd.uniform(-0.18, 0.18), rnd.uniform(0.15, 0.6)
-        m.box((0.05, 0.03, 0.04), (x, -0.28, z), p["black"], 0.01,
-              rotation=(0, rnd.uniform(0, 1), 0))
-    if t >= 2:
-        for z in (0.22, 0.48):
-            m.box((0.58 - z * 0.12, 0.58 - z * 0.12, 0.04), (0, 0, z), p["trim"], 0.008)
-    if t >= 3:  # arrow slit
-        m.box((0.05, 0.03, 0.2), (0, -0.285, 0.42), p["window"], 0.008)
-    if t >= 4:
-        m.box((0.3, 0.03, 0.16), (0, -0.29, 0.2), p["titanium"], 0.008)
-    if t >= 5:
-        m.box((0.52, 0.52, 0.025), (0, 0, POST - 0.065), p["gold"], 0.006)
-    if t >= 6:
-        m.crystals((0, 0, POST + 0.02), count=3, size=0.18, seed=rnd.randint(0, 99))
+def half(z):
+    """Half width of the concrete on its upper slope at height z."""
+    return 0.25 - 0.1 / 0.45 * (z - 0.1)
 
 
-def arm(m, side, rnd, reach=None):
-    """The panel from the post toward `side`, to the tile edge (W, E, N) or to
-    the next post (S, which the wall below covers)."""
-    p, t = m.p, m.tier
-    dx, dy = ARM[side]
-    reach = reach or (1.0 if side == "S" else 0.52)
-    a, b = 0.2, reach
-    length = b - a
-    mid = (a + b) / 2
-    along_x = dx != 0
-    centre = (dx * mid, dy * mid)
-    # the box helper tapers x: a panel along x is built along y and turned
-    m.box((T, length, PANEL), (centre[0], centre[1], PANEL / 2), p["stone"], 0.03,
-          rotation=(0, 0, math.pi / 2 if along_x else 0), taper=0.72)
-    rail = (length, 0.2, 0.04) if along_x else (0.2, length, 0.04)
-    m.box(rail, (centre[0], centre[1], PANEL + 0.01), p["frame"], 0.01)
-    if along_x:  # block seams on the front face
-        front = -T / 2 * 0.86
-        for k in range(rnd.randint(1, 2)):
-            x = dx * rnd.uniform(a + 0.05, b - 0.03)
-            m.box((0.012, 0.01, PANEL * 0.8), (x, front + 0.02, PANEL * 0.45), p["dark_steel"], 0.002,
-                  rotation=(math.radians(-8), 0, 0))
-        z = rnd.uniform(0.25, 0.4)
-        m.box((length, 0.01, 0.012), (centre[0], front + 0.03 - (z - 0.31) * 0.17, z), p["dark_steel"], 0.002,
-              rotation=(math.radians(-8), 0, 0))
-        if rnd.random() < 0.4:
-            m.box((0.06, 0.03, 0.04), (dx * rnd.uniform(a + 0.05, b - 0.05), front + 0.04, rnd.uniform(0.1, 0.4)),
-                  p["black"], 0.01, rotation=(rnd.uniform(0, 1), 0, 0))
-        if t >= 4:
-            m.box((length * 0.8, 0.03, 0.24), (centre[0], front + 0.0, 0.26), p["titanium"], 0.008,
-                  rotation=(math.radians(-10), 0, 0))
-    if t >= 2:
-        m.rivets((centre[0] - (length / 2 - 0.04) * abs(dx), centre[1] - (length / 2 - 0.04) * abs(dy), PANEL + 0.035),
-                 (centre[0] + (length / 2 - 0.04) * abs(dx), centre[1] + (length / 2 - 0.04) * abs(dy), PANEL + 0.035),
-                 2 if along_x else 4, (0, 0, 1), r=0.02)
-    if t >= 5:
-        p0 = (dx * a, dy * a, PANEL + 0.04)
-        p1 = (dx * b, dy * b, PANEL + 0.04)
-        m.conduits([[p0, p1]], r=0.022)
+# ---------------------------------------------------------------- section
+
+def materials(m):
+    p, material = m.p, kit.H["material"]
+    p["precast"] = material("fam_wall_precast", (0.58, 0.57, 0.54), 0.0, 0.9, noise=0.18)
+    p["precast_dark"] = material("fam_wall_precast_dark", (0.36, 0.35, 0.33), 0.0, 0.95, noise=0.3)
+    p["diode_green"] = material("fam_diode_green", (0.05, 0.2, 0.05), 0.0, 0.3, glow=(0.3, 1.0, 0.35),
+                                cold=(0.05, 0.15, 0.05))
+    p["diode_red"] = material("fam_diode_red", (0.2, 0.05, 0.05), 0.0, 0.3, glow=(1.0, 0.25, 0.2),
+                              cold=(0.15, 0.05, 0.05))
+
+
+def world_noise():
+    """Noise textures read world positions: the arm running through the core
+    of a piece shares its faces' texture (no seam where they overlap)."""
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        for node in list(nodes):
+            if node.type == "TEX_NOISE" and not node.inputs["Vector"].is_linked:
+                geo = nodes.new("ShaderNodeNewGeometry")
+                links.new(geo.outputs["Position"], node.inputs["Vector"])
+
+
+def layers(m):
+    """The section: [(profile, material)], a profile being [(half width, z)]
+    from the foot up."""
+    p = m.p
+    layers = [
+        ([(0.27, 0.0), (0.25, 0.1), (half(TOP), TOP)], p["precast"]),
+        ([(half(0.31) + 0.005, 0.31), (half(0.39) + 0.005, 0.39)], p["paint"]),
+        ([(half(TOP) + 0.012, TOP - 0.01), (half(TOP) + 0.012, TOP + 0.03)], p["dark_steel"]),
+    ]
+    if m.tier >= 4:  # titanium kick plates at the foot
+        layers.append(([(0.275, 0.015), (0.255, 0.1)], p["titanium"]))
+    if m.tier >= 5:  # a gold edge under the cap
+        h = half(TOP) + 0.017
+        layers.append(([(h, TOP - 0.02), (h, TOP - 0.004)], p["gold"]))
+    return layers
+
+
+def _polygon(profile):
+    return [(h, z) for h, z in profile] + [(-h, z) for h, z in reversed(profile)]
+
+
+def _mesh(name, build):
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    build(bm)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def extrude(profile, axis, a, b, mat, at=(0.0, 0.0)):
+    """The section `profile` extruded along `axis` ("x" or "y") from a to b,
+    centred across at `at`. No bevel: the ends meet the neighbour's."""
+    poly = _polygon(profile)
+
+    def build(bm):
+        ends = []
+        for t in (a, b):
+            ends.append([bm.verts.new((t, at[1] + u, z) if axis == "x" else (at[0] + u, t, z)) for u, z in poly])
+        n = len(poly)
+        for k in range(n):
+            j = (k + 1) % n
+            bm.faces.new((ends[0][k], ends[0][j], ends[1][j], ends[1][k]))
+        bm.faces.new(ends[0])
+        bm.faces.new(list(reversed(ends[1])))
+    return kit.H["finish"](_mesh("wall", build), mat)
+
+
+def loft(profile, mat, at=(0.0, 0.0), grow=0.0):
+    """A square block with the section `profile` on its four sides (the core
+    where arms meet); `grow` widens it on every side."""
+    def build(bm):
+        rings = []
+        for h, z in profile:
+            h += grow
+            rings.append([bm.verts.new((at[0] + sx * h, at[1] + sy * h, z))
+                          for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        for lo, up in zip(rings, rings[1:]):
+            for k in range(4):
+                j = (k + 1) % 4
+                bm.faces.new((lo[k], lo[j], up[j], up[k]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+    return kit.H["finish"](_mesh("wall-core", build), mat)
+
+
+def arm_span(side, reach=None):
+    """(axis, a, b) of the arm toward `side`: to the tile edge (W, E, N) or
+    to the centre of the tile below (S, whose core covers the end)."""
+    if side == "W":
+        return "x", -(reach or 0.5 + OV), 0.0
+    if side == "E":
+        return "x", 0.0, reach or 0.5 + OV
+    if side == "N":
+        return "y", 0.0, reach or 0.5 + OV
+    return "y", -(reach or 1.0), 0.0
+
+
+def section(m, arms, core=True, reach=None):
+    for profile, mat in layers(m):
+        if core:
+            loft(profile, mat)
+        for side in arms:
+            axis, a, b = arm_span(side, reach)
+            extrude(profile, axis, a, b, mat)
+
+
+# ---------------------------------------------------------------- pieces
+
+def fronts(arms):
+    """x of the features on the front face: the centre and the quarter points
+    of the W/E arms (the S arm's face looks east and west)."""
+    out = []
+    if not arms or "W" in arms or "E" in arms:
+        out.append(0.0)
+    out += [-0.25 for s in arms if s == "W"] + [0.25 for s in arms if s == "E"]
+    return out
+
+
+def joints(arms):
+    """Joints over which a piece draws a clamp: its east edge and the edge
+    toward the tile below (each joint is drawn once)."""
+    out = []
+    if "E" in arms:
+        out.append((0.5, 0.0, True))
+    if "S" in arms:
+        out.append((0.0, -0.5, False))
+    return out
 
 
 def piece(m, name, arms, seed):
     group = m.empty(name)
     rnd = random.Random(seed)
+    p, t = m.p, m.tier
     with m.under(group):
-        post(m, rnd)
-        for side in arms:
-            arm(m, side, rnd)
+        section(m, arms)
+        for x in fronts(arms):  # drain slots at the foot
+            m.box((0.1, 0.02, 0.04), (x, -0.262, 0.035), p["black"], 0.004)
+        for _ in range(rnd.randint(1, 3)):  # stains and chips on the face
+            x = rnd.uniform(-0.45, 0.45) if ("W" in arms and "E" in arms) else rnd.uniform(-0.12, 0.12)
+            z = rnd.uniform(0.14, 0.45)
+            m.box((rnd.uniform(0.03, 0.09), 0.01, rnd.uniform(0.02, 0.06)), (x, -half(z) - 0.002, z),
+                  p["precast_dark"], 0.004, rotation=(math.radians(-13), 0, rnd.uniform(-0.2, 0.2)))
+        if t >= 2:  # bronze clamps over the joints
+            for x, y, along in joints(arms):
+                size = (0.12, 0.22, 0.04) if along else (0.22, 0.12, 0.04)
+                m.box(size, (x, y, TOP + 0.04), p["trim"], 0.008)
+        if t >= 3:  # reflectors on the slope
+            for x in fronts(arms):
+                z = 0.47
+                m.box((0.07, 0.03, 0.03), (x, -half(z) - 0.004, z), p["light"], 0.005,
+                      rotation=(math.radians(-13), 0, 0))
+        if t >= 6:
+            for x, y, along in joints(arms) + ([] if arms else [(0.0, 0.0, True)]):
+                m.crystals((x, y, TOP + 0.03), count=3, size=0.12, seed=rnd.randint(0, 99))
     return group
 
 
 def build(m):
     """Icons: a straight stretch of wall."""
-    p = m.p
-    material = kit.H["material"]
-    p["diode_green"] = material("fam_diode_green", (0.05, 0.2, 0.05), 0.0, 0.3, glow=(0.3, 1.0, 0.35),
-                                cold=(0.05, 0.15, 0.05))
-    p["diode_red"] = material("fam_diode_red", (0.2, 0.05, 0.05), 0.0, 0.3, glow=(1.0, 0.25, 0.2),
-                              cold=(0.15, 0.05, 0.05))
+    materials(m)
     icon = m.empty("icon")
     with m.under(icon):
         for x in (-1, 0, 1):
             group = piece(m, f"icon-{x}", ("W", "E"), 100 + x)
             group.parent = icon
             group.location = (x, 0, 0)
+    world_noise()
     m.wall = {"icon": icon}
 
 
@@ -146,9 +247,10 @@ def render(stage, m):
 
     def sheet(name, groups, files, line, shade=True, glow=True):
         """Colour (and glow) of every group in one sheet; the shadow of the first."""
+        world_noise()
         meshes = [kit.descendants(g) for g in groups]
         lit = glow and any(turret.glows(ms) for ms in meshes)
-        fr = frame(groups)
+        fr = frame(groups, glow=lit)
         passes = ["color", "glow"] if lit else ["color"]
         for meshes_k, file in zip(meshes, files):
             for render_pass in passes:
@@ -167,44 +269,38 @@ def render(stage, m):
             seed += 1
         sheet(name, groups, [f"{name}-{v}" for v in range(count)], count)
 
-    # filling: the top of the wall between four posts
+    # filling: the top between four walls of a 2x2 block, drawn at its centre
     groups = []
     for v in range(FILLING):
-        rnd = random.Random(500 + v)
         group = m.empty(f"filling-{v}")
         with m.under(group):
-            m.box((0.6, 0.6, 0.1), (0, 0, PANEL - 0.04), m.p["stone"], 0.02)
-            m.box((0.2, 0.2, 0.03), (rnd.uniform(-0.06, 0.06), rnd.uniform(-0.06, 0.06), PANEL + 0.01),
-                  m.p["dark_steel"], 0.01)
+            for profile, mat in layers(m):
+                loft([(0.5, z) for _, z in profile], mat)
         groups.append(group)
     sheet("filling", groups, [f"filling-{v}" for v in range(FILLING)], FILLING, shade=False, glow=False)
 
-    # patches toward water (the wall runs onto the bank) and toward a gate (a
-    # hazard-striped end), N, E, S, W
+    # patches toward water (the wall runs onto the bank, on a concrete apron)
+    # and toward a gate (the arm to the gate's tile), N, E, S, W
     groups = []
-    for k, side in enumerate(DIRS4):
+    for side in DIRS4:
         group = m.empty(f"water-{side}")
         with m.under(group):
-            arm(m, side, random.Random(600 + k), reach=0.98 if side == "S" else 0.72)
+            section(m, (side,), core=False, reach=0.98 if side == "S" else 0.75)
             dx, dy = ARM[side]
-            m.box((0.6, 0.6, 0.12), (dx * 0.62, dy * 0.62, 0.06), m.p["concrete"], 0.03)
+            m.box((0.66, 0.66, 0.04), (dx * 0.62, dy * 0.62, 0.02), m.p["concrete"], 0.015)
         groups.append(group)
     sheet("water", groups, [f"water-{side}" for side in DIRS4], 4, shade=False)
     parts["water-shade"] = shade_row(stage, groups, "water", frame)
     groups = []
-    for k, side in enumerate(DIRS4):
+    for side in DIRS4:
         group = m.empty(f"gate-{side}")
         with m.under(group):
-            dx, dy = ARM[side]
-            arm(m, side, random.Random(700 + k), reach=0.5 if side != "S" else 0.62)
-            end = 0.46 if side != "S" else 0.58
-            size = (0.08, T + 0.04, PANEL + 0.04) if dx else (T + 0.04, 0.08, PANEL + 0.04)
-            m.box(size, (dx * end, dy * end, (PANEL + 0.04) / 2), m.p["hazard"], 0.01)
+            section(m, (side,), core=False)
         groups.append(group)
     sheet("gate", groups, [f"gate-{side}" for side in DIRS4], 4, shade=False)
     parts["gate-shade"] = shade_row(stage, groups, "gate", frame)
 
-    # circuit diodes on the cap edge, toward each side
+    # circuit diodes on the cap, toward each side
     single = kit.descendants(stage.scene.objects["single-0"])
     for colour in ("green", "red"):
         groups = []
@@ -212,7 +308,7 @@ def render(stage, m):
             group = m.empty(f"diode-{colour}-{side}")
             dx, dy = ARM[side]
             with m.under(group):
-                m.cyl(0.05, 0.03, (dx * 0.19, dy * 0.19, POST + 0.025), m.p[f"diode_{colour}"], vertices=16)
+                m.cyl(0.04, 0.025, (dx * 0.1, dy * 0.1, TOP + 0.04), m.p[f"diode_{colour}"], vertices=16)
             groups.append(group)
         fr = frame(groups, glow=True)
         files = [f"diode-{colour}-{side}" for side in DIRS4]
