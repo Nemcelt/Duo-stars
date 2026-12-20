@@ -32,5 +32,6 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 - Published on the mod portal: duo-stars 0.14.5, duo-stars-buildings 1.0.1, the vehicles and characters packs 1.0.0, wax-o 0.5.2 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Building models are drawn at their true height above their footprint: keep 3x3 machines low (`height` in a family's FAMILY) so their top stays over their own tiles.
 - Not checked in game yet (0.14.5 / 0.5.2): the adjustable inserter panel, Logicire curves, steady Relay power.
+- On main, not released yet: duo-stars adjustable inserter panel shows only unlocked tiles, splitters built over a belt take its direction (per-player setting; not tried by hand in game yet); wax-o rush farming, recipe icons, crates lowered, Logicire underground fixed (50 tiles), Waxo and Magneta crafts sorted into their own tabs.
 - Walls redesign in progress on branch walls-redesign (its own worktree), for a later release.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
