@@ -15,6 +15,7 @@ local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
+local adjustable_inserter = require("scripts.adjustable-inserter")
 
 local welcome = {
   events = {
@@ -33,7 +34,7 @@ events.register({
   require("scripts.satellites"),
   repair_turret,
   require("scripts.twin-turret"),
-  require("scripts.adjustable-inserter"),
+  adjustable_inserter,
   bonuses,
   zones,
   require("scripts.duo.hud"),
@@ -49,6 +50,10 @@ events.register({
 
 -- For other mods and for tools/selftest.
 remote.add_interface("duo-stars", {
+  --- Adjustable inserters (scripts/adjustable-inserter.lua): the tiles of an
+  --- inserter, and setting one as the panel does (returns ok, reason, research).
+  inserter_read = function(entity) return adjustable_inserter.read(entity) end,
+  inserter_set = function(entity, kind, a, b) return adjustable_inserter.set(entity, kind, a, b) end,
   --- Plays the role ability effect `name` on a player (by index) or a character
   --- (see scripts/duo/abilities.lua). Returns true if it was drawn.
   play_ability = function(target, name, opts)
