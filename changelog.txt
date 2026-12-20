@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.14.5
+Date: 2026-12-20
+  Features:
+    - Adjustable inserters: a panel beside the inserter window sets the pickup and drop tiles on a 7x7 grid, and the drop point in its tile (near or far lane of a belt). Five researches open the sides, 2 then 3 tiles, the drop point and diagonals.
+  Bugfixes:
+    - Planet conditions in tooltips show the planet's name instead of an unknown key.
+    - Battery mk2 and mk3 have a description.
+---------------------------------------------------------------------------------------------------
 Version: 0.14.4
 Date: 2026-12-19
   Bugfixes:
