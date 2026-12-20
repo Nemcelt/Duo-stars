@@ -45,7 +45,7 @@ Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turr
 
 ![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
 
-Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, iron, bronze and titanium pipes, adjustable inserters (pickup and drop tiles on a 7x7 grid, drop point in the tile, opened by research). Wagons show their cargo and take its colour.
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, splitters that follow the belt they are placed on, iron, bronze and titanium pipes, adjustable inserters (pickup and drop tiles on a 7x7 grid, drop point in the tile, opened by research). Wagons show their cargo and take its colour.
 
 ## A moon near each planet
 

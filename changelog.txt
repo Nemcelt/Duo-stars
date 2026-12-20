@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.14.6
+Date: 2026-12-20
+  Features:
+    - A splitter placed over a belt takes the belt's direction (player setting, on by default).
+  Changes:
+    - The adjustable inserter panel only shows the tiles your research has opened.
+---------------------------------------------------------------------------------------------------
 Version: 0.14.5
 Date: 2026-12-20
   Features:
