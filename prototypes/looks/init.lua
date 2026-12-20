@@ -31,7 +31,7 @@ local MODULES = {
   "boiler", "steam_engine", "solar_panel", "accumulator", "nuclear_reactor", "heat_exchanger", "steam_turbine",
   "heat_pipe",
   "gun_turret", "laser_turret", "flamethrower_turret", "artillery_turret", "radar", "roboport",
-  "construction_robot", "logistic_robot", "stone_wall", "burner_inserter", "long_handed_inserter",
+  "construction_robot", "logistic_robot", "stone_wall", "gate", "burner_inserter", "long_handed_inserter",
   -- Space Age
   "foundry", "big_mining_drill", "electromagnetic_plant", "recycler", "lightning_rod", "lightning_collector",
   "biochamber", "agricultural_tower", "captive_biter_spawner", "biolab", "cryogenic_plant", "heating_tower",

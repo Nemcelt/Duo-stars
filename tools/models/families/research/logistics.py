@@ -272,19 +272,6 @@ def train_stop(m):
           (math.pi / 2, 0, 0), bevel=0)
 
 
-@picture("item-gate", (15, 30))
-def gate(m):
-    p = P(m)
-    stone = mat("wall_stone", (0.5, 0.48, 0.44), 0.0, 0.9, noise=0.4)
-    for x in (-0.42, 0.42):
-        m.box((0.24, 0.4, 0.8), (x, 0, 0.4), stone, 0.04)
-        m.box((0.26, 0.42, 0.06), (x, 0, 0.78), p["dark_steel"], 0.01)
-    m.box((0.62, 0.1, 0.6), (0, 0, 0.36), p["gunmetal"], 0.02)
-    m.box((0.62, 0.11, 0.12), (0, 0, 0.5), p["hazard"], 0.01)
-    m.box((0.62, 0.11, 0.12), (0, 0, 0.2), p["hazard"], 0.01)
-    m.sphere(0.04, (0.42, -0.21, 0.66), lit("gate_lamp", AMBER_LIGHT, 3))
-
-
 # ---------------------------------------------------------------- vehicles
 
 def wheel(m, location, r=0.13, w=0.1):

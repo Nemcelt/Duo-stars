@@ -54,7 +54,7 @@ return {
   ["flamethrower-ammo"] = "item-flamethrower-ammo",
   ["fluid-wagon"] = "fluid-wagon",
   ["flying-robot-frame"] = "item-flying-robot-frame",
-  ["gate"] = "item-gate",
+  ["gate"] = "gate",
   ["grenade"] = "item-grenade",
   ["hazard-concrete"] = "item-hazard-concrete",
   ["heavy-armor"] = "item-heavy-armor",
