@@ -255,7 +255,10 @@ local function apply(world)
   local here = {property = property, min = 1}
   local elsewhere = {property = property, max = 0}
 
-  data:extend({{type = "surface-property", name = property, default_value = 0, hidden = true}})
+  -- hidden, but recipe and building tooltips still list it: name it after the planet
+  data:extend({{type = "surface-property", name = property, default_value = 0, hidden = true,
+                localised_name = {"surface-property-name.duo-stars-world", {"space-location-name." .. world.name}},
+                localised_unit_key = "surface-property-unit.duo-stars-world"}})
   local planet = data.raw.planet[world.name]
   if not planet then fail(world, "no planet named '" .. world.name .. "'") end
   planet.surface_properties = planet.surface_properties or {}
