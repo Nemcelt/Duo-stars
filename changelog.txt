@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.15.0
+Date: 2026-12-21
+  Features:
+    - Merge chests: a tool in the shortcut bar turns chests into long chests, warehouses and depots, up to 6x6.
+  Graphics:
+    - Chests have 3D models, logistic chests are painted in their colour, and modules are new glowing vials.
+    - The recycler, roboport, cooling tower and steam cracker are lower.
+  Changes:
+    - Each building family has its own row in the crafting menu.
+---------------------------------------------------------------------------------------------------
 Version: 0.14.8
 Date: 2026-12-21
   Graphics:
