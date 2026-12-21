@@ -298,39 +298,22 @@ def diamond(size):
 
 
 def quality_module(m, level):
-    """The base modules' cartridge with faceted amber diamonds."""
-    p = P(m)
-    trim = {1: p["steel"], 2: p["bronze"], 3: p["gold"]}[level]
-    slab(m, 0.98, 0.72, 0.14, (0, 0, 0), p["dark_steel"], r=0.08, bevel=0.02)
-    slab(m, 1.0, 0.74, 0.04, (0, 0, 0.1), trim, r=0.09, bevel=0.012)
-    for k in range(8):
-        m.box((0.06, 0.06, 0.02), (-0.33 + k * 0.095, 0.34, 0.05), p["gold"], 0.004)
-    gem = lit("gem_quality", QUALITY, 1.3)
-    well = mat("well_quality", tuple(0.12 * c for c in QUALITY), 0.3, 0.4)
-    slab(m, 0.8, 0.46, 0.02, (0, -0.04, 0.14), well, r=0.05, bevel=0.005)
-    size = {1: 0.36, 2: 0.32, 3: 0.27}[level]
-    for k in range(level):
-        x = (k - (level - 1) / 2) * size * 1.0
-        prism(diamond(size), 0.15, 0.2, (x, -0.04, 0), gem, bevel=0.02)
-    slab(m, 0.8, 0.46, 0.012, (0, -0.04, 0.215), p["clear"], r=0.05, bevel=0.004)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            m.cyl(0.025, 0.012, (sx * 0.44, sy * 0.3 - 0.02, 0.145), p["steel"], vertices=12, bevel=0)
-    glow_light(m, (0, -0.4, 0.5), QUALITY, 8)
-    rim(m, 40)
+    """The modules' vials (modules.py) of amber liquid, a diamond on the clip."""
+    from .modules import vials
+    vials(m, "quality", QUALITY, diamond(0.2), level)
 
 
-@picture("item-quality-module-1", (0, 58))
+@picture("item-quality-module-1", (0, 25))
 def quality_module_1(m):
     quality_module(m, 1)
 
 
-@picture("item-quality-module-2", (0, 58))
+@picture("item-quality-module-2", (0, 25))
 def quality_module_2(m):
     quality_module(m, 2)
 
 
-@picture("item-quality-module-3", (0, 58))
+@picture("item-quality-module-3", (0, 25))
 def quality_module_3(m):
     quality_module(m, 3)
 
