@@ -1,5 +1,6 @@
 """Splitter (2x1): a gantry across the two belts. End towers carry a
-painted beam; under it, over each belt, a paddle roller turns while items
+painted beam with a white chevron over each belt (the direction items go);
+under it, over each belt, a paddle roller turns while items
 pass (the structure animation); a divider housing in the middle, between
 the belts, has a turning gear on top and the status lamps on its face.
 The belts under it are the tier's transport belt animation.
@@ -35,6 +36,13 @@ def build_static(m):
     # beam across both belts: steel box, painted top panel, hazard band under its face
     m.box((1.86, 0.28, BEAM_Z1 - BEAM_Z0), (0, BEAM_Y, (BEAM_Z0 + BEAM_Z1) / 2), p["frame"], 0.02)
     m.box((1.7, 0.22, 0.03), (0, BEAM_Y, BEAM_Z1 + 0.01), p["paint"], 0.01)
+    # a white chevron painted over each belt, pointing where the items go
+    # (centred between the tier 4 fins, which stand at x = +-0.343 and +-0.571)
+    a, arm_w = 0.055, 0.03
+    for x in (-0.457, 0.457):
+        for side in (-1, 1):
+            m.box((a * math.sqrt(2) + arm_w * 0.6, arm_w, 0.008), (x + side * a / 2, BEAM_Y + a / 2 - 0.03, BEAM_Z1 + 0.028),
+                  p["white"], 0.003, rotation=(0, 0, -side * math.radians(45)))
     m.box((1.7, 0.02, 0.05), (0, BEAM_Y - 0.145, BEAM_Z0 + 0.05), p["hazard"], 0.004)
     m.box((1.7, 0.02, 0.05), (0, BEAM_Y + 0.145, BEAM_Z0 + 0.05), p["hazard"], 0.004)
     # end towers over the outer rails
