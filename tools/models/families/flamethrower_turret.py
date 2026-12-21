@@ -239,6 +239,7 @@ def render(stage, m):
     fr["ext"] = turret.frames_over(points, head, exts, False, kit.GLOW_MARGIN)
     fr["ext-shade"] = turret.frames_over(points, head, exts, True, kit.MARGIN + 10)
 
+    stage.fit_turn = base  # the base turns, not the root: the box turns with it
     for k in range(8):
         base_pose(k)()
         stage.shoot(f"base-{k}-color", fr["base"], "color", lit_body[k])
@@ -246,6 +247,8 @@ def render(stage, m):
         stage.shoot(f"base-{k}-shadow", fr["base-shade"], "shadow", lit_body[k])
         stage.shoot(f"led-{k}-glow", fr["led"], "glow", led_meshes, holdout=bodies[k])
     base.rotation_euler = (0, 0, 0)
+    stage.fit_turn = None
+    stage.fit_offset = 0
     muzzle = {"prepared": [], "extension": []}
     for i, apply in enumerate(guns):
         apply()

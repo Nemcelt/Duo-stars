@@ -30,6 +30,7 @@ FEW = bool(os.environ.get("FAMILY_FEW"))
 def shoot(stage, path, frame, render_pass, visible, holdout=(), context=(), samples=None):
     """Stage.shoot, plus `context`: objects that are not drawn but still cast
     shadows and reflect (a cut-out part matching the full render)."""
+    stage.fit()  # inside the selection box (CLAUDE.md)
     if not context:
         return stage.shoot(path, frame, render_pass, visible, holdout, samples)
     scene = stage.scene

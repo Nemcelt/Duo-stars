@@ -640,6 +640,7 @@ def shoot(stage, path, size, shift, mode, visible, holdout=(), samples=64, px=PX
     """Renders `visible` into path (.exr): mode "color" (with the ground
     shadow baked in), "glow" or "data" (1 point sample, emission only)."""
     bpy, kit = bl()
+    stage.fit()  # inside the selection box (CLAUDE.md)
     from mathutils import Vector
     scene = stage.scene
     w, h = size

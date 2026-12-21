@@ -181,6 +181,7 @@ def render(stage, m):
         head.location = (0, 0, PIVOT - drop)
 
     parts = {}
+    stage.fit_turn = base  # the base turns, not the root: the box turns with it
     bases = [b * (BASES // count) for b in range(count)]
     still = lambda k: pose(bases[k], bases[k] / BASES)
     parts["base"] = frames.render_frames(stage, "base", count, still, lambda k: base_meshes, line=4)

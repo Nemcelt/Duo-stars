@@ -25,8 +25,14 @@ _images = {}
 
 
 def image(path):
+    """Mask of what is drawn: visible pixels, leaving out the near-black ones
+    of a shadow baked into the picture (belts, splitters, undergrounds)."""
     if path not in _images:
-        _images[path] = Image.open(path).convert("RGBA").split()[3]
+        rgba = Image.open(path).convert("RGBA")
+        r, g, b, a = rgba.split()
+        bright = Image.merge("RGB", (r, g, b)).convert("L").point(lambda v: 255 if v > 45 else 0)
+        alpha = a.point(lambda v: 255 if v > 24 else 0)
+        _images[path] = Image.composite(alpha, Image.new("L", rgba.size, 0), bright)
     return _images[path]
 
 
@@ -60,7 +66,7 @@ def extent(layer):
         return None
     alpha = image(path)
     x, y, w, h = layer.get("x", 0), layer.get("y", 0), layer["width"], layer["height"]
-    box = alpha.crop((x, y, x + w, y + h)).point(lambda v: 255 if v > 24 else 0).getbbox()
+    box = alpha.crop((x, y, x + w, y + h)).getbbox()
     if not box:
         return None
     scale = layer.get("scale", 1)
@@ -94,6 +100,8 @@ EXEMPT = {
     # tall by design
     "small-electric-pole", "medium-electric-pole", "big-electric-pole", "substation",
     "duo-lighthouse", "heating-tower", "agricultural-tower", "oil-refinery", "gas-plant",
+    # reaches into the water at the shore, as in the base game
+    "offshore-pump",
 }
 
 
@@ -112,10 +120,18 @@ def collect(node, direction, out):
             e = extent(node)
             if e:
                 out[direction] = union(out.get(direction), e)
+                out.setdefault("_layers", []).append((direction, e, node["filename"].rsplit("/", 1)[-1]))
+                out.setdefault("_sig", {}).setdefault(direction, []).append(
+                    (node["filename"], node.get("x", 0), node.get("y", 0), str(node.get("shift"))))
             return
         for key, value in node.items():
             if key in DIRECTIONS:
                 collect(value, key, out)
+            elif key.split("_")[0] in DIRECTIONS:
+                head, _, rest = key.partition("_")
+                if rest.split("_")[0] in DIRECTIONS:
+                    continue  # a diagonal (north_east): the box only turns by quarters
+                collect(value, head, out)  # north_graphics_set...
             elif not key.endswith("shadow"):
                 collect(value, direction, out)
     elif isinstance(node, list):
@@ -133,6 +149,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=[])
     ap.add_argument("--margin", type=float, default=0.03, help="tolerance in tiles")
+    ap.add_argument("--why", action="store_true", help="name the layers that stick out")
     ap.add_argument("--all", action="store_true", help="also the pieces drawn across their neighbours (pipes, rails, walls)")
     args = ap.parse_args()
     if not os.path.exists(DUMP):
@@ -157,7 +174,11 @@ def main():
             for key in PICTURE_KEYS:
                 if entity.get(key):
                     collect(entity[key], "north", drawn)
+            layers_ = drawn.pop("_layers", [])
+            sig = drawn.pop("_sig", {})
             for direction, extent_ in drawn.items():
+                if direction != "north" and sig.get(direction) == sig.get("north"):
+                    continue  # the north picture again: a building that does not turn
                 checked += 1
                 x0, y0, x1, y1 = turned((bx0, by0, bx1, by1), direction)
                 over = {"top": y0 - extent_[1], "left": x0 - extent_[0], "right": extent_[2] - x1,
@@ -165,6 +186,11 @@ def main():
                 bad = {k: v for k, v in over.items() if v > args.margin}
                 if bad:
                     problems.append(f"{name} ({direction}): " + ", ".join(f"{k} +{v:.2f}" for k, v in bad.items()))
+                    if args.why:
+                        for d, e, file in layers_:
+                            if d == direction and (e[1] < y0 - args.margin or e[0] < x0 - args.margin
+                                                   or e[2] > x1 + args.margin or e[3] > y1 + args.margin):
+                                problems.append(f"       {file} {tuple(round(v, 2) for v in e)}")
     for line in problems:
         print("OUT  " + line)
     print(f"{checked} pictures checked, {len(problems)} out of their box")

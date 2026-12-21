@@ -55,8 +55,8 @@ local SHEETS = {
   },
   ["air-separator"] = {
     directions = {"north", "east"},
-    body = {width = 332, height = 556, shift = {north = {0, -1.78125}, east = {-0.015625, -1.6875}}},
-    shadow = {width = 592, height = 360, shift = {north = {2.890625, 0.09375}, east = {0.984375, 0.546875}}},
+    body = {width = 328, height = 556, shift = {north = {0, -1.78125}, east = {0, -1.703125}}},
+    shadow = {width = 592, height = 360, shift = {north = {2.890625, 0.09375}, east = {0.96875, 0.5625}}},
     anims = {
     },
     points = {
@@ -77,11 +77,11 @@ local SHEETS = {
   },
   ["oxygen-converter"] = {
     directions = {"north", "east"},
-    body = {width = 204, height = 376, shift = {north = {0, -1.375}, east = {-0.015625, -1.28125}}},
-    shadow = {width = 472, height = 252, shift = {north = {1.984375, 0.09375}, east = {0.859375, 0.25}}},
+    body = {width = 204, height = 376, shift = {north = {0, -1.375}, east = {0, -1.078125}}},
+    shadow = {width = 472, height = 244, shift = {north = {1.984375, 0.09375}, east = {0.59375, 0.1875}}},
     anims = {
       sparks = {kind = "glow", frames = 8, line_length = 8, width = 148, height = 188,
-        shift = {north = {0.125, -2.140625}, east = {-0.859375, -2.109375}}},
+        shift = {north = {0.125, -2.140625}, east = {-0.703125, -1.796875}}},
     },
     points = {
       mouth = {north = {0, -2.203125}, east = {-0.09375, -2.296875}},

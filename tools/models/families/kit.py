@@ -39,6 +39,7 @@ Model units are tiles; model +Y is north, the viewer is to the south.
 
 import json
 import math
+import re
 import os
 
 import bpy
@@ -467,32 +468,45 @@ def fit(bounds, margin):
     return {"frame": [w, h], "shift": [cx, cy]}
 
 
-def fit_meshes(root, meshes, size, originals):
-    """Holds every vertex of `meshes` inside a selection box of `size` (w, h
-    facing north) for the current rotation of `root` (see Stage.fit), from the
-    untouched vertices kept in `originals` (mesh name: coordinates)."""
-    if not size:
+def fit_meshes(root, meshes, box, originals, index=None):
+    """Holds every vertex of `meshes` inside the selection box `box` (x0, y0,
+    x1, y1 in game tiles, y down, facing north; it need not be centred) for
+    the current rotation of `root` (see Stage.fit), from the untouched
+    vertices kept in `originals` (mesh name: coordinates). In model space (y
+    north) a point shows at screen y = -(y + z)."""
+    if not box:
         return
-    index = round(-root.rotation_euler.z / (math.pi / 2)) % 4
-    w, h = size if index % 2 == 0 else (size[1], size[0])
-    hx, hy = w / 2 - FIT_MARGIN, h / 2 - FIT_MARGIN
+    if index is None:
+        index = round(-root.rotation_euler.z / (math.pi / 2)) % 4
+    x0, y0, x1, y1 = box
+    x0, y0, x1, y1 = {0: (x0, y0, x1, y1), 1: (-y1, x0, -y0, x1), 2: (-x1, -y1, -x0, -y0),
+                      3: (y0, -x1, y1, -x0)}[index]
+    x0, y0, x1, y1 = x0 + FIT_MARGIN, y0 + FIT_MARGIN, x1 - FIT_MARGIN, y1 - FIT_MARGIN
+    back, front = -y0, -y1  # model y of the box's back (north) and front edges
     bpy.context.view_layer.update()
     space = root.parent.matrix_world.inverted()
     for obj in meshes:
         mesh = obj.data
         if mesh.users > 1:
             obj.data = mesh = mesh.copy()
-        original = originals.get(mesh.name)
-        if original is None:
-            original = [v.co.copy() for v in mesh.vertices]
-            originals[mesh.name] = original
+        if mesh.name not in originals:
+            originals[mesh.name] = [v.co.copy() for v in mesh.vertices]
+    # a model taller than its box is deep (a column seen from the side) cannot
+    # fit by folding its back alone: it is lowered first, in this direction only
+    top = max(((space @ obj.matrix_world) @ co).z for obj in meshes for co in originals[obj.data.name]) \
+        if meshes else 0
+    squash = min(1.0, (back - front - 0.05) / top) if top > 0 else 1.0
+    for obj in meshes:
+        mesh = obj.data
+        original = originals[mesh.name]
         to_model = space @ obj.matrix_world
-        back = to_model.inverted()
+        inverse = to_model.inverted()
         for v, co in zip(mesh.vertices, original):
             p = to_model @ co
-            p.y = max(min(p.y, hy - max(p.z, 0.0)), -hy)
-            p.x = max(min(p.x, hx), -hx)
-            v.co = back @ p
+            p.z *= squash
+            p.y = max(min(p.y, back - max(p.z, 0.0)), front - min(p.z, 0.0))
+            p.x = max(min(p.x, x1), x0)
+            v.co = inverse @ p
         mesh.update()
     bpy.context.view_layer.update()
 
@@ -503,7 +517,9 @@ class Stage:
 
     def __init__(self, root, out, size=None):
         scene = bpy.context.scene
-        self.size = size  # (w, h) of the selection box facing north, or None: no fit
+        self.size = size  # the selection box (x0, y0, x1, y1) facing north, or None: no fit
+        self.fit_turn = None  # the object whose turn gives the direction (default: the root)
+        self.fit_offset = 0  # quarter turns between that object at rest and the game's north
         self.originals = {}
         self.scene = scene
         self.root = root
@@ -548,7 +564,9 @@ class Stage:
         away from the camera, so the folded back stays unseen, while a tall
         part near the back leans forward (those are reworked by hand).
         Applied before every shot, from the untouched vertices."""
-        fit_meshes(self.root, self.meshes(), self.size, self.originals)
+        turn = self.fit_turn or self.root
+        index = (round(-turn.rotation_euler.z / (math.pi / 2)) + self.fit_offset) % 4
+        fit_meshes(self.root, self.meshes(), self.size, self.originals, index)
 
     def shoot(self, path, frame, render_pass, visible, holdout=(), samples=None):
         """Renders `visible` (objects) in `render_pass` ("color", "shadow" or
@@ -685,7 +703,7 @@ def render_entity(name):
             json.dump(meta, fh, indent=1)
 
 
-FIT_MARGIN = 0.02
+FIT_MARGIN = 0.05  # bevels round edges a little outside the fitted vertices
 # Entities drawn beyond their box by design: no fit (CLAUDE.md, tools/check-footprint.py).
 FIT_EXEMPT = {
     "pipe", "pipe-to-ground", "heat-pipe", "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail",
@@ -700,8 +718,8 @@ _BOXES = None
 
 
 def footprint(key, tier):
-    """(w, h) of the selection box of tier `tier` of `key`, facing north, from
-    the test-load dump; None when exempt or unknown."""
+    """Selection box (x0, y0, x1, y1) of tier `tier` of `key`, facing north,
+    from the test-load dump; None when exempt or unknown."""
     global _BOXES
     if key in FIT_EXEMPT:
         return None
@@ -721,12 +739,15 @@ def footprint(key, tier):
                         if isinstance(box, dict):
                             box = [box["left_top"], box["right_bottom"]]
                         (x0, y0), (x1, y1) = [(q["x"], q["y"]) if isinstance(q, dict) else q[:2] for q in box[:2]]
-                        _BOXES.setdefault(name, (x1 - x0, y1 - y0))
+                        _BOXES.setdefault(name, (x0, y0, x1, y1))
     names = [f"duo-stars-{key}-{tier}", key, f"{key}-1", f"duo-stars-{key}", f"duo-stars-{key}-1"]
     names += [f"duo-stars-{key}-{t}" for t in range(2, 7)]  # every tier has the box of the line
     for name in names:
         if name in _BOXES:
             return _BOXES[name]
+    base = re.sub(r"-\d+$", "", key)  # a variant (light-crystal-cluster-3): the entity's box
+    if base != key:
+        return footprint(base, tier)
     return None
 
 
