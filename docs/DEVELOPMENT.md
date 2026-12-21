@@ -40,6 +40,7 @@ Fermer Factorio avant de lancer les tests.
 | Commande | Rôle |
 | --- | --- |
 | `powershell -ExecutionPolicy Bypass -File tools\test-load.ps1 [-Difficulty hard] [-FromZip]` | Charge le mod dans un Factorio isolé, vérifie que chaque image du mod existe, génère une carte, vérifie ressources, satellites et actions, puis simule 600 ticks |
+| `python tools\check-footprint.py [--only <préfixe>]` | Vérifie qu'aucune image de bâtiment ne dépasse de son cadre de sélection (règle du projet), d'après le dump du test de chargement |
 | `python tools\cost-report.py` | Coût en matières premières de chaque science, par difficulté |
 | `python tools\nauvis-report.py [--difficulty hard]` | Rythme des actes de Duo Stars seul, d'après le dump du test de chargement : secondes de labo, coût brut et secondes d'artisanat des packs, mise en place, et ce qui se fait sur Nauvis ou ailleurs ; écrit `tools/build/nauvis-report.md` (voir docs/NAUVIS.md, partie E) |
 | `python tools\check-locale.py` | Traductions manquantes en anglais ou en français |

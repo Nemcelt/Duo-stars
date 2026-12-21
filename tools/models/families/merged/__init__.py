@@ -21,11 +21,16 @@ from families import boiler as parts
 from families import kit
 from families.research import P, group, lit, mat, star
 
-INSET = 0.12
-HEIGHT = {"long": 0.62, "warehouse": 0.8, "depot": 1.0}
-# Drawn lower than modelled: the game draws a chest's height above its tiles,
-# so the back of a tall merged chest would cover the row behind it.
-SQUASH = {"long": 0.8, "warehouse": 0.62, "depot": 0.62}
+INSET = 0.08  # closed front and sides
+HEIGHT = {"long": 0.62, "warehouse": 0.8, "depot": 1.0}  # modelled
+# Everything must stay inside the chest's box: the game draws height above
+# the tiles, so the top of the back wall shows at (back edge + height). Each
+# shape is drawn at a fixed height (TOP, roof fittings included: the model is
+# squashed to it) and its back wall stands that far in from the back edge.
+TOP = {"long": 0.42, "warehouse": 0.45, "depot": 0.5}
+MODEL_TOP = {"long": 0.7, "warehouse": 0.93, "depot": 1.15}  # highest point of each model
+SQUASH = {k: TOP[k] / MODEL_TOP[k] for k in TOP}
+BACK = {k: TOP[k] + 0.07 for k in TOP}  # + the roof overhang and parapet
 
 LOGISTIC = {
     "active-provider-chest": (0.55, 0.2, 0.8),
@@ -89,12 +94,12 @@ def materials(m, chest):
     return q
 
 
-def frame(sides):
+def frame(sides, shape):
     """Footprint x0, x1, y0, y1 of a piece (y0 is the front, south)."""
     x0 = -0.5 + INSET if "w" in sides else -0.5
     x1 = 0.5 - INSET if "e" in sides else 0.5
     y0 = -0.5 + INSET if "s" in sides else -0.5
-    y1 = 0.5 - INSET if "n" in sides else 0.5
+    y1 = 0.5 - BACK[shape] if "n" in sides else 0.5
     return x0, x1, y0, y1
 
 
@@ -120,8 +125,8 @@ def outer_edges(sides, x0, x1, y0, y1):
     return out
 
 
-def body(m, q, sides, h):
-    x0, x1, y0, y1 = frame(sides)
+def body(m, q, sides, h, shape):
+    x0, x1, y0, y1 = frame(sides, shape)
     cx, cy, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
     m.box((w, d, h), (cx, cy, h / 2), q["body"], 0.008)
     # a dark plinth along the closed sides
@@ -133,7 +138,7 @@ def body(m, q, sides, h):
 
 def long_piece(m, q, chest, sides, variant):
     h = HEIGHT["long"]
-    x0, x1, y0, y1, cx, cy, w, d = body(m, q, sides, h)
+    x0, x1, y0, y1, cx, cy, w, d = body(m, q, sides, h, "long")
     grow = {s: 0.015 if s in sides else 0 for s in "nswe"}
     m.box((w + grow["w"] + grow["e"], d + grow["n"] + grow["s"], 0.06),
           (cx + (grow["e"] - grow["w"]) / 2, cy + (grow["n"] - grow["s"]) / 2, h - 0.03),
@@ -182,7 +187,7 @@ def ribs(m, q, x0, x1, y0, y1, z):
 
 def building_piece(m, q, chest, shape, sides, variant, row, col):
     h = HEIGHT[shape]
-    x0, x1, y0, y1, cx, cy, w, d = body(m, q, sides, h)
+    x0, x1, y0, y1, cx, cy, w, d = body(m, q, sides, h, shape)
     # roof slab, overhanging the closed sides a little
     grow = {s: 0.02 if s in sides else 0 for s in "nswe"}
     roof_z = h + 0.02

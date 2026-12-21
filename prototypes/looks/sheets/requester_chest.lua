@@ -4,9 +4,9 @@ return {
   [1] = {
     anims = {},
     body = {
-      height = 100,
+      height = 72,
       shift = {
-        north = {0, -0.328125},
+        north = {0, 0.015625},
       },
       width = 68,
     },
@@ -15,11 +15,11 @@ return {
       north = {},
     },
     shadow = {
-      height = 92,
+      height = 76,
       shift = {
-        north = {0.46875, 0.125},
+        north = {0.265625, 0.265625},
       },
-      width = 148,
+      width = 124,
     },
   },
 }

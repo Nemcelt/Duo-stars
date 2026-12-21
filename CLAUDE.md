@@ -22,6 +22,7 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 - Balance lives in tables (`prototypes/tiers/config.lua`), not in generators.
 - Close Factorio before running the tests.
 - Releases: Duo Stars ships as `duo-stars` plus required graphics packs (`duo-stars-buildings`, `-vehicles`, `-characters`), because the mod portal caps a zip at about 250 MB. `lib/graphics-packs.lua` maps folders of `graphics/` to packs; always build graphics paths with `graphics.path()` (or `graphics.resolve()` for generated full paths), never a literal `__duo-stars__/graphics/...`. Each pack has its own version in `tools/graphics-packs.json`; `tools/package.ps1` stops when a pack's files changed without a version bump. Portal page texts: `docs/portal/`.
+- **Nothing drawn may stick out of its selection box** (the yellow frame), above or to the sides, for every entity and every direction. The game draws height above the tiles, so a model's back must stand in from the back edge by its height (back edge + height <= box top): lower the model, move its back forward, or both. A tall part may stay only near the front (screen y = -(y + z), y north). Exempt by choice: electric poles and substations, the towers (Duo lighthouse, heating and agricultural towers) and the chimney buildings (oil refinery, gas plant); pipes, rails and walls are drawn across their neighbours. Check the models with `blender --background --factory-startup --python tools\models\footprint.py -- [family ...]` (no render), then the sprites with `python tools\check-footprint.py [--only <prefix>]` after `tools\test-load.ps1`, before showing any new or changed building. Work in progress: tmp/PLAN-footprint.md.
 
 ## Related
 
@@ -30,7 +31,6 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 ## State (2026-12-21)
 
 - Published on the mod portal: duo-stars 0.15.0, duo-stars-buildings 1.2.0, the vehicles and characters packs 1.0.0, wax-o 0.5.3 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
-- Building models are drawn at their true height above their footprint: keep 3x3 machines low (`height` in a family's FAMILY) so their top stays over their own tiles.
 - Not checked in game yet (0.14.6 / 0.5.3): the adjustable inserter panel, Logicire curves and underground, steady Relay power, rush farming, the Waxo and Magneta crafting tabs, the lowered crates.
 - Walls redesign released in 0.14.7: precast concrete barrier for the 6 stone wall tiers, new gate model (family `gate`, prototypes/looks/gate.lua), duo-stars-buildings 1.1.0. Gate on rails not checked in game.
 - 0.14.8: splitters show their direction with a white chevron over each belt (tools/models/families/splitter.py); auto-turning splitters to the belt was removed for good (the API cannot turn the cursor preview).

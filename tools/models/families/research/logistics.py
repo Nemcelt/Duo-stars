@@ -132,6 +132,16 @@ def logistic_chest(m, kind):
     star(0.06, 0.012, (0, -0.35, 0.3), p["duo_star"], (math.pi / 2, 0, 0))
 
 
+def on_its_tile(builder):
+    """A chest as built: the icon model lower and shallower, its back moved
+    forward so the whole picture stays inside its tile (the game draws height
+    above the footprint: back edge + height must stay within the box)."""
+    def build(m):
+        with group(m, (0, -0.205, 0), scale=(1, 0.8, 0.58)):
+            builder(m)
+    return build
+
+
 # pictures: item-active-provider-chest item-passive-provider-chest item-storage-chest item-buffer-chest item-requester-chest
 for _kind in LOGISTIC:
     picture(f"item-{_kind}-chest", (20, 35))((lambda k: lambda m: logistic_chest(m, k))(_kind))
