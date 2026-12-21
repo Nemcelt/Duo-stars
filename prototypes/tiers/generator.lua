@@ -249,6 +249,25 @@ function generator.generate(lines)
     ::continue::
   end
 
+  -- One crafting-menu row per line: tier 1 always in the first column, so
+  -- lines that share a vanilla subgroup (belts, undergrounds, splitters...)
+  -- no longer run into each other. Items without tiers keep the vanilla
+  -- subgroup, which sorts before the rows of its lines.
+  for _, line in pairs(lines) do
+    local items = {}
+    for tier = 1, line.tiers or 6 do
+      local item = find_item(tier_name(line, tier))
+      if item then table.insert(items, item) end
+    end
+    local vanilla = items[1] and data.raw["item-subgroup"][items[1].subgroup or ""]
+    if #items >= 2 and vanilla then
+      local row = "duo-stars-row-" .. line.id
+      data:extend({{type = "item-subgroup", name = row, group = vanilla.group,
+        order = (vanilla.order or "") .. "-" .. (items[1].order or line.id)}})
+      for _, item in pairs(items) do item.subgroup = row end
+    end
+  end
+
   -- A group made of a single line is named after the line; shared groups
   -- (belts and loaders, equipment, steam power, green power) have their own name.
   local labels = {}

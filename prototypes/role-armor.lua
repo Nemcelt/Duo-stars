@@ -57,7 +57,13 @@ local function armor_item(level, role)
   if item.inventory_size_bonus == 0 then item.inventory_size_bonus = nil end
   item.resistances = resistances(level, role)
   item.provides_flight = entry.flight or nil
-  item.subgroup = "armor"
+  -- one crafting-menu row per role, levels 1 to 6
+  local row = "duo-stars-row-armor-" .. role
+  if not data.raw["item-subgroup"][row] then
+    local vanilla = data.raw["item-subgroup"]["armor"]
+    data:extend({{type = "item-subgroup", name = row, group = vanilla.group, order = vanilla.order .. "-" .. role}})
+  end
+  item.subgroup = row
   item.order = "z[duo-stars-role-armor]-" .. role .. "-" .. level
   if item.factoriopedia_simulation and item.factoriopedia_simulation.init then
     item.factoriopedia_simulation = table.deepcopy(item.factoriopedia_simulation)

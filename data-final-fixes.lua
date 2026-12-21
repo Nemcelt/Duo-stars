@@ -19,3 +19,5 @@ require("prototypes.boss-collision")
 require("prototypes.costs")
 -- Pipe covers of every fluid building take the remodelled pipe (prototypes/looks/pipe.lua).
 require("prototypes.looks.pipe").replace_covers()
+-- Crafting-menu rows of the modules (prototypes/menu-rows.lua).
+require("prototypes.menu-rows")
