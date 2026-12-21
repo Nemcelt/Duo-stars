@@ -4,12 +4,12 @@ return {
   [1] = {
     parts = {
       body = {
-        frame = {228, 272},
+        frame = {228, 240},
         frame_count = 1,
-        height = 272,
+        height = 240,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.421875},
+        shift = {0, -0.203125},
         width = 228,
       },
       ["conn-0"] = {
@@ -36,7 +36,7 @@ return {
         height = 212,
         line_length = 8,
         passes = {"color"},
-        shift = {0.0625, -0.453125},
+        shift = {0.0625, -0.4375},
         width = 236,
       },
       ["conn-3"] = {
@@ -67,21 +67,21 @@ return {
         width = 236,
       },
       hatch = {
-        frame = {152, 84},
+        frame = {152, 72},
         frame_count = 21,
-        height = 84,
+        height = 72,
         line_length = 7,
         passes = {"color", "glow"},
-        shift = {0.203125, -1.65625},
+        shift = {0.203125, -1.53125},
         width = 152,
       },
       ["hatch-shadow"] = {
-        frame = {180, 100},
+        frame = {180, 92},
         frame_count = 21,
-        height = 100,
+        height = 92,
         line_length = 7,
         passes = {"shadow"},
-        shift = {1.46875, -0.421875},
+        shift = {1.46875, -0.375},
         width = 180,
       },
       lip = {

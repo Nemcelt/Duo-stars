@@ -5,16 +5,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -24,7 +24,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -33,12 +33,12 @@ return {
     body = {
       height = 428,
       shift = {
-        east = {0, -0.890625},
+        east = {-0.0625, -0.890625},
         north = {0, -0.625},
         south = {0, -0.375},
-        west = {0, -0.890625},
+        west = {-0.0625, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -58,10 +58,10 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.171875, 0.25},
+        east = {0.6875, 0.25},
         north = {1.296875, 0.109375},
-        south = {1.296875, 0.109375},
-        west = {0.921875, 0.25},
+        south = {0.6875, 0.109375},
+        west = {0.6875, 0.25},
       },
       width = 500,
     },
@@ -70,16 +70,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -89,7 +89,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -98,12 +98,12 @@ return {
     body = {
       height = 428,
       shift = {
-        east = {0, -0.890625},
+        east = {-0.046875, -0.890625},
         north = {0, -0.625},
-        south = {0, -0.375},
-        west = {0, -0.890625},
+        south = {-0.015625, -0.375},
+        west = {-0.046875, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -123,10 +123,10 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.171875, 0.25},
+        east = {0.6875, 0.25},
         north = {1.296875, 0.109375},
-        south = {1.296875, 0.109375},
-        west = {0.921875, 0.25},
+        south = {0.6875, 0.109375},
+        west = {0.6875, 0.25},
       },
       width = 500,
     },
@@ -135,16 +135,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -154,7 +154,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -163,12 +163,12 @@ return {
     body = {
       height = 428,
       shift = {
-        east = {0, -0.890625},
+        east = {-0.046875, -0.890625},
         north = {0, -0.625},
-        south = {0, -0.375},
-        west = {0, -0.890625},
+        south = {-0.015625, -0.375},
+        west = {-0.046875, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -188,10 +188,10 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.171875, 0.25},
+        east = {0.6875, 0.25},
         north = {1.296875, 0.109375},
-        south = {1.296875, 0.109375},
-        west = {0.921875, 0.25},
+        south = {0.6875, 0.109375},
+        west = {0.6875, 0.25},
       },
       width = 500,
     },
@@ -200,16 +200,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -219,7 +219,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -228,12 +228,12 @@ return {
     body = {
       height = 428,
       shift = {
-        east = {0, -0.890625},
+        east = {-0.046875, -0.890625},
         north = {0, -0.625},
-        south = {0, -0.375},
-        west = {0, -0.890625},
+        south = {-0.015625, -0.375},
+        west = {-0.046875, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -253,10 +253,10 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.171875, 0.25},
+        east = {0.6875, 0.25},
         north = {1.296875, 0.109375},
-        south = {1.296875, 0.109375},
-        west = {0.921875, 0.25},
+        south = {0.6875, 0.109375},
+        west = {0.6875, 0.25},
       },
       width = 500,
     },
@@ -265,16 +265,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -284,7 +284,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -293,12 +293,12 @@ return {
     body = {
       height = 428,
       shift = {
-        east = {0, -0.890625},
+        east = {-0.046875, -0.890625},
         north = {0, -0.625},
-        south = {0, -0.375},
-        west = {0, -0.890625},
+        south = {-0.015625, -0.375},
+        west = {-0.046875, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -318,10 +318,10 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.171875, 0.25},
+        east = {0.6875, 0.25},
         north = {1.296875, 0.109375},
-        south = {1.296875, 0.109375},
-        west = {0.921875, 0.25},
+        south = {0.6875, 0.109375},
+        west = {0.6875, 0.25},
       },
       width = 500,
     },
@@ -330,16 +330,16 @@ return {
     anims = {
       fans = {
         frames = 16,
-        height = 96,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.25, -2.90625},
+          east = {0.125, -2.65625},
           north = {0, -3.15625},
-          south = {0, -2.65625},
-          west = {-0.25, -2.90625},
+          south = {0.140625, -2.34375},
+          west = {-0.265625, -2.890625},
         },
-        width = 92,
+        width = 112,
       },
       fluid = {
         frames = 16,
@@ -349,7 +349,7 @@ return {
         shift = {
           east = {0.25, -1.109375},
           north = {0, -1.359375},
-          south = {0, -0.859375},
+          south = {-0.046875, -0.859375},
           west = {-0.25, -1.109375},
         },
         width = 280,
@@ -358,12 +358,12 @@ return {
     body = {
       height = 432,
       shift = {
-        east = {0, -0.90625},
+        east = {-0.046875, -0.90625},
         north = {0, -0.625},
-        south = {0, -0.375},
-        west = {0, -0.890625},
+        south = {-0.015625, -0.375},
+        west = {-0.046875, -0.890625},
       },
-      width = 332,
+      width = 324,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -383,12 +383,12 @@ return {
     shadow = {
       height = 368,
       shift = {
-        east = {1.3125, 0.25},
+        east = {0.765625, 0.25},
         north = {1.359375, 0.109375},
-        south = {1.40625, 0.109375},
-        west = {1.0625, 0.25},
+        south = {0.765625, 0.109375},
+        west = {0.765625, 0.25},
       },
-      width = 516,
+      width = 508,
     },
   },
 }

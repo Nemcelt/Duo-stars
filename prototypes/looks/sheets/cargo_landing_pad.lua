@@ -4,12 +4,12 @@ return {
   [1] = {
     parts = {
       body = {
-        frame = {480, 540},
+        frame = {480, 500},
         frame_count = 1,
-        height = 540,
+        height = 500,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.53125},
+        shift = {0, -0.203125},
         width = 480,
       },
       ["drone-door"] = {
@@ -49,21 +49,21 @@ return {
         width = 612,
       },
       ["upper-doors"] = {
-        frame = {308, 156},
+        frame = {308, 132},
         frame_count = 20,
-        height = 156,
+        height = 132,
         line_length = 5,
         passes = {"color", "glow"},
-        shift = {1.25, -3.265625},
+        shift = {1.25, -3.0625},
         width = 308,
       },
       ["upper-lip"] = {
-        frame = {184, 188},
+        frame = {184, 152},
         frame_count = 1,
-        height = 188,
+        height = 152,
         line_length = 1,
         passes = {"color"},
-        shift = {1.25, -3.21875},
+        shift = {1.25, -2.921875},
         width = 184,
       },
     },

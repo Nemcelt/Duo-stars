@@ -35,8 +35,8 @@ local SHEETS = {
   },
   ["steam-cracker"] = {
     directions = {"north", "east", "south", "west"},
-    body = {width = 336, height = 412, shift = {north = {0, -0.671875}, east = {0, -0.734375}, south = {0, -0.4375}, west = {0, -0.734375}}},
-    shadow = {width = 492, height = 360, shift = {north = {1.296875, 0.09375}, east = {1.125, 0.109375}, south = {1.296875, 0.09375}, west = {0.890625, 0.1875}}},
+    body = {width = 332, height = 412, shift = {north = {0, -0.671875}, east = {-0.015625, -0.734375}, south = {-0.015625, -0.4375}, west = {-0.015625, -0.734375}}},
+    shadow = {width = 420, height = 360, shift = {north = {1.296875, 0.09375}, east = {0.578125, 0.109375}, south = {0.578125, 0.09375}, west = {0.578125, 0.1875}}},
     anims = {
     },
     points = {
@@ -45,8 +45,8 @@ local SHEETS = {
   },
   ["chlor-alkali-cell"] = {
     directions = {"north", "east"},
-    body = {width = 212, height = 272, shift = {north = {-0.046875, -0.578125}, east = {0, -0.5}}},
-    shadow = {width = 336, height = 248, shift = {north = {0.859375, 0.109375}, east = {0.890625, 0.171875}}},
+    body = {width = 208, height = 272, shift = {north = {-0.046875, -0.578125}, east = {-0.015625, -0.5}}},
+    shadow = {width = 328, height = 244, shift = {north = {0.859375, 0.109375}, east = {0.34375, 0.1875}}},
     anims = {
     },
     points = {
@@ -55,8 +55,8 @@ local SHEETS = {
   },
   ["air-separator"] = {
     directions = {"north", "east"},
-    body = {width = 336, height = 556, shift = {north = {0, -1.78125}, east = {0, -1.6875}}},
-    shadow = {width = 700, height = 360, shift = {north = {2.890625, 0.09375}, east = {2.75, 0.546875}}},
+    body = {width = 332, height = 556, shift = {north = {0, -1.78125}, east = {-0.015625, -1.6875}}},
+    shadow = {width = 592, height = 360, shift = {north = {2.890625, 0.09375}, east = {0.984375, 0.546875}}},
     anims = {
     },
     points = {
@@ -65,8 +65,8 @@ local SHEETS = {
   },
   ["arc-furnace"] = {
     directions = {"north", "east"},
-    body = {width = 204, height = 360, shift = {north = {0, -1.265625}, east = {0, -0.9375}}},
-    shadow = {width = 460, height = 264, shift = {north = {1.859375, 0.09375}, east = {1.859375, 0.328125}}},
+    body = {width = 204, height = 360, shift = {north = {0, -1.265625}, east = {-0.015625, -0.9375}}},
+    shadow = {width = 460, height = 264, shift = {north = {1.859375, 0.09375}, east = {0.609375, 0.34375}}},
     anims = {
       arc = {kind = "glow", frames = 8, line_length = 8, width = 72, height = 84,
         shift = {north = {-0.09375, -1.046875}, east = {-0.09375, -1.265625}}},
@@ -77,11 +77,11 @@ local SHEETS = {
   },
   ["oxygen-converter"] = {
     directions = {"north", "east"},
-    body = {width = 204, height = 376, shift = {north = {0, -1.375}, east = {0, -1.265625}}},
-    shadow = {width = 484, height = 252, shift = {north = {1.984375, 0.09375}, east = {2.0625, 0.25}}},
+    body = {width = 204, height = 376, shift = {north = {0, -1.375}, east = {-0.015625, -1.28125}}},
+    shadow = {width = 472, height = 252, shift = {north = {1.984375, 0.09375}, east = {0.859375, 0.25}}},
     anims = {
-      sparks = {kind = "glow", frames = 8, line_length = 8, width = 152, height = 188,
-        shift = {north = {0.125, -2.140625}, east = {-0.140625, -2.109375}}},
+      sparks = {kind = "glow", frames = 8, line_length = 8, width = 148, height = 188,
+        shift = {north = {0.125, -2.140625}, east = {-0.859375, -2.109375}}},
     },
     points = {
       mouth = {north = {0, -2.203125}, east = {-0.09375, -2.296875}},
@@ -89,11 +89,11 @@ local SHEETS = {
   },
   ["cooling-tower"] = {
     directions = {"north", "east"},
-    body = {width = 212, height = 272, shift = {north = {0, -0.5625}, east = {0, -0.5625}}},
-    shadow = {width = 332, height = 240, shift = {north = {0.875, 0.140625}, east = {0.875, 0.15625}}},
+    body = {width = 204, height = 272, shift = {north = {0, -0.5625}, east = {-0.015625, -0.5625}}},
+    shadow = {width = 332, height = 240, shift = {north = {0.875, 0.140625}, east = {0.65625, 0.15625}}},
     anims = {
       fan = {kind = "color", frames = 8, line_length = 8, width = 116, height = 120,
-        shift = {north = {0, -1.375}, east = {0, -1.375}}},
+        shift = {north = {0, -1.375}, east = {0, -1.359375}}},
     },
     points = {
       steam = {north = {0, -1.546875}, east = {0, -1.546875}},

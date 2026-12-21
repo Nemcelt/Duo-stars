@@ -528,7 +528,13 @@ def render_entity():
     out = os.path.join(H["BUILD"], "entity", KEY)
     os.makedirs(out, exist_ok=True)
 
+    from families import kit as family_kit
+    fit_size = family_kit.footprint(KEY, 1)
+    fit_originals = {}
+
     def shoot(path, part, render_pass):
+        # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
+        family_kit.fit_meshes(base_root, base_meshes + cage_meshes, fit_size, fit_originals)
         spec = FRAMES[part + ("-shadow" if render_pass == "shadow" else "")]
         width, height = spec["frame"]
         sx, sy = spec["shift"]

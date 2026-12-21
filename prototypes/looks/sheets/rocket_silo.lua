@@ -157,12 +157,12 @@ return {
         width = 36,
       },
       shadow = {
-        frame = {992, 628},
+        frame = {992, 620},
         frame_count = 1,
-        height = 628,
+        height = 620,
         line_length = 1,
         passes = {"shadow"},
-        shift = {3.265625, 0.46875},
+        shift = {3.265625, 0.40625},
         width = 992,
       },
       turbine = {

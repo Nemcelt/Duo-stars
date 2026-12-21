@@ -17,6 +17,7 @@ Model units are tiles; the building faces south (-Y).
 """
 
 import math
+import re
 import os
 import sys
 
@@ -1365,6 +1366,8 @@ def render_building(name):
     scene.camera = camera
     scene.render.resolution_x, scene.render.resolution_y = width, height
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
+    # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
+    family_kit.fit_meshes(root, meshes, family_kit.footprint(re.sub(r"-stage-\d+$", "", key), 1), {})
 
     out = os.path.join(BUILD, "entity", key)
     for render_pass in ("color", "shadow", "glow"):
@@ -1418,8 +1421,11 @@ def render_loader(tier):
         scene.render.resolution_x = scene.render.resolution_y = LOADER_FRAME
         meshes = [o for o in root.children_recursive if o.type == "MESH"]
         out = os.path.join(BUILD, "entity", "loader", str(tier))
+        originals = {}
         for index in range(4):
             root.rotation_euler = (0, 0, -index * math.pi / 2)
+            # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
+            family_kit.fit_meshes(root, meshes, family_kit.footprint("loader", tier), originals)
             for render_pass in ("color", "shadow", "glow"):
                 glow_pass(render_pass == "glow")
                 for obj in meshes:
@@ -1471,7 +1477,12 @@ def render_turret(key):
     head_meshes = [o for o in head.children_recursive if o.type == "MESH"]
     out = os.path.join(BUILD, "entity", key)
 
+    fit_size = family_kit.footprint(key, 1)
+    fit_originals = {}
+
     def shoot(path, part, render_pass):
+        # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
+        family_kit.fit_meshes(root, base_meshes + head_meshes, fit_size, fit_originals)
         frame = part + ("-shadow" if render_pass == "shadow" else "")
         spec = TURRET_FRAMES.get(key, {}).get(frame, TURRET[frame])
         width, height = spec["frame"]

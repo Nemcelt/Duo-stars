@@ -35,7 +35,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.453125, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,
@@ -75,7 +75,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.453125, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,
@@ -115,7 +115,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.453125, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,
@@ -155,7 +155,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.453125, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,
@@ -195,7 +195,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.453125, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,
@@ -209,7 +209,7 @@ return {
         kind = "glow",
         line_length = 8,
         shift = {
-          east = {0, -1.59375},
+          east = {0, -1.453125},
           north = {0, -1.59375},
         },
         width = 44,
@@ -246,7 +246,7 @@ return {
     shadow = {
       height = 220,
       shift = {
-        east = {0.859375, 0.171875},
+        east = {0.484375, 0.171875},
         north = {0.859375, 0.171875},
       },
       width = 308,

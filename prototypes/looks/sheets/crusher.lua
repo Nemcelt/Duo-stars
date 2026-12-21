@@ -27,11 +27,11 @@ return {
       },
       roller_b = {
         frames = 16,
-        height = 108,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.8125, -0.9375},
+          east = {0.53125, -1.0625},
           north = {0.046875, -1.765625},
         },
         width = 92,
@@ -40,10 +40,10 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {-0.078125, -0.671875},
+        east = {-0.03125, -0.671875},
         north = {0, -0.65625},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north", "east"},
     points = {
@@ -57,10 +57,10 @@ return {
     shadow = {
       height = 236,
       shift = {
-        east = {0.96875, 0.1875},
+        east = {0.359375, 0.1875},
         north = {0.984375, 0.171875},
       },
-      width = 336,
+      width = 276,
     },
   },
 }

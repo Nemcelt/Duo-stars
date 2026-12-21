@@ -50,8 +50,8 @@ for kind, entities in dump.items():
 
 
 def box_of(key, tier):
-    for name in (key if tier == 1 else f"duo-stars-{key}-{tier}", key, f"duo-stars-{key}", f"duo-stars-{key}-1",
-                 f"{key}-1", f"duo-stars-{key}-2"):
+    names = [f"duo-stars-{key}-{tier}", key, f"{key}-1", f"duo-stars-{key}", f"duo-stars-{key}-1"]
+    for name in names + [f"duo-stars-{key}-{t}" for t in range(2, 7)]:
         if name in boxes:
             return boxes[name]
     return None

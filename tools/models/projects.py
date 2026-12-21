@@ -95,12 +95,13 @@ def foundation(p):
 
 
 # Where the crane stands (back-left corner unless the project builds there).
-CRANE_AT = {"planetary-rampart": (-1.6, 1.9)}
+CRANE_AT = {"planetary-rampart": (-1.6, -1.9)}  # front corners: inside the box (CLAUDE.md)
 
 
-def crane(p, height=4.0, at=(-2.55, 2.55)):
+def crane(p, height=4.0, at=(-2.55, -2.55)):
     """The site crane: a lattice mast, a jib over the site, its counterweight
-    and a hook."""
+    and a hook. At the front corner: a tall part stays inside the selection
+    box only near the front (CLAUDE.md)."""
     x, y = at
     H["box"]((0.7, 0.7, 0.25), (x, y, 0.27), p["concrete"], 0.03)
     for dx in (-0.18, 0.18):
@@ -127,7 +128,7 @@ def model_project(p, project, stage, with_crane=True):
     foundation(p)
     BUILDERS[project](p, stage)
     if with_crane and stage < STAGES:
-        crane(p, HEIGHT.get(project, DEFAULT_HEIGHT) - 1.4, CRANE_AT.get(project, (-2.55, 2.55)))
+        crane(p, HEIGHT.get(project, DEFAULT_HEIGHT) - 1.4, CRANE_AT.get(project, (-2.55, -2.55)))
 
 
 # ---------------------------------------------------------------- rail network

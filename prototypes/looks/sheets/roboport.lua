@@ -4,13 +4,13 @@ return {
   [1] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {236, 292},
@@ -62,13 +62,13 @@ return {
   [2] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {236, 292},
@@ -120,13 +120,13 @@ return {
   [3] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {236, 292},
@@ -178,13 +178,13 @@ return {
   [4] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {240, 292},
@@ -236,13 +236,13 @@ return {
   [5] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {240, 292},
@@ -294,13 +294,13 @@ return {
   [6] = {
     parts = {
       antenna = {
-        frame = {72, 76},
+        frame = {92, 116},
         frame_count = 8,
-        height = 76,
+        height = 116,
         line_length = 8,
         passes = {"color", "glow"},
-        shift = {-1.3125, -2.59375},
-        width = 72,
+        shift = {-1.15625, -2.625},
+        width = 92,
       },
       base = {
         frame = {240, 292},

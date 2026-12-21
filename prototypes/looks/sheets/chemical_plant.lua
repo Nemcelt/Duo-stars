@@ -5,16 +5,16 @@ return {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       liquid = {
         frames = 16,
@@ -24,8 +24,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -33,12 +33,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.4375},
         south = {0, -0.578125},
-        west = {0, -0.65625},
+        west = {-0.03125, -0.65625},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -58,28 +58,28 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {0.96875, 0.21875},
+        east = {0.453125, 0.21875},
         north = {0.96875, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.453125, 0.109375},
+        west = {0.453125, 0.21875},
       },
-      width = 340,
+      width = 336,
     },
   },
   [2] = {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       liquid = {
         frames = 16,
@@ -89,8 +89,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -98,12 +98,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.4375},
-        south = {0, -0.578125},
-        west = {0, -0.65625},
+        south = {-0.015625, -0.578125},
+        west = {-0.03125, -0.65625},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -123,28 +123,28 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {0.96875, 0.21875},
+        east = {0.453125, 0.21875},
         north = {0.96875, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.453125, 0.109375},
+        west = {0.453125, 0.21875},
       },
-      width = 340,
+      width = 336,
     },
   },
   [3] = {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       liquid = {
         frames = 16,
@@ -154,8 +154,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -163,12 +163,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.4375},
-        south = {0, -0.578125},
-        west = {0, -0.65625},
+        south = {-0.015625, -0.578125},
+        west = {-0.03125, -0.65625},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -188,41 +188,41 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {0.96875, 0.21875},
+        east = {0.453125, 0.21875},
         north = {0.96875, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.453125, 0.109375},
+        west = {0.453125, 0.21875},
       },
-      width = 340,
+      width = 336,
     },
   },
   [4] = {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       drive1 = {
         frames = 16,
-        height = 60,
+        height = 100,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -2.046875},
+          east = {0.078125, -2.34375},
           north = {0, -2.265625},
-          south = {0, -1.828125},
-          west = {-0.21875, -2.046875},
+          south = {-0.078125, -2.015625},
+          west = {-0.234375, -2.140625},
         },
-        width = 60,
+        width = 112,
       },
       liquid = {
         frames = 16,
@@ -232,8 +232,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -241,12 +241,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.4375},
-        south = {0, -0.578125},
-        west = {0, -0.65625},
+        south = {-0.015625, -0.578125},
+        west = {-0.03125, -0.65625},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -266,41 +266,41 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {1.03125, 0.21875},
+        east = {0.484375, 0.21875},
         north = {0.96875, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.484375, 0.109375},
+        west = {0.484375, 0.21875},
       },
-      width = 344,
+      width = 336,
     },
   },
   [5] = {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       drive1 = {
         frames = 16,
-        height = 60,
+        height = 100,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -2.046875},
+          east = {0.078125, -2.34375},
           north = {0, -2.265625},
-          south = {0, -1.828125},
-          west = {-0.21875, -2.046875},
+          south = {-0.078125, -2.015625},
+          west = {-0.234375, -2.140625},
         },
-        width = 60,
+        width = 112,
       },
       liquid = {
         frames = 16,
@@ -310,8 +310,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -319,12 +319,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.453125},
-        south = {0, -0.578125},
-        west = {0, -0.65625},
+        south = {-0.015625, -0.578125},
+        west = {-0.03125, -0.65625},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -344,41 +344,41 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {1.03125, 0.21875},
+        east = {0.484375, 0.21875},
         north = {0.96875, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.484375, 0.109375},
+        west = {0.484375, 0.21875},
       },
-      width = 344,
+      width = 336,
     },
   },
   [6] = {
     anims = {
       drive = {
         frames = 16,
-        height = 72,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -1.90625},
+          east = {0.15625, -1.734375},
           north = {0, -2.125},
-          south = {0, -1.6875},
-          west = {-0.21875, -1.90625},
+          south = {-0.03125, -1.59375},
+          west = {-0.21875, -1.890625},
         },
-        width = 68,
+        width = 104,
       },
       drive1 = {
         frames = 16,
-        height = 60,
+        height = 124,
         kind = "color",
         line_length = 8,
         shift = {
-          east = {0.21875, -2.046875},
+          east = {-0.015625, -2.546875},
           north = {0, -2.265625},
-          south = {0, -1.828125},
-          west = {-0.21875, -2.046875},
+          south = {-0.15625, -2.21875},
+          west = {-0.3125, -2.328125},
         },
-        width = 60,
+        width = 124,
       },
       liquid = {
         frames = 16,
@@ -388,8 +388,8 @@ return {
         shift = {
           east = {-0.828125, -0.8125},
           north = {0, 0},
-          south = {0, -1.640625},
-          west = {0.828125, -0.8125},
+          south = {-0.125, -1.640625},
+          west = {0.65625, -0.8125},
         },
         width = 176,
       },
@@ -397,12 +397,12 @@ return {
     body = {
       height = 280,
       shift = {
-        east = {0, -0.65625},
+        east = {-0.03125, -0.65625},
         north = {0, -0.453125},
-        south = {0, -0.578125},
-        west = {0, -0.65625},
+        south = {-0.015625, -0.578125},
+        west = {-0.03125, -0.671875},
       },
-      width = 204,
+      width = 200,
     },
     directions = {"north", "east", "south", "west"},
     points = {
@@ -422,12 +422,12 @@ return {
     shadow = {
       height = 244,
       shift = {
-        east = {1.0625, 0.21875},
+        east = {0.53125, 0.21875},
         north = {1, 0.109375},
-        south = {0.96875, 0.109375},
-        west = {0.875, 0.21875},
+        south = {0.53125, 0.109375},
+        west = {0.53125, 0.21875},
       },
-      width = 348,
+      width = 340,
     },
   },
 }

@@ -910,7 +910,13 @@ def render_entity(name):
             "anims": {n: {"kind": s["kind"], "frames": s["frames"]} for n, s in model.anims.items()},
             "emitters": {}}
 
+    from families import kit as family_kit
+    size = family_kit.footprint(name.replace("duo-stars-", ""), 1)
+    originals = {}
+
     def shoot(path, frame, render_pass, visible, holdout=(), samples=None):
+        # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
+        family_kit.fit_meshes(root, every, size, originals)
         (width, height), (sx, sy) = frame["frame"], frame["shift"]
         camera_data.ortho_scale = max(width, height) / 64
         camera.location = Vector((0, -30, 30)) + Vector((sx, 0, 0)) - up * sy

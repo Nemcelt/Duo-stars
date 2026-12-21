@@ -4,13 +4,13 @@ return {
   [1] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 224},
+        frame = {324, 224},
         frame_count = 1,
         height = 224,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.265625},
-        width = 328,
+        shift = {-0.046875, -0.265625},
+        width = 324,
       },
       ["body-north"] = {
         frame = {188, 360},
@@ -22,12 +22,12 @@ return {
         width = 188,
       },
       ["fans-east"] = {
-        frame = {80, 84},
+        frame = {80, 80},
         frame_count = 12,
-        height = 84,
+        height = 80,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.984375},
         width = 80,
       },
       ["fans-north"] = {
@@ -45,7 +45,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.53125, 0.046875},
+        shift = {0.53125, 0.0625},
         width = 404,
       },
       ["shadow-north"] = {
@@ -70,13 +70,13 @@ return {
   [2] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 228},
+        frame = {324, 228},
         frame_count = 1,
         height = 228,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.296875},
-        width = 328,
+        shift = {-0.046875, -0.296875},
+        width = 324,
       },
       ["body-north"] = {
         frame = {192, 360},
@@ -88,12 +88,12 @@ return {
         width = 192,
       },
       ["fans-east"] = {
-        frame = {80, 84},
+        frame = {80, 80},
         frame_count = 12,
-        height = 84,
+        height = 80,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.984375},
         width = 80,
       },
       ["fans-north"] = {
@@ -111,7 +111,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.53125, 0.046875},
+        shift = {0.53125, 0.0625},
         width = 404,
       },
       ["shadow-north"] = {
@@ -136,13 +136,13 @@ return {
   [3] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 228},
+        frame = {324, 228},
         frame_count = 1,
         height = 228,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.296875},
-        width = 328,
+        shift = {-0.046875, -0.296875},
+        width = 324,
       },
       ["body-north"] = {
         frame = {192, 360},
@@ -154,12 +154,12 @@ return {
         width = 192,
       },
       ["fans-east"] = {
-        frame = {80, 84},
+        frame = {80, 80},
         frame_count = 12,
-        height = 84,
+        height = 80,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.984375},
         width = 80,
       },
       ["fans-north"] = {
@@ -177,7 +177,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.53125, 0.046875},
+        shift = {0.53125, 0.0625},
         width = 404,
       },
       ["shadow-north"] = {
@@ -202,13 +202,13 @@ return {
   [4] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 228},
+        frame = {324, 228},
         frame_count = 1,
         height = 228,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.328125},
-        width = 328,
+        shift = {-0.046875, -0.328125},
+        width = 324,
       },
       ["body-north"] = {
         frame = {192, 360},
@@ -220,12 +220,12 @@ return {
         width = 192,
       },
       ["fans-east"] = {
-        frame = {52, 104},
+        frame = {52, 88},
         frame_count = 12,
-        height = 104,
+        height = 88,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.90625},
         width = 52,
       },
       ["fans-north"] = {
@@ -243,7 +243,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.53125, 0.046875},
+        shift = {0.53125, 0.0625},
         width = 404,
       },
       ["shadow-north"] = {
@@ -268,13 +268,13 @@ return {
   [5] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 228},
+        frame = {324, 228},
         frame_count = 1,
         height = 228,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.328125},
-        width = 328,
+        shift = {-0.046875, -0.328125},
+        width = 324,
       },
       ["body-north"] = {
         frame = {192, 360},
@@ -286,12 +286,12 @@ return {
         width = 192,
       },
       ["fans-east"] = {
-        frame = {52, 104},
+        frame = {52, 88},
         frame_count = 12,
-        height = 104,
+        height = 88,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.90625},
         width = 52,
       },
       ["fans-north"] = {
@@ -309,7 +309,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.53125, 0.046875},
+        shift = {0.53125, 0.0625},
         width = 404,
       },
       ["shadow-north"] = {
@@ -334,13 +334,13 @@ return {
   [6] = {
     parts = {
       ["body-east"] = {
-        frame = {328, 232},
+        frame = {324, 232},
         frame_count = 1,
         height = 232,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, -0.328125},
-        width = 328,
+        shift = {-0.046875, -0.328125},
+        width = 324,
       },
       ["body-north"] = {
         frame = {192, 372},
@@ -352,12 +352,12 @@ return {
         width = 192,
       },
       ["fans-east"] = {
-        frame = {52, 104},
+        frame = {52, 88},
         frame_count = 12,
-        height = 104,
+        height = 88,
         line_length = 8,
         passes = {"color"},
-        shift = {-1.328125, -1.015625},
+        shift = {-1.328125, -0.90625},
         width = 52,
       },
       ["fans-north"] = {
@@ -375,7 +375,7 @@ return {
         height = 216,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.6875, 0.046875},
+        shift = {0.6875, 0.0625},
         width = 424,
       },
       ["shadow-north"] = {

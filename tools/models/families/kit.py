@@ -467,12 +467,44 @@ def fit(bounds, margin):
     return {"frame": [w, h], "shift": [cx, cy]}
 
 
+def fit_meshes(root, meshes, size, originals):
+    """Holds every vertex of `meshes` inside a selection box of `size` (w, h
+    facing north) for the current rotation of `root` (see Stage.fit), from the
+    untouched vertices kept in `originals` (mesh name: coordinates)."""
+    if not size:
+        return
+    index = round(-root.rotation_euler.z / (math.pi / 2)) % 4
+    w, h = size if index % 2 == 0 else (size[1], size[0])
+    hx, hy = w / 2 - FIT_MARGIN, h / 2 - FIT_MARGIN
+    bpy.context.view_layer.update()
+    space = root.parent.matrix_world.inverted()
+    for obj in meshes:
+        mesh = obj.data
+        if mesh.users > 1:
+            obj.data = mesh = mesh.copy()
+        original = originals.get(mesh.name)
+        if original is None:
+            original = [v.co.copy() for v in mesh.vertices]
+            originals[mesh.name] = original
+        to_model = space @ obj.matrix_world
+        back = to_model.inverted()
+        for v, co in zip(mesh.vertices, original):
+            p = to_model @ co
+            p.y = max(min(p.y, hy - max(p.z, 0.0)), -hy)
+            p.x = max(min(p.x, hx), -hx)
+            v.co = back @ p
+        mesh.update()
+    bpy.context.view_layer.update()
+
+
 class Stage:
     """The scene around a model: Factorio projection, ground shadow catcher,
     sun and sky, and `shoot` to render a set of objects in one pass."""
 
-    def __init__(self, root, out):
+    def __init__(self, root, out, size=None):
         scene = bpy.context.scene
+        self.size = size  # (w, h) of the selection box facing north, or None: no fit
+        self.originals = {}
         self.scene = scene
         self.root = root
         self.out = out
@@ -508,9 +540,20 @@ class Stage:
         bpy.context.view_layer.update()
         return fit(extent(shadow_point(v) for v in vertices(objects)), margin)
 
+    def fit(self):
+        """Keeps the model inside the entity's selection box (project rule,
+        CLAUDE.md): the game draws a point at screen y = -(y + z), so every
+        vertex is held to y + z <= H/2, -y <= H/2 and |x| <= W/2 for the
+        current direction. Only the back moves in practice: its faces turn
+        away from the camera, so the folded back stays unseen, while a tall
+        part near the back leans forward (those are reworked by hand).
+        Applied before every shot, from the untouched vertices."""
+        fit_meshes(self.root, self.meshes(), self.size, self.originals)
+
     def shoot(self, path, frame, render_pass, visible, holdout=(), samples=None):
         """Renders `visible` (objects) in `render_pass` ("color", "shadow" or
         "glow") into out/<path>.png, `holdout` hiding what it covers."""
+        self.fit()
         scene = self.scene
         (width, height), (sx, sy) = frame["frame"], frame["shift"]
         self.camera_data.ortho_scale = max(width, height) / 64
@@ -632,7 +675,7 @@ def render_entity(name):
     root, m = build(key, tier)
     H["ROOT"].clear()
     out = os.path.join(H["BUILD"], "families", key, str(tier))
-    stage = Stage(root, out)
+    stage = Stage(root, out, None if family.get("fit") is False else footprint(key, tier))
     if family.get("render"):
         meta = family["render"](stage, m)
     else:
@@ -640,6 +683,51 @@ def render_entity(name):
     if meta is not None:
         with open(os.path.join(out, "frames.json"), "w", encoding="utf-8") as fh:
             json.dump(meta, fh, indent=1)
+
+
+FIT_MARGIN = 0.02
+# Entities drawn beyond their box by design: no fit (CLAUDE.md, tools/check-footprint.py).
+FIT_EXEMPT = {
+    "pipe", "pipe-to-ground", "heat-pipe", "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail",
+    "rail-ramp", "rail-support", "stone-wall", "gate", "transport-belt", "small-electric-pole", "medium-electric-pole",
+    "big-electric-pole", "substation", "duo-lighthouse", "heating-tower", "agricultural-tower", "oil-refinery",
+    "gas-plant", "lightning-rod", "lightning-collector", "rail-signal", "rail-chain-signal", "train-stop",
+    "locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon", "car", "tank", "capture-robot",
+    "construction-robot", "logistic-robot", "inserter", "burner-inserter", "long-handed-inserter", "bulk-inserter",
+    "stack-inserter",
+}
+_BOXES = None
+
+
+def footprint(key, tier):
+    """(w, h) of the selection box of tier `tier` of `key`, facing north, from
+    the test-load dump; None when exempt or unknown."""
+    global _BOXES
+    if key in FIT_EXEMPT:
+        return None
+    if _BOXES is None:
+        _BOXES = {}
+        path = os.path.join(os.path.dirname(os.path.dirname(H["HERE"])), ".test", "data-raw-dump-normal.json")
+        if not os.path.exists(path):
+            print("footprint: no test-load dump, models are not fitted to their box")
+            return None
+        with open(path, encoding="utf-8") as fh:
+            dump = json.load(fh)
+        for entities in dump.values():
+            if isinstance(entities, dict):
+                for name, entity in entities.items():
+                    if isinstance(entity, dict) and "selection_box" in entity:
+                        box = entity["selection_box"]
+                        if isinstance(box, dict):
+                            box = [box["left_top"], box["right_bottom"]]
+                        (x0, y0), (x1, y1) = [(q["x"], q["y"]) if isinstance(q, dict) else q[:2] for q in box[:2]]
+                        _BOXES.setdefault(name, (x1 - x0, y1 - y0))
+    names = [f"duo-stars-{key}-{tier}", key, f"{key}-1", f"duo-stars-{key}", f"duo-stars-{key}-1"]
+    names += [f"duo-stars-{key}-{t}" for t in range(2, 7)]  # every tier has the box of the line
+    for name in names:
+        if name in _BOXES:
+            return _BOXES[name]
+    return None
 
 
 def register(namespace, modules):
