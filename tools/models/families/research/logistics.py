@@ -119,9 +119,13 @@ LOGISTIC = {
 def logistic_chest(m, kind):
     p = P(m)
     color = LOGISTIC[kind]
-    paint = mat("logi_" + kind, color, 0.35, 0.45, noise=0.12)
-    crate(m, p["steel"], p["dark_steel"], paint)
-    m.box((0.6, 0.03, 0.3), (0, -0.33, 0.3), paint, 0.01)
+    # painted all over in the chest colour (like the merged chests), a darker
+    # tinted lid, the steel frame for contrast
+    paint = mat("logi_" + kind + "-chest", color, 0.35, 0.45, noise=0.12)
+    tinted = mat("logi_roof_" + kind + "-chest", tuple(c * 0.55 for c in color), 0.45, 0.4, noise=0.15)
+    crate(m, paint, p["dark_steel"], tinted)
+    m.box((0.6, 0.03, 0.3), (0, -0.33, 0.3), tinted, 0.01)
+    m.box((0.6, 0.62, 0.012), (0, 0, 0.665), paint, 0.003)  # a band of colour across the lid
     # the robot hatch on the lid, its lamp in the chest colour
     m.box((0.36, 0.3, 0.03), (0, 0, 0.67), p["dark_steel"], 0.01)
     m.sphere(0.04, (0.28, -0.22, 0.68), lit("logi_lamp_" + kind, color, 3))
