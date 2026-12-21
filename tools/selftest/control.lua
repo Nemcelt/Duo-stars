@@ -196,6 +196,51 @@ local function duo_runtime(test)
     string.format("the pilot's zone speeds the drill up (speed bonus %.2f)", drill and drill.valid and drill.speed_bonus or -1))
 end
 
+-- Merged chests (scripts/merge-chests.lua): a 3 x 2 block of steel chests
+-- (plates in two of them, a red bar, a wire to a lamp) and a single chest
+-- beside it merge into one 3 x 2 chest; splitting it gives the chests back.
+local function merge_checks(test)
+  local surface = game.surfaces.nauvis
+  local force = game.forces.player
+  local origin = {x = -260, y = 260}
+  local tiles = {}
+  for x = -6, 6 do for y = -6, 6 do table.insert(tiles, {name = "concrete", position = {origin.x + x, origin.y + y}}) end end
+  surface.set_tiles(tiles, true)
+  local chests = {}
+  for dy = 0, 1 do
+    for dx = 0, 2 do
+      table.insert(chests, surface.create_entity{name = "steel-chest", position = {origin.x + dx + 0.5, origin.y + dy + 0.5}, force = force})
+    end
+  end
+  local lone = surface.create_entity{name = "steel-chest", position = {origin.x + 4.5, origin.y + 0.5}, force = force}
+  table.insert(chests, lone)
+  chests[1].get_inventory(defines.inventory.chest).insert{name = "iron-plate", count = 500}
+  chests[5].get_inventory(defines.inventory.chest).insert{name = "copper-plate", count = 300}
+  chests[2].get_inventory(defines.inventory.chest).set_bar(11)
+  local lamp = surface.create_entity{name = "small-lamp", position = {origin.x + 1.5, origin.y + 4.5}, force = force}
+  chests[4].get_wire_connector(defines.wire_connector_id.circuit_red, true).connect_to(
+    lamp.get_wire_connector(defines.wire_connector_id.circuit_red, true))
+  local made = remote.call("duo-stars", "merge_chests", chests)
+  local merged = surface.find_entities_filtered{name = "duo-stars-merged-steel-chest-3x2", position = {origin.x + 1.5, origin.y + 1}}[1]
+  report(made == 1 and merged ~= nil and lone.valid, "six steel chests merge into a 3 x 2 chest, the lone one stays (" .. tostring(made) .. ")")
+  if not merged then return end
+  local inventory = merged.get_inventory(defines.inventory.chest)
+  report(#inventory == 48 * 6 and inventory.get_item_count("iron-plate") == 500 and inventory.get_item_count("copper-plate") == 300,
+    "the merged chest has every slot and every item (" .. #inventory .. " slots)")
+  report(inventory.get_bar() - 1 == 10 + 48 * 5, "the red bars add up (" .. (inventory.get_bar() - 1) .. " open slots)")
+  local wired = #merged.get_wire_connector(defines.wire_connector_id.circuit_red, true).connections == 1
+  report(wired, "the circuit wire follows the merged chest")
+  local parts = remote.call("duo-stars", "split_chest", merged) or {}
+  local plates = 0
+  for _, chest in pairs(parts) do plates = plates + chest.get_inventory(defines.inventory.chest).get_item_count("iron-plate") end
+  report(#parts == 6 and not merged.valid and plates == 500, "the merged chest splits back into 6 chests with their items")
+  local tall = {}
+  for dy = 0, 3 do table.insert(tall, surface.create_entity{name = "wooden-chest", position = {origin.x - 4.5, origin.y + dy - 3.5}, force = force}) end
+  remote.call("duo-stars", "merge_chests", tall)
+  local turned = surface.find_entities_filtered{name = "duo-stars-merged-wooden-chest-4x1"}[1]
+  report(turned ~= nil and turned.direction == defines.direction.east, "a column of chests merges into a long chest turned east")
+end
+
 -- Adjustable inserters (scripts/adjustable-inserter.lua), on a force of their
 -- own so the research steps can be set one by one. The inserter is then set
 -- to pick up 3 tiles east and drop 3 tiles north-west, with chests there;
@@ -553,6 +598,9 @@ script.on_init(function()
 
   local inserter_ok, inserter_error = pcall(inserter_checks, test)
   report(inserter_ok, "the adjustable inserter checks run" .. (inserter_ok and "" or (": " .. tostring(inserter_error))))
+
+  local merge_ok, merge_error = pcall(merge_checks, test)
+  report(merge_ok, "the merged chest checks run" .. (merge_ok and "" or (": " .. tostring(merge_error))))
 
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))

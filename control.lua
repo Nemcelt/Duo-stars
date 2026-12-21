@@ -16,6 +16,7 @@ local train_speed = require("scripts.train-speed")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
 local adjustable_inserter = require("scripts.adjustable-inserter")
+local merge_chests = require("scripts.merge-chests")
 
 local welcome = {
   events = {
@@ -46,10 +47,16 @@ events.register({
   defense,
   train_cargo,
   train_speed,
+  merge_chests,
 })
 
 -- For other mods and for tools/selftest.
 remote.add_interface("duo-stars", {
+  --- Merged chests (scripts/merge-chests.lua): merges the chests among
+  --- `entities` as the merge tool does (returns how many merged chests were
+  --- made); splits a merged chest (returns its chests).
+  merge_chests = function(entities) return merge_chests.merge(entities) end,
+  split_chest = function(entity) return merge_chests.split(entity) end,
   --- Adjustable inserters (scripts/adjustable-inserter.lua): the tiles of an
   --- inserter, and setting one as the panel does (returns ok, reason, research).
   inserter_read = function(entity) return adjustable_inserter.read(entity) end,
