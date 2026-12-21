@@ -162,14 +162,5 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "t-b"
-  },
-
-  -- Per player: a splitter placed over a belt takes the belt's direction.
-  {
-    type = "bool-setting",
-    name = "duo-stars-splitter-follows-belt",
-    setting_type = "runtime-per-user",
-    default_value = true,
-    order = "u-a"
   }
 })
