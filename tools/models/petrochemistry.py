@@ -399,7 +399,7 @@ def model_steam_cracker(m):
     base(m, 3, 5)
     nozzles(m)
     # radiant firebox: steel casing over refractory, stiffener ribs
-    fy0, fy1, fh = -1.9, 0.55, 2.3
+    fy0, fy1, fh = -1.9, 0.55, 1.2  # low: the game draws height above the footprint
     cy = (fy0 + fy1) / 2
     box((2.3, fy1 - fy0, fh), (0, cy, 0.2 + fh / 2), p["steel"], 0.03)
     for x in (-1.16, 1.16):  # ribs on the sides
@@ -411,42 +411,42 @@ def model_steam_cracker(m):
     box((2.36, fy1 - fy0 + 0.06, 0.12), (0, cy, 0.3), p["refractory"], 0.02)
     # burner windows: low on the front and along both sides, a burner under each
     for x in (-0.55, 0, 0.55):
-        box((0.22, 0.03, 0.2), (x, fy0 - 0.03, 0.62), p["fire_window"], 0.01)
-        box((0.22, 0.03, 0.2), (x, fy0 - 0.03, 1.2), p["fire_window"], 0.01)
+        box((0.22, 0.03, 0.18), (x, fy0 - 0.03, 0.55), p["fire_window"], 0.01)
+        box((0.22, 0.03, 0.18), (x, fy0 - 0.03, 0.95), p["fire_window"], 0.01)
     for side in (-1, 1):
         for y in (-1.55, -0.95, -0.35, 0.25):
-            box((0.03, 0.2, 0.2), (side * 1.17, y + 0.15, 0.62), p["fire_window"], 0.01)
+            box((0.03, 0.2, 0.18), (side * 1.17, y + 0.15, 0.62), p["fire_window"], 0.01)
             cyl(0.04, 0.14, (side * 1.22, y + 0.15, 0.4), p["dark_steel"], axis="x", vertices=12)
         rod((side * 1.27, -1.75, 0.4), (side * 1.27, 0.5, 0.4), 0.045, p["pipe"])  # fuel header
     for side, y in ((1, -1.0), (-1, -1.0)):  # fuel inlets (dry gas) into the headers
         pipe_path([(side * 1.35, y, NOZZLE_Z), (side * 1.27, y, 0.4)], 0.07, p["pipe"])
     # convection section on top, then the stack
-    box((1.7, 1.5, 0.95), (0, -0.2, 0.2 + fh + 0.47), p["dark_steel"], 0.03)
-    for z in (0.25, 0.55, 0.85):
+    box((1.7, 1.5, 0.5), (0, -0.2, 0.2 + fh + 0.25), p["dark_steel"], 0.03)
+    for z in (0.15, 0.35):
         box((1.74, 1.54, 0.04), (0, -0.2, 0.2 + fh + z), p["steel"], 0.01)
-    box((1.2, 1.0, 0.35), (0, -0.2, 0.2 + fh + 1.12), p["steel"], 0.03, taper=0.55)
-    stack_z0 = 0.2 + fh + 1.25
-    cyl(0.22, 1.0, (0, -0.2, stack_z0 + 0.5), p["dark_steel"], vertices=32)
-    cyl(0.25, 0.08, (0, -0.2, stack_z0 + 1.02), p["steel"], vertices=32)
-    cyl(0.18, 0.02, (0, -0.2, stack_z0 + 1.06), p["black"], vertices=32, bevel=0)
-    cyl(0.226, 0.14, (0, -0.2, stack_z0 + 0.55), p["paint"], vertices=32)
+    box((1.2, 1.0, 0.2), (0, -0.2, 0.2 + fh + 0.6), p["steel"], 0.03, taper=0.55)
+    stack_z0 = 0.2 + fh + 0.68
+    cyl(0.22, 0.55, (0, -0.2, stack_z0 + 0.27), p["dark_steel"], vertices=32)
+    cyl(0.25, 0.08, (0, -0.2, stack_z0 + 0.56), p["steel"], vertices=32)
+    cyl(0.18, 0.02, (0, -0.2, stack_z0 + 0.6), p["black"], vertices=32, bevel=0)
+    cyl(0.226, 0.12, (0, -0.2, stack_z0 + 0.3), p["paint"], vertices=32)
     # back: two transfer-line exchangers and the steam drum
     for x in (-0.6, 0.6):
-        cyl(0.26, 1.9, (x, 1.45, 0.2 + 0.95), p["steel"], vertices=32)
-        H["sphere"](0.26, (x, 1.45, 2.1), p["steel"], scale=(1, 1, 0.5))
-        rod((x, 1.25, 2.0), (x * 0.6, 0.45, 2.3), 0.08, p["pipe"])  # from the firebox
-        cyl(0.27, 0.12, (x, 1.45, 1.4), p["paint"], vertices=32)
-    cyl(0.3, 1.9, (0, 1.6, 2.55), p["steel"], axis="x", vertices=32)
+        cyl(0.26, 1.0, (x, 1.45, 0.2 + 0.5), p["steel"], vertices=32)
+        H["sphere"](0.26, (x, 1.45, 1.2), p["steel"], scale=(1, 1, 0.5))
+        rod((x, 1.25, 1.1), (x * 0.6, 0.45, 1.3), 0.08, p["pipe"])  # from the firebox
+        cyl(0.27, 0.12, (x, 1.45, 0.9), p["paint"], vertices=32)
+    cyl(0.3, 1.9, (0, 1.6, 1.6), p["steel"], axis="x", vertices=32)
     for x in (-0.95, 0.95):
-        H["sphere"](0.3, (x, 1.6, 2.55), p["steel"], scale=(0.35, 1, 1))
+        H["sphere"](0.3, (x, 1.6, 1.6), p["steel"], scale=(0.35, 1, 1))
     for x in (-0.6, 0.6):
-        rod((x, 1.6, 2.15), (x, 1.6, 2.3), 0.06, p["pipe"])
-    cyl(0.05, 0.3, (0.4, 1.6, 2.95), p["pipe"], vertices=12)  # safety valve
+        rod((x, 1.6, 1.25), (x, 1.6, 1.35), 0.06, p["pipe"])
+    cyl(0.05, 0.3, (0.4, 1.6, 2.0), p["pipe"], vertices=12)  # safety valve
     # NGL feed from the back up to the convection section
-    pipe_path([(0, 2.05, NOZZLE_Z), (0, 2.05, 0.9), (0, 1.0, 0.9), (0, 0.7, 3.0), (0, 0.5, 3.0)], 0.08, p["pipe"])
+    pipe_path([(0, 2.05, NOZZLE_Z), (0, 2.05, 0.7), (0, 1.0, 0.7), (0, 0.7, 1.75), (0, 0.5, 1.75)], 0.08, p["pipe"])
     # steam from the west into the drum
-    pipe_path([(-1.35, 1.0, NOZZLE_Z), (-1.2, 1.0, NOZZLE_Z), (-1.2, 1.0, 1.0), (-1.2, 1.6, 1.0),
-               (-1.2, 1.6, 2.4), (-0.95, 1.6, 2.4)], 0.07, p["pipe"])
+    pipe_path([(-1.35, 1.0, NOZZLE_Z), (-1.2, 1.0, NOZZLE_Z), (-1.2, 1.0, 0.8), (-1.2, 1.6, 0.8),
+               (-1.2, 1.6, 1.6), (-0.95, 1.6, 1.6)], 0.07, p["pipe"])
     # ethylene out at the front, from the bottom of the firebox
     pipe_path([(0, -2.05, NOZZLE_Z), (0, -1.95, NOZZLE_Z)], 0.08, p["pipe"])
     cyl(0.1, 0.12, (0, -2.2, 0.48), p["steel"], vertices=16)  # valve
@@ -734,41 +734,41 @@ def model_cooling_tower(m):
     # basin and cell
     box((2.7, 2.7, 0.3), (0, 0, 0.32), p["concrete"], 0.03)
     box((2.5, 2.5, 0.02), (0, 0, 0.47), p["water"], 0.0)
-    zb, zt = 0.45, 1.95
+    zb, zt = 0.45, 1.0  # low: the game draws height above the footprint
     for dx in (-1.2, 1.2):
         for dy in (-1.2, 1.2):
             box((0.14, 0.14, zt - zb), (dx, dy, (zb + zt) / 2), p["dark_steel"], 0.015)
     box((2.3, 2.3, zt - zb - 0.1), (0, 0, (zb + zt) / 2), p["dark_steel"], 0.02)  # fill behind the louvres
-    for k in range(9):  # louvres on all four faces
-        z = zb + 0.12 + k * 0.16
+    for k in range(4):  # louvres on all four faces
+        z = zb + 0.1 + k * 0.13
         for a in range(4):
             ang = a * math.pi / 2
             c, s = math.cos(ang), math.sin(ang)
-            box((2.3, 0.04, 0.12), (1.17 * s, -1.17 * c, z), p["steel"], 0.005, rotation=(0.5, 0, ang))
+            box((2.3, 0.04, 0.1), (1.17 * s, -1.17 * c, z), p["steel"], 0.005, rotation=(0.5, 0, ang))
     # deck with a painted edge
     box((2.75, 2.75, 0.1), (0, 0, zt + 0.05), p["steel"], 0.02)
     box((2.8, 2.8, 0.12), (0, 0, zt - 0.06), p["paint"], 0.02)
     for x in (-1.3, 1.3):  # handrails
-        rod((x, -1.3, zt + 0.35), (x, 1.3, zt + 0.35), 0.015, p["yellow"], 6)
+        rod((x, -1.3, zt + 0.25), (x, 1.3, zt + 0.25), 0.015, p["yellow"], 6)
     for y in (-1.3, 1.3):
-        rod((-1.3, y, zt + 0.35), (1.3, y, zt + 0.35), 0.015, p["yellow"], 6)
+        rod((-1.3, y, zt + 0.25), (1.3, y, zt + 0.25), 0.015, p["yellow"], 6)
     for x in (-1.3, 1.3):
         for y in (-1.3, 1.3):
-            rod((x, y, zt + 0.1), (x, y, zt + 0.35), 0.015, p["yellow"], 6)
+            rod((x, y, zt + 0.1), (x, y, zt + 0.25), 0.015, p["yellow"], 6)
     # fan stack: a flared shroud, dark inside
-    sz0, sz1 = zt + 0.1, zt + 0.75
-    lathe([(1.0, sz0), (0.95, sz0 + 0.1), (0.9, sz0 + 0.35), (0.92, sz1 - 0.1), (1.02, sz1)], (0, 0, 0),
+    sz0, sz1 = zt + 0.1, zt + 0.5
+    lathe([(1.0, sz0), (0.95, sz0 + 0.08), (0.9, sz0 + 0.22), (0.92, sz1 - 0.08), (1.02, sz1)], (0, 0, 0),
           p["concrete"], cap_bottom=False)
-    lathe([(0.98, sz1), (0.86, sz1 - 0.08), (0.84, sz0 + 0.3), (0.84, sz0 + 0.05)], (0, 0, 0), p["dark_steel"],
+    lathe([(0.98, sz1), (0.86, sz1 - 0.06), (0.84, sz0 + 0.2), (0.84, sz0 + 0.05)], (0, 0, 0), p["dark_steel"],
           cap_bottom=False)
     cyl(0.85, 0.02, (0, 0, sz0 + 0.06), p["black"], vertices=48, bevel=0)
     ring(1.04, 0.96, sz1 - 0.02, sz1 + 0.04, (0, 0, 0), p["paint"])
     for k in range(4):  # fan support beams
         a = math.pi / 4 + k * math.pi / 2
-        rod((0, 0, sz0 + 0.18), (0.85 * math.cos(a), 0.85 * math.sin(a), sz0 + 0.18), 0.03, p["dark_steel"], 8)
-    cyl(0.12, 0.2, (0, 0, sz0 + 0.2), p["dark_steel"], vertices=20)  # gearbox
+        rod((0, 0, sz0 + 0.12), (0.85 * math.cos(a), 0.85 * math.sin(a), sz0 + 0.12), 0.03, p["dark_steel"], 8)
+    cyl(0.12, 0.14, (0, 0, sz0 + 0.14), p["dark_steel"], vertices=20)  # gearbox
     # the fan: hub and four twisted blades
-    fan_z = sz0 + 0.38
+    fan_z = sz0 + 0.27
     fan = m.anim("fan", "color", 8, location=(0, 0, fan_z))
     with m.under(fan):
         cyl(0.13, 0.1, (0, 0, 0), p["steel"], vertices=24)
@@ -782,9 +782,9 @@ def model_cooling_tower(m):
         fan.rotation_euler = (0, 0, -(math.pi / 2) * f / 8)
     m.anims["fan"]["set"] = turn
     # motor beside the stack with its lamp
-    box((0.36, 0.3, 0.3), (1.05, -1.05, zt + 0.25), p["steel"], 0.03)
-    box((0.06, 0.02, 0.05), (1.05, -1.21, zt + 0.3), p["lamp_green"], 0.005)
-    box((0.06, 0.02, 0.05), (-1.1, -1.43, 1.2), p["lamp_amber"], 0.005)
+    box((0.36, 0.3, 0.24), (1.05, -1.05, zt + 0.22), p["steel"], 0.03)
+    box((0.06, 0.02, 0.05), (1.05, -1.21, zt + 0.25), p["lamp_green"], 0.005)
+    box((0.06, 0.02, 0.05), (-1.1, -1.43, 0.8), p["lamp_amber"], 0.005)
     # water and glycol risers from the nozzles to the spray header at the top
     for x in (-1, 1):
         pipe_path([(x, 1.55, NOZZLE_Z), (x, 1.42, NOZZLE_Z), (x, 1.42, zt - 0.15)], 0.08, p["pipe"])
@@ -804,7 +804,7 @@ MODEL_BUILDERS = {
 # Where the vanilla steam (cooling tower) and the orange fumes (arc furnace)
 # rise from, model space; written to frames.json as screen positions per direction.
 EMITTERS = {
-    "cooling-tower": {"steam": (0.0, 0.0, 2.75)},
+    "cooling-tower": {"steam": (0.0, 0.0, 1.55)},
     "arc-furnace": {"fumes": (-1.0, 0.85, 2.1)},
     "gas-plant": {"flame": (1.55, 1.55, 4.75)},
     "steam-cracker": {"fire": (0.0, -0.7, 0.8)},

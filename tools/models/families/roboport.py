@@ -207,4 +207,4 @@ def render(stage, m):
     return {"parts": parts}
 
 
-FAMILY = {"key": "roboport", "build": build, "render": render, "icon_view": (20, 45)}
+FAMILY = {"key": "roboport", "build": build, "render": render, "icon_view": (20, 45), "height": 0.6}

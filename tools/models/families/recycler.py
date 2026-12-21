@@ -214,4 +214,4 @@ def build(m):
     animation(m, q)
 
 
-FAMILY = {"key": "recycler", "build": build, "directions": 4, "icon_view": (-25, 45)}
+FAMILY = {"key": "recycler", "build": build, "directions": 4, "icon_view": (-25, 45), "height": 0.6}
