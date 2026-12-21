@@ -30,10 +30,10 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 ## State (2026-12-21)
 
-- Published on the mod portal: duo-stars 0.15.0, duo-stars-buildings 1.2.0, the vehicles and characters packs 1.0.0, wax-o 0.5.3 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Published on the mod portal: duo-stars 0.15.1, duo-stars-buildings 1.3.0, the vehicles and characters packs 1.0.0, wax-o 0.5.3 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Not checked in game yet (0.14.6 / 0.5.3): the adjustable inserter panel, Logicire curves and underground, steady Relay power, rush farming, the Waxo and Magneta crafting tabs, the lowered crates.
 - Walls redesign released in 0.14.7: precast concrete barrier for the 6 stone wall tiers, new gate model (family `gate`, prototypes/looks/gate.lua), duo-stars-buildings 1.1.0. Gate on rails not checked in game.
 - 0.14.8: splitters show their direction with a white chevron over each belt (tools/models/families/splitter.py); auto-turning splitters to the belt was removed for good (the API cannot turn the cursor preview).
 - 0.15.0 (published 2026-12-21; the portal API listed it only after a delay, the web page at once): Lower recycler, roboport, cooling tower and steam cracker; chests are 3D families, logistic chests (1x1 and merged) painted in their colour; one crafting-menu row per tier line (`prototypes/tiers/generator.lua`, `prototypes/menu-rows.lua`); merged chests up to 6x6 with a merge tool (`scripts/merge-chests.lua`); module icons are glass vials (one per level). None of it checked in game yet.
-- Merged in main 2026-12-22, not checked in game, not released: every building re-rendered inside its selection box, check-footprint at zero; recap tmp/RECAP-footprint.md. Needs duo-stars 0.15.1 and duo-stars-buildings 1.3.0 to ship.
+- 0.15.1 (2026-12-22, not checked in game): every building re-rendered inside its selection box, check-footprint at zero; recap tmp/RECAP-footprint.md.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).
