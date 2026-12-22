@@ -503,6 +503,13 @@ script.on_init(function()
   end
   report(#heavy == 0, "every other Duo Stars item fits in a rocket (" .. #heavy .. " too heavy"
     .. (#heavy > 0 and (", first: " .. heavy[1]) or "") .. ")")
+  -- Accumulators: 40 MJ at tier 1, 200 MJ at tier 6, emptied in 100 s.
+  for name, megajoules in pairs({accumulator = 40, ["duo-stars-accumulator-6"] = 200}) do
+    local source = prototypes.entity[name].electric_energy_source_prototype
+    local flow = source.get_output_flow_limit() * 60
+    report(math.abs(source.buffer_capacity - megajoules * 1e6) < 1 and math.abs(flow - megajoules * 1e4) < 1,
+      name .. " stores " .. source.buffer_capacity / 1e6 .. " MJ, gives " .. flow / 1e3 .. " kW")
+  end
   -- The tier 6 rocket turret (siege turret) outranges normal behemoth and titan worms.
   local rocket_range = prototypes.entity["duo-stars-rocket-turret-6"].attack_parameters.range
   local worm_ranges = {}

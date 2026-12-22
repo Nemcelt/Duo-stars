@@ -40,6 +40,14 @@ local function inner_planet_science(tier)
   return ({1, 5, 5, 5, 5, 6})[tier]
 end
 
+-- Accumulator: fixed storage and flow per tier, the vanilla one included.
+local function accumulator(proto, tier)
+  local source = proto.energy_source
+  source.buffer_capacity = config.accumulator.capacity[tier]
+  source.input_flow_limit = config.accumulator.flow[tier]
+  source.output_flow_limit = config.accumulator.flow[tier]
+end
+
 -- Generic crafting machine: speed, power and health.
 local function crafting(proto, base, tier)
   proto.crafting_speed = base.crafting_speed * m[tier]
@@ -335,12 +343,8 @@ local lines = {
   {
     id = "accumulator", group = "green-power", trade = "electric", size = "medium", type = "accumulator",
     chain = {"accumulator"},
-    stats = function(proto, base, tier)
-      local source = proto.energy_source
-      source.buffer_capacity = energy.scale(base.energy_source.buffer_capacity, m[tier])
-      source.input_flow_limit = energy.scale(base.energy_source.input_flow_limit, m[tier])
-      source.output_flow_limit = energy.scale(base.energy_source.output_flow_limit, m[tier])
-    end,
+    chain_stats = accumulator,
+    stats = function(proto, base, tier) accumulator(proto, tier) end,
   },
   {
     id = "boiler", group = "steam-power", trade = "heat", size = "medium", type = "boiler",

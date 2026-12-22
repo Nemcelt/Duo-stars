@@ -230,4 +230,11 @@ config.duo = {
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 
+-- Accumulators, by tier: stored energy, and power in and out. The flow grows
+-- with the storage (100 s at full power), or a night would never empty them.
+config.accumulator = {
+  capacity = {"40MJ", "60MJ", "90MJ", "120MJ", "160MJ", "200MJ"},
+  flow = {"400kW", "600kW", "900kW", "1.2MW", "1.6MW", "2MW"},
+}
+
 return config
