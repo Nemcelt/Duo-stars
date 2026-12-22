@@ -8,5 +8,6 @@ return {
   line = "laser-turret",
   apply = function(proto, tier, sheet, key)
     gun.turret_graphics(proto, tier, sheet, key)
+    gun.beam_height(proto.attack_parameters.ammo_type, 0.54)
   end,
 }

@@ -1,7 +1,8 @@
-"""Steel furnace (2x2, no tiers): a riveted steel shell lined with fire
-brick, Duo amber panels, a fire door with a glowing grille where the fire
-burns while it works, a charging hopper on top and a chimney at the back
-right (where the smoke comes out).
+"""Steel furnace (2x2, no tiers), after the base game's: a riveted steel block
+with a wide fire mouth low on its front where the fire burns while it works, a
+fat bulbous chimney standing on the right (where the smoke comes out), and
+bright pipes bending over the roof and down the left side. The block is
+forward and low, so its back stays inside its box (CLAUDE.md).
 """
 
 import math
@@ -9,58 +10,61 @@ import math
 from families.oil_refinery import flame
 
 FRAMES = 16
+FY, BY, H = -0.74, 0.22, 0.62  # block: front, back, height
+MX = -0.2  # fire mouth centre
 
 
 def build(m):
     p = m.p
-    S = 1.36
-    m.box((S + 0.04, S + 0.04, 0.1), (0, 0, 0.05), p["dark_steel"], 0.03)
-    # the shell, slightly tapered, with a chamfered shoulder
-    H1 = 0.85
-    m.box((S - 0.06, S - 0.06, H1 - 0.1), (0, 0, 0.1 + (H1 - 0.1) / 2), p["steel"], 0.05, taper=0.96)
-    m.box((S - 0.16, S - 0.16, 0.14), (0, 0, H1 + 0.06), p["paint"], 0.04, taper=0.8)
-    for sx in (-1, 1):  # lifting lugs and rivets on the shoulder
-        m.box((0.05, 0.16, 0.12), (sx * 0.5, -0.2, H1 + 0.12), p["dark_steel"], 0.015)
-        m.rivets((sx * 0.55, -0.5, H1 + 0.03), (sx * 0.55, 0.5, H1 + 0.03), 5, (0, 0, 1), p["steel"], r=0.018)
-    m.box((S - 0.04, S - 0.04, 0.05), (0, 0, H1 - 0.02), p["dark_steel"], 0.015)
-    m.box((S - 0.02, S - 0.02, 0.06), (0, 0, 0.2), p["dark_steel"], 0.015)
-    # amber panels on the sides
-    for sx in (-1, 1):
-        m.box((0.03, S - 0.36, 0.44), (sx * (S / 2 - 0.035), 0, 0.5), p["paint"], 0.012)
-        m.rivets((sx * (S / 2 - 0.02), -0.48, 0.76), (sx * (S / 2 - 0.02), 0.48, 0.76), 5, (sx, 0, 0), p["steel"], r=0.02)
-    m.box((S - 0.36, 0.03, 0.44), (0, S / 2 - 0.035, 0.5), p["paint"], 0.012)
-    m.box((S - 0.36, 0.03, 0.1), (0, -(S / 2 - 0.035), 0.78), p["paint"], 0.01)
-    # corner posts
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            m.box((0.12, 0.12, H1 - 0.1), (sx * (S / 2 - 0.05), sy * (S / 2 - 0.05), 0.1 + (H1 - 0.1) / 2),
-                  p["dark_steel"], 0.02)
-    # the fire door: a frame round the open grille, the firebox behind it
-    y = -(S / 2 - 0.01)
-    for bx, bz, bw, bh in ((0, 0.65, 0.7, 0.1), (0, 0.205, 0.7, 0.09), (-0.3, 0.43, 0.1, 0.36), (0.3, 0.43, 0.1, 0.36)):
-        m.box((bw, 0.08, bh), (bx, y - 0.01, bz), p["dark_steel"], 0.02)
-    m.box((0.5, 0.02, 0.36), (0, y + 0.015, 0.43), p["black"], 0.004)
-    m.box((0.48, 0.05, 0.05), (0, y - 0.01, 0.27), p["fire"], 0.01)  # glowing bed
-    for k in range(5):
-        m.box((0.022, 0.03, 0.36), (-0.2 + k * 0.1, y - 0.035, 0.43), p["steel"], 0.004)
-    m.box((0.6, 0.05, 0.1), (0, y - 0.03, 0.62), p["paint"], 0.01)
-    m.box((0.62, 0.06, 0.04), (0, y - 0.03, 0.18), p["hazard"], 0.005)
-    m.rod((0.28, y - 0.07, 0.48), (0.28, y - 0.07, 0.6), 0.016, p["steel"])
-    m.rivets((-0.3, y - 0.035, 0.7), (0.3, y - 0.035, 0.7), 6, (0, -1, 0), p["steel"], r=0.018)
-    m.point("light", (0, y - 0.05, 0.4))
-    # charging hopper on top
-    m.cone(0.3, 0.16, 0.2, (-0.12, -0.05, H1 + 0.23), p["dark_steel"], vertices=4,
-           rotation=(0, 0, math.pi / 4))
-    m.box((0.36, 0.36, 0.04), (-0.12, -0.05, H1 + 0.34), p["steel"], 0.01)
-    m.cyl(0.12, 0.02, (-0.12, -0.05, H1 + 0.36), p["black"], vertices=20)
-    # chimney at the back right
-    cx, cy = 0.42, 0.38
-    m.cyl(0.13, 1.0, (cx, cy, H1 + 0.45), p["dark_steel"], vertices=24)
-    m.cyl(0.16, 0.08, (cx, cy, H1 + 0.1), p["steel"], vertices=24)
-    m.cyl(0.155, 0.08, (cx, cy, H1 + 0.95), p["steel"], vertices=24)
-    m.cyl(0.14, 0.06, (cx, cy, H1 + 0.6), p["paint"], vertices=24)
-    m.point("smoke", (cx, cy, H1 + 1.0))
-    flame(m, "fire", (0, y - 0.012, 0.28), size=0.36, frames=FRAMES, lean=0.0, seed=9)
+    cy, d = (FY + BY) / 2, BY - FY
+    m.box((1.42, 1.4, 0.08), (0, -0.08, 0.04), p["dark_steel"], 0.03)
+    # the block: steel shell, a painted roof plate, corner posts, straps
+    m.box((1.32, d, H - 0.08), (0, cy, 0.08 + (H - 0.08) / 2), p["steel"], 0.05)
+    m.box((1.36, d + 0.04, 0.06), (0, cy, H), p["dark_steel"], 0.02)
+    m.box((0.86, d - 0.16, 0.05), (-0.2, cy + 0.02, H + 0.04), p["paint"], 0.02)
+    m.box((1.35, d + 0.03, 0.05), (0, cy, 0.14), p["dark_steel"], 0.015)
+    for x in (-0.62, 0.62):
+        m.box((0.12, 0.12, H - 0.06), (x, FY + 0.03, H / 2 + 0.03), p["dark_steel"], 0.025)
+    m.box((0.03, d - 0.24, 0.3), (-0.665, cy, 0.38), p["paint"], 0.01)
+    m.rivets((-0.56, FY - 0.005, H - 0.06), (0.56, FY - 0.005, H - 0.06), 10, (0, -1, 0), p["silver"], r=0.018)
+    # low annex behind the block: the air box
+    m.box((1.1, 0.34, 0.22), (0, 0.42, 0.17), p["paint_dark"], 0.04)
+    for k in range(6):
+        m.box((0.05, 0.3, 0.02), (-0.4 + 0.16 * k, 0.42, 0.29), p["dark_steel"], 0.004)
+    # the wide fire mouth: a thick frame round the firebox
+    y = FY - 0.02
+    for bx, bz, bw, bh in ((0, 0.47, 0.78, 0.08), (0, 0.15, 0.78, 0.07), (-0.35, 0.31, 0.08, 0.36), (0.35, 0.31, 0.08, 0.36)):
+        m.box((bw, 0.1, bh), (MX + bx, y - 0.01, bz), p["frame"], 0.03)
+    m.box((0.64, 0.02, 0.28), (MX, y + 0.02, 0.31), p["black"], 0.004)
+    m.box((0.6, 0.06, 0.05), (MX, y - 0.005, 0.205), p["fire"], 0.01)  # glowing bed
+    for k in range(4):
+        m.box((0.02, 0.03, 0.26), (MX - 0.225 + k * 0.15, y - 0.045, 0.31), p["dark_steel"], 0.004)
+    m.box((0.8, 0.06, 0.04), (MX, y - 0.03, 0.1), p["hazard"], 0.005)
+    m.point("light", (MX, y - 0.05, 0.32))
+    # the chimney on the right: a bulb, a neck, a flared stack
+    cx, sy = 0.45, -0.46
+    m.cyl(0.27, 0.12, (cx, sy, H + 0.04), p["dark_steel"], vertices=32)
+    m.lathe([(0.25, H + 0.08), (0.27, H + 0.18), (0.24, H + 0.3), (0.16, H + 0.38), (0.145, H + 0.48), (0.12, H + 0.66)],
+            (cx, sy, 0), p["dark_steel"], n=36)
+    m.cyl(0.175, 0.05, (cx, sy, H + 0.4), p["paint"], vertices=32)
+    m.cyl(0.145, 0.06, (cx, sy, H + 0.65), p["steel"], vertices=32)
+    m.cyl(0.1, 0.02, (cx, sy, H + 0.685), p["black"], vertices=24)
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        m.sphere(0.017, (cx + 0.272 * math.cos(a), sy + 0.272 * math.sin(a), H + 0.16), p["silver"])
+    m.point("smoke", (cx, sy, H + 0.72))
+    # bright pipes: over the roof into the chimney, a coil, one down the left side
+    m.pipe_path([(-0.5, -0.1, H + 0.02), (-0.5, -0.1, H + 0.3), (-0.2, -0.2, H + 0.4), (0.3, -0.42, H + 0.42)], 0.055,
+                p["silver"])
+    m.cyl(0.1, 0.08, (-0.5, -0.1, H + 0.09), p["bronze"], vertices=24)
+    m.pipe_path([(0.24, -0.5, H + 0.16), (-0.12, -0.5, H + 0.16), (-0.12, -0.3, H + 0.16), (-0.32, -0.3, H + 0.16),
+                 (-0.32, -0.56, H + 0.16), (-0.6, -0.56, H + 0.12), (-0.7, -0.56, H - 0.02), (-0.7, -0.56, 0.12)], 0.05,
+                p["silver"])
+    for z in (0.22, 0.48):
+        m.cyl(0.07, 0.05, (-0.7, -0.56, z), p["bronze"], vertices=20)
+    for x in (-0.05, 0.12):
+        m.cyl(0.07, 0.04, (x, -0.5, H + 0.16), p["bronze"], axis="x", vertices=20)
+    flame(m, "fire", (MX, y - 0.02, 0.2), size=0.34, frames=FRAMES, lean=0.0, seed=9)
 
 
-FAMILY = {"key": "steel-furnace", "build": build, "directions": 1, "tiers": [1], "icon_view": (0, 45)}
+FAMILY = {"key": "steel-furnace", "build": build, "directions": 1, "tiers": [1], "icon_view": (0, 50)}

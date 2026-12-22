@@ -1,8 +1,10 @@
-"""Oil refinery (5x5, 4 directions): two distillation columns at the back,
-over the three outputs, with their platforms, ladders and overhead lines;
-a fired heater at the front left, fed by the two inputs, its firebox
-glowing through the peep windows; a flare stack at the front right whose
-flame burns while it works; a pipe rack across the middle.
+"""Oil refinery (5x5, 4 directions), after the base game's: a crowd of fat
+painted, riveted vessels. Two great distillation columns at the back, a
+goose-neck as thick as a man arching between their tops; a slim crowned flare
+whose flame burns while it works; a drum with a dark sight glass slung across
+the middle; a row of round tanks along the front, one of them the fired
+heater with its glowing peep windows and its chimney; curling pipes
+everywhere between.
 
 Tiers: 1 steel and amber bands; 2 bronze brackets, straps and column
 rings; 3 sight ports and blue lights on the columns; 4 titanium armour on
@@ -63,11 +65,15 @@ def column(m, x, y, r, h, platforms=(), facing=(0, -1)):
     """Distillation column on a skirt: painted bands, platforms with rails, a ladder."""
     p, t = m.p, m.tier
     m.cyl(r + 0.08, 0.3, (x, y, 0.38), p["dark_steel"], vertices=40)
-    m.cyl(r, h - 0.3, (x, y, 0.3 + (h - 0.3) / 2), p["steel"], vertices=48)
-    m.sphere(r, (x, y, h), p["steel"], scale=(1, 1, 0.42))
+    m.cyl(r, h - 0.3, (x, y, 0.3 + (h - 0.3) / 2), p["paint"], vertices=48)
+    m.sphere(r, (x, y, h), p["frame"], scale=(1, 1, 0.42))
+    for k in range(12):  # lagging staves round the head, rivets
+        a = 2 * math.pi * k / 12
+        m.box((0.05, r * 0.36, 0.42), (x + (r + 0.01) * math.cos(a), y + (r + 0.01) * math.sin(a), h - 0.2), p["frame"], 0.012,
+              rotation=(0, 0, a))
+        m.sphere(0.022, (x + (r + 0.02) * math.cos(a), y + (r + 0.02) * math.sin(a), h - 0.55), p["steel"])
     m.cyl(0.07, 0.25, (x, y, h + r * 0.42 + 0.08), p["dark_steel"], vertices=16)
-    for z in (0.75, h - 0.35):
-        m.cyl(r + 0.012, 0.2, (x, y, z), p["paint"], vertices=48)
+    m.cyl(r + 0.02, 0.12, (x, y, 0.75), p["frame"], vertices=48)
     for z in [0.55 + k * 0.3 for k in range(int((h - 0.8) / 0.3))]:  # seams
         m.cyl(r + 0.006, 0.02, (x, y, z), p["dark_steel"], vertices=48)
     if t >= 2:
@@ -97,101 +103,136 @@ def build(m):
     outs = [nozzle(m, tile, side) for tile, side in FLUID if side == "north"]
 
     # distillation columns at the back
-    c1 = (-1.15, 0.95, 0.6, 3.7)
-    c2 = (1.2, 1.05, 0.48, 3.1)
-    column(m, *c1, platforms=(1.6, 2.9), facing=(1, -0.2))
-    column(m, *c2, platforms=(1.4, 2.4), facing=(-1, -0.2))
+    c1 = (0.35, 0.95, 0.66, 3.1)
+    c2 = (-0.75, 1.15, 0.45, 2.7)
+    c3 = (1.7, 1.05, 0.46, 1.9)
+    column(m, *c1, platforms=(1.7,), facing=(1, -0.2))
+    column(m, *c2, platforms=(), facing=(-1, -0.2))
+    column(m, *c3, platforms=(1.45,), facing=(0.3, -1))
     if t >= 4:  # a short stripper column between them
-        column(m, 0.05, 1.75, 0.3, 2.0, platforms=(1.3,), facing=(0, -1))
-    # overhead lines from the column tops down to the outputs
-    for out, (cx, cy, r, h) in zip(outs, (c1, c1, c2)):
-        top = h - 0.25 if out.x <= 0 else h - 0.3
-        side = 1 if out.x > cx else -1
-        m.pipe_path([(cx + side * r * 0.9, cy, top), (out.x, cy + 0.15, top), (out.x, out.y - 0.1, top),
-                     (out.x, out.y - 0.1, NOZZLE_Z), tuple(out)], 0.07, p["pipe"])
-        m.box((0.24, 0.24, 0.3), (out.x, out.y - 0.1, 0.38), p["dark_steel"], 0.02)  # valve
-        m.cyl(0.12, 0.04, (out.x, out.y - 0.1, 0.58), p["paint"], vertices=20)
+        column(m, -1.45, 0.35, 0.3, 2.0, platforms=(), facing=(0, -1))
+    # the goose-neck: a thick arch from the second column's head to the great one's
+    arch = [(c2[0], c2[1], c2[3] - 0.1)] + [
+        (c2[0] + (c1[0] - c2[0]) * (0.5 - 0.5 * math.cos(a)), c2[1] + (c1[1] - c2[1]) * (0.5 - 0.5 * math.cos(a)),
+         3.15 + 0.55 * math.sin(a)) for a in [math.pi * k / 10 for k in range(11)]]
+    m.pipe_path(arch, 0.24, p["pipe"])
+    for k in (1, 4, 6, 8, 10):
+        a, b = arch[k], arch[k + 1] if k + 1 < len(arch) else (arch[k][0], arch[k][1], arch[k][2] - 0.1)
+        d = math.dist(a, b)
+        m.rod(a, tuple(i + (j - i) * 0.09 / d for i, j in zip(a, b)), 0.29, p["dark_steel"], vertices=28)
+    # lines from the columns down to the outputs, swept round their feet
+    for out, (cx, cy, r, h) in zip(outs, (c2, c1, c3)):
+        side = -1 if out.x < cx else 1
+        m.pipe_path([(cx + side * r * 0.9, cy, 1.15), (out.x, cy + 0.25, 1.15), (out.x, out.y - 0.1, 0.95),
+                     (out.x, out.y - 0.1, NOZZLE_Z), tuple(out)], 0.11, p["pipe"])
+        m.box((0.28, 0.28, 0.3), (out.x, out.y - 0.1, 0.38), p["dark_steel"], 0.02)  # valve
+        m.cyl(0.13, 0.04, (out.x, out.y - 0.1, 0.58), p["hazard"], vertices=20)
 
-    # the fired heater at the front left
-    hx, hy, hw, hd, hh = -1.0, -1.05, 1.7, 1.2, 1.15
-    m.box((hw, hd, hh - D), (hx, hy, D + (hh - D) / 2), p["frame"], 0.04)
-    m.box((hw + 0.06, hd + 0.06, 0.08), (hx, hy, hh), p["dark_steel"], 0.02)
-    m.box((hw - 0.2, 0.04, 0.5), (hx, hy - hd / 2 - 0.005, 0.72), p["paint"], 0.015)
-    for k in range(4):  # peep windows on the firebox
-        x = hx - 0.6 + k * 0.4
-        m.box((0.2, 0.05, 0.12), (x, hy - hd / 2 - 0.02, 0.5), p["fire"], 0.01)
-        m.box((0.26, 0.06, 0.03), (x, hy - hd / 2 - 0.03, 0.575), p["dark_steel"], 0.006)
-    m.box((hw - 0.3, 0.06, 0.05), (hx, hy - hd / 2 - 0.02, 0.32), p["hazard"], 0.005)
-    # convection section and stack on the heater
-    m.box((hw - 0.5, hd - 0.4, 0.5), (hx, hy + 0.1, hh + 0.25), p["paint_dark"], 0.03)
-    m.cyl(0.18, 1.5, (hx + 0.35, hy + 0.15, hh + 0.5 + 0.75), p["steel"], vertices=24)
-    m.cyl(0.21, 0.1, (hx + 0.35, hy + 0.15, hh + 2.0), p["dark_steel"], vertices=24)
-    m.cyl(0.19, 0.12, (hx + 0.35, hy + 0.15, hh + 1.2), p["paint"], vertices=24)
-    m.point("smoke", (hx + 0.35, hy + 0.15, hh + 2.1))
-    # inputs into the heater, through the feed pumps
-    for inner in ins:
-        x = inner.x
-        m.cyl(0.13, 0.32, (x, inner.y + 0.1, 0.42), p["paint_dark"], vertices=20)
-        m.box((0.3, 0.2, 0.08), (x, inner.y + 0.1, 0.6), p["dark_steel"], 0.02)
-    m.pipe_path([tuple(ins[0]), (ins[0].x, hy - hd / 2 - 0.05, NOZZLE_Z)], 0.07, p["pipe"])
-    m.pipe_path([tuple(ins[1]), (ins[1].x, -1.3, NOZZLE_Z), (ins[1].x, -1.3, 0.85), (hx + hw / 2 + 0.05, -1.3, 0.85)],
-                0.07, p["pipe"])
-    # transfer line from the heater to the big column
-    m.pipe_path([(hx - 0.3, hy + hd / 2, 0.9), (hx - 0.3, 0.2, 0.9), (c1[0], c1[1] - c1[2] - 0.02, 0.9)],
-                0.09, p["pipe"])
-
-    # pipe rack across the middle
-    rz = 1.35
-    for x in (-2.1, 2.1):
-        for y in (-0.15, 0.25):
-            m.box((0.08, 0.08, rz - D), (x, y, D + (rz - D) / 2), p["frame"], 0.01)
-    m.box((4.3, 0.5, 0.06), (0, 0.05, rz), p["frame"], 0.015)
-    for k, y in enumerate((-0.08, 0.06, 0.2)):
-        m.rod((-2.15, y, rz + 0.08), (2.15, y, rz + 0.08), 0.05, p["pipe"] if k != 1 else p["paint_dark"])
+    # the fired heater: a round fat furnace at the front left
+    hx, hy, hr, hh = -1.72, -0.75, 0.56, 1.45
+    m.cyl(hr + 0.06, 0.16, (hx, hy, D + 0.08), p["dark_steel"], vertices=40)
+    m.cyl(hr, hh - D, (hx, hy, D + (hh - D) / 2), p["paint"], vertices=48)
+    m.sphere(hr, (hx, hy, hh), p["frame"], scale=(1, 1, 0.45))
+    for z in (0.95, hh - 0.08):
+        m.cyl(hr + 0.03, 0.08, (hx, hy, z), p["dark_steel"], vertices=48)
+    for k in range(4):  # peep windows
+        a = -math.pi / 2 + (k - 1.5) * 0.5
+        c, s_ = math.cos(a), math.sin(a)
+        m.box((0.05, 0.2, 0.24), (hx + hr * c, hy + hr * s_, 0.62), p["fire"], 0.01, rotation=(0, 0, a))
+        m.box((0.07, 0.26, 0.05), (hx + (hr + 0.02) * c, hy + (hr + 0.02) * s_, 0.77), p["dark_steel"], 0.01, rotation=(0, 0, a))
+    cx, cy = hx, hy + 0.3
+    m.cyl(0.17, 1.3, (cx, cy, hh + 0.6), p["steel"], vertices=24)
+    m.cyl(0.21, 0.1, (cx, cy, hh + 1.2), p["dark_steel"], vertices=24)
+    m.point("smoke", (cx, cy, hh + 1.3))
+    # the sight-glass drum slung across the middle
+    dx, dy, dz = 0.05, -0.35, 1.25
+    m.cyl(0.36, 1.5, (dx, dy, dz), p["paint"], axis="x", vertices=40)
+    for sx in (-1, 1):
+        m.sphere(0.36, (dx + sx * 0.75, dy, dz), p["frame"], scale=(0.5, 1, 1))
+        m.cyl(0.39, 0.09, (dx + sx * 0.66, dy, dz), p["dark_steel"], axis="x", vertices=40)
+        m.box((0.16, 0.5, dz - 0.4), (dx + sx * 0.5, dy, D + (dz - 0.4) / 2), p["dark_steel"], 0.02)
+    m.box((0.9, 0.06, 0.3), (dx, dy - 0.3, dz + 0.22), p["frame"], 0.02, rotation=(-0.65, 0, 0))
+    m.box((0.76, 0.06, 0.2), (dx, dy - 0.32, dz + 0.235), p["window"], 0.01, rotation=(-0.65, 0, 0))
+    # the row of tanks along the front
+    for x, y, r, h, mat in ((-0.85, -1.45, 0.42, 1.15, p["paint"]), (-0.05, -1.3, 0.31, 0.95, p["bronze"]),
+                            (0.7, -1.5, 0.42, 1.2, p["paint_dark"])):
+        m.cyl(r + 0.04, 0.1, (x, y, D + 0.05), p["dark_steel"], vertices=36)
+        m.cyl(r, h - D, (x, y, D + (h - D) / 2), mat, vertices=40)
+        m.sphere(r, (x, y, h), p["frame"], scale=(1, 1, 0.45))
+        for z in (0.5, h - 0.08):
+            m.cyl(r + 0.02, 0.05, (x, y, z), p["dark_steel"], vertices=40)
+        m.cyl(0.08, 0.16, (x, y, h + r * 0.45), p["steel"], vertices=16)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            m.sphere(0.02, (x + (r + 0.02) * math.cos(a), y + (r + 0.02) * math.sin(a), h - 0.2), p["steel"])
+    # feed pumps on the inputs, pipes curling up into the tanks and the heater
+    for inner, x in zip(ins, (-0.85, 0.62)):
+        m.cyl(0.17, 0.36, (inner.x, inner.y + 0.12, 0.42), p["paint_dark"], axis="x", vertices=24)
+        m.pipe_path([tuple(inner), (inner.x, inner.y + 0.12, NOZZLE_Z)], 0.09, p["pipe"])
+        m.pipe_path([(inner.x, inner.y + 0.1, 0.5), (inner.x, inner.y + 0.2, 0.8), (x, -1.5, 0.8)], 0.08, p["pipe"])
+    for path in ([(-0.85, -1.45, 1.25), (-0.85, -1.1, 1.4), (-1.3, -0.85, 1.4)],
+                 [(-0.85, -1.2, 0.75), (-0.75, -0.8, 0.9), (-0.7, -0.35, 1.25)],
+                 [(0.62, -1.5, 1.28), (0.62, -1.0, 1.42), (0.5, -0.4, 1.6)],
+                 [(0.0, -1.35, 1.0), (0.1, -0.95, 1.05), (0.1, -0.7, 1.1)],
+                 [(-1.7, -0.2, 1.1), (-1.5, 0.5, 1.3), (-1.15, 1.0, 1.3)],
+                 [(0.8, -0.35, 1.25), (1.15, 0.0, 1.35), (1.05, 0.7, 1.5)],
+                 [(0.85, 0.55, 2.1), (1.2, 0.6, 2.2), (1.65, 0.85, 1.95)]):
+        m.pipe_path(path, 0.1, p["pipe"])
+        for q in (path[0], path[-1]):
+            m.sphere(0.13, q, p["dark_steel"])
 
     # flare stack at the front right
-    fx, fy = 1.65, -1.45
+    fx, fy = -1.95, 1.15
     m.box((0.5, 0.5, 0.2), (fx, fy, D + 0.1), p["dark_steel"], 0.03)
     for a in range(3):
         ang = 2 * math.pi * a / 3 + 0.3
         m.rod((fx + 0.28 * math.cos(ang), fy + 0.28 * math.sin(ang), D), (fx, fy, 2.2), 0.018, p["frame"], 8)
-    m.cyl(0.1, 2.3, (fx, fy, D + 1.15), p["steel"], vertices=20)
-    m.cyl(0.14, 0.18, (fx, fy, D + 2.35), p["dark_steel"], vertices=20)
-    m.cyl(0.11, 0.08, (fx, fy, D + 2.4), p["hazard"], vertices=20)
-    m.pipe_path([(c2[0], c2[1] - c2[2], 0.6), (fx, 0.0, 0.6), (fx, fy + 0.1, 0.6)], 0.05, p["pipe"])
+    m.cyl(0.15, 2.3, (fx, fy, D + 1.15), p["paint_dark"], vertices=20)
+    m.cyl(0.21, 0.2, (fx, fy, D + 2.33), p["dark_steel"], vertices=20)
+    m.ring(0.42, 0.34, D + 1.55, D + 1.63, (fx, fy, 0), p["dark_steel"], n=32)  # the gallery
+    for k in range(8):  # the crown's teeth, the gallery's spokes
+        a = 2 * math.pi * k / 8
+        m.box((0.05, 0.07, 0.16), (fx + 0.2 * math.cos(a), fy + 0.2 * math.sin(a), D + 2.48), p["frame"], 0.01, rotation=(0, 0, a))
+        m.rod((fx, fy, D + 1.59), (fx + 0.38 * math.cos(a), fy + 0.38 * math.sin(a), D + 1.59), 0.025, p["frame"], 8)
+    m.pipe_path([(c2[0] - 0.4, c2[1], 0.6), (fx, fy, 0.6)], 0.09, p["pipe"])
     tip = (fx, fy, D + 2.46)
     m.point("light", tip)
     flame(m, "flame", tip, size=1.3, lean=0.15)
 
-    # control house at the front right, by the flare
-    m.box((0.9, 0.7, 0.75), (0.7, -1.65, D + 0.37), p["paint"], 0.03)
-    m.box((1.0, 0.8, 0.06), (0.7, -1.65, D + 0.77), p["dark_steel"], 0.02)
-    m.box((0.5, 0.03, 0.22), (0.7, -2.005, D + 0.48), p["window"], 0.01)
-    m.box((0.18, 0.03, 0.5), (0.35, -2.005, D + 0.28), p["dark_steel"], 0.01)
-    m.status_lights([(0.95, -2.02, D + 0.65), (0.45, -2.02, D + 0.65), (1.05, -2.02, D + 0.3)], r=0.04)
-    for cx, cy, r, h in (c1, c2):  # beacons on the column tops
-        m.status_lights([(cx, cy - r * 0.3, h + 0.3)], r=0.04)
+    # control house at the front right
+    m.box((0.85, 0.9, 0.75), (1.75, -1.5, D + 0.37), p["paint"], 0.04)
+    m.box((0.92, 0.97, 0.07), (1.75, -1.5, D + 0.77), p["dark_steel"], 0.02)
+    m.box((0.5, 0.03, 0.22), (1.75, -1.96, D + 0.5), p["window"], 0.01)
+    m.box((0.6, 0.03, 0.05), (1.75, -1.96, D + 0.12), p["hazard"], 0.005)
+    m.cyl(0.24, 0.12, (1.75, -1.4, D + 0.86), p["frame"], vertices=28)  # roof fan
+    m.cyl(0.19, 0.03, (1.75, -1.4, D + 0.92), p["black"], vertices=28)
+    m.status_lights([(1.5, -1.97, D + 0.28), (1.75, -1.97, D + 0.28), (2.0, -1.97, D + 0.28)], r=0.04)
+    for x, y, r, h in (c1, c3):  # beacons on the column tops
+        m.status_lights([(x, y - r * 0.3, h + 0.3)], r=0.04)
 
     # tier equipment
-    m.corner_brackets(hw, hd, D, hh)
-    m.straps(hw, hd, (0.45, hh - 0.1))
+    if t >= 2:
+        for z in (0.78, hh - 0.2):
+            m.cyl(hr + 0.035, 0.05, (hx, hy, z), p["trim"], vertices=48)
+        for sx in (-1, 1):
+            m.cyl(0.38, 0.06, (dx + sx * 0.35, dy, dz), p["trim"], axis="x", vertices=40)
     if t >= 3:
-        for k in (0, 1):
-            m.sight_port((-1.75 + k * 1.5, hy - hd / 2 - 0.01, 0.9), r=0.09)
+        for a in (-2.4, -0.75):
+            m.sight_port((hx + (hr + 0.01) * math.cos(a), hy + (hr + 0.01) * math.sin(a), 1.12), r=0.09,
+                         facing=(math.cos(a), math.sin(a), 0))
     if t >= 4:
-        m.armour(1.0, 0.7, (hx - hw / 2 - 0.01, hy, 0.68), facing=(-1, 0, 0))
-        m.armour(0.7, 0.5, (1.15, -1.65, D + 0.4), facing=(1, 0, 0))
-        m.fins(hx - 0.6, hx + 0.6, hy + hd / 2 + 0.0, hh, hh + 0.45, count=8, facing=(0, 1, 0))
+        m.armour(0.6, 0.5, (1.75 + 0.43, -1.5, D + 0.4), facing=(1, 0, 0))
+        for k in range(5):
+            m.cyl(c3[2] + 0.06, 0.03, (c3[0], c3[1], 0.95 + 0.09 * k), p["titanium"], vertices=48)
     if t >= 5:
-        m.gold_trim(hw, hd, hh - 0.03)
-        for cx, cy, r, h in (c1, c2):
-            m.cyl(r + 0.03, 0.04, (cx, cy, h - 0.12), p["gold"], vertices=48)
-        m.conduits([[(-2.15, -0.22, rz + 0.08), (2.15, -0.22, rz + 0.08)],
-                    [(-2.1, -0.22, rz + 0.08), (-2.1, -0.22, D + 0.05)]], r=0.035)
+        for x, y, r, h in (c1, c2, c3):
+            m.cyl(r + 0.035, 0.05, (x, y, h - 0.46), p["gold"], vertices=48)
+        m.conduits([[(-0.72, dy - 0.25, dz + 0.27), (0.82, dy - 0.25, dz + 0.27)],
+                    [(1.28, -1.97, D + 0.7), (2.2, -1.97, D + 0.7)]], r=0.035)
     if t >= 6:
-        for k, (cx, cy, r, h) in enumerate((c1, c2)):
-            m.crystals((cx, cy, h + r * 0.4), count=4, size=0.36, seed=31 + k)
-        m.core((0, 0.05, rz + 0.3), r=0.15, pulse=FRAMES)
+        for k, (x, y, r, h) in enumerate((c1, c3)):
+            m.crystals((x + 0.1, y - 0.1, h + r * 0.35), count=4, size=0.36, seed=31 + k)
+        m.core((dx, dy, dz + 0.5), r=0.15, pulse=FRAMES)
 
 
 FAMILY = {"key": "oil-refinery", "build": build, "directions": 4, "icon_view": (0, 45)}

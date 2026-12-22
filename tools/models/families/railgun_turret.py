@@ -1,9 +1,9 @@
-"""Railgun turret (3x5, Aquilo; a single, tier 1): a long armoured cradle
-built in 8 directions, with frost-white insulated cryo tanks at the back
-feeding glowing coolant lines to the turret ring, side capacitor banks, and
-a gun that turns a little each way in its cradle: a painted breech block
-with insulated capacitor jackets, and two long parallel rails held by
-clamps, a charge channel glowing between them (the prototype's special
+"""Railgun turret (3x5, Aquilo; a single, tier 1), after the base
+game's: a long armoured hull like an open boat, built in 8 directions, with
+high plated walls, a ploughed prow and the cryo gear at its stern, and a gun
+that turns a little each way in it: a big painted breech with blue charge
+windows along its flanks and ribbed coils behind, and a long square barrel
+split by the glowing charge channel, ending in a heavy muzzle (the prototype's special
 effect reveals it while the gun charges).
 
 Parts (FAMILY["render"]), directions as in the prototype:
@@ -26,7 +26,7 @@ from families import radar as frames
 BASES = 8
 AIM = 19  # head directions per base direction
 RANGE = 0.2  # turns, centred on the base direction
-PIVOT = 0.6
+PIVOT = 0.44
 REST_DROP = 0.1
 LED_BARS = 4
 NAMES = ("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west")
@@ -49,54 +49,47 @@ def materials(m):
 # ---------------------------------------------------------------- the cradle
 
 def rail_base(m):
+    """The hull: x half width 1.38 (its long sides turn to the back facing east or west), so its walls stay low."""
     p = m.p
     q = materials(m)
-    m.box((2.76, 3.96, 0.1), (0, 0, 0.05), p["dark_steel"], 0.03)
-    m.box((2.5, 3.72, 0.3), (0, 0, 0.25), p["frame"], 0.05, taper=0.93)
-    m.box((2.36, 3.56, 0.06), (0, 0, 0.43), p["dark_steel"], 0.02)
-    for sx in (-1, 1):  # sloped armour skirts in the paint, a steel rib between
-        for y0, y1 in ((-1.7, -0.15), (0.15, 1.7)):
-            m.box((0.06, y1 - y0, 0.3), (sx * 1.24, (y0 + y1) / 2, 0.25), p["paint"], 0.012,
-                  rotation=(0, sx * math.radians(22), 0))
-        m.box((0.1, 0.22, 0.34), (sx * 1.24, 0, 0.25), p["dark_steel"], 0.015, rotation=(0, sx * math.radians(22), 0))
-    # cradle walls the gun rests between
-    for sx in (-1, 1):
-        m.box((0.22, 2.9, 0.26), (sx * 0.86, 0.25, 0.59), p["frame"], 0.03)
-        m.box((0.24, 2.4, 0.05), (sx * 0.86, 0.35, 0.73), p["paint"], 0.012)
-        for y in (-0.7, 0.4, 1.4):
-            m.box((0.26, 0.08, 0.3), (sx * 0.86, y, 0.6), p["dark_steel"], 0.01)
-    m.box((1.5, 0.2, 0.22), (0, 1.72, 0.56), p["frame"], 0.03)  # front rest the barrel lies on
-    m.box((0.5, 0.24, 0.06), (0, 1.72, 0.69), p["rubber"], 0.02)
-    m.box((1.9, 0.06, 0.06), (0, -1.88, 0.38), p["hazard"], 0.01)
-    m.box((1.9, 0.06, 0.06), (0, 1.88, 0.38), p["hazard"], 0.01)
-    # capacitor banks outside the walls
+    m.box((2.6, 4.3, 0.1), (0, 0, 0.05), p["dark_steel"], 0.04)
+    m.box((2.2, 4.0, 0.16), (0, 0, 0.16), p["frame"], 0.04)
+    m.box((1.44, 3.3, 0.03), (0, 0.1, 0.255), p["black"], 0.0)  # the dark hold
+    for k in range(9):  # ribs and cables in the hold
+        m.box((1.4, 0.06, 0.04), (0, -1.4 + k * 0.36, 0.27), p["dark_steel"], 0.008)
+    for x in (-0.3, 0.1, 0.34):
+        m.pipe_path([(x, -1.3, 0.3), (x * 0.6, -0.2, 0.31), (x * 1.2, 1.2, 0.3)], 0.03, p["copper"])
+    # the walls: overlapping plates leaning in, a painted rail along the top
     for sx in (-1, 1):
         for k in range(6):
-            y = -0.95 + 0.42 * k
-            if abs(y) < 0.3:
-                continue
-            m.cyl(0.085, 0.24, (sx * 1.1, y, 0.58), p["dark_steel"], vertices=16)
-            m.cyl(0.07, 0.03, (sx * 1.1, y, 0.71), q["frost"], vertices=16)
-    # the turret ring
-    m.cyl(0.78, 0.1, (0, 0, 0.51), p["dark_steel"], vertices=56)
-    m.cyl(0.66, 0.06, (0, 0, PIVOT - 0.03), p["frame"], vertices=56)
-    m.torus(0.78, 0.025, (0, 0, 0.56), p["steel"])
-    # Aquilo: an insulated cryo tank across the back, coolant lines to the ring
-    m.cyl(0.3, 2.1, (0, -1.5, 0.78), q["frost"], axis="x", vertices=40)
-    for x in (-0.95, -0.5, 0.5, 0.95):
-        m.cyl(0.315, 0.06, (x, -1.5, 0.78), p["frame"], axis="x", vertices=40)
+            y = -1.55 + k * 0.62
+            m.box((0.24, 0.58, 0.48), (sx * 1.02, y, 0.34), p["frame"] if k % 2 else p["paint_dark"], 0.05,
+                  rotation=(0, -sx * 0.3, 0))
+            m.box((0.1, 0.5, 0.14), (sx * 1.2, y, 0.16), p["dark_steel"], 0.02)
+            m.sphere(0.032, (sx * 1.12, y - 0.2, 0.42), p["steel"])
+        m.box((0.14, 3.5, 0.07), (sx * 0.92, 0.0, 0.6), p["paint"], 0.02)
+        m.pipe_path([(sx * 0.78, -1.5, 0.5), (sx * 0.78, 1.4, 0.5)], 0.045, q["coolant"])
+    # the ploughed prow: fluted plates sloping down in front
+    for k in range(7):
+        x = -0.84 + 0.28 * k
+        m.box((0.24, 0.12, 0.5), (x, 1.98, 0.26), p["frame"] if k % 2 else p["steel"], 0.03, rotation=(0.6, 0, 0))
+    m.box((1.9, 0.14, 0.1), (0, 1.78, 0.5), p["paint"], 0.03)
+    m.box((1.7, 0.05, 0.06), (0, 2.13, 0.1), p["hazard"], 0.01)
+    # the stern: frosted cryo flasks lying across, a painted engine block
+    m.box((1.7, 0.34, 0.4), (0, -1.86, 0.32), p["paint_dark"], 0.05)
     for sx in (-1, 1):
-        m.sphere(0.3, (sx * 1.05, -1.5, 0.78), q["frost"], scale=(0.35, 1, 1))
-        m.box((0.16, 0.5, 0.3), (sx * 0.75, -1.5, 0.42), p["dark_steel"], 0.02)  # saddles
-        m.pipe_path([(sx * 0.3, -1.25, 0.66), (sx * 0.3, -0.9, 0.6), (sx * 0.38, -0.62, 0.58)], 0.04, q["coolant"])
-    m.cyl(0.07, 0.1, (0.0, -1.5, 1.1), p["frame"], vertices=16)  # vent valve
-    m.cyl(0.03, 0.12, (0.0, -1.5, 1.2), q["coolant"], vertices=12)
-    # frost crust on the tank and the skid
-    for x, y, z, r in ((-0.6, -1.25, 0.6, 0.1), (0.3, -1.22, 0.62, 0.08), (0.7, -1.3, 0.95, 0.07)):
-        m.sphere(r, (x, y, z), q["frost"], scale=(1.6, 0.6, 0.8))
-    # lamps at the front corners, the ammo indicator housing at the back right
-    m.status_lights([(sx * 0.86, 1.71, 0.62) for sx in (-1, 1)], r=0.03)
-    m.box((0.12, 0.34, 0.16), (1.17, -1.05, 0.5), p["dark_steel"], 0.015)
+        m.cyl(0.2, 0.62, (sx * 0.5, -1.62, 0.5), q["frost"], axis="x", vertices=32)
+        for d in (-0.26, 0.0, 0.26):
+            m.cyl(0.215, 0.05, (sx * 0.5 + d, -1.62, 0.5), p["frame"], axis="x", vertices=32)
+        m.pipe_path([(sx * 0.2, -1.5, 0.62), (sx * 0.2, -1.1, 0.5), (sx * 0.34, -0.72, 0.4)], 0.05, q["coolant"])
+        m.box((0.3, 0.03, 0.16), (sx * 0.5, -2.04, 0.32), p["window"], 0.01)
+    # the turret ring
+    m.cyl(0.7, 0.1, (0, 0, 0.32), p["dark_steel"], vertices=56)
+    m.cyl(0.62, 0.06, (0, 0, PIVOT - 0.04), p["frame"], vertices=56)
+    m.torus(0.7, 0.025, (0, 0, 0.38), p["steel"])
+    # lamps on the prow, the ammo indicator housing on the right wall
+    m.status_lights([(sx * 0.86, 1.86, 0.5) for sx in (-1, 1)], r=0.035)
+    m.box((0.12, 0.42, 0.14), (1.2, -1.05, 0.44), p["dark_steel"], 0.015)
 
 
 # ---------------------------------------------------------------- the gun
@@ -104,46 +97,49 @@ def rail_base(m):
 def rail_head(m, head):
     p = m.p
     q = materials(m)
+    z = 0.32
     with m.under(head):
-        m.cyl(0.62, 0.08, (0, 0, 0.04), p["dark_steel"], vertices=48)  # turntable
-        # the breech block in the paint
-        m.box((0.88, 1.4, 0.46), (0, -0.32, 0.31), p["paint"], 0.08)
-        m.box((0.92, 0.08, 0.5), (0, 0.32, 0.31), p["frame"], 0.02)
-        m.box((0.9, 1.0, 0.04), (0, -0.4, 0.55), p["frame"], 0.015)
-        # insulated capacitor jackets on top, coolant rings round them
+        m.cyl(0.58, 0.08, (0, 0, 0.03), p["dark_steel"], vertices=48)  # turntable
+        # ribbed coils at the back of the breech
+        m.box((0.6, 0.3, 0.42), (0, -1.06, z - 0.02), p["dark_steel"], 0.06)
+        for k in range(4):
+            m.box((0.74, 0.08, 0.5), (0, -0.95 + 0.14 * k, z - 0.02), p["frame"], 0.05)
+            m.box((0.66, 0.045, 0.44), (0, -0.88 + 0.14 * k, z), q["coolant"], 0.04)
+        # the painted breech: a big block, a raised turtleback, blue windows on its flanks
+        m.box((0.78, 0.9, 0.5), (0, 0.02, z), p["paint"], 0.09)
+        m.box((0.46, 0.62, 0.12), (0, -0.04, z + 0.27), p["paint"], 0.05, taper=0.8)
+        m.box((0.82, 0.08, 0.54), (0, 0.44, z), p["frame"], 0.03)
         for sx in (-1, 1):
-            m.cyl(0.13, 1.05, (sx * 0.22, -0.4, 0.68), q["frost"], axis="y", vertices=24)
-            for y in (-0.8, -0.4, 0.0):
-                m.cyl(0.14, 0.04, (sx * 0.22, y, 0.68), q["coolant"], axis="y", vertices=24)
-            m.cyl(0.1, 0.04, (sx * 0.22, -0.94, 0.68), p["dark_steel"], axis="y", vertices=24)
-        # counterweight and cables at the back
-        m.box((0.7, 0.3, 0.36), (0, -1.12, 0.26), p["frame"], 0.04)
+            m.box((0.03, 0.62, 0.14), (sx * 0.39, 0.0, z + 0.06), q["charge"], 0.01)
+            for k in range(4):
+                m.box((0.05, 0.05, 0.2), (sx * 0.39, -0.24 + 0.16 * k, z + 0.06), p["dark_steel"], 0.01)
+            m.box((0.05, 0.5, 0.03), (sx * 0.24, -0.02, z + 0.27), q["charge"], 0.008)
+            # curved coolant arms from the coils round the breech to the barrel
+            m.pipe_path([(sx * 0.36, -0.7, 0.14), (sx * 0.52, -0.2, 0.12), (sx * 0.52, 0.3, 0.14), (sx * 0.3, 0.62, 0.2)],
+                        0.055, p["steel"])
+        # the barrel: two square rails either side of the channel, painted sleeve, clamps
+        y0, y1 = 0.45, 2.08
+        L, c = y1 - y0, (y0 + y1) / 2
+        m.box((0.46, L, 0.1), (0, c, z - 0.17), p["dark_steel"], 0.02)
         for sx in (-1, 1):
-            m.pipe_path([(sx * 0.3, -1.2, 0.2), (sx * 0.42, -0.9, 0.06), (sx * 0.5, -0.5, 0.05)], 0.035, p["rubber"])
-        # the rails: two bars, the charge channel between, clamps along them
-        z = 0.38
-        y0, y1 = 0.3, 2.68
-        L = y1 - y0
-        m.box((0.44, L - 0.1, 0.1), (0, (y0 + y1) / 2 - 0.05, z - 0.15), p["dark_steel"], 0.02)  # spine
+            m.box((0.18, L, 0.32), (sx * 0.14, c, z), q["rail"], 0.03)
+            for k in range(6):  # side windows, blue
+                m.box((0.02, 0.08, 0.1), (sx * 0.235, y0 + 0.72 + k * 0.13, z), q["charge"], 0.005)
+        m.box((0.09, L - 0.04, 0.08), (0, c, z + 0.1), q["charge"], 0.01)
         for sx in (-1, 1):
-            m.box((0.13, L, 0.24), (sx * 0.12, (y0 + y1) / 2, z), q["rail"], 0.02)
-            m.box((0.03, L - 0.2, 0.1), (sx * 0.195, (y0 + y1) / 2, z), p["dark_steel"], 0.008)  # insulators
-        m.box((0.08, L - 0.06, 0.06), (0, (y0 + y1) / 2, z + 0.06), q["charge"], 0.01)
-        # a painted shroud over the rear of the rails
-        m.box((0.5, 0.9, 0.3), (0, y0 + 0.4, z + 0.02), p["paint"], 0.05)
-        m.box((0.52, 0.05, 0.32), (0, y0 + 0.86, z + 0.02), p["frame"], 0.01)
-        for k in range(3):
-            y = y0 + 1.2 + k * (L - 1.45) / 2
-            m.box((0.46, 0.09, 0.34), (0, y, z), p["frame"], 0.015)
-            m.box((0.2, 0.095, 0.06), (0, y, z + 0.17), p["dark_steel"], 0.01)
-        # muzzle block, lit inside
-        m.box((0.5, 0.18, 0.36), (0, y1 + 0.02, z), p["dark_steel"], 0.03)
-        m.box((0.1, 0.02, 0.12), (0, y1 + 0.1, z), q["charge"], 0.005)
-        # sensor box and lamps on the breech
-        m.box((0.16, 0.22, 0.14), (0.34, 0.12, 0.62), p["dark_steel"], 0.02)
-        m.cyl(0.035, 0.03, (0.34, 0.24, 0.62), p["glass"], axis="y", vertices=16)
-        m.status_lights([(sx * 0.28, 0.37, 0.42) for sx in (-1, 1)], r=0.025)
-        m.box((0.6, 0.05, 0.05), (0, 0.37, 0.18), p["hazard"], 0.01)
+            m.box((0.2, 0.56, 0.36), (sx * 0.17, y0 + 0.3, z), p["paint"], 0.05)
+        for y in (y0 + 0.62, y0 + 1.46):
+            m.box((0.52, 0.08, 0.38), (0, y, z - 0.01), p["frame"], 0.03)
+        # the muzzle: a heavy block, hooked guards, lit inside
+        m.box((0.56, 0.24, 0.42), (0, y1 + 0.02, z), p["dark_steel"], 0.05)
+        m.box((0.13, 0.02, 0.2), (0, y1 + 0.145, z), q["charge"], 0.005)
+        for sx in (-1, 1):
+            m.pipe_path([(sx * 0.27, y1 - 0.24, z - 0.12), (sx * 0.4, y1 - 0.18, z - 0.12), (sx * 0.4, y1 + 0.1, z - 0.12)], 0.04,
+                        p["steel"])
+        # periscope and lamps on the breech
+        m.cyl(0.07, 0.16, (-0.28, -0.3, z + 0.3), p["dark_steel"], vertices=18)
+        m.cyl(0.045, 0.03, (-0.28, -0.22, z + 0.33), p["glass"], axis="y", vertices=16)
+        m.status_lights([(sx * 0.3, 0.49, z + 0.14) for sx in (-1, 1)], r=0.028)
 
 
 def build(m):
@@ -158,7 +154,7 @@ def build(m):
     for f, group in enumerate(m.led):
         with m.under(group):
             for k in range(f):
-                m.box((0.02, 0.06, 0.05), (1.235, -1.17 + 0.08 * k, 0.5), led, 0.005)
+                m.box((0.02, 0.06, 0.05), (1.265, -1.17 + 0.08 * k, 0.44), led, 0.005)
     m.turret["head"].rotation_euler = (0, 0, -2 * math.pi * 0.375)  # icon: aims to the front right
     base.rotation_euler = (0, 0, -2 * math.pi * 0.375)
 
@@ -209,7 +205,7 @@ def render(stage, m):
     for b in bases:
         pose(b, b / BASES)
         bpy.context.view_layer.update()
-        x, y = kit.screen_point(head.matrix_world @ Vector((0, 0.9, 0.38)))
+        x, y = kit.screen_point(head.matrix_world @ Vector((0, 1.1, 0.32)))
         centers[NAMES[b]] = [round(x, 3), round(y, 3)]
     pose(0, 0)
     return {"parts": parts, "bases": bases, "aim": aims, "centers": centers}

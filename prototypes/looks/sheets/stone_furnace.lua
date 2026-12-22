@@ -5,35 +5,35 @@ return {
     anims = {
       fire = {
         frames = 16,
-        height = 52,
+        height = 48,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {-0.015625, 0.3125},
+          north = {0, 0.5625},
         },
-        width = 40,
+        width = 36,
       },
     },
     body = {
-      height = 148,
+      height = 136,
       shift = {
-        north = {-0.015625, -0.34375},
+        north = {0, -0.046875},
       },
-      width = 112,
+      width = 104,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, 0.296875},
-        smoke = {0, -1.046875},
+        light = {0, 0.546875},
+        smoke = {0, -0.71875},
       },
     },
     shadow = {
-      height = 144,
+      height = 136,
       shift = {
-        north = {0.515625, 0.125},
+        north = {0.390625, 0.265625},
       },
-      width = 192,
+      width = 172,
     },
   },
 }

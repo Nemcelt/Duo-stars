@@ -9,7 +9,7 @@ return {
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0.71875, 0.0625},
+          north = {0.90625, 0.328125},
         },
         width = 40,
       },
@@ -19,41 +19,41 @@ return {
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {-0.15625, -0.625},
+          north = {-0.15625, -0.578125},
         },
         width = 72,
       },
       plants = {
         frames = 16,
-        height = 140,
+        height = 168,
         kind = "color",
         line_length = 8,
         shift = {
           north = {-0.203125, -0.40625},
         },
-        width = 116,
+        width = 132,
       },
     },
     body = {
       height = 292,
       shift = {
-        north = {0, -1.015625},
+        north = {-0.015625, -1.03125},
       },
-      width = 164,
+      width = 168,
     },
     directions = {"north"},
     points = {
       north = {
         hub = {0.5, -3.046875},
-        light = {-0.203125, -0.546875},
+        light = {-0.203125, -0.5},
       },
     },
     shadow = {
-      height = 188,
+      height = 196,
       shift = {
-        north = {1.5, 0.03125},
+        north = {1.515625, 0.109375},
       },
-      width = 372,
+      width = 376,
     },
   },
 }

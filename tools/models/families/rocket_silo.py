@@ -1,10 +1,10 @@
-"""Rocket silo (9x9, no tiers): a raised launch deck around an elliptical
-launch pit, closed by two heavy door slabs that slide under the deck; a
-service gantry at the back with two towers and a bridge; three clamp arms
-on the pit rim that rise to hold the rocket; machinery on the deck (the
-rocket part assembler at the front right, the pump motor and the filter
-drum at the back left, the satellite turbine on the front skirt, a drone
-door on the north-east hangar).
+"""Rocket silo (9x9, no tiers), after the base game's: a great ribbed collar
+round an elliptical launch pit, closed by two heavy door slabs that slide
+under the deck, and one big machine at each corner tied to the collar by
+ribbed hoses: a lying tank (north-west), a pump block with the drone door
+(north-east), a turbine engine lying askew (south-west) and the rocket part
+assembler (south-east). Three clamp arms on the collar rise to hold the
+rocket; the satellite turbine is on the front skirt.
 
 Parts (FAMILY["render"]), each a vanilla rocket silo sprite:
   base         base_day_sprite (everything drawn under the rocket)
@@ -27,6 +27,7 @@ import math
 import random
 
 from families import boiler
+from families import cargo_bay
 
 DECK_Z = 0.9
 PIT = (-0.16, -1.4, 2.1, 1.75)  # pit centre x, y and half axes: screen hole box (+-2.75, -1.15..2.25)
@@ -62,22 +63,70 @@ def on_deck(sx, sy, z):
     return (sx, -sy - z, z)
 
 
+def collar(m, cx, cy, rx, ry, back, material):
+    """The great ribbed collar standing round the pit: its back or front half
+    (the front half belongs to the sprite drawn over the rocket)."""
+    p = m.p
+    n = 40
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        if (math.sin(a) >= -0.2) != back:
+            continue
+        w = 2 * math.pi * rx / n
+        spot = (cx + (rx + 0.52) * math.cos(a), cy + (ry + 0.52) * math.sin(a))
+        # facing out along the ellipse's normal
+        turn = math.atan2(math.sin(a) * (rx + 0.5), math.cos(a) * (ry + 0.5))
+        m.box((0.62, w * 1.32, 0.34), (*spot, DECK_Z + 0.1), material, 0.05, rotation=(0, 0, turn))
+        if k % 2:
+            m.box((0.7, w * 0.4, 0.38), (*spot, DECK_Z + 0.12), p["frame"], 0.03, rotation=(0, 0, turn))
+        elif k % 4 == 0:
+            m.box((0.4, w * 0.8, 0.04), (*spot, DECK_Z + 0.285), p["paint"], 0.01, rotation=(0, 0, turn))
+
+
+def engine_pod(m, parent, white, blue, copper):
+    """South-west: a turbine engine lying askew, its intake toward the corner."""
+    p = m.p
+    pod = m.empty("pod", parent, location=(-3.05, -3.0, DECK_Z + 0.5))
+    pod.rotation_euler = (0, 0, math.radians(38))
+    with m.under(pod):
+        m.cyl(0.46, 1.1, (0.15, 0, 0), white, axis="x", vertices=44)
+        m.cyl(0.52, 0.3, (-0.5, 0, 0), p["paint"], axis="x", vertices=44)
+        m.cyl(0.4, 0.06, (-0.66, 0, 0), p["black"], axis="x", vertices=36)
+        m.sphere(0.16, (-0.68, 0, 0), p["steel"], scale=(1.2, 1, 1))
+        for k in range(10):
+            a = 2 * math.pi * k / 10
+            m.rod((-0.68, 0, 0), (-0.68, 0.38 * math.cos(a), 0.38 * math.sin(a)), 0.025, p["steel"], 8)
+        m.cyl(0.48, 0.09, (0.1, 0, 0), blue, axis="x", vertices=44)
+        for k in range(4):
+            m.cyl(0.48, 0.04, (0.32 + k * 0.1, 0, 0), p["dark_steel"], axis="x", vertices=44)
+        m.cone(0.44, 0.25, 0.3, (0.82, 0, 0), p["frame"], rotation=(0, math.pi / 2, 0), vertices=36)
+        for x in (-0.3, 0.5):
+            m.box((0.24, 0.8, 0.4), (x, 0, -0.3), p["dark_steel"], 0.04)
+    cargo_bay.hose(m, [(-2.4, -2.5, DECK_Z + 0.5), (-2.05, -2.85, DECK_Z + 0.55), (-2.0, -3.45, DECK_Z + 0.35),
+                       (-2.45, -3.8, DECK_Z + 0.2)], 0.15, copper)
+
+
 def build(m):
     p = m.p
     g = m.groups = {}
     cx, cy, rx, ry = PIT
     concrete = p["concrete"]
+    plate = p["dark_steel"]
+    white, blue, copper = cargo_bay.white_hull(), cargo_bay.space_blue(), p["copper"]
+    hose = cargo_bay.hose
     lamp = mat("rs_lamp", (0.3, 0.06, 0.04), 0.0, 0.3, glow=(1.0, 0.18, 0.1), cold=(0.32, 0.08, 0.05))
     # deck: a slab with an elliptical cut-out (four slabs and filled corners)
     g["front"] = m.empty("front")
     g["base"] = m.empty("base")
     with m.under(g["base"]):
         y_n = cy + ry
-        m.box((8.4, 4.2 - y_n, DECK_Z), (0, (4.2 + y_n) / 2, DECK_Z / 2), concrete, 0.04)
+        y_b = 3.45  # the deck stops short of the back edge by its height
+        m.box((8.4, y_b - y_n, DECK_Z), (0, (y_b + y_n) / 2, DECK_Z / 2), plate, 0.06)
+        m.box((7.8, 0.5, 0.4), (0, 3.7, 0.2), p["frame"], 0.05)
         for sx in (-1, 1):
             x0 = cx + sx * rx
             w = 4.2 - abs(x0)
-            m.box((w, 2 * ry, DECK_Z), (sx * (4.2 - w / 2), cy, DECK_Z / 2), concrete, 0.03)
+            m.box((w, 2 * ry, DECK_Z), (sx * (4.2 - w / 2), cy, DECK_Z / 2), plate, 0.03)
         # fill the corners between the ellipse and the rectangle (wedges of a ring)
         n = 24
         for k in range(n):
@@ -88,35 +137,41 @@ def build(m):
             r = 1.0
             x = cx + (rx + r / 2) * math.cos(am)
             y = cy + (ry + r / 2) * math.sin(am)
-            m.box((r, 2 * math.pi * rx / n + 0.1, DECK_Z), (x, y, DECK_Z / 2), concrete, 0.0,
+            m.box((r, 2 * math.pi * rx / n + 0.1, DECK_Z), (x, y, DECK_Z / 2), plate, 0.0,
                   rotation=(0, 0, am))
         ellipse_ring(m, rx + 0.12, ry + 0.12, 0.12, (cx, cy, DECK_Z), p["hazard"])
         ellipse_ring(m, rx + 0.32, ry + 0.32, 0.05, (cx, cy, DECK_Z + 0.02), p["trim"])
+        collar(m, cx, cy, rx, ry, True, concrete)
         # warning lamps on the rim (vanilla positions)
         for sx, sy in RED_BACK:
             x, y, z = on_deck(sx, sy, DECK_Z + 0.06)
             m.cyl(0.09, 0.06, (x, y, DECK_Z + 0.03), p["dark_steel"], vertices=16)
-        # service gantry: two towers and a bridge at the back
+        # north-west: a lying tank on saddles
+        tx, ty, tz = -1.15, 2.15, DECK_Z + 0.6
+        m.cyl(0.55, 2.3, (tx, ty, tz), white, axis="x", vertices=48)
         for sx in (-1, 1):
-            tx, ty = sx * 3.25, 2.6
-            m.box((1.2, 1.3, 3.4), (tx, ty, DECK_Z + 1.7), p["frame"], 0.05)
-            m.box((1.24, 1.34, 0.1), (tx, ty, DECK_Z + 3.45), p["dark_steel"], 0.02)
-            for k in range(6):
-                m.box((1.22, 0.04, 0.08), (tx, ty - 0.66, DECK_Z + 0.4 + k * 0.5), p["paint"], 0.01)
-            m.box((0.5, 0.05, 2.6), (tx - sx * 0.25, ty - 0.67, DECK_Z + 1.6), p["dark_steel"], 0.01)
-            m.cyl(0.04, 0.8, (tx, ty + 0.3, DECK_Z + 3.9), p["steel"], vertices=8)
-            m.sphere(0.06, (tx, ty + 0.3, DECK_Z + 4.32), lamp)
-        for k in range(2):
-            z = DECK_Z + 2.6 + k * 0.7
-            m.box((5.3, 0.14, 0.14), (0, 2.25, z), p["frame"], 0.02)
-        for k in range(8):
-            x = -2.5 + k * 0.7
-            m.rod((x, 2.25, DECK_Z + 2.6), (x + 0.7, 2.25, DECK_Z + 3.3), 0.035, p["steel"])
-        m.box((5.3, 0.6, 0.08), (0, 2.45, DECK_Z + 3.34), p["dark_steel"], 0.02)  # bridge walkway
-        m.box((5.3, 0.05, 0.25), (0, 2.15, DECK_Z + 3.5), p["hazard"], 0.005)
-        # north-east hangar with the drone door, north-west machinery
-        m.box((1.5, 1.2, 0.35), (3.55, 0.75, DECK_Z + 0.17), p["frame"], 0.04)
-        m.box((1.52, 1.22, 0.04), (3.55, 0.75, DECK_Z + 0.36), p["dark_steel"], 0.01)
+            m.sphere(0.55, (tx + sx * 1.15, ty, tz), white, scale=(0.4, 1, 1))
+            m.cyl(0.575, 0.16, (tx + sx * 0.8, ty, tz), p["paint"], axis="x", vertices=48)
+            m.box((0.3, 1.0, 0.3), (tx + sx * 0.8, ty, DECK_Z + 0.15), p["frame"], 0.04)
+        m.cyl(0.565, 0.1, (tx, ty, tz), blue, axis="x", vertices=48)
+        m.cyl(0.16, 0.14, (tx + 0.3, ty - 0.2, tz + 0.52), p["dark_steel"], vertices=20)
+        hose(m, [(tx + 1.2, ty - 0.2, tz + 0.1), (0.6, 1.9, DECK_Z + 0.7), (0.9, 1.4, DECK_Z + 0.5),
+                 (0.7, 0.95, DECK_Z + 0.3)], 0.17, copper)
+        # north-east: the pump block, stepping down to the drone door
+        m.box((1.5, 1.3, 0.62), (2.1, 2.3, DECK_Z + 0.31), p["frame"], 0.08)
+        m.box((1.2, 1.0, 0.2), (2.1, 2.2, DECK_Z + 0.7), white, 0.06)
+        for k in range(5):
+            m.box((0.1, 0.8, 0.08), (1.7 + k * 0.2, 2.2, DECK_Z + 0.83), p["dark_steel"], 0.01)
+        m.box((1.52, 0.06, 0.2), (2.1, 1.64, DECK_Z + 0.3), p["paint"], 0.015)
+        for sx in (-1, 1):
+            m.cyl(0.22, 0.5, (2.1 + sx * 0.45, 1.45, DECK_Z + 0.25), white, vertices=32)
+            m.sphere(0.22, (2.1 + sx * 0.45, 1.45, DECK_Z + 0.5), p["paint"], scale=(1, 1, 0.5))
+        hose(m, [(2.6, 1.5, DECK_Z + 0.3), (3.1, 1.2, DECK_Z + 0.35), (3.2, 0.5, DECK_Z + 0.3), (2.6, -0.1, DECK_Z + 0.2)],
+             0.15, copper)
+        m.box((1.1, 1.3, 0.35), (3.5, 2.6, DECK_Z + 0.17), p["frame"], 0.04)
+        m.box((1.12, 1.32, 0.04), (3.5, 2.6, DECK_Z + 0.35), p["dark_steel"], 0.01)
+        for k in range(3):  # lying bottles along the east side
+            m.cyl(0.17, 1.0, (3.75, 0.2 - k * 1.15, DECK_Z + 0.18), white if k % 2 else p["paint"], axis="y", vertices=28)
         dx, dy, dz = on_deck(3.734375, -3.875, DECK_Z + 0.36)
         g["drone_at"] = (dx, dy, dz)
         m.box((0.6, 0.5, 0.03), (dx, dy, dz + 0.01), mat("rs_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.004)
@@ -129,16 +184,20 @@ def build(m):
         g["filter_at"] = (fx, fy, DECK_Z + 0.35)
         for sy in (-1, 1):
             m.box((0.12, 0.2, 0.5), (fx, fy + sy * 0.45, DECK_Z + 0.25), p["frame"], 0.02)
-        # pipes and cable trays on the deck
+        # pipes and hoses on the deck
+        hose(m, [(-3.6, 1.6, DECK_Z + 0.15), (-3.75, 0.6, DECK_Z + 0.2), (-3.2, -0.2, DECK_Z + 0.2), (-2.75, -0.6, DECK_Z + 0.15)],
+             0.15, copper)
         m.pipe_path([(-3.9, 2.0, DECK_Z + 0.12), (-3.9, -2.2, DECK_Z + 0.12), (-3.2, -3.0, DECK_Z + 0.12)], 0.09,
                     p["pipe"])
         m.pipe_path([(3.95, 0.0, DECK_Z + 0.12), (3.95, -2.4, DECK_Z + 0.12)], 0.09, p["pipe"])
         for sx in (-1, 1):  # deck skirts (east, west)
-            m.box((0.1, 8.0, 0.5), (sx * 4.22, 0, 0.3), p["paint"], 0.01)
+            for k in range(5):
+                m.box((0.1, 1.2, 0.5), (sx * 4.22, -3.2 + k * 1.4, 0.35), p["paint"] if k % 2 else white, 0.03)
     # the front: the deck south of the pit, its rim and the front machinery
     with m.under(g["front"]):
         y_s = cy - ry
-        m.box((8.4, y_s + 4.2, DECK_Z), (0, (y_s - 4.2) / 2, DECK_Z / 2), concrete, 0.04)
+        m.box((8.4, y_s + 4.2, DECK_Z), (0, (y_s - 4.2) / 2, DECK_Z / 2), plate, 0.06)
+        collar(m, cx, cy, rx, ry, False, concrete)
         n = 24
         for k in range(n):
             a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
@@ -148,7 +207,7 @@ def build(m):
             r = 1.0
             x = cx + (rx + r / 2) * math.cos(am)
             y = cy + (ry + r / 2) * math.sin(am)
-            m.box((r, 2 * math.pi * rx / n + 0.1, DECK_Z), (x, y, DECK_Z / 2), concrete, 0.0, rotation=(0, 0, am))
+            m.box((r, 2 * math.pi * rx / n + 0.1, DECK_Z), (x, y, DECK_Z / 2), plate, 0.0, rotation=(0, 0, am))
         # the front half of the rim, again (drawn over the rocket)
         for k in range(n):
             am = 2 * math.pi * (k + 0.5) / n
@@ -160,14 +219,19 @@ def build(m):
         for sx, sy in RED_FRONT:
             x, y, z = on_deck(sx, sy, DECK_Z + 0.06)
             m.cyl(0.09, 0.06, (x, y, DECK_Z + 0.03), p["dark_steel"], vertices=16)
-        m.box((8.4, 0.1, 0.6), (0, -4.22, 0.32), p["paint"], 0.01)  # front skirt
+        for k in range(5):  # front skirt, white and amber plates
+            m.box((1.5, 0.1, 0.56), (-3.3 + k * 1.65, -4.22, 0.36), p["paint"] if k % 2 else white, 0.03)
+        engine_pod(m, g["front"], white, blue, copper)
         m.rivets((-4.0, -4.28, 0.55), (4.0, -4.28, 0.55), 25, (0, -1, 0), p["steel"], r=0.018)
         # the rocket part assembler (front right)
-        ax, ay, az = on_deck(2.59375, 2.5625, DECK_Z + 0.5)
+        ax, ay, az = on_deck(2.59375, 2.4, DECK_Z + 0.5)
         g["crafting_at"] = (ax, ay, DECK_Z + 0.4)
         m.box((1.6, 1.2, 0.5), (ax, ay, DECK_Z + 0.25), p["frame"], 0.04)
         m.box((1.2, 0.9, 0.04), (ax, ay, DECK_Z + 0.51), mat("rs_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.004)
         m.box((1.62, 0.08, 0.1), (ax, ay - 0.6, DECK_Z + 0.5), p["hazard"], 0.01)
+        for sx in (-1, 1):  # white shoulders, amber caps
+            m.box((0.3, 1.24, 0.62), (ax + sx * 0.8, ay, DECK_Z + 0.31), white, 0.06)
+            m.box((0.22, 1.0, 0.06), (ax + sx * 0.8, ay, DECK_Z + 0.63), p["paint"], 0.02)
         # the satellite turbine housing on the front skirt (south-west)
         tx, ty, tz = on_deck(-3.109375, 3.484375, 0.4)
         g["turbine_at"] = (tx, -4.28, 0.42)
@@ -181,20 +245,25 @@ def build(m):
     with m.under(g["hole"]):
         shaft = mat("rs_shaft", (0.04, 0.04, 0.05), 0.4, 0.6)
         wall = mat("rs_wall", (0.16, 0.16, 0.17), 0.7, 0.5, noise=0.3)
-        ellipse(m, rx, ry, 0.05, (cx, cy, -2.4), shaft)
+        # nothing of the shaft may show below the deck's front: its south side is shallower
+        ellipse(m, rx, 1.05, 0.05, (cx, -0.7, -2.4), shaft)
+
+        def rib(a, r_in, w, d, material, bevel):
+            y = cy + (ry - r_in) * math.sin(a)
+            z0 = max(-2.4, -4.05 - y + w)
+            m.box((w, d, DECK_Z - z0), (cx + (rx - r_in) * math.cos(a), y, (DECK_Z + z0) / 2), material, bevel,
+                  rotation=(0, 0, a))
         for k in range(24):  # shaft wall ribs
             a = 2 * math.pi * k / 24
-            m.box((0.12, 0.3, DECK_Z + 2.4), (cx + (rx - 0.05) * math.cos(a), cy + (ry - 0.05) * math.sin(a),
-                                              (DECK_Z - 2.4) / 2), wall, 0.01, rotation=(0, 0, a))
+            rib(a, 0.05, 0.12, 0.3, wall, 0.01)
         for k in range(48):
             a = 2 * math.pi * (k + 0.5) / 48
-            m.box((0.06, 0.4, DECK_Z + 2.4), (cx + rx * math.cos(a), cy + ry * math.sin(a), (DECK_Z - 2.4) / 2),
-                  shaft, 0.0, rotation=(0, 0, a))
-        g["hole_lamps"] = [ellipse_ring(m, rx - 0.12, ry - 0.12, 0.03, (cx, cy, z), lamp) for z in (0.3, -0.5, -1.3)]
-        m.cyl(0.9, 0.3, (cx, cy, -2.25), p["dark_steel"], vertices=32)  # launch mount
+            rib(a, 0.0, 0.06, 0.4, shaft, 0.0)
+        g["hole_lamps"] = [ellipse_ring(m, rx - 0.12, ry - 0.12, 0.03, (cx, cy, z), lamp) for z in (0.3, -0.35, -1.0)]
+        m.cyl(0.8, 0.3, (cx, -0.75, -2.25), p["dark_steel"], vertices=32)  # launch mount
         for k in range(4):
             a = math.pi / 4 + k * math.pi / 2
-            m.box((0.3, 0.3, 0.5), (cx + 1.0 * math.cos(a), cy + 0.8 * math.sin(a), -2.1), p["frame"], 0.03)
+            m.box((0.3, 0.3, 0.5), (cx + 1.0 * math.cos(a), -0.7 + 0.6 * math.sin(a), -2.1), p["frame"], 0.03)
     g["pit_cover"] = m.empty("pit_cover")
     with m.under(g["pit_cover"]):
         ellipse(m, rx + 0.02, ry + 0.02, 0.02, (cx, cy, DECK_Z - 0.02), p["black"])
@@ -204,7 +273,7 @@ def build(m):
     g["pit_glow"] = m.empty("pit_glow")
     with m.under(g["pit_glow"]):
         hot = boiler.kit().emitter("rs_hot", (1.0, 0.55, 0.25), 1.2)
-        ellipse(m, rx - 0.1, ry - 0.1, 0.04, (cx, cy, -2.0), hot)
+        ellipse(m, rx - 0.1, 1.2, 0.04, (cx, -0.75, -2.0), hot)
 
     # door slabs, closed (the game slides them under the deck)
     for name, s in (("door-back", 1), ("door-front", -1)):
@@ -313,7 +382,7 @@ def build(m):
         for grp in g[name][1:]:
             for obj in boiler.objects(grp):
                 obj.hide_render = True
-    for name in ("red", "pit_cover", "pit_glow", "curtain"):
+    for name in ("red", "pit_cover", "pit_glow", "curtain", "hole"):
         for obj in boiler.objects(g[name]):
             obj.hide_render = True
 

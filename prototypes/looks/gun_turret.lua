@@ -50,10 +50,30 @@ local function turret_graphics(proto, tier, sheet, key)
   proto.glow_light_intensity = nil
 end
 
+--- Shots leave our muzzle: `reach` tiles ahead of the turret's centre, `height`
+--- tiles above the ground (measured on the model, keep in step with it).
+local function muzzle(attack, reach, height)
+  if not attack then return end
+  attack.projectile_center = {0, -height}
+  attack.projectile_creation_distance = reach
+  attack.projectile_creation_parameters = nil
+end
+
+--- Beams start at the head, `height` tiles above the ground: every beam source
+--- found under `action`.
+local function beam_height(action, height)
+  if type(action) ~= "table" then return end
+  if action.type == "beam" and action.source_offset then action.source_offset = {0, -height} end
+  for _, value in pairs(action) do beam_height(value, height) end
+end
+
 return {
   line = "gun-turret",
   turret_graphics = turret_graphics,
+  muzzle = muzzle,
+  beam_height = beam_height,
   apply = function(proto, tier, sheet, key)
     turret_graphics(proto, tier, sheet, key)
+    muzzle(proto.attack_parameters, 0.92, 0.39)
   end,
 }

@@ -59,7 +59,7 @@ local function artillery_gun(base_gun, tier)
   if not data.raw.gun[name] then
     local gun = table.deepcopy(data.raw.gun[base_gun])
     gun.name = name
-    gun.localised_name = {"item-name." .. base_gun}
+    gun.localised_name = data.raw.gun[base_gun].localised_name or {"item-name." .. base_gun}
     gun.hidden = true
     local attack = gun.attack_parameters
     attack.range = attack.range * (1 + 0.06 * (tier - 1))

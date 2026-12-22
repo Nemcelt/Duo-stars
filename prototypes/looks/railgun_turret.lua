@@ -4,6 +4,7 @@
 -- the prototype's mask-by-circle special effect, centred on the rails.
 
 local looks = require("prototypes.looks.kit")
+local gun = require("prototypes.looks.gun_turret")
 
 local NAMES = {"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"}
 local RANGE = 0.2
@@ -57,6 +58,7 @@ end
 return {
   entity = {type = "ammo-turret", name = "railgun-turret"},
   apply = function(proto, tier, sheet, key)
+    gun.muzzle(proto.attack_parameters, 2.24, 0.76)
     proto.graphics_set = {base_visualisation = {animation = eight(function(b)
       return still(key, tier, sheet, "base", b)
     end)}}

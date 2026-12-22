@@ -1,7 +1,7 @@
 """Big mining drill (5x5, 4 directions, output to the north; no tiers): a
-heavy basalt-and-steel deck over a wide pit, a four-legged derrick carrying
-the drive house and its twin motors, and a drill string driving a huge
-cutter head. Working, the head turns and hammers down into the glowing hot
+after the base game's: four great painted claw legs bent down from a domed
+drive head, over a wide open pit, and a drill string driving a huge toothed
+cutter wheel between them. Working, the head turns and hammers down into the glowing hot
 rock (Vulcanus tungsten). The ore heaped in the pit is tinted by the mined
 resource; a conveyor chute on the north edge drops it out.
 """
@@ -18,17 +18,18 @@ from families.foundry import planet
 
 FRAMES = 16
 W = 4.7  # collision box
-DECK = 0.5
-HOLE = 1.9  # pit opening
-TOP = 2.45  # drive house floor
-FOOT, HEAD = 1.45, 0.62  # derrick leg half spans at the deck and at the top
+DECK = 0.28
+HOLE = 3.1  # pit opening
+TOP = 1.95  # drive head floor
+FOOT, HEAD = 1.86, 0.6  # claw leg half spans at the deck and at the top
+KNEE = (1.72, 1.35)  # half span and height of the knees
 # fluid connections (game tiles, y down) and sides, from the prototype
 FLUID = [((-2, -1), "west"), ((2, -1), "east"), ((1, 2), "south"), ((-1, 2), "south")]
 
 
 def deck(m, q):
     p = m.p
-    m.plinth(W, W)
+    m.plinth(W, W, h=0.1)
     side = (W - 0.2 - HOLE) / 2
     z = 0.14 + (DECK - 0.14) / 2
     for sx in (-1, 1):
@@ -49,14 +50,14 @@ def deck(m, q):
         # pit walls and a painted skirt
         m.box((HOLE, 0.05, DECK - 0.08), (-s * (HOLE / 2 - 0.025), c * (HOLE / 2 - 0.025), (DECK + 0.08) / 2),
               p["dark_steel"], 0.0, rotation=(0, 0, rot))
-        m.box((W - 1.1, 0.05, 0.2), (-s * (W / 2 - 0.1), c * (W / 2 - 0.1), 0.33), p["paint"], 0.012,
+        m.box((W - 1.3, 0.05, 0.12), (-s * (W / 2 - 0.1), c * (W / 2 - 0.1), 0.19), p["paint"], 0.012,
               rotation=(0, 0, rot))
     m.box((HOLE, HOLE, 0.04), (0, 0, 0.08), p["black"], 0.0)
     # the hot rock at the bottom of the pit: glows while drilling
     rnd = random.Random(9)
-    for k in range(14):
+    for k in range(26):
         a = rnd.uniform(0, 2 * math.pi)
-        r = rnd.uniform(0.15, 0.7)
+        r = rnd.uniform(0.2, 1.3)
         m.sphere(rnd.uniform(0.08, 0.14), (r * math.cos(a), r * math.sin(a), 0.1), q["hot"], scale=(1, 1, 0.4))
     # heavy corner blocks
     for sx in (-1, 1):
@@ -90,59 +91,50 @@ def chute(m, q):
 
 
 def derrick(m, q):
+    """Four claw legs: a tapered dark shin with its ram, a knee, a thick painted arm."""
     p = m.p
+    kr, kz = KNEE
     for sx in (-1, 1):
         for sy in (-1, 1):
-            a, b = (sx * FOOT, sy * FOOT, DECK + 0.08), (sx * HEAD, sy * HEAD, TOP)
-            m.rod(a, b, 0.1, p["paint"], vertices=12)
-            m.box((0.34, 0.34, 0.12), (sx * FOOT, sy * FOOT, DECK + 0.08), p["dark_steel"], 0.02)
-            for k in range(3):  # bolts on the foot plates
-                m.sphere(0.025, (sx * FOOT + (k - 1) * 0.1, sy * FOOT - sy * 0.15, DECK + 0.15), p["steel"])
-    # cross braces on three sides (the front stays open on the cutter)
-    for zb, kind in ((DECK + 0.75, 0), (DECK + 1.4, 1)):
-        sb = FOOT + (HEAD - FOOT) * (zb - DECK) / (TOP - DECK)
-        for k in range(4):
-            if k == 2 and kind == 0:
-                continue
-            rot = k * math.pi / 2
-            c, s = math.cos(rot), math.sin(rot)
-            m.box((2 * sb, 0.07, 0.07), (-s * sb, c * sb, zb), p["steel"], 0.012, rotation=(0, 0, rot))
-    # X bracing on the back
-    z1, z2 = DECK + 0.75, DECK + 1.4
-    s1 = FOOT + (HEAD - FOOT) * (z1 - DECK) / (TOP - DECK)
-    s2 = FOOT + (HEAD - FOOT) * (z2 - DECK) / (TOP - DECK)
-    m.rod((-s1, s1, z1), (s2, s2, z2), 0.03, p["steel"])
-    m.rod((s1, s1, z1), (-s2, s2, z2), 0.03, p["steel"])
-    m.box((2 * HEAD + 0.4, 2 * HEAD + 0.4, 0.14), (0, 0, TOP - 0.07), p["dark_steel"], 0.03)
+            foot, knee, top = (sx * FOOT, sy * FOOT, DECK), (sx * kr, sy * kr, kz), (sx * HEAD, sy * HEAD, TOP + 0.2)
+            m.cone(0.34, 0.2, 0.22, (foot[0], foot[1], DECK + 0.1), p["dark_steel"], vertices=24)
+            m.rod(foot, knee, 0.15, p["frame"], vertices=20)
+            for d in (-0.2, 0.2):  # twin rams along the shin
+                m.rod((foot[0] - sx * abs(d) * 0.6 + d * 0.4, foot[1] - sy * 0.12, DECK + 0.1),
+                      (knee[0] - sx * 0.2 + d * 0.4, knee[1] - sy * 0.1, kz - 0.1), 0.045, p["silver"], vertices=12)
+            m.sphere(0.29, knee, p["dark_steel"])
+            m.sphere(0.14, (knee[0], knee[1] - 0.22, knee[2]), p["trim"])
+            m.rod(knee, top, 0.25, p["paint"], vertices=28)
+            for u in (0.3, 0.7):
+                c = tuple(a + (b - a) * u for a, b in zip(knee, top))
+                e = tuple(a + (b - a) * (u + 0.05) for a, b in zip(knee, top))
+                m.rod(c, e, 0.27, p["dark_steel"], vertices=28)
+    m.cyl(1.0, 0.16, (0, 0, TOP - 0.02), p["dark_steel"], vertices=8)
 
 
 def drive(m, q):
-    """The drive house on the derrick: gearbox, twin vertical motors, a cable reel."""
+    """The drive head: a painted dome on a ring, twin motors low on its flanks."""
     p = m.p
     z0 = TOP
-    m.box((1.3, 1.05, 0.5), (0, 0, z0 + 0.25), p["frame"], 0.05)
-    m.box((1.36, 1.11, 0.06), (0, 0, z0 + 0.04), p["paint_dark"], 0.02)
-    m.box((1.36, 1.11, 0.06), (0, 0, z0 + 0.5), p["dark_steel"], 0.02)
-    m.box((0.6, 0.04, 0.2), (0, -0.53, z0 + 0.26), p["paint"], 0.01)
-    m.rivets((-0.5, -0.535, z0 + 0.4), (0.5, -0.535, z0 + 0.4), 6, (0, -1, 0), p["steel"], r=0.02)
-    m.box((0.3, 0.04, 0.12), (0.42, -0.535, z0 + 0.2), p["window"], 0.008)
-    for sx in (-1, 1):  # twin motors with cooling ribs
-        x = sx * 0.34
-        m.cyl(0.24, 0.62, (x, 0.08, z0 + 0.84), p["paint"], vertices=32)
-        for k in range(6):
-            m.cyl(0.255, 0.025, (x, 0.08, z0 + 0.6 + k * 0.09), p["steel"], vertices=32)
-        m.cyl(0.27, 0.08, (x, 0.08, z0 + 1.17), p["dark_steel"], vertices=32)
-        m.cyl(0.2, 0.04, (x, 0.08, z0 + 1.23), p["black"], vertices=24)
-        for k in range(4):
-            m.box((0.38, 0.02, 0.02), (x, 0.08, z0 + 1.25), p["steel"], 0.0, rotation=(0, 0, k * math.pi / 4))
-    # the swivel on the drive axis
-    m.cyl(0.18, 0.3, (0, -0.25, z0 + 0.65), p["dark_steel"], vertices=24)
-    # power cable from the reel down a back leg
-    m.cyl(0.22, 0.3, (0, 0.62, z0 + 0.3), p["paint_dark"], axis="x", vertices=24)
-    m.cyl(0.16, 0.32, (0, 0.62, z0 + 0.3), p["rubber"], axis="x", vertices=24)
-    m.pipe_path([(-0.12, 0.7, z0 + 0.2), (-HEAD - 0.1, HEAD + 0.15, z0 - 0.3),
-                 (-FOOT + 0.05, FOOT + 0.12, DECK + 0.25)], 0.035, p["rubber"])
-    m.point("light", (0, 0, z0 + 1.4))
+    m.cyl(0.98, 0.34, (0, 0, z0 + 0.2), p["paint"], vertices=48)
+    m.cyl(1.02, 0.07, (0, 0, z0 + 0.38), p["frame"], vertices=48)
+    m.sphere(0.94, (0, 0, z0 + 0.38), p["paint"], scale=(1, 1, 0.45))
+    for k in range(8):  # ribs over the dome
+        a = math.pi / 8 + k * math.pi / 4
+        m.pipe_path([(0.95 * math.cos(e) * math.cos(a), 0.95 * math.cos(e) * math.sin(a), z0 + 0.38 + 0.43 * math.sin(e))
+                     for e in [i * 0.24 for i in range(6)]], 0.025, p["dark_steel"])
+    m.cyl(0.34, 0.12, (0, 0, z0 + 0.82), p["dark_steel"], vertices=32)
+    m.cyl(0.25, 0.06, (0, 0, z0 + 0.9), p["black"], vertices=32)  # cooling grille on the crown
+    for k in range(4):
+        m.box((0.48, 0.025, 0.025), (0, 0, z0 + 0.94), p["steel"], 0.0, rotation=(0, 0, k * math.pi / 4))
+    m.box((0.6, 0.05, 0.18), (0, -0.98, z0 + 0.2), p["hazard"], 0.01)
+    for sx in (-1, 1):
+        m.box((0.2, 0.05, 0.12), (sx * 0.5, -0.86, z0 + 0.22), p["window"], 0.01, rotation=(0, 0, sx * 0.55))
+        m.cyl(0.2, 0.5, (sx * 1.02, 0, z0 + 0.2), p["frame"], axis="y", vertices=28)
+        for k in range(5):
+            m.cyl(0.215, 0.025, (sx * 1.02, -0.18 + k * 0.09, z0 + 0.2), p["steel"], axis="y", vertices=28)
+    m.pipe_path([(-0.7, 0.7, z0 + 0.3), (-1.3, 1.5, 1.6), (-1.7, 1.95, DECK + 0.2)], 0.05, p["rubber"])
+    m.point("light", (0, 0, z0 + 1.1))
 
 
 def equipment(m, q):
@@ -160,19 +152,12 @@ def equipment(m, q):
         x, y = tile[0], -tile[1]
         m.box((0.34, 0.34, 0.3), (x, y, DECK + 0.05), p["paint_dark"], 0.03)
     # the mining fluid manifold to the swivel
-    m.pipe_path([(-2, 1, DECK + 0.2), (-FOOT + 0.15, 1.0, DECK + 0.2), (-HEAD - 0.1, 0.3, TOP - 0.2),
-                 (-0.2, -0.25, TOP + 0.7)], 0.05, p["pipe"])
+    m.pipe_path([(-2, 1, DECK + 0.2), (-FOOT + 0.15, 1.0, DECK + 0.2), (-HEAD - 0.4, 0.5, TOP),
+                 (-0.8, 0.3, TOP + 0.2)], 0.05, p["pipe"])
     m.pipe_path([(2, 1, DECK + 0.2), (FOOT - 0.15, 1.0, DECK + 0.2)], 0.05, p["pipe"])
     for x in (-1, 1):
         m.pipe_path([(x, -2, DECK + 0.2), (x, -FOOT + 0.2, DECK + 0.2), (x * (HOLE / 2 + 0.1), -FOOT + 0.2, DECK + 0.2)],
                     0.05, p["pipe"])
-    # the operator cab on the front left corner
-    x, y = -(W / 2 - 0.55), -(W / 2 - 0.7)
-    m.box((0.6, 0.6, 0.7), (x, y, DECK + 0.42), p["paint"], 0.04)
-    m.box((0.66, 0.66, 0.06), (x, y, DECK + 0.8), p["dark_steel"], 0.02)
-    m.box((0.46, 0.03, 0.26), (x, y - 0.31, DECK + 0.55), p["window"], 0.01)
-    m.box((0.03, 0.4, 0.26), (x + 0.31, y, DECK + 0.55), p["window"], 0.01)
-    m.status_lights([(x - 0.15, y - 0.31, DECK + 0.24)], r=0.035)
 
 
 def head(m, q):
@@ -185,30 +170,24 @@ def head(m, q):
         group.location = (0, 0, -0.12 * (0.5 - 0.5 * math.cos(2 * math.pi * 2 * f / FRAMES)))
     m.anims["head"]["set"] = pose
     with m.under(group):
-        m.cyl(0.12, TOP - 0.3, (0, 0, (TOP - 0.3) / 2 + 0.35), p["steel"], vertices=20)
-        for z in (0.9, 1.5, 2.0):  # tool joints
-            m.cyl(0.16, 0.12, (0, 0, z), p["dark_steel"], vertices=20)
-        m.cyl(0.2, 0.18, (0, 0, TOP - 0.25), p["paint"], vertices=24)  # drive collar
-        m.box((0.5, 0.06, 0.12), (0, 0, TOP - 0.25), p["dark_steel"], 0.01)
-        # the cutter: a hub, four arms, a crown of glowing tungsten teeth
-        m.cyl(0.32, 0.22, (0, 0, 0.42), p["frame"], vertices=32)
-        m.cone(0.62, 0.3, 0.2, (0, 0, 0.24), p["dark_steel"], vertices=32)
-        for k in range(4):
-            a = 2 * math.pi * k / 4
-            m.box((0.8, 0.12, 0.12), (0.36 * math.cos(a), 0.36 * math.sin(a), 0.38), p["paint_dark"], 0.02,
-                  rotation=(0, 0, a))
-        for k in range(12):
-            a = 2 * math.pi * k / 12
-            r = 0.62
-            m.cone(0.06, 0.0, 0.14, (r * math.cos(a), r * math.sin(a), 0.12), q["hot"], rotation=(math.pi, 0, 0),
-                   vertices=8)
-            m.box((0.1, 0.06, 0.08), (r * math.cos(a), r * math.sin(a), 0.2), p["steel"], 0.01, rotation=(0, 0, a))
-        for k in range(3):  # spiral flights up the string
-            for j in range(10):
-                z = 0.55 + j * 0.06
-                a = 2 * math.pi * (k / 3 + j / 10 * 0.8)
-                m.box((0.26, 0.06, 0.025), (0.2 * math.cos(a), 0.2 * math.sin(a), z), p["silver"], 0.004,
-                      rotation=(0.4, 0, a))
+        m.cyl(0.2, TOP - 0.3, (0, 0, (TOP - 0.3) / 2 + 0.35), p["steel"], vertices=20)
+        for z in (0.9, 1.35):  # tool joints
+            m.cyl(0.26, 0.12, (0, 0, z), p["dark_steel"], vertices=20)
+        m.cyl(0.32, 0.2, (0, 0, TOP - 0.25), p["paint"], vertices=24)  # drive collar
+        m.box((0.72, 0.1, 0.12), (0, 0, TOP - 0.25), p["dark_steel"], 0.01)
+        # the cutter wheel: a hub, six curved blades, a crown of glowing tungsten teeth
+        m.cyl(0.42, 0.26, (0, 0, 0.5), p["frame"], vertices=32)
+        m.cone(0.5, 0.2, 0.2, (0, 0, 0.3), p["dark_steel"], vertices=32)
+        for k in range(6):
+            a0 = 2 * math.pi * k / 6
+            for j in range(6):  # each blade sweeps back as it goes out
+                u = j / 5
+                a, r = a0 + 0.55 * u * u, 0.4 + 0.72 * u
+                m.box((0.24, 0.26 - 0.1 * u, 0.12), (r * math.cos(a), r * math.sin(a), 0.44 - 0.12 * u), p["silver"], 0.02,
+                      rotation=(0.35, 0, a + 0.6 * u))
+            a, r = a0 + 0.62, 1.2
+            m.cone(0.1, 0.0, 0.26, (r * math.cos(a), r * math.sin(a), 0.24), q["hot"], rotation=(math.pi, 0, 0), vertices=8)
+            m.box((0.2, 0.16, 0.12), (r * math.cos(a), r * math.sin(a), 0.36), p["dark_steel"], 0.02, rotation=(0, 0, a))
 
 
 def ore(m):
@@ -217,9 +196,9 @@ def ore(m):
     mat = ore_material()
     rnd = random.Random(4)
     with m.under(group):
-        for k in range(40):
+        for k in range(64):
             a = rnd.uniform(0, 2 * math.pi)
-            r = rnd.uniform(0.7, 0.9)
+            r = rnd.uniform(1.15, 1.45)
             s = rnd.uniform(0.06, 0.1)
             m.sphere(s, (r * math.cos(a), r * math.sin(a), 0.12 + s * 0.4), mat, scale=(1, rnd.uniform(0.7, 1.1), 0.7))
 

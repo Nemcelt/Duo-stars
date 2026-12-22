@@ -4,6 +4,7 @@
 -- carriage's; the recoil shiftings are kept (the barrel follows their slope).
 
 local looks = require("prototypes.looks.kit")
+local turret = require("prototypes.looks.gun_turret")
 
 return {
   line = "artillery-turret",
@@ -29,5 +30,17 @@ return {
     proto.base_picture = {layers = base}
     proto.cannon_base_pictures = {layers = {rotated("carriage"), rotated("cannon-shade", "shadow")}}
     proto.cannon_barrel_pictures = {layers = {rotated("barrel")}}
+    -- shells leave our shorter barrel; the wagon keeps the base game's cannon,
+    -- so tier 1 gets a copy (the higher tiers have their own already)
+    local cannon = data.raw.gun[proto.gun]
+    if cannon and proto.gun == "artillery-wagon-cannon" then
+      local copy = table.deepcopy(cannon)
+      copy.name = "duo-stars-artillery-cannon-1"
+      copy.localised_name = cannon.localised_name or {"item-name." .. cannon.name}
+      copy.hidden = true
+      data:extend({copy})
+      proto.gun, cannon = copy.name, copy
+    end
+    turret.muzzle(cannon and cannon.attack_parameters, 1.36, 1.03)
   end,
 }

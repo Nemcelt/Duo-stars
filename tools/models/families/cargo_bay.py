@@ -17,8 +17,12 @@
 - hatch helpers: a round opening with sliding doors (giga hatches) and the
   occluders (the front lip drawn over a pod going in).
 
-The bay: a squat cargo store with corrugated amber panels, radiator fins
-and a roof hatch whose cover slides open for the pods.
+- `hose`: a ribbed flexible hose along a smooth curve; `white_hull`, the white
+  space hull shared by the space buildings.
+
+The bay, after the base game's: a great white capsule lying across the store
+with amber ends, the roof hatch behind it (its cover slides open for the
+pods), and open machinery in front: a ribbed drum, a pressure bottle, pipes.
 """
 
 import math
@@ -56,6 +60,32 @@ def kit():
 
 def mat(name, color, metallic, roughness, **kw):
     return kit().H["material"](name, color, metallic, roughness, **kw)
+
+
+def white_hull():
+    return mat("space_hull", (0.8, 0.8, 0.77), 0.15, 0.42, noise=0.12)
+
+
+def space_blue():
+    return mat("cb_blue", (0.12, 0.25, 0.55), 0.3, 0.5, noise=0.2)
+
+
+def hose(m, points, r, material, step=0.07):
+    """A ribbed hose through `points` (Catmull-Rom curve)."""
+    pts = [points[0]] + list(points) + [points[-1]]
+    line = []
+    for a, b, c, d in zip(pts, pts[1:], pts[2:], pts[3:]):
+        n = max(2, int(math.dist(b, c) / step))
+        for k in range(n):
+            t = k / n
+            line.append(tuple(0.5 * (2 * q + (r_ - p) * t + (2 * p - 5 * q + 4 * r_ - s) * t * t
+                                     + (3 * q - p - 3 * r_ + s) * t ** 3) for p, q, r_, s in zip(a, b, c, d)))
+    line.append(tuple(points[-1]))
+    for k, (a, b) in enumerate(zip(line, line[1:])):
+        m.rod(a, b, r if k % 2 else r * 0.8, material, 14)
+    for end, near in ((line[0], line[1]), (line[-1], line[-2])):  # couplings
+        away = tuple(e + (n - e) * 1.2 for e, n in zip(end, near))
+        m.rod(end, away, r * 1.25, m.p["dark_steel"], 16)
 
 
 def lamp_material():
@@ -271,68 +301,79 @@ def sliding_doors(m, name, x, y, z, r, frames):
 
 # ---------------------------------------------------------------- the bay
 
-HATCH = (-0.32, 0.75, 0.78)  # roof hatch centre (game offset (-0.32, -1.5) is that point on screen)
+HATCH = (-0.32, 0.98, 0.54)  # roof hatch centre (game offset (-0.32, -1.5) is that point on screen)
 HATCH_FRAMES = 21
 
 
 def build(m):
     p = m.p
     m.groups = {}
-    S = 3.3
-    H = 0.72
+    S, H = 3.3, 0.34
+    white, blue = white_hull(), space_blue()
+    copper = p["copper"]
+    x, y, z = HATCH
     m.groups["floor"] = m.empty("floor")
     with m.under(m.groups["floor"]):
         m.box((S + 0.2, S + 0.2, 0.08), (0, 0, 0.04), p["dark_steel"], 0.03)
-    m.box((S, S, H - 0.08), (0, 0, 0.08 + (H - 0.08) / 2), p["frame"], 0.05)
-    # corrugated amber panels on the front and sides
-    for k in range(13):
-        x = -1.45 + k * 0.24
-        m.box((0.1, 0.04, 0.42), (x, -S / 2 - 0.01, 0.38), p["paint"], 0.01)
+    # the frame: a low chassis, open at the front on its pipework
+    m.box((S, S - 0.02, H - 0.08), (0, 0, 0.08 + (H - 0.08) / 2), p["dark_steel"], 0.05)
+    m.box((S - 0.1, 1.15, 0.2), (0, 0.95, 0.4), p["frame"], 0.04)  # hatch deck, behind the capsule
+    # the capsule across the store: white shell, amber ends, a window onto its load
+    cy, cz, cr = 0.02, 0.56, 0.52
+    m.cyl(cr, 2.3, (0, cy, cz), white, axis="x", vertices=56)
     for sx in (-1, 1):
-        for k in range(13):
-            m.box((0.04, 0.1, 0.42), (sx * (S / 2 + 0.01), -1.45 + k * 0.24, 0.38), p["paint"], 0.01)
-    m.box((S + 0.04, 0.06, 0.06), (0, -S / 2, 0.62), p["dark_steel"], 0.01)
-    m.box((S + 0.04, 0.06, 0.06), (0, -S / 2, 0.14), p["dark_steel"], 0.01)
-    m.box((0.6, 0.05, 0.1), (1.1, -S / 2 - 0.03, 0.5), p["hazard"], 0.01)
-    # roof: an open storage well full of crates under a gantry crane
-    m.box((S + 0.06, S + 0.06, 0.07), (0, 0, H), p["dark_steel"], 0.02)
-    m.box((3.0, 1.75, 0.04), (0, -0.72, H + 0.04), mat("cb_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.005)
+        m.cyl(cr + 0.005, 0.4, (sx * 1.25, cy, cz), p["paint"], axis="x", vertices=56)
+        m.sphere(cr, (sx * 1.44, cy, cz), p["paint"], scale=(0.36, 1, 1))
+        m.cyl(cr + 0.03, 0.07, (sx * 1.04, cy, cz), p["dark_steel"], axis="x", vertices=56)
+        m.cyl(0.16, 0.08, (sx * 1.6, cy, cz), p["steel"], axis="x", vertices=24)
+    for px in (-0.5, 0.35):  # panel seams
+        m.cyl(cr + 0.008, 0.025, (px, cy, cz), p["frame"], axis="x", vertices=56)
+    m.box((0.95, 0.34, 0.06), (-0.5, cy - 0.33, cz + 0.4), p["dark_steel"], 0.03, rotation=(0.72, 0, 0))
+    m.box((0.8, 0.22, 0.07), (-0.5, cy - 0.34, cz + 0.41), p["black"], 0.02, rotation=(0.72, 0, 0))
+    for k in range(4):  # cargo seen through it
+        m.box((0.15, 0.17, 0.08), (-0.8 + k * 0.2, cy - 0.345, cz + 0.415), (p["paint"], blue, copper, p["steel"])[k],
+              0.01, rotation=(0.72, 0, 0))
+    m.box((0.5, 0.3, 0.05), (0.68, cy - 0.33, cz + 0.4), p["paint"], 0.02, rotation=(0.72, 0, 0))  # Duo pair
+    m.box((0.5, 0.06, 0.06), (0.68, cy - 0.45, cz + 0.27), blue, 0.01, rotation=(0.95, 0, 0))
+    # front machinery: ribbed drum, pressure bottle, pipe bank
+    m.cyl(0.33, 1.05, (0.42, -1.0, 0.45), p["frame"], axis="x", vertices=40)
+    for k in range(10):
+        m.cyl(0.35, 0.045, (-0.03 + k * 0.1, -1.0, 0.45), copper, axis="x", vertices=40)
     for sx in (-1, 1):
-        m.box((0.12, 1.85, 0.2), (sx * 1.54, -0.72, H + 0.1), p["frame"], 0.02)  # well walls / crane rails
-        m.box((0.14, 1.85, 0.03), (sx * 1.54, -0.72, H + 0.21), p["steel"], 0.005)
-    m.box((3.2, 0.12, 0.2), (0, -1.62, H + 0.1), p["frame"], 0.02)
-    m.box((3.2, 0.12, 0.2), (0, 0.18, H + 0.1), p["frame"], 0.02)
-    crate_mats = [p["paint"], p["frame"], mat("cb_blue", (0.12, 0.25, 0.55), 0.3, 0.5, noise=0.2), p["paint_dark"]]
-    rnd = random.Random(3)
-    for i in range(5):
-        for j in range(3):
-            h = rnd.choice((0.22, 0.3, 0.38))
-            cx, cy = -1.2 + i * 0.6, -1.3 + j * 0.56
-            cm = crate_mats[(i + 2 * j) % 4]
-            m.box((0.52, 0.48, h), (cx, cy, H + 0.06 + h / 2), cm, 0.02)
-            m.box((0.54, 0.06, 0.04), (cx, cy - 0.21, H + 0.06 + h - 0.03), p["dark_steel"], 0.005)
-            m.box((0.06, 0.5, 0.04), (cx, cy, H + 0.06 + h + 0.005), p["dark_steel"], 0.005)
-    # the crane bridge and its hoist
-    m.box((3.25, 0.16, 0.14), (0, -0.55, H + 0.32), p["paint"], 0.02)
+        m.cyl(0.38, 0.09, (0.42 + sx * 0.55, -1.0, 0.45), white, axis="x", vertices=40)
+    m.cyl(0.24, 0.62, (1.32, -0.98, 0.55), white, vertices=36)
+    m.sphere(0.24, (1.32, -0.98, 0.86), white, scale=(1, 1, 0.6))
+    m.cyl(0.255, 0.08, (1.32, -0.98, 0.62), p["paint"], vertices=36)
+    m.cyl(0.08, 0.1, (1.32, -0.98, 1.03), p["dark_steel"], vertices=16)
+    for k in range(4):
+        zz = 0.42 + 0.0 * k
+        m.pipe_path([(-1.5, -0.7 - k * 0.2, zz), (-0.45, -0.7 - k * 0.2, zz)], 0.065,
+                    (p["pipe"], copper, p["pipe"], p["steel"])[k])
+    for px in (-1.3, -0.65):
+        m.box((0.1, 0.86, 0.2), (px, -1.0, 0.42), p["dark_steel"], 0.02)
+    hose(m, [(-1.2, -1.35, 0.42), (-0.75, -1.5, 0.45), (-0.3, -1.4, 0.4), (-0.12, -1.1, 0.42)], 0.085, copper)
+    hose(m, [(1.5, -0.6, 0.45), (1.55, -0.45, 0.7), (1.4, -0.3, 0.8)], 0.08, copper)
+    # the front and side skirts: amber panels between dark ribs
+    for k in range(4):
+        m.box((0.7, 0.05, 0.2), (-1.2 + k * 0.8, -S / 2 + 0.01, 0.2), p["paint"] if k != 2 else white, 0.02)
     for sx in (-1, 1):
-        m.box((0.2, 0.3, 0.12), (sx * 1.54, -0.55, H + 0.28), p["dark_steel"], 0.02)
-    m.box((0.3, 0.26, 0.16), (0.45, -0.55, H + 0.22), p["frame"], 0.02)
-    m.rod((0.45, -0.55, H + 0.14), (0.45, -0.55, H + 0.5), 0.012, p["black"], 6)
-    m.box((0.2, 0.08, 0.03), (0.45, -0.65, H + 0.41), p["hazard"], 0.004)
-    m.box((0.9, 1.0, 0.1), (1.0, 0.82, H + 0.05), p["frame"], 0.02)  # pump house beside the hatch
-    for k in range(6):
-        m.box((0.03, 0.9, 0.12), (0.65 + k * 0.13, 0.82, H + 0.16), p["white"], 0.004)
-    m.rivets((-1.45, -1.62, H + 0.21), (1.45, -1.62, H + 0.21), 13, (0, 0, 1), p["steel"], r=0.016)
-    x, y, z = HATCH
-    m.box((1.5, 1.2, 0.12), (x, y, z - 0.02), p["frame"], 0.03)
-    m.box((1.1, 0.95, 0.04), (x, y, z + 0.03), mat("cb_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.005)
-    m.box((1.2, 0.07, 0.08), (x, y + 0.5, z + 0.05), p["hazard"], 0.01)
-    m.box((0.08, 1.0, 0.05), (x + 0.75, y, z + 0.05), p["steel"], 0.01)  # cover rail
-    m.status_lights([(1.4, -S / 2 - 0.03, 0.5)], r=0.04)
+        for k in range(4):
+            m.box((0.05, 0.7, 0.2), (sx * (S / 2 - 0.01), -1.2 + k * 0.8, 0.2), p["paint"] if k % 2 else white, 0.02)
+    m.box((0.6, 0.05, 0.07), (1.1, -S / 2 - 0.01, 0.32), p["hazard"], 0.01)
+    # the pump house beside the hatch
+    m.box((0.8, 0.8, 0.1), (1.08, 0.98, 0.5), white, 0.03)
+    for k in range(5):
+        m.box((0.05, 0.62, 0.06), (0.84 + k * 0.12, 0.98, 0.56), p["dark_steel"], 0.006)
+    # the hatch
+    m.box((1.44, 0.98, 0.1), (x, y, z - 0.05), p["frame"], 0.03)
+    m.box((1.1, 0.72, 0.03), (x, y, z + 0.005), mat("cb_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.005)
+    m.box((1.2, 0.06, 0.05), (x, y + 0.4, z + 0.01), p["hazard"], 0.01)
+    m.box((0.06, 0.8, 0.04), (x + 0.7, y, z + 0.02), p["steel"], 0.01)  # cover rail
+    m.status_lights([(1.4, -S / 2 - 0.01, 0.2)], r=0.04)
     # the occluder: the front lip of the opening
     lip = m.empty("lip")
     with m.under(lip):
-        m.box((1.5, 0.14, 0.13), (x, y - 0.53, z), p["frame"], 0.03)
+        m.box((1.44, 0.12, 0.1), (x, y - 0.42, z), p["frame"], 0.03)
     m.groups["lip"] = lip
     # the hatch cover, rolling open east
     grp = m.empty("cover")
@@ -341,11 +382,11 @@ def build(m):
         t = 0.5 - 0.5 * math.cos(math.pi * f / (HATCH_FRAMES - 1))
         with m.under(g):
             dx = t * 1.0
-            m.box((1.12, 0.98, 0.06), (x + dx, y, z + 0.1), p["paint"], 0.02)
-            m.box((1.14, 0.1, 0.07), (x + dx, y - 0.4, z + 0.12), p["frame"], 0.01)
-            m.box((1.14, 0.1, 0.07), (x + dx, y + 0.4, z + 0.12), p["frame"], 0.01)
-            m.cyl(0.06, 1.0, (x + dx + 0.55, y, z + 0.12), p["dark_steel"], axis="y", vertices=12)
-            m.sphere(0.035, (x + dx - 0.45, y - 0.4, z + 0.18), lamp_material())
+            m.box((1.1, 0.72, 0.05), (x + dx, y, z + 0.05), p["paint"], 0.02)
+            m.box((1.12, 0.07, 0.06), (x + dx, y - 0.31, z + 0.06), white, 0.01)
+            m.box((1.12, 0.07, 0.06), (x + dx, y + 0.31, z + 0.06), white, 0.01)
+            m.box((0.1, 0.74, 0.06), (x + dx, y, z + 0.06), blue, 0.01)
+            m.sphere(0.03, (x + dx - 0.45, y - 0.31, z + 0.1), lamp_material())
     for g in m.groups["cover"][1:]:
         for obj in boiler.objects(g):
             obj.hide_render = True

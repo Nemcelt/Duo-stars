@@ -185,6 +185,11 @@ def build_model(key, p):
     return model
 
 
+# The buildings below that turn only two ways keep inside their selection box in
+# both (CLAUDE.md): with the half depth h, every point has y + z <= h facing
+# north and -x + z <= h (3 tiles deep: 1.5) facing east. So the tall parts stand
+# at the front right, the low ones at the back and on the left.
+
 # ---------------------------------------------------------------- shapes
 
 def box(size, location, mat, bevel=0.02, rotation=(0, 0, 0), taper=1.0):
@@ -236,8 +241,8 @@ def lathe(profile, location, mat, n=40, cap_bottom=True, cap_top=False):
 def base(m, w, d, mat=None):
     """Concrete slab with a steel kerb, w x d tiles."""
     p = m.p
-    box((w - 0.06, d - 0.06, 0.12), (0, 0, 0.06), p["dark_steel"], 0.03)
-    box((w - 0.2, d - 0.2, 0.08), (0, 0, 0.15), mat or p["concrete"], 0.02)
+    box((w - 0.26, d - 0.26, 0.12), (0, 0, 0.06), p["dark_steel"], 0.03)
+    box((w - 0.42, d - 0.42, 0.08), (0, 0, 0.15), mat or p["concrete"], 0.02)
 
 
 def nozzles(m):
@@ -456,163 +461,178 @@ def model_steam_cracker(m):
 # ---------------------------------------------------------------- chlor-alkali cell (3x3)
 
 def model_chlor_alkali_cell(m):
-    """Chlor-alkali cell: a bank of membrane cells pressed in a frame, copper
-    bus bars along the top, chlorine and caustic headers with sight glasses."""
+    """Chlor-alkali cell: a low bank of membrane cells pressed in a frame, copper
+    bus bars along the top, the chlorine header with its tall sight glasses at
+    the front, the caustic header at the back, the rectifier on the left."""
     p = m.p
     base(m, 3, 3)
     nozzles(m)
+    x0, x1, zt = -0.5, 1.2, 0.8
     # press frame: end plates and tie rods
-    for x in (-1.2, 1.2):
-        box((0.16, 1.5, 1.0), (x, 0.0, 0.7), p["paint"], 0.03)
-        box((0.22, 1.6, 0.12), (x, 0.0, 0.26), p["dark_steel"], 0.02)
-    for y in (-0.6, 0.6):
-        for z in (0.45, 1.05):
-            rod((-1.3, y, z), (1.3, y, z), 0.025, p["steel"], 8)
+    for x in (x0 - 0.12, x1):
+        box((0.16, 1.2, zt - 0.15), (x, 0.0, 0.2 + (zt - 0.15) / 2), p["paint"], 0.03)
+        box((0.22, 1.3, 0.1), (x, 0.0, 0.24), p["dark_steel"], 0.02)
+    for y in (-0.52, 0.52):
+        for z in (0.4, 0.68):
+            rod((x0 - 0.22, y, z), (x1 + 0.12, y, z), 0.025, p["steel"], 8)
     # the cells: alternating anode and cathode frames
-    for k in range(10):
-        x = -1.0 + k * 0.222
-        mat = p["steel"] if k % 2 == 0 else p["lead"]
-        box((0.18, 1.3, 0.85), (x, 0.0, 0.66), mat, 0.02)
-        box((0.19, 1.32, 0.05), (x, 0.0, 1.1), p["dark_steel"], 0.01)
-        box((0.07, 0.07, 0.12), (x, -0.5 if k % 2 else 0.5, 1.18), p["copper"], 0.01)  # bus connectors
-    # copper bus bars along the top and down to the rectifier
-    for y in (-0.5, 0.5):
-        box((2.3, 0.14, 0.06), (0, y, 1.27), p["copper"], 0.01)
-    box((0.12, 0.14, 0.9), (1.32, -0.5, 0.82), p["copper"], 0.01)
-    box((0.12, 0.14, 0.9), (1.32, 0.5, 0.82), p["copper"], 0.01)
-    # chlorine header at the back, caustic header at the front
-    for y, z in ((0.95, 1.05), (-0.95, 0.6)):
-        rod((-1.3, y, z), (1.3, y, z), 0.08, p["pipe"])
+    n = 8
+    for k in range(n):
+        x = x0 + 0.1 + k * (x1 - x0 - 0.22) / (n - 1)
+        box((0.17, 1.06, zt - 0.28), (x, 0.0, 0.2 + (zt - 0.28) / 2), p["steel"] if k % 2 == 0 else p["lead"], 0.02)
+        box((0.18, 1.08, 0.04), (x, 0.0, zt - 0.08), p["dark_steel"], 0.01)
+        box((0.07, 0.07, 0.08), (x, -0.38 if k % 2 else 0.38, zt - 0.02), p["copper"], 0.01)  # bus connectors
+    for y in (-0.38, 0.38):  # copper bus bars, and down to the rectifier
+        box((x1 - x0, 0.13, 0.05), ((x0 + x1) / 2, y, zt + 0.04), p["copper"], 0.01)
+    pipe_path([(x0, -0.38, zt + 0.02), (x0 - 0.22, -0.38, 0.62), (x0 - 0.35, -0.38, 0.35)], 0.045, p["copper"])
+    # the caustic header at the back, low; the chlorine header at the front
+    for y, z in ((0.85, 0.5), (-0.88, 0.6)):
+        rod((-0.75, y, z), (1.25, y, z), 0.08, p["pipe"])
         for k in range(5):
-            x = -0.89 + k * 0.444
-            rod((x, y * 0.72, z - 0.15), (x, y, z), 0.03, p["pipe"], 8)
+            x = -0.35 + k * 0.36
+            rod((x, y * 0.6, z), (x, y, z), 0.03, p["pipe"], 8)
     for x in (-1, 1):  # risers from the nozzles to the headers
-        pipe_path([(x, 1.55, NOZZLE_Z), (x, 1.2, NOZZLE_Z), (x, 1.2, 1.05), (x, 0.95, 1.05)], 0.08, p["pipe"])
-        pipe_path([(x, -1.55, NOZZLE_Z), (x, -1.2, NOZZLE_Z), (x, -1.2, 0.6), (x, -0.95, 0.6)], 0.08, p["pipe"])
+        pipe_path([(x, 1.35, NOZZLE_Z), (x, 1.05, NOZZLE_Z), (x * 0.75, 0.85, 0.5)], 0.08, p["pipe"])
+        pipe_path([(x, -1.35, NOZZLE_Z), (x, -1.1, NOZZLE_Z), (x * 0.75, -0.88, 0.6)], 0.08, p["pipe"])
     # sight glasses on the chlorine header, yellow-green when chlorine flows
-    for x in (-0.35, 0.35):
-        cyl(0.1, 0.06, (x, 0.95, 1.16), p["dark_steel"], vertices=20)
-        cyl(0.075, 0.3, (x, 0.95, 1.34), p["sight"], vertices=20)
-        cyl(0.1, 0.06, (x, 0.95, 1.52), p["dark_steel"], vertices=20)
+    for x in (0.2, 0.6, 1.0):
+        cyl(0.13, 0.06, (x, -0.88, 0.72), p["dark_steel"], vertices=20)
+        cyl(0.095, 0.4, (x, -0.88, 0.94), p["sight"], vertices=20)
+        cyl(0.13, 0.06, (x, -0.88, 1.16), p["dark_steel"], vertices=20)
         for a in range(3):
-            ang = 2 * math.pi * a / 3
-            rod((x + 0.09 * math.cos(ang), 0.95 + 0.09 * math.sin(ang), 1.16),
-                (x + 0.09 * math.cos(ang), 0.95 + 0.09 * math.sin(ang), 1.52), 0.012, p["steel"], 6)
-    # rectifier cabinet beside the bank, with its lamps
-    box((0.3, 0.5, 0.7), (-1.4, -0.95, 0.55), p["white"], 0.02)
-    for z in (0.7, 0.8):
-        box((0.02, 0.06, 0.04), (-1.25, -1.1, z), p["lamp_green"] if z < 0.75 else p["lamp_amber"], 0.005)
+            ang = 2 * math.pi * a / 3 + 0.5
+            rod((x + 0.115 * math.cos(ang), -0.88 + 0.115 * math.sin(ang), 0.72),
+                (x + 0.115 * math.cos(ang), -0.88 + 0.115 * math.sin(ang), 1.16), 0.014, p["steel"], 6)
+    # rectifier cabinet lying on the left, with its lamps
+    box((0.4, 0.95, 0.24), (-0.95, 0.0, 0.27), p["white"], 0.03)
+    for k in range(4):
+        box((0.34, 0.05, 0.02), (-0.95, 0.1 + k * 0.1, 0.39), p["dark_steel"], 0.004)
+    for x in (-1.04, -0.9):
+        box((0.06, 0.02, 0.05), (x, -0.48, 0.32), p["lamp_green"] if x < -1 else p["lamp_amber"], 0.005)
 
 
 # ---------------------------------------------------------------- air separator (3x5)
 
 def model_air_separator(m):
-    """Air separator: a tall frosted cold box (the distillation column inside
-    glows cold blue through its seams), the main air compressor and its
-    filter house at the front, adsorber vessels on the side."""
+    """Air separator: a stout frosted cold box at the front right (the
+    distillation column inside glows cold blue through its seams), the main air
+    compressor lying along the left, adsorber vessels and the louvred filter
+    house at the back."""
     p = m.p
     base(m, 3, 5)
     nozzles(m)
     # cold box: frosted panels, steel seams, a blue light strip and windows
-    cx, cy, w, h = 0.25, 0.95, 1.45, 4.0
-    box((w, w, h), (cx, cy, 0.2 + h / 2), p["frost"], 0.03)
+    cx, cy, w, d, h = 0.86, -0.85, 1.0, 1.7, 1.55
+    box((w, d, h), (cx, cy, 0.2 + h / 2), p["frost"], 0.05)
     for dx in (-w / 2, w / 2):
-        for dy in (-w / 2, w / 2):
-            box((0.08, 0.08, h + 0.02), (cx + dx, cy + dy, 0.2 + h / 2), p["steel"], 0.01)
-    for z in (1.0, 2.0, 3.0):
-        box((w + 0.03, w + 0.03, 0.05), (cx, cy, 0.2 + z), p["steel"], 0.01)
-    box((w + 0.05, w + 0.05, 0.2), (cx, cy, 0.2 + h - 0.35), p["paint"], 0.02)
-    box((0.08, 0.02, h - 0.6), (cx - 0.3, cy - w / 2 - 0.01, 0.2 + h / 2 - 0.1), p["cold_light"], 0.005)
-    for z in (0.7, 1.5, 2.5, 3.3):
-        box((0.3, 0.02, 0.16), (cx + 0.25, cy - w / 2 - 0.01, 0.2 + z), p["cold_light"], 0.005)
-    for z in (0.9, 2.1, 3.2):
-        box((0.02, 0.3, 0.14), (cx - w / 2 - 0.01, cy, 0.2 + z), p["cold_light"], 0.005)
-    box((w + 0.1, w + 0.1, 0.1), (cx, cy, 0.2 + h + 0.05), p["dark_steel"], 0.02)
-    cyl(0.08, 0.3, (cx + 0.3, cy + 0.3, 0.2 + h + 0.25), p["pipe"], vertices=16)  # vent
-    cyl(0.12, 0.06, (cx + 0.3, cy + 0.3, 0.2 + h + 0.42), p["steel"], vertices=16)
-    ladder(m, cx + w / 2 + 0.05, cy - 0.3, 0.3, h, facing=(1, 0))
-    # main air compressor: motor, casing, volute, along the front
-    cyl(0.32, 0.75, (-0.55, -1.25, 0.55), p["paint"], axis="y", vertices=32)  # motor
-    for k in range(6):
-        cyl(0.335, 0.03, (-0.55, -1.55 + k * 0.12, 0.55), p["dark_steel"], axis="y", vertices=32)
-    cyl(0.12, 0.25, (-0.55, -0.75, 0.55), p["steel"], axis="y", vertices=16)
-    cyl(0.42, 0.45, (-0.55, -0.4, 0.6), p["steel"], axis="y", vertices=40)  # casing
-    H["torus"](0.42, 0.08, (-0.55, -0.4, 0.6), p["steel"], rotation=(math.pi / 2, 0, 0))
-    box((0.7, 1.2, 0.2), (-0.55, -0.9, 0.26), p["dark_steel"], 0.02)  # skid
-    # filter house: louvred box feeding the compressor
-    box((0.9, 0.75, 1.1), (0.7, -1.55, 0.75), p["steel"], 0.03)
-    for k in range(6):
-        box((0.8, 0.03, 0.04), (0.7, -1.94, 0.35 + k * 0.15), p["dark_steel"], 0.005, rotation=(0.6, 0, 0))
-    box((0.98, 0.82, 0.06), (0.7, -1.55, 1.32), p["dark_steel"], 0.02)
-    pipe_path([(0.3, -1.55, 1.0), (-0.55, -1.55, 1.0), (-0.55, -0.4, 1.0), (-0.55, -0.4, 0.95)], 0.1, p["pipe"])
-    # air to the cold box, through the adsorbers
-    for y in (-0.05, 0.55):
-        cyl(0.22, 1.4, (-1.0, y, 0.9), p["steel"], vertices=32)
-        H["sphere"](0.22, (-1.0, y, 1.6), p["steel"], scale=(1, 1, 0.5))
-        cyl(0.225, 0.1, (-1.0, y, 1.1), p["paint"], vertices=32)
-    pipe_path([(-0.55, -0.2, 0.6), (-0.55, 0.25, 0.6), (-0.78, 0.25, 0.6)], 0.08, p["pipe"])
-    pipe_path([(-1.0, 0.25, 1.7), (-1.0, 0.25, 2.0), (cx - w / 2, 0.6, 2.0)], 0.07, p["pipe"])
+        for dy in (-d / 2, d / 2):
+            box((0.09, 0.09, h + 0.02), (cx + dx * 0.97, cy + dy * 0.98, 0.2 + h / 2), p["steel"], 0.015)
+    for z in (0.5, 1.0):
+        box((w + 0.03, d + 0.03, 0.05), (cx, cy, 0.2 + z), p["steel"], 0.01)
+    box((w + 0.05, d + 0.05, 0.16), (cx, cy, 0.2 + h - 0.14), p["paint"], 0.02)
+    front = cy - d / 2 - 0.02
+    box((0.09, 0.03, h - 0.45), (cx - 0.25, front, 0.2 + h / 2 - 0.12), p["cold_light"], 0.005)
+    for z in (0.25, 0.75, 1.2):
+        box((0.34, 0.03, 0.2), (cx + 0.18, front, 0.2 + z), p["cold_light"], 0.005)
+        for y in (-0.5, 0.0, 0.5):
+            box((0.03, 0.26, 0.16), (cx - w / 2 - 0.02, cy + y, 0.2 + z), p["cold_light"], 0.005)
+    box((w - 0.1, d - 0.1, 0.05), (cx, cy, 0.2 + h + 0.02), p["dark_steel"], 0.02)
+    for y in (-0.45, 0.35):  # column heads through the roof
+        cyl(0.26, 0.1, (cx + 0.1, cy + y, 0.2 + h + 0.07), p["paint"], vertices=36)
+        H["sphere"](0.22, (cx + 0.1, cy + y, 0.2 + h + 0.12), p["steel"], scale=(1, 1, 0.35))
+    ladder(m, cx + 0.3, front - 0.02, 0.3, h + 0.1, facing=(0, -1))
+    # main air compressor: motor, casing, volute, along the left
+    x = -0.48
+    cyl(0.3, 0.85, (x, -1.45, 0.52), p["paint"], axis="y", vertices=32)
+    for k in range(7):
+        cyl(0.315, 0.03, (x, -1.8 + k * 0.12, 0.52), p["dark_steel"], axis="y", vertices=32)
+    cyl(0.12, 0.3, (x, -0.9, 0.52), p["steel"], axis="y", vertices=16)
+    cyl(0.3, 0.42, (x + 0.05, -0.55, 0.52), p["steel"], axis="y", vertices=40)
+    H["torus"](0.29, 0.075, (x + 0.05, -0.55, 0.52), p["steel"], rotation=(math.pi / 2, 0, 0))
+    box((0.6, 1.6, 0.14), (x, -1.1, 0.26), p["dark_steel"], 0.02)  # skid
+    # filter house at the back right: a louvred box
+    box((0.9, 0.7, 0.62), (0.88, 1.2, 0.5), p["steel"], 0.03)
+    for k in range(4):
+        box((0.8, 0.03, 0.04), (0.88, 0.83, 0.32 + k * 0.13), p["dark_steel"], 0.005, rotation=(0.6, 0, 0))
+    box((0.98, 0.78, 0.06), (0.88, 1.2, 0.82), p["dark_steel"], 0.02)
+    cyl(0.26, 0.05, (0.88, 1.2, 0.86), p["black"], vertices=32)
+    # adsorbers in the middle, the air lines
+    for y in (0.35, 0.95):
+        cyl(0.24, 0.72, (-0.12, y, 0.56), p["steel"], vertices=32)
+        H["sphere"](0.24, (-0.12, y, 0.92), p["steel"], scale=(1, 1, 0.5))
+        cyl(0.25, 0.1, (-0.12, y, 0.7), p["paint"], vertices=32)
+        cyl(0.27, 0.08, (-0.12, y, 0.24), p["dark_steel"], vertices=32)
+    cyl(0.2, 1.1, (-0.95, 0.65, 0.34), p["frost"], axis="y", vertices=32)  # a lying liquid tank
+    for y in (0.1, 1.2):
+        H["sphere"](0.2, (-0.95, y, 0.34), p["steel"], scale=(1, 0.5, 1))
+    pipe_path([(x + 0.05, -0.3, 0.52), (x + 0.05, 0.3, 0.5), (-0.3, 0.35, 0.5)], 0.09, p["pipe"])
+    pipe_path([(0.45, 1.2, 0.6), (0.1, 0.95, 0.6)], 0.09, p["pipe"])
+    pipe_path([(-0.12, 0.35, 1.02), (0.3, 0.3, 1.02), (0.7, 0.2, 1.02), (0.7, -0.05, 1.02)], 0.07, p["pipe"])
+    pipe_path([(-0.75, 0.65, 0.34), (-0.3, 0.65, 0.34)], 0.06, p["white"])
     # oxygen out at the back, nitrogen at the front (insulated lines)
-    pipe_path([(0, 2.05, NOZZLE_Z), (0, 1.85, NOZZLE_Z), (0, 1.85, 0.9), (0, cy + w / 2, 0.9)], 0.09, p["white"])
-    pipe_path([(0, -2.05, NOZZLE_Z), (0, -1.0, NOZZLE_Z), (0.1, -1.0, 0.55), (0.1, cy - w / 2, 0.55)], 0.09, p["white"])
+    pipe_path([(0, 2.05, NOZZLE_Z), (0, 1.65, NOZZLE_Z), (0.3, 1.0, NOZZLE_Z), (0.36, -0.05, NOZZLE_Z)], 0.09, p["white"])
+    pipe_path([(0, -2.05, NOZZLE_Z), (0, -1.5, NOZZLE_Z), (0.4, -1.4, NOZZLE_Z)], 0.09, p["white"])
 
 
 # ---------------------------------------------------------------- arc furnace (3x3)
 
 def model_arc_furnace(m):
-    """Arc furnace: three graphite electrodes on arms from a mast hang over
-    an open crucible; the arc flickers violet between them. Gas mixer at the
-    back, transformer on the right, a fume hood (orange fumes in game)."""
+    """Arc furnace: a wide open crucible whose bath glows violet; three graphite
+    electrodes dip into it from arms on a mast at the front right, the arc
+    flickering between them. Transformer and fume stack on the right (orange
+    fumes in game), the gas mixer lying along the back."""
     p = m.p
     base(m, 3, 3)
     nozzles(m)
-    cx, cy = -0.1, -0.15
+    cx, cy = 0.12, -0.25
     # crucible shell on a cradle
-    box((1.9, 1.5, 0.2), (cx, cy, 0.3), p["dark_steel"], 0.03)
-    lathe([(0.62, 0.38), (0.86, 0.45), (0.95, 0.65), (0.95, 1.0), (0.9, 1.06)], (cx, cy, 0), p["refractory"])
-    cyl(0.97, 0.16, (cx, cy, 0.72), p["paint"], vertices=48)
-    H["torus"](0.9, 0.06, (cx, cy, 1.06), p["dark_steel"])
-    cyl(0.84, 0.04, (cx, cy, 0.98), p["arc_bath"], vertices=48, bevel=0)
+    box((1.6, 1.4, 0.12), (cx, cy, 0.25), p["dark_steel"], 0.03)
+    lathe([(0.55, 0.26), (0.74, 0.32), (0.82, 0.45), (0.82, 0.7), (0.78, 0.76)], (cx, cy, 0), p["refractory"])
+    cyl(0.84, 0.15, (cx, cy, 0.5), p["paint"], vertices=48)
+    H["torus"](0.78, 0.055, (cx, cy, 0.76), p["dark_steel"])
+    cyl(0.73, 0.04, (cx, cy, 0.7), p["arc_bath"], vertices=48, bevel=0)
     for k in range(8):  # cooling panels
         a = 2 * math.pi * k / 8 + 0.2
-        box((0.04, 0.2, 0.4), (cx + 0.96 * math.cos(a), cy + 0.96 * math.sin(a), 0.85), p["steel"], 0.01,
+        box((0.04, 0.2, 0.26), (cx + 0.83 * math.cos(a), cy + 0.83 * math.sin(a), 0.58), p["steel"], 0.01,
             rotation=(0, 0, a))
-    # mast at the back right with three arms
-    mx, my = 0.95, 0.95
-    box((0.3, 0.3, 2.7), (mx, my, 0.2 + 1.35), p["paint"], 0.03)
-    box((0.45, 0.45, 0.2), (mx, my, 0.3), p["dark_steel"], 0.02)
+    # mast at the front right with three arms fanned over the bath
+    mx, my = 1.2, -1.0
+    box((0.28, 0.28, 1.75), (mx, my, 0.2 + 0.87), p["paint"], 0.03)
+    box((0.42, 0.42, 0.16), (mx, my, 0.28), p["dark_steel"], 0.02)
+    box((0.34, 0.34, 0.1), (mx, my, 1.95), p["dark_steel"], 0.02)
     tips = []
     for k in range(3):
-        a = 2 * math.pi * k / 3 + math.pi / 2
-        ex, ey = cx + 0.36 * math.cos(a), cy + 0.36 * math.sin(a)
-        z = 2.05 + 0.18 * k
-        box((0.12, 0.12, 0.1), (mx, my, z), p["dark_steel"], 0.01)
-        rod((mx, my, z), (ex, ey, z), 0.06, p["steel"])
-        box((0.2, 0.2, 0.16), (ex, ey, z), p["dark_steel"], 0.02)  # clamp
-        cyl(0.1, z - 1.25, (ex, ey, 1.25 + (z - 1.25) / 2), p["graphite"], vertices=20)
-        cyl(0.102, 0.1, (ex, ey, 1.3), p["electrode_tip"], vertices=20)
-        tips.append((ex, ey, 1.25))
-        # flexible copper cables from the transformer
-        rod((1.15, 0.0 + 0.12 * k, 1.2), (mx - 0.05, my - 0.2 + 0.1 * k, z - 0.05), 0.03, p["copper"], 8)
-    # transformer on the right
-    box((0.55, 0.7, 0.85), (1.15, -0.05, 0.62), p["steel"], 0.03)
-    for k in range(5):  # cooling fins
-        box((0.62, 0.03, 0.6), (1.15, -0.35 + k * 0.15, 0.6), p["dark_steel"], 0.005)
+        a = 2 * math.pi * k / 3 - 0.6
+        ex, ey = cx + 0.32 * math.cos(a), cy + 0.02 + 0.32 * math.sin(a)
+        z = 1.1 if ex < cx - 0.1 else 1.26 if ey > cy else 1.36
+        rod((mx, my, z + 0.12), (ex, ey, z), 0.055, p["steel"])
+        box((0.18, 0.18, 0.12), (ex, ey, z), p["dark_steel"], 0.02)  # clamp
+        cyl(0.1, z + 0.08 - 0.84, (ex, ey, (z + 0.08 + 0.84) / 2), p["graphite"], vertices=20)
+        cyl(0.102, 0.1, (ex, ey, 0.89), p["electrode_tip"], vertices=20)
+        tips.append((ex, ey, 0.84))
+        # flexible copper cables from the transformer up the mast
+        pipe_path([(1.14, 0.42 + 0.1 * k, 0.72), (1.3, -0.3 + 0.05 * k, 1.0), (mx + 0.1, my + 0.1, z + 0.05)], 0.028, p["copper"])
+    # transformer on the right, its fins and insulators
+    box((0.5, 0.62, 0.42), (1.18, 0.55, 0.41), p["steel"], 0.03)
+    for k in range(5):
+        box((0.56, 0.03, 0.34), (1.18, 0.31 + k * 0.12, 0.4), p["dark_steel"], 0.005)
     for k in range(3):
-        cyl(0.05, 0.25, (1.15, -0.2 + 0.15 * k, 1.17), p["insulator"], vertices=12)
-    box((0.06, 0.04, 0.05), (1.15, -0.42, 0.9), p["lamp_amber"], 0.005)
-    # fume hood at the back left
-    pipe_path([(-1.0, 0.85, 1.25), (-1.0, 0.85, 2.0)], 0.2, p["steel"])
-    cone(0.45, 0.2, 0.3, (-0.85, 0.6, 1.25), p["dark_steel"])
-    cyl(0.24, 0.1, (-1.0, 0.85, 2.05), p["dark_steel"], vertices=24)
-    cyl(0.16, 0.02, (-1.0, 0.85, 2.1), p["black"], vertices=24, bevel=0)
-    # gas mixer at the back between the inlets, acid line to the front outlets
-    cyl(0.2, 1.4, (0.0, 1.2, 0.55), p["steel"], axis="x", vertices=24)
+        cyl(0.045, 0.12, (1.14, 0.42 + 0.1 * k, 0.67), p["insulator"], vertices=12)
+    box((0.06, 0.04, 0.05), (1.2, 0.22, 0.52), p["lamp_amber"], 0.005)
+    # fume stack: a hood over the crucible's right rim
+    cone(0.26, 0.17, 0.22, (1.12, -0.12, 0.85), p["dark_steel"])
+    cyl(0.15, 0.35, (1.12, -0.12, 1.08), p["steel"], vertices=24)
+    cyl(0.19, 0.08, (1.12, -0.12, 1.25), p["dark_steel"], vertices=24)
+    cyl(0.13, 0.02, (1.12, -0.12, 1.3), p["black"], vertices=24, bevel=0)
+    # gas mixer lying along the back, acid line to the front outlets
+    cyl(0.17, 1.3, (0.0, 0.98, 0.34), p["steel"], axis="x", vertices=24)
+    for x in (-0.45, 0.45):
+        cyl(0.185, 0.08, (x, 0.98, 0.34), p["paint"], axis="x", vertices=24)
     for x in (-1, 1):
-        pipe_path([(x, 1.15, NOZZLE_Z), (x * 0.7, 1.2, NOZZLE_Z + 0.25)], 0.07, p["pipe"])
-        pipe_path([(x, -1.15, NOZZLE_Z), (x, -1.15, 0.5), (x * 0.6, -0.95, 0.5)], 0.07, p["pipe"])
-    rod((0.0, 1.0, 0.55), (cx, cy + 0.7, 0.7), 0.07, p["pipe"])
-    arc(m, tips, (cx, cy, 1.0))
+        pipe_path([(x, 1.25, NOZZLE_Z), (x * 0.65, 0.98, 0.32)], 0.07, p["pipe"])
+        pipe_path([(x, -1.15, NOZZLE_Z), (x * 0.6, -0.95, 0.4)], 0.07, p["pipe"])
+    rod((0.0, 0.85, 0.36), (cx, cy + 0.75, 0.5), 0.07, p["pipe"])
+    arc(m, tips, (cx, cy, 0.72))
 
 
 def cone(r1, r2, depth, location, mat):
@@ -649,46 +669,50 @@ def arc(m, tips, bath, frames=8):
 # ---------------------------------------------------------------- oxygen converter (3x3)
 
 def model_oxygen_converter(m):
-    """Oxygen converter: a pear-shaped vessel held on trunnions between two
-    pedestals; an oxygen lance comes down from a gantry into the glowing
-    mouth, and sparks fly out while it blows."""
+    """Oxygen converter: a squat pear-shaped vessel held on trunnions between two
+    pedestals; an oxygen lance hangs from a crane post at the front right into
+    the glowing mouth, and sparks fly out while it blows."""
     p = m.p
     base(m, 3, 3)
     nozzles(m)
-    cx, cy = 0.0, -0.1
+    cx, cy = 0.28, -0.32
     # pedestals and bearings
-    for side in (-1, 1):
-        box((0.38, 0.7, 1.15), (side * 1.12, cy, 0.2 + 0.57), p["dark_steel"], 0.03)
-        cyl(0.2, 0.3, (side * 1.12, cy, 1.25), p["steel"], axis="x", vertices=24)
-        box((0.42, 0.74, 0.1), (side * 1.12, cy, 0.9), p["paint"], 0.02)
-    # trunnion ring and pins
-    ring(0.92, 0.8, 1.15, 1.37, (cx, cy, 0), p["paint"])
-    for side in (-1, 1):
-        cyl(0.12, 0.3, (side * 0.97, cy, 1.25), p["steel"], axis="x", vertices=20)
+    for x, w in ((cx - 0.9, 0.24), (cx + 0.95, 0.26)):
+        box((w, 0.62, 0.5), (x, cy, 0.2 + 0.25), p["dark_steel"], 0.03)
+        box((w + 0.04, 0.66, 0.08), (x, cy, 0.62), p["paint"], 0.02)
+        cyl(0.12, w + 0.02, (x, cy, 0.68), p["steel"], axis="x", vertices=24)
+    ring(0.8, 0.68, 0.6, 0.78, (cx, cy, 0), p["paint"])  # trunnion ring
     # the vessel: pear shape, mouth on top
-    profile = [(0.25, 0.42), (0.5, 0.5), (0.7, 0.68), (0.79, 0.95), (0.79, 1.4), (0.7, 1.65), (0.48, 1.95),
-               (0.36, 2.08), (0.36, 2.15), (0.3, 2.15), (0.3, 2.05)]
-    lathe(profile, (cx, cy, 0), p["dark_steel"])
-    for z in (0.95, 1.6):
-        cyl(0.8 if z < 1.5 else 0.72, 0.05, (cx, cy, z), p["steel"], vertices=40)
-    cyl(0.3, 0.04, (cx, cy, 2.06), p["hot_mouth"], vertices=32, bevel=0)
-    # gantry at the back carrying the lance carriage
-    for side in (-1, 1):
-        box((0.12, 0.12, 2.9), (side * 0.75, 0.95, 0.2 + 1.45), p["steel"], 0.015)
-        rod((side * 0.75, 0.95, 0.8), (side * 1.1, 0.95, 0.2), 0.03, p["dark_steel"], 8)
-    box((1.65, 0.16, 0.16), (0, 0.95, 3.1), p["paint"], 0.02)
-    box((0.3, 0.3, 0.5), (cx, 0.75, 2.85), p["dark_steel"], 0.03)  # carriage
-    rod((cx, 0.65, 2.85), (cx, cy, 2.85), 0.07, p["steel"])  # boom
-    cyl(0.055, 1.25, (cx, cy, 2.85 - 0.55), p["pipe"], vertices=16)  # lance down into the mouth
-    cyl(0.09, 0.12, (cx, cy, 2.85), p["dark_steel"], vertices=16)
-    pipe_path([(cx + 0.1, 0.75, 3.05), (0.55, 0.75, 3.25), (0.75, 0.9, 3.25)], 0.04, p["rubber"])  # oxygen hose
-    # oxygen and cooling water up the gantry from the back nozzles
+    lathe([(0.25, 0.2), (0.48, 0.24), (0.64, 0.38), (0.7, 0.56), (0.7, 0.82), (0.6, 1.0), (0.42, 1.18), (0.32, 1.27),
+           (0.32, 1.33), (0.26, 1.33), (0.26, 1.24)], (cx, cy, 0), p["dark_steel"])
+    for z, r in ((0.5, 0.71), (0.93, 0.66)):
+        cyl(r, 0.05, (cx, cy, z), p["steel"], vertices=40)
+    H["torus"](0.31, 0.035, (cx, cy, 1.33), p["paint"])
+    cyl(0.26, 0.04, (cx, cy, 1.25), p["hot_mouth"], vertices=32, bevel=0)
+    # crane post at the front right carrying the lance
+    gx, gy = 1.25, -1.12
+    box((0.22, 0.22, 1.7), (gx, gy, 0.2 + 0.85), p["paint"], 0.03)
+    box((0.36, 0.36, 0.14), (gx, gy, 0.27), p["dark_steel"], 0.02)
+    rod((gx, gy, 1.8), (cx, cy, 1.63), 0.07, p["steel"])  # boom
+    rod((gx, gy, 1.35), ((gx + cx) / 2, (gy + cy) / 2, 1.7), 0.035, p["dark_steel"], 8)
+    box((0.3, 0.3, 0.2), (gx, gy, 1.82), p["dark_steel"], 0.03)
+    cyl(0.055, 0.36, (cx, cy, 1.46), p["pipe"], vertices=16)  # the lance
+    cyl(0.1, 0.1, (cx, cy, 1.62), p["dark_steel"], vertices=16)
+    pipe_path([(gx + 0.13, gy + 0.1, 0.3), (gx + 0.15, gy + 0.12, 1.6), (0.9, -0.75, 1.58), (cx + 0.05, cy - 0.05, 1.62)], 0.035,
+              p["rubber"])  # oxygen hose
+    # oxygen receiver lying at the back, water lines in front
+    cyl(0.19, 1.2, (0.15, 0.88, 0.38), p["steel"], axis="x", vertices=28)
+    for x in (-0.45, 0.75):
+        H["sphere"](0.19, (x, 0.88, 0.38), p["steel"], scale=(0.5, 1, 1))
+    for x in (-0.15, 0.45):
+        cyl(0.205, 0.08, (x, 0.88, 0.38), p["paint"], axis="x", vertices=28)
     for x in (-1, 1):
-        pipe_path([(x, 1.15, NOZZLE_Z), (x * 0.75, 1.15, NOZZLE_Z), (x * 0.75, 1.1, 2.7)], 0.06, p["pipe"])
-        pipe_path([(x, -1.15, NOZZLE_Z), (x * 0.6, -1.15, NOZZLE_Z), (x * 0.6, -0.9, 0.45)], 0.06, p["pipe"])
-    # control pulpit lamp on the right pedestal
-    box((0.04, 0.08, 0.06), (1.32, cy - 0.2, 1.0), p["lamp_amber"], 0.005)
-    sparks(m, (cx, cy, 2.1))
+        pipe_path([(x, 1.2, NOZZLE_Z), (x * 0.6 + 0.15, 0.9, 0.36)], 0.07, p["pipe"])
+        pipe_path([(x, -1.15, NOZZLE_Z), (x * 0.45 + 0.2, -0.95, 0.4)], 0.07, p["pipe"])
+    box((0.4, 0.5, 0.14), (-0.96, 0.25, 0.27), p["steel"], 0.03)  # control desk
+    box((0.3, 0.14, 0.03), (-0.96, 0.12, 0.36), p["window_warm"], 0.005)
+    box((0.08, 0.04, 0.06), (cx + 0.95, cy - 0.33, 0.5), p["lamp_amber"], 0.005)
+    sparks(m, (cx, cy, 1.28))
 
 
 def sparks(m, mouth, frames=8, count=28):
@@ -700,13 +724,13 @@ def sparks(m, mouth, frames=8, count=28):
     rng = random.Random(5)
     shots = []
     for _ in range(count):
-        a = rng.uniform(0, 2 * math.pi)
-        speed = rng.uniform(0.8, 1.5)
-        shots.append((a, speed, rng.uniform(1.4, 2.4), rng.random(), rng.random() < 0.5))
+        a = rng.uniform(-2.0, 0.35)  # toward the front right: inside the box both ways
+        speed = rng.uniform(0.6, 1.2)
+        shots.append((a, speed, rng.uniform(1.0, 1.7), rng.random(), rng.random() < 0.5))
     mx, my, mz = mouth
     for f, g in enumerate(m.frame_groups("sparks")):
         with m.under(g):
-            H["sphere"](0.34, (mx, my, mz + 0.05), emitter("petro_mouth_flare_%d" % f, (1.0, 0.55, 0.15),
+            H["sphere"](0.28, (mx, my, mz + 0.05), emitter("petro_mouth_flare_%d" % f, (1.0, 0.55, 0.15),
                                                            0.3 + 0.12 * math.sin(2 * math.pi * f / frames)),
                         scale=(0.85, 0.85, 0.2))
             for a, speed, up, phase, bright in shots:
@@ -726,69 +750,72 @@ def sparks(m, mouth, frames=8, count=28):
 # ---------------------------------------------------------------- cooling tower (3x3)
 
 def model_cooling_tower(m):
-    """Forced-draft cooling tower: louvred cell over a water basin, the fan
-    turning in its stack on top (steam rises from it in game)."""
+    """Forced-draft cooling tower: a low louvred cell over a wide water basin,
+    the great fan turning in its flared stack on top (steam rises from it in
+    game)."""
     p = m.p
     base(m, 3, 3)
     nozzles(m)
+    cx, cy = 0.22, -0.22  # the cell stands to the front right
     # basin and cell
-    box((2.7, 2.7, 0.3), (0, 0, 0.32), p["concrete"], 0.03)
-    box((2.5, 2.5, 0.02), (0, 0, 0.47), p["water"], 0.0)
-    zb, zt = 0.45, 1.0  # low: the game draws height above the footprint
-    for dx in (-1.2, 1.2):
-        for dy in (-1.2, 1.2):
-            box((0.14, 0.14, zt - zb), (dx, dy, (zb + zt) / 2), p["dark_steel"], 0.015)
-    box((2.3, 2.3, zt - zb - 0.1), (0, 0, (zb + zt) / 2), p["dark_steel"], 0.02)  # fill behind the louvres
-    for k in range(4):  # louvres on all four faces
-        z = zb + 0.1 + k * 0.13
+    box((2.52, 2.52, 0.08), (0, 0, 0.19), p["concrete"], 0.03)
+    box((2.34, 2.34, 0.02), (0, 0, 0.235), p["water"], 0.0)
+    zb, zt, half = 0.22, 0.56, 0.98
+    for dx in (-half + 0.05, half - 0.05):
+        for dy in (-half + 0.05, half - 0.05):
+            box((0.14, 0.14, zt - zb), (cx + dx, cy + dy, (zb + zt) / 2), p["dark_steel"], 0.015)
+    box((2 * half - 0.16, 2 * half - 0.16, zt - zb), (cx, cy, (zb + zt) / 2), p["dark_steel"], 0.02)
+    for k in range(3):  # louvres on all four faces
+        z = zb + 0.07 + k * 0.1
         for a in range(4):
             ang = a * math.pi / 2
             c, s = math.cos(ang), math.sin(ang)
-            box((2.3, 0.04, 0.1), (1.17 * s, -1.17 * c, z), p["steel"], 0.005, rotation=(0.5, 0, ang))
-    # deck with a painted edge
-    box((2.75, 2.75, 0.1), (0, 0, zt + 0.05), p["steel"], 0.02)
-    box((2.8, 2.8, 0.12), (0, 0, zt - 0.06), p["paint"], 0.02)
-    for x in (-1.3, 1.3):  # handrails
-        rod((x, -1.3, zt + 0.25), (x, 1.3, zt + 0.25), 0.015, p["yellow"], 6)
-    for y in (-1.3, 1.3):
-        rod((-1.3, y, zt + 0.25), (1.3, y, zt + 0.25), 0.015, p["yellow"], 6)
-    for x in (-1.3, 1.3):
-        for y in (-1.3, 1.3):
-            rod((x, y, zt + 0.1), (x, y, zt + 0.25), 0.015, p["yellow"], 6)
+            r = half - 0.06
+            box((2 * half - 0.2, 0.04, 0.09), (cx + r * s, cy - r * c, z), p["steel"], 0.005, rotation=(0.5, 0, ang))
+    # deck with a painted edge, a handrail along the front
+    box((2 * half + 0.02, 2 * half + 0.02, 0.08), (cx, cy, zt + 0.03), p["steel"], 0.02)
+    box((2 * half + 0.06, 2 * half + 0.06, 0.08), (cx, cy, zt - 0.04), p["paint"], 0.02)
+    fy, fx = cy - half + 0.03, cx + half - 0.03
+    rod((cx - half + 0.5, fy, zt + 0.22), (fx, fy, zt + 0.22), 0.016, p["yellow"], 6)
+    rod((fx, fy, zt + 0.22), (fx, cy + 0.1, zt + 0.22), 0.016, p["yellow"], 6)
+    for k in range(4):
+        rod((cx - half + 0.5 + k * (2 * half - 0.53) / 3, fy, zt), (cx - half + 0.5 + k * (2 * half - 0.53) / 3, fy, zt + 0.22),
+            0.016, p["yellow"], 6)
     # fan stack: a flared shroud, dark inside
-    sz0, sz1 = zt + 0.1, zt + 0.5
-    lathe([(1.0, sz0), (0.95, sz0 + 0.08), (0.9, sz0 + 0.22), (0.92, sz1 - 0.08), (1.02, sz1)], (0, 0, 0),
+    sz0, sz1 = zt + 0.06, zt + 0.33
+    lathe([(0.86, sz0), (0.8, sz0 + 0.06), (0.76, sz0 + 0.14), (0.78, sz1 - 0.05), (0.84, sz1)], (cx, cy, 0),
           p["concrete"], cap_bottom=False)
-    lathe([(0.98, sz1), (0.86, sz1 - 0.06), (0.84, sz0 + 0.2), (0.84, sz0 + 0.05)], (0, 0, 0), p["dark_steel"],
+    lathe([(0.81, sz1), (0.72, sz1 - 0.05), (0.71, sz0 + 0.12), (0.71, sz0 + 0.02)], (cx, cy, 0), p["dark_steel"],
           cap_bottom=False)
-    cyl(0.85, 0.02, (0, 0, sz0 + 0.06), p["black"], vertices=48, bevel=0)
-    ring(1.04, 0.96, sz1 - 0.02, sz1 + 0.04, (0, 0, 0), p["paint"])
+    cyl(0.72, 0.02, (cx, cy, sz0 + 0.02), p["black"], vertices=48, bevel=0)
+    ring(0.86, 0.78, sz1 - 0.02, sz1 + 0.03, (cx, cy, 0), p["paint"])
     for k in range(4):  # fan support beams
         a = math.pi / 4 + k * math.pi / 2
-        rod((0, 0, sz0 + 0.12), (0.85 * math.cos(a), 0.85 * math.sin(a), sz0 + 0.12), 0.03, p["dark_steel"], 8)
-    cyl(0.12, 0.14, (0, 0, sz0 + 0.14), p["dark_steel"], vertices=20)  # gearbox
+        rod((cx, cy, sz0 + 0.07), (cx + 0.72 * math.cos(a), cy + 0.72 * math.sin(a), sz0 + 0.07), 0.03, p["dark_steel"], 8)
+    cyl(0.12, 0.1, (cx, cy, sz0 + 0.09), p["dark_steel"], vertices=20)  # gearbox
     # the fan: hub and four twisted blades
-    fan_z = sz0 + 0.27
-    fan = m.anim("fan", "color", 8, location=(0, 0, fan_z))
+    fan = m.anim("fan", "color", 8, location=(cx, cy, sz0 + 0.18))
     with m.under(fan):
-        cyl(0.13, 0.1, (0, 0, 0), p["steel"], vertices=24)
-        H["sphere"](0.09, (0, 0, 0.05), p["paint"], scale=(1, 1, 0.6))
+        cyl(0.13, 0.09, (0, 0, 0), p["steel"], vertices=24)
+        H["sphere"](0.09, (0, 0, 0.04), p["paint"], scale=(1, 1, 0.6))
         for k in range(4):
             a = k * math.pi / 2
-            box((0.68, 0.17, 0.02), (0.46 * math.cos(a), 0.46 * math.sin(a), 0), p["steel"], 0.008,
-                        rotation=(0.35, 0, a))
+            box((0.56, 0.17, 0.02), (0.39 * math.cos(a), 0.39 * math.sin(a), 0), p["steel"], 0.008,
+                rotation=(0.35, 0, a))
 
     def turn(f):
         fan.rotation_euler = (0, 0, -(math.pi / 2) * f / 8)
     m.anims["fan"]["set"] = turn
-    # motor beside the stack with its lamp
-    box((0.36, 0.3, 0.24), (1.05, -1.05, zt + 0.22), p["steel"], 0.03)
-    box((0.06, 0.02, 0.05), (1.05, -1.21, zt + 0.25), p["lamp_green"], 0.005)
-    box((0.06, 0.02, 0.05), (-1.1, -1.43, 0.8), p["lamp_amber"], 0.005)
-    # water and glycol risers from the nozzles to the spray header at the top
+    # pump beside the cell with its lamps
+    cyl(0.12, 0.5, (-0.98, -0.35, 0.31), p["paint"], axis="y", vertices=24)
+    cyl(0.135, 0.06, (-0.98, -0.15, 0.31), p["dark_steel"], axis="y", vertices=24)
+    box((0.06, 0.02, 0.05), (fx - 0.15, fy - 0.04, zt - 0.14), p["lamp_green"], 0.005)
+    box((0.06, 0.02, 0.05), (cx - half + 0.2, fy - 0.04, zt - 0.14), p["lamp_amber"], 0.005)
+    # water and glycol lines from the nozzles into the cell
     for x in (-1, 1):
-        pipe_path([(x, 1.55, NOZZLE_Z), (x, 1.42, NOZZLE_Z), (x, 1.42, zt - 0.15)], 0.08, p["pipe"])
-        pipe_path([(x, -1.55, NOZZLE_Z), (x, -1.42, NOZZLE_Z), (x, -1.42, 0.55)], 0.08, p["pipe"])
+        pipe_path([(x, 1.35, NOZZLE_Z), (x, 1.05, NOZZLE_Z), (x * 0.7 + 0.1, 0.7, 0.36)], 0.08, p["pipe"])
+        pipe_path([(x, -1.4, NOZZLE_Z), (x, -1.2, NOZZLE_Z)], 0.08, p["pipe"])
+    pipe_path([(-1.0, -1.05, NOZZLE_Z), (-0.98, -0.6, 0.31)], 0.07, p["pipe"])
 
 
 MODEL_BUILDERS = {
@@ -804,13 +831,13 @@ MODEL_BUILDERS = {
 # Where the vanilla steam (cooling tower) and the orange fumes (arc furnace)
 # rise from, model space; written to frames.json as screen positions per direction.
 EMITTERS = {
-    "cooling-tower": {"steam": (0.0, 0.0, 1.55)},
-    "arc-furnace": {"fumes": (-1.0, 0.85, 2.1)},
+    "cooling-tower": {"steam": (0.22, -0.22, 0.95)},
+    "arc-furnace": {"fumes": (1.12, -0.12, 1.32)},
     "gas-plant": {"flame": (1.55, 1.55, 4.75)},
     "steam-cracker": {"fire": (0.0, -0.7, 0.8)},
-    "oxygen-converter": {"mouth": (0.0, -0.1, 2.3)},
-    "air-separator": {"cold": (0.25, 0.95, 2.0)},
-    "chlor-alkali-cell": {"sight": (0.0, 0.95, 1.35)},
+    "oxygen-converter": {"mouth": (0.28, -0.32, 1.35)},
+    "air-separator": {"cold": (0.86, -0.85, 1.2)},
+    "chlor-alkali-cell": {"sight": (0.6, -0.88, 0.95)},
 }
 
 
@@ -916,7 +943,7 @@ def render_entity(name):
 
     def shoot(path, frame, render_pass, visible, holdout=(), samples=None):
         # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
-        family_kit.fit_meshes(root, every, size, originals)
+        family_kit.fit_meshes(root, every, size, originals, top_free=key in family_kit.FIT_TOP_FREE)
         (width, height), (sx, sy) = frame["frame"], frame["shift"]
         camera_data.ortho_scale = max(width, height) / 64
         camera.location = Vector((0, -30, 30)) + Vector((sx, 0, 0)) - up * sy

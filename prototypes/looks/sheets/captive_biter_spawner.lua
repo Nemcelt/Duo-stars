@@ -5,31 +5,31 @@ return {
     anims = {
       glow = {
         frames = 24,
-        height = 248,
+        height = 284,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0.046875, -0.265625},
+          north = {0.03125, 0.015625},
         },
-        width = 224,
+        width = 296,
       },
       mound = {
         frames = 24,
-        height = 252,
+        height = 272,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0.046875, -0.390625},
+          north = {0.03125, 0.015625},
         },
-        width = 212,
+        width = 284,
       },
     },
     body = {
-      height = 408,
+      height = 296,
       shift = {
-        north = {0, -0.9375},
+        north = {-0.015625, -0.078125},
       },
-      width = 292,
+      width = 296,
     },
     directions = {"north"},
     points = {
@@ -38,11 +38,11 @@ return {
       },
     },
     shadow = {
-      height = 348,
+      height = 320,
       shift = {
-        north = {1.359375, 0.28125},
+        north = {0.46875, 0.109375},
       },
-      width = 484,
+      width = 420,
     },
   },
 }

@@ -4,13 +4,13 @@ return {
   [1] = {
     parts = {
       body = {
-        frame = {260, 552},
+        frame = {236, 476},
         frame_count = 1,
-        height = 552,
+        height = 476,
         line_length = 1,
         passes = {"color", "glow"},
-        shift = {0, 0.21875},
-        width = 260,
+        shift = {0, 0.8125},
+        width = 236,
       },
       light = {
         frame = {216, 244},
@@ -58,22 +58,22 @@ return {
         width = 48,
       },
       shadow = {
-        frame = {428, 356},
+        frame = {304, 352},
         frame_count = 1,
-        height = 356,
+        height = 352,
         line_length = 1,
         passes = {"shadow"},
-        shift = {1.203125, 0.109375},
-        width = 428,
+        shift = {0.625, 0.140625},
+        width = 304,
       },
       turbine = {
-        frame = {56, 60},
+        frame = {64, 68},
         frame_count = 16,
-        height = 60,
+        height = 68,
         line_length = 8,
         passes = {"color"},
-        shift = {0, -1.0625},
-        width = 56,
+        shift = {0, -1.8125},
+        width = 64,
       },
     },
     points = {

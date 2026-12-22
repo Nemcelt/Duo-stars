@@ -30,8 +30,8 @@ KEY = "underground-belt"
 FRAME = 3  # tiles
 COLUMNS = ("north", "east", "south", "west")
 MOUTH = -0.12  # model y of the mouth (hood towards +y, the canonical north)
-HIGH, LOW = 0.38, 0.14  # roof height at the mouth and at the far end
-END = 0.48
+HIGH, LOW = 0.28, 0.03  # roof height at the mouth and at the far end: it dives into the ground
+END = 0.4
 
 
 def roof_z(y):
@@ -49,7 +49,7 @@ def build_hood(m, arrows=1, skirts=True):
     import bmesh
     for sx in (-1, 1):
         bm = bmesh.new()
-        outline = [(MOUTH, 0), (END, 0), (END, LOW - 0.02), (MOUTH, HIGH - 0.02)]
+        outline = [(MOUTH, 0), (END, 0), (END, LOW - 0.01), (MOUTH, HIGH - 0.02)]
         for x0, x1 in ((0.40, 0.49),):
             a = [bm.verts.new((sx * x0, y, z)) for y, z in outline]
             b = [bm.verts.new((sx * x1, y, z)) for y, z in outline]
@@ -61,7 +61,7 @@ def build_hood(m, arrows=1, skirts=True):
         tb.obj_from_bmesh(bm, "wall", p["frame"], 0.008)
         # painted panel on the outer face
         bm = bmesh.new()
-        inner = [(MOUTH + 0.06, 0.06), (END - 0.05, 0.06), (END - 0.05, LOW - 0.06), (MOUTH + 0.06, HIGH - 0.09)]
+        inner = [(MOUTH + 0.06, 0.05), (END - 0.17, 0.05), (END - 0.17, 0.09), (MOUTH + 0.06, HIGH - 0.09)]
         a = [bm.verts.new((sx * 0.49, y, z)) for y, z in inner]
         b = [bm.verts.new((sx * 0.5, y, z)) for y, z in inner]
         for i in range(4):
@@ -77,7 +77,7 @@ def build_hood(m, arrows=1, skirts=True):
         m.box((0.06, length + 0.04, 0.05), (sx * 0.465, mid_y, (HIGH + LOW) / 2 + 0.01), p["frame"], 0.01,
               rotation=tilt)
     # arrows on the roof: dark chevrons pointing along `arrows`
-    for c in (MOUTH + 0.2, MOUTH + 0.43):
+    for c in (MOUTH + 0.17, MOUTH + 0.37):
         for side in (-1, 1):
             # an arm from the apex back and outward, lying on the roof
             ax, ay = 0.0, c + arrows * 0.07
@@ -108,19 +108,19 @@ def build_hood(m, arrows=1, skirts=True):
     if t >= 2:  # bronze straps over the roof and down the walls, rivets on the lintel
         for k in (0.25, 0.7):
             yc = MOUTH + k * (END - MOUTH)
-            m.box((1.02, 0.05, 0.03), (0, yc, roof_z(yc) + 0.025), p["trim"], 0.008, rotation=tilt)
+            m.box((1.0, 0.05, 0.03), (0, yc, roof_z(yc) + 0.02), p["trim"], 0.008, rotation=tilt)
             for sx in (-1, 1):
-                m.box((0.03, 0.05, roof_z(yc)), (sx * 0.505, yc, roof_z(yc) / 2), p["trim"], 0.006)
+                m.box((0.03, 0.05, roof_z(yc)), (sx * 0.5, yc, roof_z(yc) / 2), p["trim"], 0.006)
         m.rivets((-0.4, MOUTH - 0.065, HIGH + 0.02), (0.4, MOUTH - 0.065, HIGH + 0.02), 7, (0, -1, 0), r=0.012)
     if t >= 3:  # sight ports on the walls, lamps on the lintel
         for sx in (-1, 1):
-            m.sight_port((sx * 0.5, MOUTH + 0.2, 0.2), r=0.045, facing=(sx, 0, 0))
+            m.sight_port((sx * 0.5, MOUTH + 0.14, 0.11), r=0.035, facing=(sx, 0, 0))
         for x in (-0.3, 0.3):
             m.cyl(0.03, 0.02, (x, MOUTH - 0.065, HIGH - 0.02), p["dark_steel"], axis="y", vertices=16)
             m.sphere(0.022, (x, MOUTH - 0.075, HIGH - 0.02), p["light"], scale=(1, 0.6, 1))
     if t >= 4:  # titanium armour on the walls, fins on the roof's low end
         for sx in (-1, 1):
-            m.box((0.02, 0.3, 0.13), (sx * 0.507, MOUTH + 0.42, 0.13), p["titanium"], 0.006)
+            m.box((0.02, 0.2, 0.08), (sx * 0.505, MOUTH + 0.26, 0.08), p["titanium"], 0.006)
         for k in range(4):
             x = -0.27 + 0.18 * k
             yc = END - 0.12
@@ -129,8 +129,8 @@ def build_hood(m, arrows=1, skirts=True):
         for sx in (-1, 1):
             m.box((0.02, length, 0.018), (sx * 0.43, mid_y, (HIGH + LOW) / 2 + 0.04), p["gold"], 0.004,
                   rotation=tilt)
-            m.conduits([[(sx * 0.51, MOUTH + 0.05, 0.08), (sx * 0.51, END - 0.06, 0.08)],
-                        [(sx * 0.51, MOUTH + 0.05, 0.08), (sx * 0.51, MOUTH + 0.05, HIGH - 0.1)]], r=0.014)
+            m.conduits([[(sx * 0.495, MOUTH + 0.05, 0.08), (sx * 0.495, END - 0.06, 0.08)],
+                        [(sx * 0.495, MOUTH + 0.05, 0.08), (sx * 0.495, MOUTH + 0.05, HIGH - 0.1)]], r=0.014)
         m.box((0.82, 0.015, 0.015), (0, MOUTH - 0.065, HIGH + 0.03), p["gold"], 0.003)
     if t >= 6:  # crystals on the roof, a cyan core over the mouth
         for sx in (-1, 1):

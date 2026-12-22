@@ -1,9 +1,8 @@
-"""Rocket turret (3x3, Gleba): an octagonal magazine bunker with loading
-hatches, a blast deflector at the back and two spore-filter pods in steel
-cages, and a head in 64 directions: a sensor yoke on a trunnion carrying two
-launcher pods of three tubes each, raised a little. The tubes sit at the
-prototype's projectile offsets (x 0.84, 0.97, 1.06 on each side); their
-mouths are sealed by living membranes the rockets punch through.
+"""Rocket turret (3x3, Gleba), after the base game's: a round fluted bunker
+open on a toothed ring, hoses and a green nutrient flask on its flanks, and a
+big painted dome in 64 directions, with one large red eye and two small ones
+at its brow and a launcher pod of three tubes hugging each shoulder. The
+mouths of the tubes are sealed by living membranes the rockets punch through.
 
 Tiers: 1 steel and amber; 2 bronze bands and rivets; 3 blue lights, a lit
 targeting eye ring and sight ports; 4 titanium armour on the pods and
@@ -17,11 +16,11 @@ import math
 from families import gun_turret as turret
 from families import kit
 
-PIVOT = 0.52  # top of the turntable ring
-SINK = 0.34
-POD_X = 0.95  # pod axis (tubes at 0.84, 0.95, 1.06)
-POD_Z = 0.32  # trunnion height above the pivot
-ELEVATION = math.radians(12)
+PIVOT = 0.34  # the ring the dome sits in
+SINK = 0.2
+POD_X = 0.74  # pod axis
+POD_Z = 0.22  # pod height above the pivot
+ELEVATION = math.radians(10)
 
 
 def mat(name, *args, **kw):
@@ -32,160 +31,119 @@ def membrane(m):
     return mat("fam_membrane", (0.52, 0.6, 0.26), 0.0, 0.35, noise=0.35, transmission=0.15)
 
 
-def octagon(r, depth, z, material, taper=None):
-    rot = (0, 0, math.pi / 8)
-    if taper:
-        return kit.H["cone"](r, r * taper, depth, (0, 0, z), material, rot, 8)
-    return kit.H["cylinder"](r, depth, (0, 0, z), material, rotation=rot, vertices=8, bevel=0.02)
-
-
-def face(m, k, size, apothem, z, material, slope=0.0, offset=0.0):
-    """A plate on face k of the octagon (0 front, counter-clockwise by 45 degrees)."""
-    a = k * math.pi / 4
-    c, s = math.cos(a), math.sin(a)
-    # face 0 looks south (-y); face k is turned by a about z
-    x, y = -(-s) * apothem, -c * apothem
-    x, y = x + c * offset, y + s * offset
-    m.box(size, (x, y, z), material, 0.01, rotation=(-slope, 0, a))
+def eye():
+    """The red eyes: dark in colour, bright in the glow pass."""
+    return mat("fam_rocket_eye", (0.4, 0.03, 0.02), 0.0, 0.1, glow=(1.0, 0.12, 0.06), cold=(0.45, 0.05, 0.04))
 
 
 # ---------------------------------------------------------------- the base
 
 def rocket_base(m):
     p, t = m.p, m.tier
-    octagon(1.28, 0.08, 0.04, p["dark_steel"])
-    octagon(1.18, 0.36, 0.26, p["frame"], taper=0.86)
-    octagon(1.04, 0.06, 0.47, p["dark_steel"])
-    r_mid = (1.18 + 1.18 * 0.86) / 2
-    apothem = r_mid * math.cos(math.pi / 8)
-    slope = math.atan2(1.18 * 0.14 * math.cos(math.pi / 8), 0.36)
-    for k in (1, 2, 6, 7):  # painted plates on the side and diagonal faces
-        face(m, k, (0.62, 0.03, 0.24), apothem + 0.005, 0.26, p["paint"], slope)
-    # front: two loading hatches, a hazard band over them
-    for sx in (-1, 1):
-        face(m, 0, (0.3, 0.04, 0.22), apothem + 0.01, 0.25, p["paint_dark"], slope, offset=sx * 0.2)
-        face(m, 0, (0.18, 0.05, 0.03), apothem + 0.03, 0.25, p["steel"], slope, offset=sx * 0.2)
-    face(m, 0, (0.74, 0.04, 0.04), apothem + 0.0, 0.4, p["hazard"], slope)
-    # rear: the blast deflector, slats leaning back
-    for k in range(5):
-        m.box((0.8, 0.03, 0.14), (0, 1.04 + 0.0, 0.14 + 0.06 * k), p["dark_steel"], 0.004,
-              rotation=(math.radians(-40), 0, 0))
-    for k in (3, 5):
-        face(m, k, (0.5, 0.03, 0.22), apothem + 0.005, 0.26, p["paint_dark"], slope)
-    # spore-filter pods in steel cages on the rear corners
-    skin = membrane(m)
-    for sx in (-1, 1):
-        x, y = sx * 0.6, 0.6
-        m.cyl(0.2, 0.05, (x, y, 0.52), p["frame"], vertices=24)
-        m.sphere(0.16, (x, y, 0.69), skin, scale=(1, 1, 1.15))
-        for k in range(4):
-            a = math.pi / 4 + k * math.pi / 2
-            m.rod((x + 0.18 * math.cos(a), y + 0.18 * math.sin(a), 0.52),
-                  (x + 0.17 * math.cos(a), y + 0.17 * math.sin(a), 0.86), 0.014, p["steel"], vertices=8)
-        m.torus(0.18, 0.016, (x, y, 0.7), p["trim"] if t >= 2 else p["steel"])
-        m.torus(0.17, 0.02, (x, y, 0.86), p["frame"])
-        m.cyl(0.05, 0.05, (x, y, 0.875), p["frame"], vertices=12)
-        m.rod((x, y - 0.1, 0.55), (x * 0.5, y * 0.3, 0.5), 0.022, p["rubber"], vertices=10)  # feed hose
-    # nutrient sight tube on the front right of the deck
-    fluid = mat("fam_nutrient", (0.25, 0.4, 0.06), 0.0, 0.2, glow=(0.75, 1.0, 0.25), cold=(0.36, 0.5, 0.1))
-    m.cyl(0.07, 0.06, (0.62, -0.62, 0.52), p["frame"], vertices=16)
-    m.cyl(0.045, 0.24, (0.62, -0.62, 0.66), fluid, vertices=16)
-    m.cyl(0.06, 0.03, (0.62, -0.62, 0.79), p["frame"], vertices=16)
-    # the ring the head turns on
-    m.cyl(0.52, 0.06, (0, 0, PIVOT - 0.03), p["dark_steel"], vertices=48)
-    m.torus(0.52, 0.022, (0, 0, PIVOT), p["trim"] if t >= 2 else p["steel"])
-    # tier equipment
+    m.cyl(1.24, 0.08, (0, 0, 0.04), p["dark_steel"], vertices=64)
+    m.cone(1.12, 0.92, 0.3, (0, 0, 0.21), p["frame"], vertices=64)
+    # the flutes: painted staves leaning in round the wall, dark ones between
+    for k in range(20):
+        a = 2 * math.pi * (k + 0.5) / 20
+        x, y = math.sin(a), -math.cos(a)
+        m.box((0.19, 0.1, 0.36), (x * 1.06, y * 1.06, 0.21), p["paint"] if k % 2 else p["paint_dark"], 0.035,
+              rotation=(-0.5, 0, a))
+        m.box((0.16, 0.18, 0.07), (x * 1.2, y * 1.2, 0.06), p["dark_steel"], 0.02, rotation=(0, 0, a))
+        if t >= 2:
+            m.sphere(0.03, (x * 1.19, y * 1.19, 0.11), p["bronze"])
+    # the toothed ring, open on a dark well
+    m.ring(0.96, 0.74, 0.32, 0.42, (0, 0, 0), p["frame"], n=64)
+    m.ring(0.78, 0.7, 0.3, 0.44, (0, 0, 0), p["dark_steel"], n=64)
+    m.cyl(0.72, 0.02, (0, 0, 0.3), p["black"], vertices=48, bevel=0)
+    for k in range(36):
+        a = 2 * math.pi * k / 36
+        m.box((0.035, 0.09, 0.04), (0.84 * math.sin(a), -0.84 * math.cos(a), 0.43), p["steel"], 0.006, rotation=(0, 0, a))
     if t >= 2:
-        for z in (0.14, 0.39):
-            for k in range(8):
-                r = 1.18 - 0.168 * (z - 0.08) / 0.36
-                face(m, k, (2 * r * math.sin(math.pi / 8) + 0.02, 0.03, 0.035), r * math.cos(math.pi / 8) + 0.012,
-                     z, p["trim"], slope)
-        for sx in (-1, 1):
-            m.rivets((sx * 0.3, -1.2, 0.085), (sx * 0.6, -1.2, 0.085), 3, (0, 0, 1))
+        m.torus(0.97, 0.022, (0, 0, 0.4), p["trim"])
+    # nutrient flask on the front right, hoses on the front left
+    fluid = mat("fam_nutrient", (0.25, 0.4, 0.06), 0.0, 0.2, glow=(0.2, 0.34, 0.05), cold=(0.36, 0.5, 0.1))
+    m.cyl(0.13, 0.26, (0.98, -0.78, 0.22), fluid, axis="x", vertices=28)
+    for x in (0.84, 1.12):
+        m.cyl(0.15, 0.06, (x, -0.78, 0.22), p["dark_steel"], axis="x", vertices=28)
+    for d in (0.0, 0.14):
+        m.pipe_path([(-1.0 - d * 0.5, -0.5 - d, 0.1), (-0.96 - d * 0.5, -0.55 - d, 0.34), (-0.78, -0.5 - d * 0.6, 0.42)], 0.05,
+                    p["rubber"])
+    m.box((0.34, 0.12, 0.2), (0, -1.14, 0.2), p["dark_steel"], 0.03)  # loading hatch
+    m.box((0.3, 0.03, 0.05), (0, -1.21, 0.26), p["hazard"], 0.008)
     if t >= 3:
-        m.status_lights([(0, -0.95, 0.5), (-0.55, -0.88, 0.5), (0.4, -0.88, 0.5)], r=0.03)
+        m.status_lights([(sx * 0.3, -0.93, 0.42) for sx in (-1, 1)], r=0.035)
+        m.sight_port((0, -1.21, 0.16), r=0.055)
     if t >= 4:
-        for k in (1, 7):
-            face(m, k, (0.42, 0.04, 0.14), apothem + 0.03, 0.26, p["titanium"], slope)
-        m.fins(-0.3, 0.3, 0.95, 0.5, 0.62, count=5, facing=(0, 1, 0))
+        for k in (3, 5, 14, 16):
+            a = 2 * math.pi * (k + 0.5) / 20
+            m.box((0.17, 0.03, 0.26), (1.11 * math.sin(a), -1.11 * math.cos(a), 0.22), p["titanium"], 0.01,
+                  rotation=(-0.5, 0, a))
     if t >= 5:
-        octagon(1.06, 0.03, 0.505, p["gold"])
-        m.conduits([[(sx * 0.6, 0.45, 0.53), (sx * 0.38, 0.3, 0.53)] for sx in (-1, 1)], r=0.025)
+        m.torus(0.76, 0.02, (0, 0, 0.445), p["gold"])
+        m.conduits([[(sx * 0.5, -1.1, 0.12), (sx * 0.42, -0.86, 0.42)] for sx in (-1, 1)], r=0.028)
     if t >= 6:
         for sx in (-1, 1):
-            m.crystals((sx * 0.85, -0.85, 0.1), count=3, size=0.22, seed=int(21 + sx))
+            m.crystals((sx * 1.14, -0.98 if sx < 0 else -1.05, 0.05), count=3, size=0.24, seed=int(21 + sx))
 
 
 # ---------------------------------------------------------------- the head
 
 def pod(m, sx):
-    """A launcher pod of three tubes on the side sx, pitched up."""
+    """A launcher pod of three tubes on the shoulder sx, pitched up a little."""
     p, t = m.p, m.tier
     group = m.empty(f"pod{sx}", m.turret["head"], location=(sx * POD_X, 0.0, POD_Z))
     group.rotation_euler = (ELEVATION, 0, 0)
     skin = membrane(m)
     with m.under(group):
-        # an open bundle of three tubes held by painted bulkheads
-        m.box((0.36, 0.9, 0.05), (0, 0.02, -0.15), p["dark_steel"], 0.015)  # keel
-        for y, material in ((-0.38, p["paint"]), (0.04, p["frame"]), (0.42, p["paint"])):
-            m.box((0.42, 0.09, 0.32), (0, y, 0), material, 0.025)
-        m.box((0.03, 0.86, 0.14), (sx * 0.2, 0.02, -0.06), p["paint"], 0.008)  # outer flank plate
-        for k, dx in enumerate((-0.11, 0.0, 0.11)):
-            x = sx * dx
-            m.cyl(0.056, 0.92, (x, 0.02, 0.02), p["steel"], axis="y", vertices=20)
-            m.cyl(0.06, 0.03, (x, 0.49, 0.02), p["trim"] if t >= 2 else p["dark_steel"], axis="y", vertices=20)
-            m.cyl(0.05, 0.02, (x, 0.5, 0.02), skin, axis="y", vertices=20, bevel=0)
-            m.cone(0.045, 0.06, 0.08, (x, -0.48, 0.02), p["dark_steel"], rotation=(math.pi / 2, 0, 0), vertices=16)
-        m.box((0.16, 0.24, 0.05), (0, -0.16, 0.12), p["dark_steel"], 0.01)  # loading lid on top
-        if t >= 2:
-            for y in (-0.38, 0.42):
-                m.box((0.44, 0.03, 0.34), (0, y, 0), p["trim"], 0.008)
-            m.rivets((sx * 0.22, -0.3, -0.06), (sx * 0.22, 0.36, -0.06), 4, (sx, 0, 0))
+        m.box((0.3, 0.56, 0.3), (0, 0.0, 0), p["frame"], 0.07)
+        m.box((0.32, 0.2, 0.32), (0, -0.06, 0.0), p["paint"], 0.07)
+        m.box((0.28, 0.06, 0.26), (0, -0.3, 0), p["dark_steel"], 0.03)
+        for x, z in ((-0.07, -0.07), (0.07, -0.07), (0.0, 0.07)):
+            m.cyl(0.072, 0.14, (x, 0.3, z), p["dark_steel"], axis="y", vertices=22)
+            m.cyl(0.078, 0.03, (x, 0.36, z), p["trim"] if t >= 2 else p["bronze"], axis="y", vertices=22)
+            m.cyl(0.055, 0.02, (x, 0.375, z), skin, axis="y", vertices=20, bevel=0)
         if t >= 4:
-            m.box((0.03, 0.62, 0.2), (sx * 0.225, 0.02, 0.0), p["titanium"], 0.01)
+            m.box((0.03, 0.36, 0.16), (sx * 0.155, 0.0, 0.0), p["titanium"], 0.01)
         if t >= 5:
-            m.box((0.44, 0.03, 0.05), (0, 0.42, 0.17), p["gold"], 0.006)
+            m.box((0.31, 0.03, 0.31), (0, 0.2, 0), p["gold"], 0.05)
 
 
 def rocket_head(m, head):
     p, t = m.p, m.tier
+    red = eye()
     with m.under(head):
-        m.cyl(0.46, 0.07, (0, 0, 0.035), p["dark_steel"], vertices=40)  # turntable
-        # the yoke: painted block, a frame plate on top, the trunnion through it
-        m.box((0.6, 0.68, 0.36), (0, -0.04, 0.24), p["paint"], 0.08)
-        m.box((0.46, 0.5, 0.04), (0, -0.06, 0.43), p["frame"], 0.015)
-        m.cyl(0.075, 2 * POD_X - 0.3, (0, 0, POD_Z), p["dark_steel"], axis="x", vertices=20)
+        m.cyl(0.66, 0.08, (0, 0, 0.03), p["dark_steel"], vertices=48)  # turntable
+        m.cyl(0.6, 0.07, (0, 0, 0.09), p["frame"], vertices=48)
+        # the dome: painted, a dark brow band in front, seams over the top
+        m.sphere(0.62, (0, -0.02, 0.12), p["paint"], scale=(1, 1, 0.82))
+        for k in range(3):
+            a = math.pi / 2 + (k - 1) * 0.62
+            m.pipe_path([(0.625 * math.cos(e) * math.cos(a), -0.02 + 0.625 * math.cos(e) * math.sin(a), 0.12 + 0.515 * math.sin(e))
+                         for e in [i * 0.3 for i in range(1, 10)]], 0.014, p["paint_dark"])
+        m.torus(0.625, 0.035, (0, -0.02, 0.15), p["trim"] if t >= 2 else p["dark_steel"])
+        # the face: a dark muzzle with the big eye, a small eye each side
+        m.box((0.6, 0.22, 0.2), (0, 0.52, 0.17), p["dark_steel"], 0.07)
+        m.cyl(0.13, 0.12, (0, 0.62, 0.19), p["frame"], axis="y", vertices=28)
+        m.sphere(0.105, (0, 0.67, 0.19), red, scale=(1, 0.7, 1))
         for sx in (-1, 1):
-            m.cyl(0.11, 0.06, (sx * 0.33, 0, POD_Z), p["frame"], axis="x", vertices=24)
-            m.cyl(0.09, 0.05, (sx * (POD_X - 0.23), 0, POD_Z), p["trim"] if t >= 2 else p["steel"], axis="x",
-                  vertices=20)
-        # targeting head: a dome with the eye, an antenna
-        m.sphere(0.14, (0, 0.2, 0.47), p["dark_steel"], scale=(1, 1, 0.8))
-        m.cyl(0.06, 0.04, (0, 0.33, 0.48), p["light"], axis="y", vertices=20)
-        m.rod((0.14, -0.28, 0.42), (0.14, -0.32, 0.72), 0.012, p["steel"], vertices=8)
-        m.sphere(0.025, (0.14, -0.32, 0.73), p["light"])
-        # cable loops to the pods
-        for sx in (-1, 1):
-            m.pipe_path([(sx * 0.22, -0.28, 0.3), (sx * 0.5, -0.36, 0.26), (sx * (POD_X - 0.12), -0.3, POD_Z - 0.05)],
-                        0.022, p["rubber"])
-        if t >= 2:
-            m.box((0.62, 0.7, 0.035), (0, -0.04, 0.14), p["trim"], 0.01)
-            m.rivets((-0.2, 0.31, 0.34), (0.2, 0.31, 0.34), 3, (0, 1, 0))
+            m.cyl(0.07, 0.1, (sx * 0.23, 0.6, 0.16), p["frame"], axis="y", vertices=20)
+            m.sphere(0.055, (sx * 0.23, 0.65, 0.16), red, scale=(1, 0.7, 1))
+            # shoulders the pods sit on, cable from the back
+            m.cyl(0.1, 0.24, (sx * 0.5, 0.0, 0.26), p["dark_steel"], axis="x", vertices=20)
+            m.pipe_path([(sx * 0.2, -0.5, 0.2), (sx * 0.42, -0.5, 0.18), (sx * 0.62, -0.32, 0.24)], 0.03, p["rubber"])
+        m.box((0.3, 0.14, 0.2), (0, -0.58, 0.18), p["frame"], 0.04)
+        m.cyl(0.13, 0.05, (0, -0.04, 0.63), p["frame"], vertices=24)  # crown hatch
         if t >= 3:
-            m.torus(0.07, 0.012, (0, 0.35, 0.48), p["trim"], rotation=(math.pi / 2, 0, 0))
-            m.status_lights([(sx * 0.15, -0.39, 0.3) for sx in (-1, 1)], r=0.028)
-            m.sight_port((0.31, -0.1, 0.25), r=0.045, facing=(1, 0, 0))
+            m.status_lights([(sx * 0.08, -0.66, 0.22) for sx in (-1, 1)], r=0.03)
+            m.cyl(0.07, 0.03, (0, -0.04, 0.66), p["window"], vertices=20)
         if t >= 4:
             for k in range(4):
-                m.box((0.4, 0.02, 0.2), (0, -0.4 - 0.04 * k, 0.24), p["frame"], 0.004)
+                m.box((0.24, 0.02, 0.16), (0, -0.64 - 0.02 * k, 0.17), p["titanium"], 0.004)
         if t >= 5:
-            m.box((0.62, 0.04, 0.035), (0, 0.3, 0.4), p["gold"], 0.008)
-            m.conduits([[(sx * 0.32, 0.0, POD_Z + 0.08), (sx * (POD_X - 0.25), 0.0, POD_Z + 0.08)] for sx in (-1, 1)],
-                       r=0.02)
+            m.torus(0.135, 0.018, (0, -0.04, 0.65), p["gold"])
+            m.conduits([[(sx * 0.33, -0.38, 0.47), (sx * 0.37, 0.0, 0.55), (sx * 0.33, 0.34, 0.48)] for sx in (-1, 1)], r=0.02)
         if t >= 6:
-            m.core((0, -0.46, 0.44), r=0.07)
-            m.crystals((0, -0.12, 0.43), count=3, size=0.14, seed=4)
+            m.core((0, -0.04, 0.67), r=0.08)
     for sx in (-1, 1):
         pod(m, sx)
 

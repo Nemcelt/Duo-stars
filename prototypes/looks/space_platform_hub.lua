@@ -7,6 +7,21 @@ local looks = require("prototypes.looks.kit")
 local power = require("prototypes.looks.boiler").power
 local bay = require("prototypes.looks.cargo_bay")
 
+-- Our openings stand elsewhere than the base game's (UPPER and LOWER in the
+-- model): the pods' hatches move with them, in tiles. Keep in step with it.
+local HATCH_SHIFT = {upper = {0.15, 1.35}, lower = {-0.2, 0.65}}
+
+--- Moves the pod hatches a giga hatch covers onto our opening.
+local function move_hatches(parameters, giga_hatch, shift)
+  for _, covered in pairs(giga_hatch.covered_hatches or {}) do  -- counted from 0
+    local hatch = parameters.hatch_definitions[covered + 1]
+    local offset = hatch and hatch.offset
+    if offset then
+      hatch.offset = {(offset.x or offset[1]) + shift[1], (offset.y or offset[2]) + shift[2]}
+    end
+  end
+end
+
 --- Pictures, connections and giga hatches of a cargo station.
 --- hatches: {[giga hatch index] = "upper" | "lower"}
 local function station(proto, tier, sheet, key, hatches)
@@ -34,6 +49,7 @@ local function station(proto, tier, sheet, key, hatches)
   for index, name in pairs(hatches) do
     local hatch = giga[index]
     if hatch and parts[name .. "-doors"] then
+      move_hatches(proto.cargo_station_parameters, hatch, HATCH_SHIFT[name])
       local frames = parts[name .. "-doors"].frame_count
       hatch.hatch_graphics_back = {layers = {
         looks.part(key, tier, sheet, name .. "-doors", nil, {run_mode = "forward"}),

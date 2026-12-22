@@ -1,13 +1,13 @@
 """Space platform hub (8x8, no tiers), and the cargo station shared with the
 cargo landing pad (cargo_landing_pad.py): `station(m, kind)`.
 
-The station stands inside the connection rim (cargo_bay.py). Receiving
-silo (the upper giga hatch, north-east, where the vanilla pods land): a
-raised round collar whose doors slide apart. The hub adds the sending pit
-(the lower giga hatch, south-west, where pods rise), a command bridge with
-lit windows (blinking: the cockpit animation), a big dish and solar wings;
-the pad has a concrete deck, a ventilation fan turning in place of the pit
-and a drone door on its roof block.
+After the base game's: a great white dome (the receiving silo, north-east,
+where the pods land), banded amber and blue, whose two halves telescope into
+its collar; a big dish beside it, blocky towers at the north-west and consoles
+round the south, tied together by ribbed hoses. The hub adds the amber sending
+pit (south-west, where pods rise) and a command bridge with lit windows
+(blinking: the cockpit animation); the pad has a concrete deck, a ventilation
+fan turning in place of the pit and a drone door on its roof block.
 
 Parts (FAMILY["render"]):
   floor            the deck plate (lower-object-above-shadow)
@@ -33,8 +33,8 @@ COCKPIT = 9
 FAN = 32
 FAN_BLADES = 8
 DRONE = 7
-UPPER = (1.25, 2.0, 1.2, 1.12)  # receiving silo: x, y, rim height, radius
-LOWER = (-1.4, -0.75, 0.3, 1.15)  # sending pit (hub)
+UPPER = (1.4, 1.35, 0.5, 1.55)  # receiving silo: x, y, rim height, radius
+LOWER = (-1.6, -1.4, 0.3, 1.15)  # sending pit (hub)
 DRONE_AT = (-2.1, 1.9, 0.9)  # drone door (pad): screen (-2.1, -2.8)
 
 
@@ -55,37 +55,75 @@ def silo(m, x, y, z, r):
     return cargo_bay.round_opening(m, x, y, z, r, z - 0.1, p["paint"])
 
 
-def door_housings(m, x, y, z, r, width=1.2):
-    """Housings either side of a round hatch: its sliding doors go under them."""
-    p = m.p
-    for sx in (-1, 1):
-        cx = x + sx * (r + width / 2 - 0.02)
-        m.box((width, 2 * r + 0.3, 0.26), (cx, y, z + 0.06), p["frame"], 0.04)
-        m.box((width - 0.12, 2 * r + 0.1, 0.03), (cx, y, z + 0.2), p["paint"], 0.01)
-        m.box((0.08, 2 * r + 0.1, 0.035), (x + sx * (r + 0.06), y, z + 0.2), p["hazard"], 0.006)
-        for k in range(3):
-            m.box((width - 0.3, 0.05, 0.03), (cx, y - 0.5 + k * 0.5, z + 0.22), p["dark_steel"], 0.005)
-        if z > 0.5:  # raised: legs down to the deck
-            for sy in (-1, 1):
-                m.box((0.12, 0.12, z), (cx + sx * (width / 2 - 0.1), y + sy * r, z / 2), p["steel"], 0.01)
+DOME = 1.0  # height of the closed dome over its collar
 
 
-def deck_markings(m, hub):
-    """Painted guide lines, hazard bands and some clutter on the deck."""
+def half_dome(m, x, y, z, r, s, open_, e0, e1, h, material):
+    """The band e0..e1 (elevations) of the dome's half on side s (-1 west, 1
+    east), telescoped into the collar by open_ (0 closed, 1 open)."""
+    import bmesh
+    import bpy
+    n, rows = 28, 8
+    mesh = bpy.data.meshes.new("half_dome")
+    bm = bmesh.new()
+    grid = []
+    for i in range(rows + 1):
+        e = e0 + (e1 - e0) * i / rows
+        row = []
+        for k in range(n + 1):
+            a = -math.pi / 2 + math.pi * k / n
+            px, py = r * math.cos(e) * math.cos(a), r * math.cos(e) * math.sin(a)
+            edge = math.sqrt(max(0.0, r * r - py * py)) * 0.94 * open_  # the collar side it folds against
+            px = max(px, 0.012) if open_ < 0.02 else edge + (px * (1 - 0.94 * open_))
+            row.append(bm.verts.new((s * px, py, h * math.sin(e) * (1 - 0.8 * open_))))
+        grid.append(row)
+    for lower, upper in zip(grid, grid[1:]):
+        for k in range(n):
+            bm.faces.new((lower[k], lower[k + 1], upper[k + 1], upper[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(f.normal.z for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("half_dome", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = (x, y, z)
+    return boiler.kit().H["finish"](obj, material, 0, smooth=True)
+
+
+def dome_doors(m, name, x, y, z, r, frames):
+    """The receiving silo's doors: a dome in two halves (frame 0 closed)."""
     p = m.p
-    paint = cargo_bay.mat("st_line", (0.85, 0.62, 0.12), 0.0, 0.7, noise=0.3)
-    for x0, y0, x1, y1 in ((-3.5, -1.95, 3.5, -1.95), (0.0, -1.95, 0.0, 0.6), (-3.5, 0.8, -0.4, 0.8)):
-        w = abs(x1 - x0) or 0.06
-        d = abs(y1 - y0) or 0.06
-        m.box((w, d, 0.006), ((x0 + x1) / 2, (y0 + y1) / 2, 0.143), paint, 0.0)
-    rnd = random.Random(11 if hub else 12)
-    for k in range(5):  # barrels and small crates by the south machinery
-        x, y = 0.4 + k * 0.42, -1.55 + rnd.uniform(-0.08, 0.08)
-        if k % 2:
-            m.cyl(0.15, 0.36, (x, y, 0.32), (p["paint"], p["frame"])[k % 2], vertices=20)
-            m.torus(0.15, 0.015, (x, y, 0.4), p["dark_steel"])
-        else:
-            m.box((0.34, 0.32, 0.3), (x, y, 0.29), p["paint_dark"], 0.02)
+    white, blue = cargo_bay.white_hull(), cargo_bay.space_blue()
+    grp = m.empty(name)
+    groups = [m.empty(f"{name}-{f}", grp) for f in range(frames)]
+    for f, g in enumerate(groups):
+        t = 0.5 - 0.5 * math.cos(math.pi * f / (frames - 1))
+        with m.under(g):
+            for s in (-1, 1):
+                for e0, e1, material in ((0.0, 0.2, white), (0.2, 0.36, p["paint"]), (0.36, 0.44, blue),
+                                         (0.44, 1.38, white), (1.38, math.pi / 2, p["dark_steel"])):
+                    half_dome(m, x, y, z, r, s, t, e0, e1, DOME, material)
+                if t < 0.02:  # panel seams, and the split between the halves
+                    for a in (-1.2, -0.6, 0.0, 0.6, 1.2):
+                        m.pipe_path([(x + s * r * math.cos(e) * math.cos(a), y + r * math.cos(e) * math.sin(a),
+                                      z + DOME * math.sin(e)) for e in [0.05 + 0.19 * k for k in range(8)]], 0.012, p["frame"])
+            if t < 0.02:
+                m.pipe_path([(x, y + r * math.cos(e), z + DOME * math.sin(e) + 0.005)
+                             for e in [0.05 + math.pi * k / 18 for k in range(18)]], 0.03, p["dark_steel"])
+    return groups
+
+
+def pit_doors(m, name, x, y, z, r, frames):
+    return cargo_bay.sliding_doors(m, name, x, y, z, r, frames)
+
+
+def block(m, x, y, w, d, h, material, top=None):
+    """A machine block with a dark foot and roof edge."""
+    p = m.p
+    m.box((w + 0.06, d + 0.06, 0.12), (x, y, 0.18), p["dark_steel"], 0.02)
+    m.box((w, d, h - 0.12), (x, y, 0.12 + (h - 0.12) / 2), material, 0.06)
+    m.box((w - 0.16, d - 0.16, 0.05), (x, y, h + 0.01), top or p["dark_steel"], 0.02)
 
 
 def station(m, kind):
@@ -100,33 +138,37 @@ def station(m, kind):
             m.box((7.4, 0.02, 0.01), (0, k, 0.085), p["black"], 0.002)
     m.box((7.3, 7.3, 0.08), (0, 0, 0.1), p["frame"], 0.03)
 
-    # receiving silo
+    white, blue, copper = cargo_bay.white_hull(), cargo_bay.space_blue(), p["copper"]
+    lamp = cargo_bay.lamp_material()
+    window = mat("hub_window", (0.08, 0.12, 0.16), 0.3, 0.1)
+    # receiving silo under its dome
     ux, uy, uz, ur = UPPER
     g["upper-lip"] = silo(m, ux, uy, uz, ur)
-    g["upper-doors"] = cargo_bay.sliding_doors(m, "upper", ux, uy, uz + 0.04, ur, HATCH_FRAMES)
-    door_housings(m, ux, uy, uz, ur)
+    g["upper-doors"] = dome_doors(m, "upper", ux, uy, uz + 0.05, ur, HATCH_FRAMES)
     if hub:  # sending pit
         lx, ly, lz, lr = LOWER
         m.cyl(lr + 0.32, lz, (lx, ly, lz / 2), p["frame"], vertices=64)
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            m.box((0.12, 0.3, 0.1), (lx + (lr + 0.27) * math.cos(a), ly + (lr + 0.27) * math.sin(a), lz), white, 0.02,
+                  rotation=(0, 0, a))
         g["lower-lip"] = cargo_bay.round_opening(m, lx, ly, lz, lr, 0.9, p["paint"])
-        g["lower-doors"] = cargo_bay.sliding_doors(m, "lower", lx, ly, lz + 0.03, lr, HATCH_FRAMES)
-        door_housings(m, lx, ly, lz, lr)
+        g["lower-doors"] = pit_doors(m, "lower", lx, ly, lz + 0.03, lr, HATCH_FRAMES)
     # north-west block: command bridge (hub) or drone hangar (pad)
-    bx, by = -2.35, 2.2
+    bx, by = -2.35, 1.95
     if hub:
-        m.box((2.2, 2.4, 1.35), (bx, by, 0.75), p["frame"], 0.05)
-        m.box((2.26, 2.46, 0.08), (bx, by, 1.44), p["dark_steel"], 0.02)
-        m.box((1.7, 1.6, 0.5), (bx + 0.1, by + 0.15, 1.7), p["paint"], 0.06)  # bridge cabin
-        m.box((1.72, 1.62, 0.06), (bx + 0.1, by + 0.15, 1.98), p["frame"], 0.02)
-        window = mat("hub_window", (0.08, 0.12, 0.16), 0.3, 0.1)
-        m.box((1.5, 0.04, 0.2), (bx + 0.1, by - 0.66, 1.72), window, 0.01)  # windscreen band
-        m.box((0.04, 1.2, 0.18), (bx + 0.96, by + 0.15, 1.72), window, 0.01)
-        m.cyl(0.03, 0.9, (bx - 0.4, by + 0.6, 2.4), p["steel"], vertices=8)  # antennas
-        m.cyl(0.02, 0.6, (bx - 0.2, by + 0.7, 2.25), p["steel"], vertices=8)
-        m.sphere(0.04, (bx - 0.4, by + 0.6, 2.86), cargo_bay.lamp_material())
-        for k in range(5):  # front windows of the lower block
-            m.box((0.28, 0.04, 0.22), (bx - 0.8 + k * 0.4, by - 1.22, 0.85), window, 0.01)
-        # the lit windows (glow frames)
+        block(m, bx, by, 2.1, 1.9, 0.95, white, blue)
+        m.box((2.12, 0.05, 0.16), (bx, by - 0.94, 0.68), blue, 0.01)
+        m.box((2.12, 0.05, 0.07), (bx, by - 0.945, 0.54), p["paint"], 0.01)
+        block_y = by - 0.4  # the bridge cabin, forward on the block so its roof stays in the box
+        m.box((1.6, 0.95, 0.6), (bx, block_y, 1.25), white, 0.1)
+        m.box((1.45, 0.8, 0.06), (bx, block_y, 1.56), blue, 0.03)
+        m.box((1.4, 0.05, 0.22), (bx, block_y - 0.47, 1.3), window, 0.01)
+        m.box((0.05, 0.7, 0.2), (bx + 0.79, block_y, 1.3), window, 0.01)
+        for k in range(5):
+            m.box((0.28, 0.05, 0.2), (bx - 0.8 + k * 0.4, by - 0.955, 0.33), window, 0.01)
+        m.cyl(0.03, 0.6, (bx - 0.5, block_y, 1.85), p["steel"], vertices=8)
+        m.sphere(0.045, (bx - 0.5, block_y, 2.16), lamp)
         m.anim("cockpit", "glow", COCKPIT)
         groups = m.frame_groups("cockpit")
         lit = boiler.kit().emitter("hub_lit", (0.55, 0.85, 1.0), 2.5)
@@ -136,19 +178,18 @@ def station(m, kind):
             with m.under(grp):
                 for k in range(6):
                     if rnd.random() < 0.75:
-                        m.box((0.2, 0.02, 0.14), (bx - 0.5 + k * 0.24, by - 0.69, 1.72), lit, 0)
+                        m.box((0.18, 0.02, 0.15), (bx - 0.56 + k * 0.225, block_y - 0.505, 1.3), lit, 0)
                 for k in range(5):
                     if rnd.random() < 0.6:
-                        m.box((0.24, 0.02, 0.17), (bx - 0.8 + k * 0.4, by - 1.25, 0.85), warm, 0)
-                for k in range(4):
+                        m.box((0.24, 0.02, 0.15), (bx - 0.8 + k * 0.4, by - 0.99, 0.33), warm, 0)
+                for k in range(3):
                     if rnd.random() < 0.7:
-                        m.box((0.02, 0.22, 0.13), (bx + 0.99, by - 0.25 + k * 0.27, 1.72), lit, 0)
+                        m.box((0.02, 0.18, 0.14), (bx + 0.825, block_y - 0.22 + k * 0.22, 1.3), lit, 0)
         g["cockpit"] = groups
     else:
-        m.box((2.2, 2.4, 0.82), (bx, by, 0.5), p["frame"], 0.05)
-        m.box((2.26, 2.46, 0.08), (bx, by, 0.9), p["dark_steel"], 0.02)
-        for k in range(9):
-            m.box((0.1, 0.04, 0.5), (bx - 0.95 + k * 0.24, by - 1.22, 0.45), p["paint"], 0.01)
+        block(m, bx, by, 2.1, 1.9, 0.9, p["frame"], p["dark_steel"])
+        for k in range(8):
+            m.box((0.12, 0.05, 0.5), (bx - 0.88 + k * 0.25, by - 0.95, 0.5), p["paint"], 0.015)
         dx, dy, dz = DRONE_AT
         m.box((0.75, 0.6, 0.06), (dx, dy, dz + 0.02), p["dark_steel"], 0.01)
         m.box((0.6, 0.45, 0.03), (dx, dy, dz + 0.04), mat("cb_shaft", (0.04, 0.04, 0.05), 0.4, 0.6), 0.004)
@@ -161,64 +202,68 @@ def station(m, kind):
                 for s in (-1, 1):
                     m.box((0.3 * (1 - t) + 0.02, 0.46, 0.04), (dx + s * (0.3 - 0.15 * (1 - t)), dy, dz + 0.08),
                           p["paint"], 0.008)
-        m.box((0.5, 0.5, 0.3), (bx + 0.6, by + 0.5, 1.05), p["dark_steel"], 0.03)  # roof plant
-        for k in range(4):
-            m.box((0.46, 0.03, 0.18), (bx + 0.6, by + 0.32 + k * 0.12, 1.25), p["white"], 0.004)
-        m.cyl(0.03, 0.7, (bx - 0.6, by + 0.7, 1.25), p["steel"], vertices=8)
-        m.sphere(0.04, (bx - 0.6, by + 0.7, 1.62), cargo_bay.lamp_material())
+        for k in range(4):  # lying bottles beside the door
+            m.cyl(0.13, 0.7, (-3.15, 1.35 + k * 0.32, 1.02), copper if k % 2 else white, axis="x", vertices=24)
 
-    # east: dish (hub) or landing beacon mast (pad)
-    ex, ey = 2.65, -0.55
-    m.cyl(0.4, 0.3, (ex, ey, 0.25), p["frame"], vertices=32)
-    m.cyl(0.08, 0.7, (ex, ey, 0.7), p["steel"], vertices=16)
-    if hub:
-        m.cone(0.75, 0.15, 0.22, (ex, ey - 0.05, 1.2), p["white"], rotation=(math.radians(-55), 0, 0), vertices=40)
-        m.torus(0.74, 0.03, (ex, ey - 0.15, 1.27), p["trim"], rotation=(math.radians(-55), 0, 0))
-        m.rod((ex, ey - 0.1, 1.2), (ex, ey - 0.55, 1.55), 0.02, p["steel"])
-        m.sphere(0.05, (ex, ey - 0.55, 1.55), p["paint"])
-        for sx in (-1, 1):  # solar wings on the south-east
-            m.box((1.1, 0.7, 0.03), (2.3 + sx * 0.6, -2.65, 0.55), mat("hub_solar", (0.05, 0.09, 0.22), 0.6, 0.2),
-                  0.008, rotation=(0.3, 0, 0))
-            m.box((1.14, 0.74, 0.02), (2.3 + sx * 0.6, -2.65, 0.53), p["steel"], 0.006, rotation=(0.3, 0, 0))
-        m.cyl(0.05, 0.5, (2.3, -2.65, 0.3), p["steel"], vertices=8)
-    else:
-        m.cyl(0.05, 0.9, (ex, ey, 1.4), p["steel"], vertices=12)
-        m.sphere(0.09, (ex, ey, 1.9), cargo_bay.lamp_material())
-        for k in range(6):  # landing lights around the receiving silo
-            a = 2 * math.pi * k / 6
-            m.cyl(0.07, 0.08, (ux + 1.75 * math.cos(a), uy + 1.75 * math.sin(a), 0.16), cargo_bay.lamp_material(),
-                  vertices=12)
+    # the big dish, beside the dome
+    ex, ey = 2.75, -1.05
+    m.cyl(0.42, 0.35, (ex, ey, 0.28), white, vertices=36)
+    m.cyl(0.44, 0.08, (ex, ey, 0.4), p["paint"], vertices=36)
+    m.cyl(0.12, 0.5, (ex, ey, 0.65), p["steel"], vertices=20)
+    tilt = (math.radians(38), math.radians(-14), 0)
+    root = m.empty("dish", location=(ex - 0.02, ey - 0.12, 1.0))
+    root.rotation_euler = tilt
+    with m.under(root):
+        profile = [(0.12, 0.0), (0.4, 0.05), (0.66, 0.15), (0.88, 0.3), (0.9, 0.33), (0.84, 0.31), (0.62, 0.19),
+                   (0.38, 0.09), (0.02, 0.05)]
+        m.lathe(profile, (0, 0, 0), white, n=48)
+        m.torus(0.89, 0.028, (0, 0, 0.32), p["frame"])
+        for k in range(3):
+            a = math.pi / 2 + 2 * math.pi * k / 3
+            m.rod((0.7 * math.cos(a), 0.7 * math.sin(a), 0.22), (0, 0, 0.72), 0.018, p["steel"], 8)
+        m.cyl(0.07, 0.12, (0, 0, 0.72), p["dark_steel"], vertices=16)
 
-    deck_markings(m, hub)
-    # south strip: sorting machinery
-    for k in range(6):
-        x = -3.0 + k * 1.2
-        if not hub or x > -0.2:
-            m.box((1.0, 0.9, 0.55), (x, -3.05, 0.38), p["frame"], 0.04)
-            m.box((0.8, 0.04, 0.3), (x, -3.51, 0.4), p["paint"], 0.01)
-            m.rivets((x - 0.42, -3.52, 0.6), (x + 0.42, -3.52, 0.6), 6, (0, -1, 0), p["steel"], r=0.015)
-            m.cyl(0.14, 0.12, (x + 0.2, -2.9, 0.7), p["dark_steel"], vertices=16)
-    m.rod((-3.5, -2.45, 0.3), (3.5, -2.45, 0.3), 0.08, p["pipe"])
-    m.status_lights([(3.2, -3.52, 0.5), (2.9, -3.52, 0.5), (2.6, -3.52, 0.5)], r=0.04)
-    # east strip: storage crates
-    for k in range(3):
-        m.box((0.9, 0.9, 0.7), (3.05, 1.0 + k * 0.95, 0.45), p["paint_dark"] if k % 2 else p["frame"], 0.04)
-        m.box((0.92, 0.1, 0.1), (3.05, 1.0 + k * 0.95 - 0.4, 0.6), p["hazard"], 0.01)
+    # the south: consoles of different sizes, tied by hoses
+    hull = white if hub else p["frame"]
+    block(m, 0.55, -2.75, 1.5, 1.3, 0.62, hull, p["dark_steel"])
+    m.box((0.9, 0.05, 0.24), (0.55, -3.41, 0.42), window, 0.01)
+    for k in range(5):
+        m.box((0.2, 0.9, 0.05), (0.05 + k * 0.25, -2.7, 0.67), p["steel"] if k % 2 else p["frame"], 0.01)
+    block(m, 2.45, -2.75, 1.9, 1.3, 0.5, blue if hub else p["paint"], hull)
+    m.box((1.5, 0.05, 0.16), (2.45, -3.41, 0.32), p["paint"] if hub else p["dark_steel"], 0.01)
+    m.cyl(0.36, 0.3, (2.05, -2.7, 0.65), p["frame"], vertices=36)
+    m.sphere(0.34, (2.05, -2.7, 0.8), hull, scale=(1, 1, 0.5))
+    m.cyl(0.24, 0.8, (2.95, -2.7, 0.72), copper, axis="y", vertices=28)
+    for sy in (-1, 1):
+        m.cyl(0.26, 0.1, (2.95, -2.7 + sy * 0.36, 0.72), p["dark_steel"], axis="y", vertices=28)
+    block(m, -2.9, -3.2, 1.1, 0.5, 0.42, p["paint"], p["dark_steel"])
+    block(m, -1.3, -3.2, 1.3, 0.5, 0.36, hull, p["dark_steel"])
+    m.box((1.2, 0.05, 0.1), (-1.3, -3.46, 0.24), p["hazard"], 0.01)
+    hose = cargo_bay.hose
+    hose(m, [(-0.3, -3.1, 0.4), (-0.35, -2.4, 0.5), (0.0, -1.7, 0.45), (0.5, -1.1, 0.4), (0.75, -0.75, 0.35)], 0.13, copper)
+    hose(m, [(1.3, -2.3, 0.5), (1.5, -1.8, 0.65), (1.9, -1.5, 0.45), (2.4, -1.2, 0.35)], 0.1, copper)
+    hose(m, [(-1.3, 1.6, 0.5), (-0.95, 1.75, 0.6), (-0.6, 1.6, 0.4)], 0.13, copper)
+    hose(m, [(-3.3, 1.0, 0.4), (-3.45, 0.4, 0.45), (-3.3, -0.4, 0.4)], 0.1, copper)
+    m.pipe_path([(-1.6, 0.8, 0.25), (-1.6, 0.35, 0.25), (-0.45, 0.35, 0.25)], 0.08, p["pipe"])
+    m.pipe_path([(0.6, -1.95, 0.25), (0.1, -1.3, 0.25), (0.1, -0.5, 0.25)], 0.07, p["pipe"])
+    for k in range(4):  # valve boxes along the east side
+        m.box((0.36, 0.5, 0.26 + 0.1 * (k % 2)), (3.38, -0.1 + k * 0.62, 0.26), p["paint_dark"] if k % 2 else hull, 0.04)
+    m.status_lights([(3.2, -3.42, 0.42), (2.95, -3.42, 0.42), (2.7, -3.42, 0.42)], r=0.04)
+    for a in (0.5, 1.4, 2.4, 3.3, 5.0, 5.9):  # landing lights on the collar
+        m.sphere(0.055, (ux + (ur + 0.27) * math.cos(a), uy + (ur + 0.27) * math.sin(a), uz - 0.02), lamp)
 
     if not hub:  # the fan, turning in the deck
         fx, fy = LOWER[0], LOWER[1]
-        m.cyl(1.0, 0.25, (fx, fy, 0.18), p["frame"], vertices=48)
-        m.ring(1.0, 0.85, 0.2, 0.34, (fx, fy, 0), p["paint"], n=48)
-        m.cyl(0.85, 0.02, (fx, fy, 0.12), p["black"], vertices=48)
-        fan = m.spin("fan", FAN, turns=1 / FAN_BLADES, location=(fx, fy, 0.22))
+        m.cyl(1.2, 0.3, (fx, fy, 0.24), p["frame"], vertices=56)
+        m.ring(1.2, 1.0, 0.3, 0.48, (fx, fy, 0), p["paint"], n=56)
+        m.cyl(1.0, 0.02, (fx, fy, 0.4), p["black"], vertices=48)
+        fan = m.spin("fan", FAN, turns=1 / FAN_BLADES, location=(fx, fy, 0.44))
         with m.under(fan):
-            m.cyl(0.14, 0.08, (0, 0, 0.02), p["dark_steel"], vertices=20)
+            m.cyl(0.2, 0.1, (0, 0, 0.02), p["dark_steel"], vertices=20)
             for k in range(FAN_BLADES):
                 a = 2 * math.pi * k / FAN_BLADES
-                m.box((0.72, 0.16, 0.015), (0.42 * math.cos(a), 0.42 * math.sin(a), 0), p["steel"], 0.004,
-                      rotation=(0.4, 0, a))
-        for k in range(6):  # grille
-            m.box((1.7, 0.025, 0.02), (fx, fy - 0.75 + k * 0.3, 0.34), p["dark_steel"], 0.003)
+                m.box((0.8, 0.22, 0.015), (0.52 * math.cos(a), 0.52 * math.sin(a), 0), p["steel"], 0.004,
+                      rotation=(0.35, 0, a))
         g["fan"] = fan
     # hide the extra frames in the icon
     for name in ("upper-doors", "lower-doors", "drone-door"):

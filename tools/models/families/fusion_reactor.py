@@ -1,9 +1,9 @@
-"""Fusion reactor (6x6, two directions): a tokamak on a chamfered steel
-foundation. The torus is clad in twelve D-shaped magnet coils painted in the
-tier colour; between them, slit windows show the plasma glowing magenta
-while it runs. A central solenoid stack rises through the ring, and eight
-radial ducts run from the torus to the eight connection ports (plasma on two
-opposite sides, coolant on the two others: the direction picks which).
+"""Fusion reactor (6x6, two directions), after the base game's: a great fat
+torus in the tier paint, banded by magenta plasma hoops that glow while it
+runs, round a tall white and painted central tower; two white capsule tanks
+lean on the ring, and eight radial ducts run from the torus to the eight
+connection ports (plasma on two opposite sides, coolant on the two others:
+the direction picks which). Low ring, height in the middle: inside its box.
 
 The structure is the same in both directions (Factorio draws one); the ports
 are the 8 connection graphics, each a sheet of 5 frames, the states of the
@@ -23,12 +23,12 @@ import math
 from families import boiler as parts
 from families import kit
 
-RING_R, TUBE_R, RING_Z = 1.62, 0.5, 0.95
-BASE_Z = 0.36
+RING_R, TUBE_R, RING_Z = 1.5, 0.56, 0.62
+BASE_Z = 0.2
 # connection graphics positions (game x, y; the side they face), the vanilla order
 PORTS = [((-1.5, -3), (0, 1)), ((1.5, -3), (0, 1)), ((3, -1.5), (1, 0)), ((3, 1.5), (1, 0)),
          ((1.5, 3), (0, -1)), ((-1.5, 3), (0, -1)), ((-3, 1.5), (-1, 0)), ((-3, -1.5), (-1, 0))]
-PORT_Z = 0.55
+PORT_Z = 0.36  # low: the generator's sockets sit at the same height
 INNER = 2.2  # where the body's duct ends and the port graphic starts (distance from the centre)
 
 
@@ -70,9 +70,9 @@ def port_frame(m, k, frame):
         m.box(size, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z), mat, bevel)
 
     # the housing every frame shares: a square collar on a foot
-    plate(INNER, 2.55, 0.62, 0.6, p["frame"], 0.03)
+    plate(INNER, 2.55, 0.62, 0.52, p["frame"], 0.03)
     plate(INNER, 2.55, 0.7, 0.12, p["dark_steel"], 0.01, z=0.08)
-    plate(INNER + 0.05, 2.5, 0.66, 0.04, p["paint"], 0.008, z=PORT_Z + 0.31)
+    plate(INNER + 0.05, 2.5, 0.66, 0.04, p["paint"], 0.008, z=PORT_Z + 0.27)
     if frame in (0, 2):  # open port: flange, bolts and the lit throat
         tube(2.55, 2.7, 0.24, p["dark_steel"], 32)
         tube(2.68, 2.73, 0.27, p["frame"], 32)
@@ -104,55 +104,60 @@ def build_body(m):
     p, t, c = m.p, m.tier, m.c
     H = kit.H
     # foundation
-    H["prism"](chamfer(2.88, 0.7), 0, 0.0, 0.16, (0, 0, 0), p["dark_steel"], bevel=0.03)
-    H["prism"](chamfer(2.6, 0.75), 0, 0.16, BASE_Z, (0, 0, 0), p["frame"], bevel=0.03)
+    H["prism"](chamfer(2.88, 0.7), 0, 0.0, 0.1, (0, 0, 0), p["dark_steel"], bevel=0.03)
+    H["prism"](chamfer(2.6, 0.75), 0, 0.1, BASE_Z, (0, 0, 0), p["frame"], bevel=0.03)
     if t >= 2:
         H["prism"](chamfer(2.9, 0.7), 2.4, 0.13, 0.17, (0, 0, 0), p["trim"], bevel=0.006)
     for sx in (-1, 1):  # hazard bands on the chamfers
         for sy in (-1, 1):
             a = math.atan2(sy, sx)
             r = 2.6 * math.sqrt(2) - 0.75 / math.sqrt(2) - 0.33
-            m.box((0.04, 0.6, 0.08), (r * math.cos(a), r * math.sin(a), 0.26), p["hazard"], 0.005,
+            m.box((0.04, 0.6, 0.08), (r * math.cos(a), r * math.sin(a), 0.16), p["hazard"], 0.005,
                   rotation=(0, 0, a))
-    # the torus and its coils
-    m.torus(RING_R, TUBE_R, (0, 0, RING_Z), p["frame"])
-    coils = 12
-    for k in range(coils):
-        a = 2 * math.pi * (k + 0.5) / coils
-        cx, cy = RING_R * math.cos(a), RING_R * math.sin(a)
-        # a D-shaped coil frame: a thick torus slice round the tube
-        for off in (-0.07, 0.07):  # a coil: two thick painted hoops round the tube, copper between
-            ox, oy = -math.sin(a) * off, math.cos(a) * off
-            m.torus(TUBE_R + 0.07, 0.055, (cx + ox, cy + oy, RING_Z), p["paint"],
-                    rotation=(math.pi / 2, 0, a))
-        m.torus(TUBE_R + 0.06, 0.06, (cx, cy, RING_Z), c["coil"], rotation=(math.pi / 2, 0, a))
-        # foot of the coil
-        m.box((0.18, 0.3, RING_Z - TUBE_R - BASE_Z + 0.06), (cx * 1.02, cy * 1.02,
-              (BASE_Z + RING_Z - TUBE_R) / 2 + 0.02), p["frame"], 0.015, rotation=(0, 0, a))
-        # the plasma window between this coil and the next (on the outer face)
-        b = 2 * math.pi * (k + 1) / coils
-        wx, wy = (RING_R + TUBE_R - 0.02) * math.cos(b), (RING_R + TUBE_R - 0.02) * math.sin(b)
-        m.box((0.05, 0.28, 0.12), (wx, wy, RING_Z + 0.05), c["plasma"], 0.01, rotation=(0, 0, b))
-        m.box((0.06, 0.34, 0.03), (wx * 1.005, wy * 1.005, RING_Z + 0.13), p["frame"], 0.004, rotation=(0, 0, b))
-        if t >= 3:
-            m.sphere(0.03, (wx * 1.01, wy * 1.01, RING_Z - 0.12), p["light"])
-    # the plasma seen in the ring's open top slot
-    m.torus(RING_R, 0.11, (0, 0, RING_Z + TUBE_R - 0.03), c["plasma"])
-    m.torus(RING_R - 0.17, 0.035, (0, 0, RING_Z + TUBE_R - 0.06), p["dark_steel"])
-    m.torus(RING_R + 0.17, 0.035, (0, 0, RING_Z + TUBE_R - 0.06), p["dark_steel"])
-    # central solenoid stack
-    m.cyl(0.72, 0.2, (0, 0, BASE_Z + 0.1), p["dark_steel"], vertices=48)
-    m.cyl(0.55, 1.9, (0, 0, BASE_Z + 0.2 + 0.95), p["paint_dark"], vertices=48)
-    for k in range(7):
-        m.cyl(0.6, 0.12, (0, 0, BASE_Z + 0.4 + k * 0.24), c["coil"], vertices=48)
-    m.cyl(0.66, 0.14, (0, 0, BASE_Z + 2.15), p["frame"], vertices=48)
-    m.cone(0.6, 0.32, 0.3, (0, 0, BASE_Z + 2.37), p["paint"], vertices=48)
-    m.cyl(0.18, 0.3, (0, 0, BASE_Z + 2.65), p["dark_steel"], vertices=24)
-    m.sphere(0.09, (0, 0, BASE_Z + 2.84), p["light"])
-    for k in range(4):  # struts from the stack to the ring
+    # the torus: one fat painted ring, armour seams, magenta plasma hoops between dark collars
+    white = H["material"]("fu_white", (0.80, 0.82, 0.82), 0.1, 0.4, noise=0.1)
+    m.torus(RING_R, TUBE_R, (0, 0, RING_Z), p["paint"])
+    hoops = 8
+    for k in range(hoops):
+        a = 2 * math.pi * (k + 0.5) / hoops
+        for off, r, w, mat in ((-0.11, 0.02, 0.05, p["dark_steel"]), (0.0, 0.015, 0.06, c["plasma"]),
+                               (0.11, 0.02, 0.05, p["dark_steel"])):
+            m.torus(TUBE_R + r - 0.03, w, (RING_R * math.cos(a) - math.sin(a) * off, RING_R * math.sin(a) + math.cos(a) * off,
+                                           RING_Z), mat, rotation=(math.pi / 2, 0, a))
+        b = 2 * math.pi * k / hoops  # a hatch and a vent on each painted segment
+        for e, w, l, mat in ((1.0, 0.3, 0.36, p["frame"]), (0.35, 0.16, 0.5, p["dark_steel"])):
+            r = RING_R + (TUBE_R + 0.005) * math.cos(e)
+            m.box((w, l, 0.05), (r * math.cos(b), r * math.sin(b), RING_Z + (TUBE_R + 0.005) * math.sin(e)), mat, 0.012,
+                  rotation=(0, math.pi / 2 - e, b))
+        r = RING_R + (TUBE_R + 0.03) * math.cos(1.0)
+        m.sphere(0.035, (r * math.cos(b), r * math.sin(b), RING_Z + (TUBE_R + 0.03) * math.sin(1.0)), p["light"])
+    # the central tower: painted drum, white armour staves, dark gaps, a crowned head
+    m.cyl(0.86, 0.35, (0, 0, BASE_Z + 0.17), p["dark_steel"], vertices=48)
+    m.cyl(0.52, 1.75, (0, 0, BASE_Z + 0.9), p["dark_steel"], vertices=48)
+    for z0, z1, mat in ((0.45, 0.95, p["paint"]), (1.0, 1.4, p["paint"]), (1.45, 1.8, p["paint"])):
+        m.cyl(0.58, z1 - z0, (0, 0, (z0 + z1) / 2), mat, vertices=48)
+    for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        m.rod((0.55 * math.cos(a), 0.55 * math.sin(a), BASE_Z + 1.6),
-              ((RING_R - 0.2) * math.cos(a), (RING_R - 0.2) * math.sin(a), RING_Z + 0.35), 0.04, p["frame"])
+        m.box((0.12, 0.34, 1.4), (0.58 * math.cos(a), 0.58 * math.sin(a), 1.2), white, 0.04, rotation=(0, 0, a))
+        for z in (0.75, 1.2, 1.65):
+            m.box((0.13, 0.2, 0.05), (0.585 * math.cos(a), 0.585 * math.sin(a), z), p["dark_steel"], 0.01, rotation=(0, 0, a))
+    m.cyl(0.62, 0.14, (0, 0, 1.92), white, vertices=48)
+    m.cyl(0.5, 0.1, (0, 0, 2.02), p["paint"], vertices=48)
+    m.cyl(0.2, 0.14, (0, 0, 2.1), p["dark_steel"], vertices=24)
+    m.sphere(0.08, (0, 0, 2.2), p["light"])
+    for k in range(8):  # cables and pipes from the tower's foot over to the ring
+        a = 2 * math.pi * k / 8
+        mat = p["rubber"] if k % 2 else c["coil"]
+        m.pipe_path([(0.6 * math.cos(a), 0.6 * math.sin(a), 0.85), (0.86 * math.cos(a), 0.86 * math.sin(a), 0.95),
+                     (1.12 * math.cos(a), 1.12 * math.sin(a), 0.98)], 0.06, mat)
+    # white capsule tanks leaning on the ring's front corners and right side
+    for x, y, h in ((-1.95, -1.75, 0.95), (1.95, -1.75, 0.95), (2.1, 0.45, 0.7)):
+        m.cyl(0.26, h, (x, y, BASE_Z + h / 2), white, vertices=32)
+        m.sphere(0.26, (x, y, BASE_Z + h), white, scale=(1, 1, 0.6))
+        for z in (0.12, h - 0.1):
+            m.cyl(0.28, 0.06, (x, y, BASE_Z + z), p["dark_steel"], vertices=32)
+        m.cyl(0.1, 0.06, (x, y, BASE_Z + h + 0.15), p["dark_steel"], vertices=20)
+        m.pipe_path([(x * 0.93, y * 0.93, BASE_Z + h - 0.2), (x * 0.75, y * 0.75, BASE_Z + h - 0.05)], 0.06, p["pipe"])
     # radial ducts from the torus to the eight ports
     for (gx, gy), (dx, dy) in PORTS:
         base = (gx if dx == 0 else dx * INNER, -gy if dy == 0 else dy * INNER)
@@ -163,32 +168,7 @@ def build_body(m):
         for d in (0.3, 0.7):
             q = (start[0] + dx * d, start[1] + dy * d)
             m.cyl(0.2, 0.06, (q[0], q[1], PORT_Z), p["trim"] if t >= 2 else p["dark_steel"], axis=axis, vertices=24)
-    # a control desk on the front left corner
-    m.box((0.7, 0.4, 0.45), (-1.9, -1.9, BASE_Z + 0.22), p["frame"], 0.03, rotation=(0, 0, -math.pi / 4))
-    m.box((0.4, 0.04, 0.1), (-1.78, -2.02, BASE_Z + 0.3), p["window"], 0.01, rotation=(0, 0, -math.pi / 4))
-    m.status_lights([(-1.68, -2.14, BASE_Z + 0.5), (-1.82, -2.0, BASE_Z + 0.5), (-1.96, -1.86, BASE_Z + 0.5)],
-                    r=0.035)
-    # tier equipment
-    if t >= 2:
-        for z in (BASE_Z + 0.7, BASE_Z + 1.5):
-            m.cyl(0.58, 0.05, (0, 0, z), p["trim"], vertices=48)
-    if t >= 3:
-        m.sight_port((0, -0.56, BASE_Z + 1.1), r=0.09)
-    if t >= 4:
-        for k in range(4):
-            a = k * math.pi / 2
-            m.box((0.04, 0.8, 0.3), ((RING_R + TUBE_R + 0.12) * math.cos(a + math.pi / 4),
-                                    (RING_R + TUBE_R + 0.12) * math.sin(a + math.pi / 4), BASE_Z + 0.2),
-                  p["titanium"], 0.01, rotation=(0, 0, a + math.pi / 4))
-    if t >= 5:
-        m.torus(RING_R, 0.025, (0, 0, RING_Z - TUBE_R - 0.02), p["gold"])
-        m.conduits([[(0.56 * math.cos(a), 0.56 * math.sin(a), BASE_Z + 0.3),
-                     (0.56 * math.cos(a), 0.56 * math.sin(a), BASE_Z + 2.05)] for a in (-2.2, -0.9)], r=0.026)
-    if t >= 6:
-        m.core((0, 0, BASE_Z + 3.15), r=0.14)
-        for k in range(4):
-            a = k * math.pi / 2 + math.pi / 4
-            m.crystals((2.2 * math.cos(a), 2.2 * math.sin(a), BASE_Z), count=3, size=0.26, seed=100 + k)
+    m.status_lights([(-0.2, -2.42, BASE_Z + 0.03), (0.0, -2.42, BASE_Z + 0.03), (0.2, -2.42, BASE_Z + 0.03)], r=0.035)
     m.point("light", (0, 0, RING_Z))
 
 

@@ -5,39 +5,39 @@ return {
     anims = {
       culture = {
         frames = 32,
-        height = 196,
+        height = 268,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -1.453125},
+          north = {0.015625, -0.296875},
         },
-        width = 120,
+        width = 248,
       },
       glow = {
         frames = 32,
-        height = 120,
+        height = 280,
         kind = "glow",
         line_length = 8,
         shift = {
-          north = {0, -1.5},
+          north = {0.015625, -0.296875},
         },
-        width = 104,
+        width = 260,
       },
       rotor = {
         frames = 32,
-        height = 204,
+        height = 92,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.765625},
+          north = {-1.625, -1.875},
         },
-        width = 188,
+        width = 68,
       },
     },
     body = {
-      height = 336,
+      height = 308,
       shift = {
-        north = {0, -0.390625},
+        north = {0, -0.15625},
       },
       width = 288,
     },
@@ -50,9 +50,9 @@ return {
     shadow = {
       height = 320,
       shift = {
-        north = {0.875, 0.09375},
+        north = {0.734375, 0.09375},
       },
-      width = 420,
+      width = 400,
     },
   },
 }

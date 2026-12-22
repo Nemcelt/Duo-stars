@@ -31,6 +31,7 @@ return {
   line = "tesla-turret",
   apply = function(proto, tier, sheet, key)
     gun.turret_graphics(proto, tier, sheet, key)  -- base, head, rising and folding
+    gun.beam_height(proto.attack_parameters.ammo_type, 1.08)
     local base = proto.graphics_set.base_visualisation
     proto.graphics_set = {base_visualisation = {
       base,

@@ -8,5 +8,9 @@ return {
   line = "rocket-turret",
   apply = function(proto, tier, sheet, key)
     gun.turret_graphics(proto, tier, sheet, key)
+    -- the three tubes of each shoulder pod, in turn
+    local attack = proto.attack_parameters
+    gun.muzzle(attack, 0.37, 0.63)
+    attack.projectile_creation_offsets = {{0.81, 0}, {-0.81, 0}, {0.74, 0}, {-0.74, 0}, {0.67, 0}, {-0.67, 0}}
   end,
 }

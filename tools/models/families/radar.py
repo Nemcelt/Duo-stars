@@ -1,14 +1,15 @@
-"""Radar (3x3): a squat equipment housing carrying a turntable, on which a
-parabolic dish with its feed horn turns. The base is fixed; the dish (with
-its mast and counterweight) is a 64-direction rotation.
+"""Radar (3x3), after the base game's: a round equipment drum standing on four
+splayed lattice legs, side cabinets, and a turntable on which a broad curved
+reflector turns, ribbed like a sail, with its feed horn on a boom. The base is
+fixed; the reflector is a 64-direction rotation.
 
 Also holds `render_frames`, the frame-sheet helper of the families with
 their own render (radar, roboport, robots): one part = one sheet of frames.
 
-Tiers: 1 steel and amber; 2 bronze brackets, straps and a bronze dish rim;
-3 sight ports, blue lights and a lit feed horn; 4 titanium armour, fins on
-the counterweight, a second feed strut ring; 5 gold rim and violet conduits
-round the dish; 6 a cryonite crystal feed and a cyan core in the hub.
+Tiers: 1 steel and amber; 2 bronze bands and a bronze reflector rim;
+3 sight ports, blue lights and a lit feed horn; 4 titanium armour and fins on
+the counterweight; 5 gold rim and violet conduits
+behind the reflector; 6 a cryonite crystal feed and a cyan core in the hub.
 """
 
 import math
@@ -95,115 +96,135 @@ def still(stage, name, objects, passes=("color", "glow")):
 
 # ---------------------------------------------------------------- model
 
-ELEVATION = math.radians(38)  # dish axis above the horizon
-PIVOT = 1.02  # turntable height
+PIVOT = 0.4  # turntable height
+CENTRE, HALF_W, HALF_H = 0.36, 0.76, 0.34  # the reflector: height over the turntable, half width, half height
+
+
+def sail(x):
+    """Half height of the reflector at x: full in the middle, cut down to its ends,
+    so that its corners stay in the box whichever side they turn to."""
+    return HALF_H * math.sqrt(max(0.0, 1 - (abs(x) / (HALF_W * 1.03)) ** 2.4))
 
 
 def dish(m, group):
     """The turning part, facing north (+Y) under `group` (at the turntable)."""
     p, t = m.p, m.tier
-    R, f = 0.86, 0.5
-    depth = R * R / (4 * f)
-    turn = Matrix.Rotation(-(math.pi / 2 - ELEVATION), 4, "X")
-    axis = (turn @ Vector((0, 0, 1))).normalized()
-    vertex = Vector((0, -0.12, 0.62))
+    rim = p["gold"] if t >= 5 else (p["trim"] if t >= 2 else p["dark_steel"])
+
+    pale = kit.H["material"]("fam_reflector", (0.62, 0.62, 0.57), 0.2, 0.5, noise=0.2)
+
+    def at(x, dy=0.0):  # the curve: the ends come forward
+        return -0.2 + 0.42 * x * x + dy
     with m.under(group):
-        # turntable, mast and the elevation hub
-        m.cyl(0.52, 0.1, (0, 0, 0.05), p["dark_steel"], vertices=48)
-        m.cyl(0.46, 0.05, (0, 0, 0.12), p["trim"], vertices=48)
-        m.box((0.34, 0.3, 0.42), (0, -0.05, 0.33), p["frame"], 0.03)
-        for sx in (-1, 1):  # yoke cheeks
-            m.box((0.07, 0.36, 0.5), (sx * 0.24, -0.08, 0.42), p["paint"], 0.015)
-        m.cyl(0.08, 0.6, (0, -0.1, 0.6), p["steel"], axis="x", vertices=20)
-        # counterweight behind the dish, in the tier paint
-        back = vertex - axis * 0.28
-        m.box((0.5, 0.26, 0.3), tuple(back), p["paint"], 0.03, rotation=turn.to_euler())
-        m.box((0.54, 0.06, 0.06), tuple(back - axis * 0.12 + Vector((0, 0, 0.1))), p["trim"], 0.01,
-              rotation=turn.to_euler())
+        m.cyl(0.44, 0.08, (0, 0, 0.03), p["dark_steel"], vertices=48)
+        m.torus(0.38, 0.03, (0, 0, 0.07), p["trim"] if t >= 2 else p["steel"])
+        # the reflector: vertical slats along the curve, pale inside, painted outside
+        n = 44
+        step = 2 * HALF_W / n
+        top, bottom = [], []
+        for k in range(n):
+            x = -HALF_W + (k + 0.5) * step
+            h, a = sail(x), math.atan(0.84 * x)
+            length = step / math.cos(a) + 0.012
+            lean = 0.16
+            m.box((length, 0.03, 2 * h), (x, at(x, 0.018), CENTRE), pale, 0.0, rotation=(lean, 0, a))
+            m.box((length, 0.03, 2 * h), (x, at(x, -0.018), CENTRE), p["paint"], 0.0, rotation=(lean, 0, a))
+            top.append((x, at(x) - h * lean, CENTRE + h))
+            bottom.append((x, at(x) + h * lean, CENTRE - h))
+        m.pipe_path([bottom[0]] + top + [bottom[-1]], 0.032, rim)
+        m.pipe_path(bottom, 0.032, rim)
+        for z in (-0.13, 0.13):  # stringers across the back
+            m.pipe_path([(x, at(x, -0.05) - z * 0.16, CENTRE + z) for x in [-0.66 + 0.165 * k for k in range(9)]], 0.018, p["dark_steel"])
+        for x in (-0.5, -0.25, 0.0, 0.25, 0.5):
+            h = sail(x) - 0.03
+            m.rod((x, at(x, -0.05) + h * 0.16, CENTRE - h), (x, at(x, -0.05) - h * 0.16, CENTRE + h), 0.018, p["dark_steel"], vertices=8)
+        # yoke behind it, with the counterweight
+        for sx in (-1, 1):
+            m.rod((sx * 0.22, -0.1, 0.06), (sx * 0.2, -0.24, CENTRE + 0.08), 0.045, p["frame"], vertices=14)
+        m.box((0.46, 0.16, 0.2), (0, -0.36, 0.2), p["paint_dark"], 0.04)
         if t >= 4:
             for k in range(5):
-                x = -0.2 + 0.1 * k
-                m.box((0.025, 0.12, 0.3), tuple(back - axis * 0.16 + Vector((x, 0, 0))), p["titanium"], 0.004,
-                      rotation=turn.to_euler())
-        # the dish: a parabolic shell, lit inside, ribbed outside
-        n = 10
-        inner = [(R * (k / n) ** 0.85 + 0.001, (R * (k / n) ** 0.85) ** 2 / (4 * f)) for k in range(n + 1)]
-        outer = [(r, z - 0.05 - 0.04 * (1 - r / R)) for r, z in reversed(inner)]
-        face = m.lathe(inner + [(R + 0.035, depth + 0.01)], tuple(vertex), p["white"], n=56, cap_bottom=False)
-        shell = m.lathe([(R + 0.036, depth + 0.005)] + outer, tuple(vertex), p["paint"], n=56, cap_bottom=False)
-        for obj in (face, shell):
-            obj.rotation_euler = turn.to_euler()
-        for k in range(6):  # ribs on the back
-            a = 2 * math.pi * k / 6 + math.pi / 6
-            pts = []
-            for s in (0.12, 0.5, 0.85):
-                r = R * s
-                q = Vector((r * math.cos(a), r * math.sin(a), r * r / (4 * f) - 0.07))
-                pts.append(vertex + turn @ q)
-            m.pipe_path([tuple(x) for x in pts], 0.018, p["dark_steel"])
-        rim = vertex + axis * (depth + 0.01)
-        m.torus(R + 0.03, 0.028 if t >= 2 else 0.02, tuple(rim),
-                p["gold"] if t >= 5 else (p["trim"] if t >= 2 else p["dark_steel"]), rotation=turn.to_euler())
-        if t >= 5:
-            m.torus(R - 0.08, 0.022, tuple(rim - axis * 0.03), p["conduit"], rotation=turn.to_euler())
-        # feed horn on struts at the focus
-        focus = vertex + axis * (f * 0.92)
-        strut_r = 0.62 * R
-        for k in range(3 if t < 4 else 4):
-            a = math.pi / 2 + 2 * math.pi * k / (3 if t < 4 else 4)
-            q = Vector((strut_r * math.cos(a), strut_r * math.sin(a), strut_r ** 2 / (4 * f)))
-            m.rod(tuple(vertex + turn @ q), tuple(focus), 0.016, p["frame"], vertices=10)
-        m.cone(0.09, 0.05, 0.16, tuple(focus), p["paint_dark"] if t < 6 else p["gold"], rotation=turn.to_euler(),
-               vertices=24)
-        m.sphere(0.05, tuple(focus + axis * 0.06), p["light"])  # the feed light, on in every tier
+                m.box((0.03, 0.06, 0.2), (-0.16 + 0.08 * k, -0.45, 0.2), p["titanium"], 0.004)
+        # the feed horn on its white boom
+        focus = (0, 0.4, CENTRE + 0.06)
+        m.rod((0, 0.12, 0.08), focus, 0.03, p["white"], vertices=12)
+        for sx in (-1, 1):
+            m.rod((sx * 0.3, at(0.3), CENTRE - 0.24), focus, 0.014, p["frame"], vertices=8)
+        m.cone(0.05, 0.1, 0.12, (0, 0.36, CENTRE + 0.06), p["paint_dark"] if t < 6 else p["gold"],
+               rotation=(math.pi / 2, 0, 0), vertices=24)
+        m.sphere(0.045, (0, 0.44, CENTRE + 0.07), p["light"])  # the feed light, on in every tier
         if t >= 3:
-            for sx in (-1, 1):
-                m.sphere(0.03, tuple(rim + Vector((sx * (R + 0.02), 0, 0))), p["light"])
+            for x in (top[1], top[-2]):
+                m.sphere(0.035, x, p["light"])
+        if t >= 5:
+            m.conduits([[(x, at(x, -0.075), CENTRE) for x in (-0.66, -0.4, -0.13, 0.13, 0.4, 0.66)]], r=0.024)
         if t >= 6:
-            m.cone(0.05, 0.0, 0.3, tuple(focus + axis * 0.2), p["crystal"], rotation=turn.to_euler(), vertices=6)
-            m.core((0, -0.1, 0.6), r=0.1)
+            m.cone(0.05, 0.0, 0.2, (0, 0.5, CENTRE + 0.07), p["crystal"], rotation=(-math.pi / 2, 0, 0), vertices=6)
+            m.core((0, -0.36, 0.33), r=0.08)
 
 
 def build(m):
     p, t = m.p, m.tier
-    W = 2.8
-    m.plinth(W, W)
-    H = 0.62
-    m.box((W - 0.3, W - 0.3, H - 0.14), (0, 0, 0.14 + (H - 0.14) / 2), p["frame"], 0.04)
-    # painted panels on the visible faces, a junction box on the west face (circuit connector)
-    m.box((W - 0.9, 0.04, 0.3), (0, -(W / 2 - 0.15), 0.4), p["paint"], 0.015)
-    m.box((0.04, W - 0.9, 0.3), (W / 2 - 0.15, 0, 0.4), p["paint"], 0.015)
-    m.box((0.06, 0.5, 0.3), (-(W / 2 - 0.13), 0.1, 0.38), p["dark_steel"], 0.015)
-    # equipment cabinets at the front corners and the rotating drum on top
+    # the drum: a wide dark foot, painted wall with panels, the collar under the turntable
+    m.cyl(0.98, 0.1, (0, 0, 0.06), p["dark_steel"], vertices=64)
+    m.cyl(0.8, 0.24, (0, 0, 0.2), p["paint"], vertices=64)
+    m.cyl(0.84, 0.05, (0, 0, 0.32), p["frame"], vertices=64)
+    m.cyl(0.6, 0.1, (0, 0, 0.36), p["dark_steel"], vertices=56)
+    m.torus(0.6, 0.028, (0, 0, 0.4), p["trim"] if t >= 2 else p["steel"])
+    for k in range(12):
+        a = 2 * math.pi * (k + 0.5) / 12
+        m.box((0.05, 0.05, 0.22), (0.81 * math.cos(a), 0.81 * math.sin(a), 0.2), p["dark_steel"], 0.01, rotation=(0, 0, a))
+    # four lattice legs from the collar down to the corners, hooked feet
     for sx in (-1, 1):
-        m.box((0.55, 0.45, 0.35), (sx * 0.85, -0.85, H + 0.17), p["frame"], 0.03)
-        m.box((0.45, 0.04, 0.2), (sx * 0.85, -1.08, H + 0.18), p["paint_dark"], 0.01)
-        for k in range(3):
-            m.box((0.4, 0.02, 0.025), (sx * 0.85, -1.105, H + 0.11 + 0.05 * k), p["dark_steel"], 0.004)
-    m.box((0.5, 0.4, 0.25), (-0.85, 0.85, H + 0.12), p["frame"], 0.03)
-    m.cyl(0.06, 0.9, (0.9, 0.9, H + 0.45), p["steel"], vertices=12)  # whip antenna
-    m.sphere(0.045, (0.9, 0.9, H + 0.92), p["light"])
-    m.cyl(0.78, 0.12, (0, 0, H + 0.06), p["dark_steel"], vertices=56)
-    m.cyl(0.62, PIVOT - H - 0.1, (0, 0, (H + PIVOT - 0.1) / 2 + 0.06), p["paint"], vertices=48)
-    m.cyl(0.66, 0.05, (0, 0, PIVOT - 0.05), p["trim"], vertices=48)
-    m.status_lights([(-0.85, -1.11, H + 0.29), (0.85, -1.11, H + 0.29), (0, -(W / 2 - 0.1), 0.27)])
-    # tier equipment
-    m.corner_brackets(W - 0.3, W - 0.3, 0.15, H)
-    m.straps(W - 0.3, W - 0.3, (0.24, H - 0.06))
+        for sy in (-1, 1):
+            fy = 1.2 if sy < 0 else 1.08
+            knee, foot = (sx * 0.98, sy * (fy - 0.24), 0.34 if sy < 0 else 0.26), (sx * 1.24, sy * fy, 0.06)
+            hip = (sx * 0.52, sy * 0.52, 0.36)
+            for a, b in ((hip, knee), (knee, foot)):
+                d = 0.075
+                for off in (-d, d):  # two chords and the lattice between them
+                    m.rod((a[0] + sx * off, a[1] - sy * off, a[2]), (b[0] + sx * off, b[1] - sy * off, b[2]), 0.03, p["steel"],
+                          vertices=10)
+                n = 5 if a is hip else 3
+                for k in range(n):
+                    u, v = k / n, (k + 1) / n
+                    s0, s1 = (-d, d) if k % 2 else (d, -d)
+                    m.rod(tuple(a[i] + (b[i] - a[i]) * u + (sx * s0, -sy * s0, 0)[i] for i in range(3)),
+                          tuple(a[i] + (b[i] - a[i]) * v + (sx * s1, -sy * s1, 0)[i] for i in range(3)), 0.018, p["frame"], vertices=8)
+            m.box((0.26, 0.12, 0.1), knee, p["paint"], 0.03, rotation=(0, 0, -sx * sy * math.pi / 4))
+            m.box((0.26, 0.26, 0.08), (sx * 1.24, sy * fy, 0.05), p["dark_steel"], 0.03)
+            m.sphere(0.04, (sx * 1.24, sy * fy, 0.11), p["trim"] if t >= 2 else p["steel"])
+    # cabinets on the west and east, a junction box, a gas bottle
+    for sx in (-1, 1):
+        m.box((0.4, 0.74, 0.34), (sx * 1.1, 0.0, 0.2), p["frame"], 0.04)
+        m.box((0.44, 0.78, 0.04), (sx * 1.1, 0.0, 0.38), p["dark_steel"], 0.012)
+        for k in range(4):
+            m.box((0.03, 0.12, 0.2), (sx * 1.31, -0.24 + 0.16 * k, 0.2), p["dark_steel"], 0.006)
+        m.box((0.3, 0.03, 0.14), (sx * 1.1, -0.385, 0.22), p["paint"], 0.01)
+    m.cyl(0.12, 0.2, (1.1, 0.12, 0.48), p["white"], vertices=24)
+    m.sphere(0.12, (1.1, 0.12, 0.58), p["white"], scale=(1, 1, 0.5))
+    m.cyl(0.04, 0.06, (1.1, 0.12, 0.66), p["dark_steel"], vertices=12)
+    m.box((0.36, 0.1, 0.2), (0, -0.84, 0.19), p["dark_steel"], 0.02)
+    m.box((0.3, 0.03, 0.05), (0, -0.9, 0.26), p["hazard"], 0.008)
+    m.status_lights([(-1.1, -0.41, 0.31), (1.1, -0.41, 0.31), (0, -0.91, 0.17)])
+    if t >= 2:
+        for z in (0.12, 0.27):
+            m.torus(0.805, 0.016, (0, 0, z), p["trim"])
     if t >= 3:
-        m.sight_port((-0.62, -(W / 2 - 0.12), 0.38), r=0.08)
-        m.sight_port((0.62, -(W / 2 - 0.12), 0.38), r=0.08)
+        for sx in (-1, 1):
+            m.sight_port((sx * 0.46, -0.69, 0.2), r=0.07, facing=(sx * 0.55, -0.83, 0))
     if t >= 4:
-        m.armour(1.6, 0.34, (W / 2 - 0.13, 0, 0.38), facing=(1, 0, 0))
-        m.fins(-0.5, 0.5, W / 2 - 0.2, 0.2, 0.55, count=6, facing=(0, 1, 0))
-    m.gold_trim(W - 0.3, W - 0.3, H - 0.03)
+        for sx in (-1, 1):
+            m.box((0.3, 0.6, 0.025), (sx * 1.1, -0.02 if sx < 0 else -0.16, 0.41), p["titanium"], 0.008)
     if t >= 5:
-        m.conduits([[(sx * 0.85, -0.62, H + 0.3), (sx * 0.5, -0.35, H + 0.3), (sx * 0.4, -0.3, PIVOT - 0.15)]
-                    for sx in (-1, 1)])
+        m.torus(0.845, 0.018, (0, 0, 0.345), p["gold"])
+        m.conduits([[(sx * 0.24, -0.84, 0.1), (sx * 0.24, -0.8, 0.35), (sx * 0.2, -0.6, 0.38)] for sx in (-1, 1)])
     if t >= 6:
-        m.crystals((-0.85, 0.85, H + 0.25), count=4, size=0.36, seed=3)
+        m.crystals((-1.1, 0.12, 0.4), count=4, size=0.26, seed=3)
+        m.crystals((0.66, -1.12, 0.03), count=3, size=0.22, seed=5)
     m.dish = m.empty("dish", location=(0, 0, PIVOT))
     dish(m, m.dish)
+    m.dish.rotation_euler = (0, 0, -2 * math.pi * 0.42)  # the icon shows its face; the render sets every pose
 
 
 def render(stage, m):
@@ -226,4 +247,4 @@ def render(stage, m):
     return {"parts": parts}
 
 
-FAMILY = {"key": "radar", "build": build, "render": render, "icon_view": (25, 40)}
+FAMILY = {"key": "radar", "build": build, "render": render, "icon_view": (0, 45)}

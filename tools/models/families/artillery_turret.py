@@ -1,6 +1,7 @@
-"""Artillery turret (3x3): a square armoured emplacement with ammunition
-lockers on its corners, a carriage turning on it (turntable, two tall side
-cheeks, a hoist box at the back) and a long barrel in a recoil cradle.
+"""Artillery turret (3x3), after the base game's: a round emplacement with a
+thick steel collar, hazard-striped armour blocks round it and an ammunition
+hatch in front; a pale faceted gunhouse turning in the collar and a thick
+stepped barrel in a recoil cradle, short enough to stay over its own tiles.
 
 The prototype draws the carriage (cannon_base_pictures) and the barrel
 (cannon_barrel_pictures) in 256 directions from the cannon base point
@@ -29,120 +30,105 @@ kit = turret.kit
 DIRECTIONS = 256
 FILES = 8
 PIVOT = 0.6875  # cannon base point, on screen (0.9722 projected)
-TRUNNION = 0.46  # barrel axis above the pivot
+TRUNNION = 0.04  # barrel axis above the pivot
 ELEVATION = math.atan2(0.4390 * 0.7071, 0.9860)  # 17.5 degrees
 CANNON_SAMPLES = {"color": 48, "shadow": 12}
 
 
 def emplacement(m):
     p, t = m.p, m.tier
-    W = 2.8
-    m.box((W, W, 0.1), (0, 0, 0.05), p["concrete"], 0.03)
-    m.box((2.5, 2.5, 0.42), (0, 0, 0.31), p["frame"], 0.06, taper=0.82)
-    m.box((2.1, 2.1, 0.08), (0, 0, 0.55), p["dark_steel"], 0.03)
-    # hazard bands on the four slopes
-    slope = math.atan2(1.25 - 1.025, 0.42)
-    for k in range(4):
-        a = -k * math.pi / 2
-        c, s = math.cos(a), math.sin(a)
-        m.box((1.0, 0.03, 0.1), (-s * 1.16, c * 1.16, 0.3), p["hazard"], 0.01, rotation=(slope, 0, a))
-    # ring the carriage turns on
-    m.cyl(1.0, 0.1, (0, 0, PIVOT - 0.05), p["dark_steel"], vertices=64)
-    m.torus(1.0, 0.03, (0, 0, PIVOT - 0.01), p["trim"] if t >= 2 else p["steel"])
-    # ammunition lockers on the corners, painted
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = sx * 1.12, sy * 1.12
-            m.box((0.5, 0.5, 0.5), (x, y, 0.35), p["paint"], 0.04)
-            m.box((0.54, 0.54, 0.05), (x, y, 0.62), p["frame"], 0.015)
-            m.box((0.3, 0.04, 0.2), (x, y - 0.26, 0.38), p["dark_steel"], 0.01)  # hatch
-            for k in range(3):  # shell noses in the rack on top
-                m.cone(0.05, 0.0, 0.12, (x - 0.12 + k * 0.12, y, 0.7), p["bronze"], vertices=12)
-    # tier equipment
-    if t >= 2:
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                m.box((0.52, 0.52, 0.04), (sx * 1.12, sy * 1.12, 0.2), p["trim"], 0.01)
-        m.rivets((-0.9, -1.36, 0.105), (0.9, -1.36, 0.105), 9, (0, 0, 1))
-    if t >= 3:
-        m.status_lights([(sx * 1.12, -1.38, 0.5) for sx in (-1, 1)] + [(sx * 0.4, -1.18, 0.45) for sx in (-1, 1)],
-                        r=0.04)
-        m.sight_port((0, -1.17, 0.36), r=0.09)
-    if t >= 4:
-        for k in range(4):
-            a = -k * math.pi / 2
+    # round pot: a dark foot, a sloped wall, the thick collar the gunhouse turns in
+    m.cyl(1.3, 0.1, (0, 0, 0.05), p["dark_steel"], vertices=64)
+    m.ring(1.08, 0.8, 0.1, 0.38, (0, 0, 0), p["frame"], n=64)
+    m.ring(1.2, 0.8, 0.08, 0.3, (0, 0, 0), p["frame"], n=64)
+    m.ring(1.0, 0.8, 0.36, 0.48, (0, 0, 0), p["steel"], n=64)
+    m.ring(1.05, 0.94, 0.34, 0.43, (0, 0, 0), p["dark_steel"], n=64)
+    m.torus(0.86, 0.045, (0, 0, 0.48), p["trim"] if t >= 2 else p["steel"])
+    m.cyl(0.82, 0.03, (0, 0, 0.22), p["black"], vertices=48, bevel=0)
+    # armour blocks round it, painted with a hazard band; the back ones lower
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        x, y = math.sin(a), -math.cos(a)
+        h = 0.44 if y < 0.5 else 0.2
+        m.box((0.56, 0.24, h), (x * 1.14, y * 1.14, 0.04 + h / 2), p["paint"], 0.04, rotation=(0, 0, a), taper=0.86)
+        for d in (-0.17, 0.0, 0.17):  # black slanted stripes
             c, s = math.cos(a), math.sin(a)
-            for off in (-0.55, 0.55):
-                m.box((0.4, 0.04, 0.26), (-s * 1.14 + c * off, c * 1.14 + s * off, 0.31), p["titanium"], 0.01,
-                      rotation=(slope, 0, a))
+            m.box((0.07, 0.02, h * 0.72), (x * 1.255 + c * d, y * 1.255 + s * d, 0.04 + h / 2), p["black"], 0.004,
+                  rotation=(0, 0.35, a))
+        if t >= 4:
+            m.box((0.42, 0.16, 0.03), (x * 1.14, y * 1.14, 0.055 + h), p["titanium"], 0.01, rotation=(0, 0, a))
+        elif t >= 2:
+            m.box((0.5, 0.2, 0.025), (x * 1.14, y * 1.14, 0.05 + h), p["trim"], 0.008, rotation=(0, 0, a))
+    # ammunition hatch in front, shells in its rack
+    m.box((0.5, 0.2, 0.34), (0, -1.22, 0.21), p["dark_steel"], 0.03)
+    m.box((0.42, 0.03, 0.22), (0, -1.325, 0.22), p["black"], 0.0)
+    for x in (-0.13, 0.0, 0.13):
+        m.cyl(0.05, 0.05, (x, -1.33, 0.21), p["bronze"], axis="y", vertices=18)
+    for sx in (-1, 1):  # crane post stubs at the back corners
+        m.cyl(0.09, 0.3, (sx * 0.98, 0.72, 0.32), p["dark_steel"], vertices=18)
+    if t >= 3:
+        m.status_lights([(sx * 0.32, -1.24, 0.42) for sx in (-1, 1)] + [(sx * 0.98, 0.72, 0.5) for sx in (-1, 1)], r=0.04)
+        m.sight_port((-0.86, -0.92, 0.3), r=0.08, facing=(-0.7, -0.7, 0))
     if t >= 5:
-        m.box((2.14, 2.14, 0.03), (0, 0, 0.595), p["gold"], 0.008)
+        m.torus(0.97, 0.022, (0, 0, 0.47), p["gold"])
         for sx in (-1, 1):
-            for sy in (-1, 1):
-                m.conduits([[(sx * 0.9, sy * 0.9, 0.62), (sx * 0.6, sy * 0.6, 0.62)]], r=0.03)
+            m.conduits([[(sx * 0.42, -1.26, 0.12), (sx * 0.42, -1.12, 0.36), (sx * 0.36, -0.95, 0.48)]], r=0.03)
     if t >= 6:
         for sx in (-1, 1):
-            for sy in (-1, 1):
-                m.crystals((sx * 1.12, sy * 1.12, 0.66), count=3, size=0.26, seed=int(13 + sx + 3 * sy))
+            m.crystals((sx * 1.12, -1.05, 0.05), count=3, size=0.28, seed=int(13 + sx))
 
 
 def carriage(m, group):
     p, t = m.p, m.tier
+    shell = kit.H["material"]("fam_gunhouse", (0.62, 0.62, 0.58), 0.5, 0.45, noise=0.3)  # pale bare armour
+    z0 = -0.42  # sunk in the collar
     with m.under(group):
-        m.cyl(0.95, 0.08, (0, 0, 0.04), p["frame"], vertices=64)
-        m.box((1.1, 1.4, 0.12), (0, -0.05, 0.12), p["dark_steel"], 0.03)
-        # side cheeks rising to the trunnions
+        m.cyl(0.78, 0.1, (0, 0, z0 + 0.02), p["dark_steel"], vertices=56)
+        m.cyl(0.7, 0.06, (0, 0, z0 + 0.1), p["frame"], vertices=56)
+        # the faceted gunhouse: a tapered block, sloped cheeks either side of the barrel
+        m.box((1.06, 0.98, 0.52), (0, -0.08, z0 + 0.36), shell, 0.07, taper=0.62)
         for sx in (-1, 1):
-            m.box((0.1, 1.0, 0.36), (sx * 0.4, 0.0, 0.32), p["paint"], 0.03)
-            m.box((0.12, 0.42, 0.2), (sx * 0.4, 0.05, TRUNNION + 0.02), p["paint"], 0.04)
-            m.cyl(0.11, 0.06, (sx * 0.47, 0.05, TRUNNION), p["trim"] if t >= 2 else p["steel"], axis="x", vertices=24)
-            if t >= 2:
-                m.rivets((sx * 0.46, -0.4, 0.22), (sx * 0.46, 0.4, 0.22), 5, (sx, 0, 0))
-            if t >= 4:
-                m.armour(0.8, 0.26, (sx * 0.43, 0.0, 0.3), facing=(sx, 0, 0))
-        # hoist box at the back, operator platform and railing
-        m.box((0.7, 0.42, 0.5), (0, -0.62, 0.35), p["paint_dark"], 0.04)
-        m.box((0.6, 0.04, 0.16), (0, -0.84, 0.4), p["frame"], 0.01)
-        m.box((0.36, 0.3, 0.06), (0.62, -0.5, 0.2), p["steel"], 0.01)
-        for x in (0.5, 0.74):
-            m.rod((x, -0.62, 0.2), (x, -0.62, 0.48), 0.015, p["steel"], vertices=8)
-        m.rod((0.5, -0.62, 0.48), (0.74, -0.62, 0.48), 0.015, p["steel"], vertices=8)
+            m.box((0.26, 0.86, 0.44), (sx * 0.35, 0.16, z0 + 0.33), shell, 0.05, taper=0.6, rotation=(0, 0, sx * 0.1))
+            m.cyl(0.14, 0.05, (sx * 0.47, 0.12, TRUNNION - 0.05), p["trim"] if t >= 2 else p["frame"], axis="x", vertices=24)
+            m.box((0.025, 0.4, 0.07), (sx * 0.505, -0.2, z0 + 0.22), p["paint"], 0.008, rotation=(0, -sx * 0.32, 0))
+            m.rivets((sx * 0.44, -0.42, z0 + 0.4), (sx * 0.44, -0.1, z0 + 0.4), 4, (sx, 0, 0.4), p["steel"], r=0.02)
+        m.box((0.3, 0.26, 0.05), (0, -0.2, z0 + 0.63), p["frame"], 0.015)  # roof hatch
+        # railing and rack at the back
+        for x in (-0.24, 0.24):
+            m.rod((x, -0.58, z0 + 0.2), (x, -0.58, z0 + 0.46), 0.02, p["steel"], vertices=8)
+        m.rod((-0.24, -0.58, z0 + 0.46), (0.24, -0.58, z0 + 0.46), 0.02, p["steel"], vertices=8)
+        m.box((0.4, 0.14, 0.16), (0, -0.6, z0 + 0.16), p["paint_dark"], 0.03)
+        if t >= 3:
+            m.cyl(0.05, 0.03, (0.14, 0.06, z0 + 0.63), p["window"], vertices=16)
         if t >= 4:
-            for k in range(5):
-                m.box((0.03, 0.3, 0.14), (-0.22 + k * 0.11, -0.62, 0.65), p["titanium"], 0.005)
+            for sx in (-1, 1):
+                m.box((0.03, 0.46, 0.2), (sx * 0.5, 0.12, z0 + 0.32), p["titanium"], 0.012, rotation=(0, -sx * 0.25, 0))
         if t >= 5:
-            m.box((0.74, 0.46, 0.03), (0, -0.62, 0.6), p["gold"], 0.008)
-            m.conduits([[(sx * 0.3, -0.42, 0.5), (sx * 0.36, 0.0, 0.5)] for sx in (-1, 1)], r=0.025)
+            m.torus(0.72, 0.022, (0, 0, z0 + 0.13), p["gold"])
+            m.conduits([[(sx * 0.2, -0.46, z0 + 0.4), (sx * 0.22, -0.02, z0 + 0.63)] for sx in (-1, 1)], r=0.022)
         if t >= 6:
-            m.core((0, -0.62, 0.72), r=0.1)
-            m.crystals((-0.6, -0.4, 0.16), count=3, size=0.2, seed=8)
+            m.core((0, -0.2, z0 + 0.64), r=0.08)
 
 
 def barrel(m, group):
     p, t = m.p, m.tier
+    tube = p["titanium"] if t >= 4 else p["silver"]
     with m.under(group):
-        # cradle with recoil cylinders above and below
-        m.box((0.36, 0.9, 0.3), (0, 0.15, 0), p["frame"], 0.05)
-        for z in (0.17, -0.14):
-            m.cyl(0.055, 0.8, (0, 0.2, z), p["steel"], axis="y", vertices=16)
-        # breech at the back
-        m.box((0.3, 0.42, 0.28), (0, -0.45, 0), p["dark_steel"], 0.05)
-        # the barrel, stepping down to the muzzle brake
-        m.cyl(0.17, 0.9, (0, 1.0, 0), p["titanium"] if t >= 4 else p["steel"], axis="y", vertices=28)
-        m.cyl(0.13, 1.3, (0, 2.1, 0), p["steel"], axis="y", vertices=28)
-        m.cyl(0.18, 0.06, (0, 1.47, 0), p["trim"] if t >= 2 else p["dark_steel"], axis="y", vertices=28)
-        m.box((0.42, 0.32, 0.26), (0, 2.86, 0), p["dark_steel"], 0.04)  # muzzle brake
-        for x in (-1, 1):
-            m.box((0.02, 0.2, 0.14), (x * 0.21, 2.86, 0), p["black"], 0.005)
-        m.cyl(0.07, 0.02, (0, 3.01, 0), p["black"], axis="y", vertices=16, bevel=0)
+        m.box((0.36, 0.5, 0.34), (0, 0.1, 0), p["dark_steel"], 0.05)  # cradle
+        for sx in (-1, 1):  # recoil cylinders
+            m.cyl(0.05, 0.5, (sx * 0.15, 0.34, 0.08), p["steel"], axis="y", vertices=16)
+        m.cyl(0.225, 0.3, (0, 0.46, 0), p["frame"], axis="y", vertices=36)
+        m.cyl(0.19, 0.44, (0, 0.72, 0), tube, axis="y", vertices=36)
+        m.cyl(0.155, 0.46, (0, 1.04, 0), tube, axis="y", vertices=36)
+        m.cyl(0.205, 0.05, (0, 0.92, 0), p["trim"] if t >= 2 else p["frame"], axis="y", vertices=36)
+        # muzzle ring
+        m.cyl(0.195, 0.14, (0, 1.24, 0), p["dark_steel"], axis="y", vertices=36)
+        m.cyl(0.12, 0.02, (0, 1.315, 0), p["black"], axis="y", vertices=24, bevel=0)
         if t >= 2:
-            for y in (0.7, 2.5):
-                m.cyl(0.14 if y > 1.5 else 0.18, 0.04, (0, y, 0), p["trim"], axis="y", vertices=28)
-        if t >= 3:
-            m.cyl(0.04, 0.04, (0.12, -0.2, 0.17), p["window"], vertices=12)
+            m.cyl(0.235, 0.04, (0, 0.6, 0), p["trim"], axis="y", vertices=36)
         if t >= 5:
-            m.cyl(0.145, 0.04, (0, 2.68, 0), p["gold"], axis="y", vertices=28)
-            m.conduits([[(0, 0.6, 0.15), (0, 1.42, 0.15)]], r=0.02)
+            m.cyl(0.2, 0.03, (0, 1.15, 0), p["gold"], axis="y", vertices=36)
+            m.conduits([[(0, 0.32, 0.23), (0, 0.9, 0.2)]], r=0.02)
 
 
 def build(m):

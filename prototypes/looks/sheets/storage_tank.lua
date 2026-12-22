@@ -16,12 +16,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -33,12 +33,12 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 212,
       shift = {
-        east = {0.453125, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.140625},
+        north = {0.328125, 0.140625},
       },
-      width = 308,
+      width = 236,
     },
   },
   [2] = {
@@ -56,12 +56,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -73,12 +73,12 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 212,
       shift = {
-        east = {0.453125, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.140625},
+        north = {0.328125, 0.140625},
       },
-      width = 308,
+      width = 236,
     },
   },
   [3] = {
@@ -96,12 +96,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -113,12 +113,12 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 216,
       shift = {
-        east = {0.453125, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.171875},
+        north = {0.328125, 0.171875},
       },
-      width = 308,
+      width = 236,
     },
   },
   [4] = {
@@ -136,12 +136,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -153,12 +153,12 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 216,
       shift = {
-        east = {0.453125, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.171875},
+        north = {0.328125, 0.171875},
       },
-      width = 308,
+      width = 236,
     },
   },
   [5] = {
@@ -176,12 +176,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -193,26 +193,26 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 216,
       shift = {
-        east = {0.453125, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.171875},
+        north = {0.328125, 0.171875},
       },
-      width = 308,
+      width = 236,
     },
   },
   [6] = {
     anims = {
       core = {
         frames = 16,
-        height = 52,
+        height = 44,
         kind = "glow",
         line_length = 8,
         shift = {
-          east = {0, -1.453125},
-          north = {0, -1.59375},
+          east = {0, -0.984375},
+          north = {0, -0.984375},
         },
-        width = 44,
+        width = 40,
       },
       window = {
         frames = 1,
@@ -227,12 +227,12 @@ return {
       },
     },
     body = {
-      height = 248,
+      height = 192,
       shift = {
-        east = {0, -0.578125},
-        north = {0, -0.578125},
+        east = {0, -0.09375},
+        north = {0, -0.09375},
       },
-      width = 180,
+      width = 176,
     },
     directions = {"north", "east"},
     points = {
@@ -244,12 +244,12 @@ return {
       },
     },
     shadow = {
-      height = 220,
+      height = 216,
       shift = {
-        east = {0.484375, 0.171875},
-        north = {0.859375, 0.171875},
+        east = {0.328125, 0.171875},
+        north = {0.328125, 0.171875},
       },
-      width = 308,
+      width = 236,
     },
   },
 }

@@ -1,7 +1,8 @@
-"""Heating tower (3x3, reactor type): an octagonal firebox of refractory brick
-in steel bands, and a tapered stack rising from it, its waist wrapped in
-glowing heat-exchanger fins and its foot in a quilted cold jacket (Aquilo).
-Fire burns behind the two front ports and flares at the crown while it
+"""Heating tower (3x3, reactor type), after the base game's: a round brick
+boiler house in painted bands, a tall flared chimney with a glowing grated neck
+standing at its back left, a slim second flue at its right, a bronze drum
+slung between them, and thick copper pipes, hot, climbing round it all. Fire
+burns behind the two front ports and flares at the chimney's crown while it
 burns; four hot pipes leave the firebox for the heat connections in the
 middle of each side.
 
@@ -25,8 +26,9 @@ CONNECTIONS = [((0, -1), 0), ((1, 0), 4), ((0, 1), 8), ((-1, 0), 12)]
 OUTWARD = {0: heat_pipe.N, 4: heat_pipe.E, 8: heat_pipe.S, 12: heat_pipe.W}
 PATCH_FRAME = {"frame": [64, 96], "shift": [0, -0.1875]}
 DRUM = 1.0  # firebox apothem
-DZ = 1.15  # firebox top
-TOP = 3.35  # crown
+DZ = 1.0  # firebox top
+TOP = 3.2  # the chimney's crown
+SX, SY = -0.28, 0.22  # the chimney
 
 
 def octagon(r):
@@ -85,42 +87,53 @@ def build_body(m, hot):
     m.box((0.08, 0.05, 0.06), (0.15, hy - 0.07, 0.62), p["steel"], 0.008)
     m.box((0.5, 0.06, 0.04), (0, hy - 0.04, 0.4), p["hazard"], 0.004)
     m.status_lights([(-0.16, hy - 0.08, 0.92), (0, hy - 0.08, 0.92), (0.16, hy - 0.08, 0.92)], r=0.03)
-    # the stack
-    H["prism"](octagon(DRUM - 0.05), 0, DZ, DZ + 0.08, (0, 0, 0), p["dark_steel"], bevel=0.01)
-    m.lathe([(0.66, DZ + 0.08), (0.62, 1.9), (0.5, 2.9), (0.47, TOP)], (0, 0, 0), p["paint"], n=48)
-    quilt = kit.H["material"]("cryo_quilt", (0.80, 0.84, 0.88), 0.0, 0.7, noise=0.12)
-    for k in range(12):  # the cold jacket at its foot
-        a = 2 * math.pi * (k + 0.5) / 12
-        m.box((0.06, 0.28, 0.42), (0.66 * math.cos(a), 0.66 * math.sin(a), DZ + 0.32), quilt, 0.025,
-              rotation=(0, 0, a - 0.04))
-    m.cyl(0.71, 0.06, (0, 0, DZ + 0.56), p["frame"], vertices=48)
-    with m.under(hot):  # heat-exchanger fins round the waist
-        for k in range(7):
-            z = 1.95 + k * 0.1
-            r = 0.62 - (z - 1.9) * 0.12
-            m.cyl(r + 0.12, 0.035, (0, 0, z), hotm, vertices=48)
-    m.cyl(0.6, 0.06, (0, 0, 1.87), p["frame"], vertices=48)
-    m.cyl(0.55, 0.06, (0, 0, 2.68), p["frame"], vertices=48)
-    for k in range(6):  # fin tie rods
-        a = 2 * math.pi * k / 6 + 0.26
-        m.rod((0.66 * math.cos(a), 0.66 * math.sin(a), 1.88), (0.62 * math.cos(a), 0.62 * math.sin(a), 2.67), 0.018,
-              p["steel"])
-    for z in (2.85, 3.1):
-        m.cyl(0.5, 0.05, (0, 0, z), p["trim"] if t >= 2 else p["dark_steel"], vertices=48)
-    # the crown: a flared ring round the open top
-    m.ring(0.6, 0.38, TOP - 0.04, TOP + 0.08, (0, 0, 0), p["dark_steel"], n=48)
-    m.cyl(0.39, 0.02, (0, 0, TOP - 0.06), p["black"], vertices=32)
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        m.box((0.12, 0.05, 0.14), (0.56 * math.cos(a), 0.56 * math.sin(a), TOP - 0.1), p["frame"], 0.01,
+    # upper house: a round painted shoulder on the firebox
+    H["prism"](octagon(DRUM - 0.03), 0, DZ, DZ + 0.07, (0, 0, 0), p["dark_steel"], bevel=0.01)
+    m.lathe([(0.86, DZ + 0.05), (0.84, 1.35), (0.7, 1.55), (0.3, 1.62)], (0, 0, 0), p["brick"], n=48)
+    for z, r in ((DZ + 0.12, 0.88), (1.34, 0.865)):
+        m.cyl(r, 0.06, (0, 0, z), p["paint"], vertices=48)
+    # the chimney: painted body, a grated neck glowing hot, a flared riveted crown
+    m.lathe([(0.56, 1.3), (0.52, 1.6), (0.46, 2.2), (0.4, 2.32)], (SX, SY, 0), p["paint"], n=48)
+    for z, r in ((1.62, 0.54), (2.0, 0.5), (2.3, 0.44)):
+        m.cyl(r, 0.06, (SX, SY, z), p["dark_steel"], vertices=48)
+    with m.under(hot):
+        m.cyl(0.33, 0.52, (SX, SY, 2.58), hotm, vertices=40)
+    for k in range(12):  # grating
+        a = 2 * math.pi * k / 12
+        m.box((0.05, 0.05, 0.54), (SX + 0.36 * math.cos(a), SY + 0.36 * math.sin(a), 2.58), p["frame"], 0.008,
               rotation=(0, 0, a))
-    # ladder up the stack's back
-    for sx in (-0.1, 0.1):
-        m.rod((sx, 0.72, DZ + 0.1), (sx, 0.53, TOP - 0.1), 0.014, p["steel"])
+    m.cyl(0.385, 0.04, (SX, SY, 2.58), p["frame"], vertices=40)
+    m.lathe([(0.4, 2.84), (0.5, 2.95), (0.53, 3.1), (0.5, TOP)], (SX, SY, 0), p["frame"], n=48, cap_bottom=False)
+    m.ring(0.53, 0.33, TOP - 0.04, TOP + 0.05, (SX, SY, 0), p["dark_steel"], n=48)
+    m.cyl(0.34, 0.02, (SX, SY, TOP - 0.06), p["black"], vertices=32)
     for k in range(10):
-        z = DZ + 0.2 + k * 0.2
-        y = 0.72 - (0.19 * (z - DZ - 0.1) / (TOP - DZ - 0.2))
-        m.rod((-0.1, y, z), (0.1, y, z), 0.01, p["steel"])
+        a = 2 * math.pi * k / 10
+        m.sphere(0.035, (SX + 0.53 * math.cos(a), SY + 0.53 * math.sin(a), 3.06), p["steel"])
+    # the slim flue at the right, on its own drum
+    fx, fy = 0.62, 0.1
+    m.cyl(0.3, 0.6, (fx, fy, 1.35), p["paint_dark"], vertices=32)
+    m.cone(0.3, 0.13, 0.2, (fx, fy, 1.75), p["frame"], vertices=32)
+    m.cyl(0.11, 0.6, (fx, fy, 2.1), p["steel"], vertices=24)
+    for z in (1.4, 1.62):
+        m.cyl(0.32, 0.05, (fx, fy, z), p["dark_steel"], vertices=32)
+    m.cyl(0.15, 0.1, (fx, fy, 2.35), p["dark_steel"], vertices=24)
+    m.cyl(0.1, 0.06, (fx, fy, 2.43), p["black"], vertices=20)
+    # the bronze drum slung across the front
+    m.cyl(0.25, 0.5, (0.12, -0.66, 1.4), p["bronze"], axis="x", vertices=32)
+    for sx in (-1, 1):
+        m.sphere(0.25, (0.12 + sx * 0.25, -0.66, 1.4), p["bronze"], scale=(0.5, 1, 1))
+        m.cyl(0.265, 0.05, (0.12 + sx * 0.2, -0.66, 1.4), p["dark_steel"], axis="x", vertices=32)
+    # thick copper pipes climbing round the house, hot
+    copper = kit.H["material"]("ht_copper", (0.72, 0.28, 0.13), 0.7, 0.35, noise=0.2)
+    for path in (
+            [(-0.98, -0.45, 0.3), (-0.98, -0.45, 1.2), (-0.75, -0.42, 1.55), (-0.35, -0.3, 2.0)],
+            [(-0.5, -0.95, 1.05), (-0.45, -0.86, 1.4), (-0.15, -0.66, 1.4)],
+            [(0.96, -0.5, 0.3), (0.96, -0.5, 1.15), (0.75, -0.6, 1.4), (0.4, -0.66, 1.4)],
+            [(-0.95, 0.35, 0.4), (-1.0, 0.35, 1.3), (-0.8, 0.3, 1.8)],
+            [(1.0, 0.2, 0.4), (1.02, 0.2, 1.2), (0.9, 0.15, 1.45)]):
+        m.pipe_path(path, 0.085, copper)
+        for q in path[1:-1]:
+            m.sphere(0.115, q, p["dark_steel"], scale=(1, 1, 0.5))
     # hot pipes to the four sides (meeting the patch at the tile centre)
     for (x, y), d in CONNECTIONS:
         o = OUTWARD[d]
@@ -131,28 +144,7 @@ def build_body(m, hot):
             m.rod((start[0], start[1], heat_pipe.TZ), (o[0] * 1.0, o[1] * 1.0, heat_pipe.TZ), heat_pipe.TR, hotm,
                   vertices=20)
 
-    # tier equipment
-    if t >= 2:
-        for k in range(8):
-            a = math.pi / 8 + k * math.pi / 4
-            r = DRUM / math.cos(math.pi / 8) + 0.02
-            m.box((0.06, 0.14, DZ - 0.36), (r * math.cos(a), r * math.sin(a), (0.34 + DZ) / 2), p["trim"], 0.008,
-                  rotation=(0, 0, a))
-    if t >= 3:
-        m.sight_port((0, -0.5, 2.97), r=0.06)
-    if t >= 4:
-        for a in (0, math.pi):
-            m.armour(0.7, 0.4, (math.cos(a) * (DRUM + 0.01), 0, 0.7), facing=(math.cos(a), 0, 0))
-    if t >= 5:
-        m.cyl(0.52, 0.035, (0, 0, 3.0), p["gold"], vertices=48)
-        H["prism"](octagon(DRUM + 0.045), DRUM - 0.1, DZ - 0.05, DZ - 0.01, (0, 0, 0), p["gold"], bevel=0.004)
-        m.conduits([[(sx * 0.6, -0.15, DZ + 0.1), (sx * 0.58, -0.15, 1.85)] for sx in (-1, 1)], r=0.024)
-    if t >= 6:
-        m.core((0, 0, TOP + 0.55), r=0.12)
-        for k in range(3):
-            a = 2 * math.pi * k / 3 + 0.3
-            m.crystals((0.85 * math.cos(a), 0.85 * math.sin(a), DZ + 0.02), count=3, size=0.22, seed=50 + k)
-    m.point("light", (0, 0, TOP))
+    m.point("light", (SX, SY, TOP))
 
 
 def build_patch(m, connected, outward, hot):
@@ -183,7 +175,7 @@ def build(m):
     m.fire = m.frame_groups("fire")
     for f, g in enumerate(m.fire):
         with m.under(g):
-            flame(m, f, (0, 0, TOP - 0.06), 0.85, 1)
+            flame(m, f, (SX, SY, TOP - 0.06), 0.75, 1)
             for k, (x, y, z) in enumerate(m.ports):
                 flame(m, f, (x, y, z), 0.3, 2 + k)
     # the patches: one frame each (frame 0 empty: the icon shows none)

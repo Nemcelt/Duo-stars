@@ -591,8 +591,15 @@ class Stage:
         part near the back leans forward (those are reworked by hand).
         Applied before every shot, from the untouched vertices."""
         turn = self.fit_turn or self.root
-        index = (round(-turn.rotation_euler.z / (math.pi / 2)) + self.fit_offset) % 4
-        fit_meshes(self.root, self.meshes(), self.size, self.originals, index, self.top_free)
+        quarters = -turn.rotation_euler.z / (math.pi / 2) + self.fit_offset
+        if self.fit_turn and self.size and abs(quarters - round(quarters)) > 0.1:
+            # a base on a diagonal: the box turned with it, by its outer bounds
+            c, s = math.cos(quarters * math.pi / 2), math.sin(quarters * math.pi / 2)
+            x0, y0, x1, y1 = self.size
+            xs, ys = zip(*((x * c - y * s, x * s + y * c) for x in (x0, x1) for y in (y0, y1)))
+            fit_meshes(self.root, self.meshes(), (min(xs), min(ys), max(xs), max(ys)), self.originals, 0, self.top_free)
+            return
+        fit_meshes(self.root, self.meshes(), self.size, self.originals, round(quarters) % 4, self.top_free)
 
     def shoot(self, path, frame, render_pass, visible, holdout=(), samples=None):
         """Renders `visible` (objects) in `render_pass` ("color", "shadow" or
@@ -733,7 +740,7 @@ def render_entity(name):
 FIT_MODE = os.environ.get("DUO_FIT", "fold")  # "fold": the back folds forward; "scale": shrunk whole
 # Machines that turn four ways may rise above the box top (owner's choice,
 # CLAUDE.md): only their sides and bottom are held.
-FIT_TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine"}
+FIT_TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine", "chlor-alkali-cell", "air-separator", "arc-furnace", "oxygen-converter", "cooling-tower", "fusion-generator", "gun-turret", "laser-turret", "flamethrower-turret", "artillery-turret", "rocket-turret", "tesla-turret", "railgun-turret"}
 FIT_MARGIN = 0.05  # bevels round edges a little outside the fitted vertices
 # Entities drawn beyond their box by design: no fit (CLAUDE.md, tools/check-footprint.py).
 FIT_EXEMPT = {
