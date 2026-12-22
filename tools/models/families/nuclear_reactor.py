@@ -67,118 +67,79 @@ def build_lower(m, hot):
 
 
 def build_body(m, hot):
+    """The base game's reactor: a great closed dome, white, with round green
+    windows glowing while it burns, on an octagonal base; the four heat
+    nozzles at the middle of the sides, hot pipes from them into the dome's
+    foot, the control console at the front. The dome is centred and squat:
+    inside its 5x5 box by design (CLAUDE.md)."""
     p, t = m.p, m.tier
-    H = parts.kit().H
-    # octagonal base
-    H["prism"](octagon(1.95), 0, 0.03, 0.4, (0, 0, 0), p["dark_steel"], bevel=0.03)
-    H["prism"](octagon(1.97), 0, 0.37, 0.43, (0, 0, 0), p["frame"], bevel=0.015)
-    for k in range(8):  # hazard bands on the base faces
+    kit_ = parts.kit()
+    H = kit_.H
+    # octagonal base, in the tier paint, hazard bands
+    H["prism"](octagon(1.92), 0, 0.03, 0.36, (0, 0, 0), p["paint"], bevel=0.03)
+    H["prism"](octagon(1.95), 0, 0.33, 0.4, (0, 0, 0), p["gold"] if t >= 5 else p["frame"], bevel=0.015)
+    for k in range(8):
         a = k * math.pi / 4
-        r = 1.95 * math.cos(math.pi / 8)
-        m.box((1.2, 0.03, 0.08), (r * math.cos(a), r * math.sin(a), 0.28), p["hazard"], 0.005, rotation=(0, 0, a + math.pi / 2))
+        r = 1.92 * math.cos(math.pi / 8)
+        m.box((1.1, 0.03, 0.07), (r * math.cos(a), r * math.sin(a), 0.2), p["hazard"], 0.005,
+              rotation=(0, 0, a + math.pi / 2))
     if t >= 2:
         for k in range(8):
             a = math.pi / 8 + k * math.pi / 4
-            m.box((0.08, 0.16, 0.36), (1.93 * math.cos(a), 1.93 * math.sin(a), 0.22), p["trim"], 0.01, rotation=(0, 0, a))
-    # vessel and ribs
-    m.ring(VESSEL_R, WELL_R - 0.03, 0.43, DECK_Z - 0.02, (0, 0, 0), p["paint"], n=64)  # hollow: the well
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        m.box((0.1, 0.07, DECK_Z - 0.45), (math.cos(a) * (VESSEL_R + 0.02), math.sin(a) * (VESSEL_R + 0.02),
-                                           (0.45 + DECK_Z) / 2), p["frame"], 0.01, rotation=(0, 0, a))
-    m.cyl(VESSEL_R + 0.06, 0.1, (0, 0, 0.5), p["frame"], vertices=64)
-    if t >= 2:
-        for z in (0.85, 1.25):
-            m.torus(VESSEL_R + 0.03, 0.03, (0, 0, z), p["trim"])
-    if t >= 3:
-        for a in (-0.5, 0.5, -1.2, 1.2):
-            ang = -math.pi / 2 + a
-            c = (math.cos(ang) * (VESSEL_R + 0.02), math.sin(ang) * (VESSEL_R + 0.02), 1.05)
-            m.cyl(0.13, 0.05, c, p["trim"], axis="x", vertices=24).rotation_euler = (0, math.pi / 2, ang)
-            m.cyl(0.1, 0.06, (c[0] * 1.01, c[1] * 1.01, c[2]), p["window"], axis="x", vertices=24).rotation_euler = \
-                (0, math.pi / 2, ang)
-    if t >= 4:
-        for a in (-0.85, 0.85):
-            ang = -math.pi / 2 + a
-            m.box((0.5, 0.04, 0.45), (math.cos(ang) * (VESSEL_R + 0.05), math.sin(ang) * (VESSEL_R + 0.05), 0.75),
-                  p["titanium"], 0.012, rotation=(0, 0, ang + math.pi / 2))
-    # deck around the well
-    m.ring(VESSEL_R + 0.1, WELL_R, DECK_Z - 0.06, DECK_Z + 0.04, (0, 0, 0), p["frame"], n=64)
-    m.ring(WELL_R + 0.05, WELL_R - 0.02, DECK_Z, DECK_Z + 0.08, (0, 0, 0), p["dark_steel"], n=64)
-    for k in range(16):  # deck bolts
+            m.box((0.08, 0.16, 0.3), (1.9 * math.cos(a), 1.9 * math.sin(a), 0.2), p["trim"], 0.01, rotation=(0, 0, a))
+    # the dome: white shell, a ring of panels at its foot, a cap on top
+    white = H["material"]("reactor_white", (0.82, 0.84, 0.84), 0.1, 0.35, noise=0.08)
+    R, SQ, Z0 = 1.45, 0.62, 0.4
+    m.cyl(R + 0.06, 0.18, (0, 0, Z0 + 0.09), p["frame"], vertices=64)
+    m.sphere(R, (0, 0, Z0 + 0.12), white, scale=(1, 1, SQ))
+    for k in range(16):  # panel seams
         a = 2 * math.pi * k / 16
-        m.cyl(0.022, 0.03, (math.cos(a) * 1.18, math.sin(a) * 1.18, DECK_Z + 0.045), p["steel"], vertices=8)
-    if t >= 5:
-        m.torus(VESSEL_R + 0.1, 0.025, (0, 0, DECK_Z + 0.02), p["gold"])
-    # the well: walls, pool, rods
-    m.ring(WELL_R, WELL_R - 0.05, POOL_Z - 0.3, DECK_Z, (0, 0, 0), p["dark_steel"], n=64)
-    pool = m.cyl(WELL_R - 0.04, 0.04, (0, 0, POOL_Z), m.pool_mat, vertices=64)
-    m.lights_extra = [pool]
-    n = rods(t)
-    spots = [(0.0, 0.0)] + [(0.5 * math.cos(2 * math.pi * k / n), 0.5 * math.sin(2 * math.pi * k / n)) for k in range(n)]
-    for x, y in spots:
-        m.cyl(0.065, 0.32, (x, y, POOL_Z + 0.12), p["steel"], vertices=16)
-        with m.under(hot):
-            m.cyl(0.075, 0.05, (x, y, POOL_Z + 0.29), parts.hot_material(m), vertices=16)
-    m.cyl(0.11, 0.45, (0, 0, POOL_Z + 0.2), p["frame"], vertices=20)  # central control rod drive
-    m.cyl(0.13, 0.05, (0, 0, POOL_Z + 0.44), p["paint"], vertices=20)
-    with m.under(hot):
-        m.torus(WELL_R - 0.03, 0.025, (0, 0, POOL_Z + 0.05), parts.hot_material(m))
-    # coolant towers at the corners, hot loops into the deck
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = sx * 1.43, sy * 1.43
-            m.cyl(0.3, 1.5, (x, y, 0.43 + 0.75), p["frame"], vertices=32)
-            fins = 10 if t < 4 else 14
-            for k in range(fins):
-                m.cyl(0.36, 0.022, (x, y, 0.62 + k * (0.9 / fins)), p["dark_steel"], vertices=32)
-            m.cyl(0.33, 0.14, (x, y, 1.9), p["paint"], vertices=32)
-            m.sphere(0.3, (x, y, 1.97), p["paint_dark"], scale=(1, 1, 0.35))
-            m.cyl(0.07, 0.4, (x, y, 2.15), p["steel"], vertices=16)  # vent stack
-            m.cyl(0.09, 0.05, (x, y, 2.35), p["dark_steel"], vertices=16)
-            with m.under(hot):
-                k = 0.82
-                m.pipe_path([(x * 0.98, y * 0.98, 1.75), (x * k, y * k, 1.75), (x * 0.62, y * 0.62, DECK_Z + 0.06)],
-                            0.065, parts.hot_material(m))
-            m.cyl(0.36, 0.06, (x, y, 0.47), p["trim"] if t >= 2 else p["dark_steel"], vertices=32)
-            if t >= 3:
-                m.cyl(0.035, 0.03, (x, y - 0.3, 1.82), p["light"], axis="y", vertices=12)
-            if t >= 5:
-                m.conduits([[(x - sx * 0.31, y, 0.5), (x - sx * 0.31, y, 1.85)]], r=0.025)
-    # heat nozzles at the middle of each side, down to the channel
+        pts = [(R * 1.005 * math.cos(e) * math.cos(a), R * 1.005 * math.cos(e) * math.sin(a), Z0 + 0.12 + R * SQ * math.sin(e))
+               for e in [i * 0.2 for i in range(8)]]
+        m.pipe_path(pts, 0.012, p["paint_dark"])
+    m.cyl(0.32, 0.12, (0, 0, Z0 + 0.12 + R * SQ), p["dark_steel"], vertices=32)
+    m.cyl(0.24, 0.06, (0, 0, Z0 + 0.2 + R * SQ), p["paint"], vertices=32)
+    # the green windows round the dome (they glow: the working light)
+    green = kit_.emitter("reactor_window", (0.3, 1.0, 0.35), 1.4)
+    windows = []
+    for k in range(6):
+        a = -math.pi / 2 + (k - 2.5) * 0.55
+        e = 0.42
+        c = (R * math.cos(e) * math.cos(a), R * math.cos(e) * math.sin(a), Z0 + 0.12 + R * SQ * math.sin(e))
+        nrm = (math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e) / SQ)
+        rim = m.sphere(0.17, c, p["dark_steel"], scale=(1, 1, 0.75))
+        win = m.sphere(0.13, (c[0] + 0.03 * nrm[0], c[1] + 0.03 * nrm[1], c[2] + 0.02), green, scale=(1, 1, 0.75))
+        windows.append(win)
+    m.lights_extra = windows
+    if t >= 3:
+        for sx in (-1, 1):
+            m.sphere(0.05, (sx * 0.9, -1.25, Z0 + 0.25), p["light"])
+    if t >= 4:
+        for a in (-0.9, 0.9):
+            ang = -math.pi / 2 + a
+            m.box((0.5, 0.04, 0.3), (math.cos(ang) * (R + 0.02), math.sin(ang) * (R + 0.02), Z0 + 0.3),
+                  p["titanium"], 0.012, rotation=(0, 0, ang + math.pi / 2))
+    # heat nozzles at the middle of each side, hot pipes into the dome's foot
     for a in range(4):
         ang = a * math.pi / 2
-        c, s = math.cos(ang), math.sin(ang)
-        m.box((0.42, 0.42, 0.3), (c * 1.62, s * 1.62, 0.42), p["frame"], 0.03,
-              rotation=(0, 0, ang))
-        m.cyl(0.13, 0.5, (c * 1.62, s * 1.62, 0.4), p["dark_steel"], axis="x", vertices=20).rotation_euler = \
+        c, s_ = math.cos(ang), math.sin(ang)
+        m.box((0.42, 0.42, 0.3), (c * 1.62, s_ * 1.62, 0.42), p["frame"], 0.03, rotation=(0, 0, ang))
+        m.cyl(0.13, 0.5, (c * 1.62, s_ * 1.62, 0.4), p["dark_steel"], axis="x", vertices=20).rotation_euler = \
             (0, math.pi / 2, ang)
+        with m.under(hot):
+            m.pipe_path([(c * 1.45, s_ * 1.45, 0.5), (c * 1.3, s_ * 1.3, 0.62)], 0.07, parts.hot_material(m))
+    with m.under(hot):
+        m.torus(R + 0.07, 0.03, (0, 0, Z0 + 0.2), parts.hot_material(m))
     # control console on the front right
-    cx, cy = 0.9, -1.55
-    m.box((0.8, 0.36, 0.55), (cx, cy, 0.43 + 0.27), p["frame"], 0.03, rotation=(0, 0, 0.35))
-    m.box((0.7, 0.04, 0.26), (cx + 0.06, cy - 0.17, 0.78), p["window"], 0.01, rotation=(0, 0, 0.35))
-    m.box((0.82, 0.38, 0.05), (cx, cy, 0.99), p["paint"], 0.015, rotation=(0, 0, 0.35))
-    m.status_lights([(cx - 0.25, cy - 0.27, 0.58), (cx + 0.12, cy - 0.15, 0.58), (cx - 0.07, cy - 0.21, 0.58)],
-                    r=0.035)
-    # ladder up the vessel at the front left
-    for sx in (-0.12, 0.12):
-        m.rod((-0.75 + sx, -1.08, 0.43), (-0.75 + sx, -1.08, DECK_Z), 0.018, p["steel"])
-    for k in range(7):
-        m.rod((-0.87, -1.09, 0.55 + 0.15 * k), (-0.63, -1.09, 0.55 + 0.15 * k), 0.012, p["steel"])
-    # tier 4+: a crane gantry over the well
-    if t >= 4:
-        for sx in (-1, 1):
-            m.box((0.08, 0.08, 0.55), (sx * 1.05, 0.25, DECK_Z + 0.3), p["frame"], 0.01)
-        m.box((2.2, 0.1, 0.1), (0, 0.25, DECK_Z + 0.6), p["paint_dark"], 0.015)
-        m.box((2.2, 0.03, 0.06), (0, 0.19, DECK_Z + 0.6), p["hazard"], 0.005)
-        m.box((0.24, 0.2, 0.16), (-0.25, 0.25, DECK_Z + 0.5), p["frame"], 0.015)
-        m.rod((-0.25, 0.25, DECK_Z + 0.42), (-0.25, 0.25, DECK_Z + 0.1), 0.01, p["steel"])
+    cx, cy = 1.05, -1.5
+    m.box((0.7, 0.32, 0.3), (cx, cy, 0.4 + 0.15), p["frame"], 0.03, rotation=(0, 0, 0.35))
+    m.box((0.6, 0.04, 0.16), (cx + 0.06, cy - 0.15, 0.6), p["window"], 0.01, rotation=(0, 0, 0.35))
     if t >= 6:
-        m.core((0, 0, DECK_Z + 0.75), r=0.2)
+        m.core((0, 0, Z0 + 0.45 + R * SQ), r=0.14)
         for k in range(4):
             a = math.pi / 4 + k * math.pi / 2 + 0.4
-            m.crystals((1.12 * math.cos(a), 1.12 * math.sin(a), DECK_Z + 0.04), count=3, size=0.28, seed=40 + k)
-    m.point("light", (0, 0, POOL_Z))
+            m.crystals((1.6 * math.cos(a), 1.6 * math.sin(a), 0.4), count=2, size=0.18, seed=40 + k)
+    m.point("light", (0, 0, Z0 + 0.5))
 
 
 def build_patch(m, connected, outward, hot):

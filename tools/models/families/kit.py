@@ -162,7 +162,10 @@ class Model:
     def empty(self, name, parent=None, location=(0, 0, 0)):
         obj = bpy.data.objects.new(name, None)
         bpy.context.scene.collection.objects.link(obj)
-        obj.parent = parent or self.root
+        # inside families/duo on_its_tiles, its group (animated parts move with
+        # the model); else the model root, as always
+        current = H["ROOT"].get("root")
+        obj.parent = parent or (current if current is not None and current.get("duo_fit") else self.root)
         obj.location = location
         return obj
 
@@ -468,7 +471,7 @@ def fit(bounds, margin):
     return {"frame": [w, h], "shift": [cx, cy]}
 
 
-def fit_meshes(root, meshes, box, originals, index=None):
+def fit_meshes(root, meshes, box, originals, index=None, top_free=False):
     """Holds every vertex of `meshes` inside the selection box `box` (x0, y0,
     x1, y1 in game tiles, y down, facing north; it need not be centred) for
     the current rotation of `root` (see Stage.fit), from the untouched
@@ -483,6 +486,8 @@ def fit_meshes(root, meshes, box, originals, index=None):
                       3: (y0, -x1, y1, -x0)}[index]
     x0, y0, x1, y1 = x0 + FIT_MARGIN, y0 + FIT_MARGIN, x1 - FIT_MARGIN, y1 - FIT_MARGIN
     back, front = -y0, -y1  # model y of the box's back (north) and front edges
+    if top_free:
+        back = 1e9  # the top may rise above the box
     bpy.context.view_layer.update()
     space = root.parent.matrix_world.inverted()
     for obj in meshes:
@@ -491,11 +496,31 @@ def fit_meshes(root, meshes, box, originals, index=None):
             obj.data = mesh = mesh.copy()
         if mesh.name not in originals:
             originals[mesh.name] = [v.co.copy() for v in mesh.vertices]
+    if FIT_MODE == "scale":
+        # the whole model shrunk towards its front edge, depth and height
+        # alike, until its highest point shows inside the box: every part
+        # stays whole, the building is drawn smaller from the front
+        reach = max((lambda p: p.y - front + max(p.z, 0.0))((space @ obj.matrix_world) @ co)
+                    for obj in meshes for co in originals[obj.data.name]) if meshes else 0
+        k = min(1.0, (back - front) / reach) if reach > 0 else 1.0
+        for obj in meshes:
+            mesh = obj.data
+            to_model = space @ obj.matrix_world
+            inverse = to_model.inverted()
+            for v, co in zip(mesh.vertices, originals[mesh.name]):
+                p = to_model @ co
+                p.y = front + (p.y - front) * k
+                p.z *= k
+                p.x = max(min(p.x, x1), x0)
+                v.co = inverse @ p
+            mesh.update()
+        bpy.context.view_layer.update()
+        return
     # a model taller than its box is deep (a column seen from the side) cannot
     # fit by folding its back alone: it is lowered first, in this direction only
     top = max(((space @ obj.matrix_world) @ co).z for obj in meshes for co in originals[obj.data.name]) \
         if meshes else 0
-    squash = min(1.0, (back - front - 0.05) / top) if top > 0 else 1.0
+    squash = 1.0 if top_free else (min(1.0, (back - front - 0.05) / top) if top > 0 else 1.0)
     for obj in meshes:
         mesh = obj.data
         original = originals[mesh.name]
@@ -519,6 +544,7 @@ class Stage:
         scene = bpy.context.scene
         self.size = size  # the selection box (x0, y0, x1, y1) facing north, or None: no fit
         self.fit_turn = None  # the object whose turn gives the direction (default: the root)
+        self.top_free = False  # a machine that turns four ways: its top may rise above the box
         self.fit_offset = 0  # quarter turns between that object at rest and the game's north
         self.originals = {}
         self.scene = scene
@@ -566,7 +592,7 @@ class Stage:
         Applied before every shot, from the untouched vertices."""
         turn = self.fit_turn or self.root
         index = (round(-turn.rotation_euler.z / (math.pi / 2)) + self.fit_offset) % 4
-        fit_meshes(self.root, self.meshes(), self.size, self.originals, index)
+        fit_meshes(self.root, self.meshes(), self.size, self.originals, index, self.top_free)
 
     def shoot(self, path, frame, render_pass, visible, holdout=(), samples=None):
         """Renders `visible` (objects) in `render_pass` ("color", "shadow" or
@@ -694,6 +720,7 @@ def render_entity(name):
     H["ROOT"].clear()
     out = os.path.join(H["BUILD"], "families", key, str(tier))
     stage = Stage(root, out, None if family.get("fit") is False else footprint(key, tier))
+    stage.top_free = key in FIT_TOP_FREE
     if family.get("render"):
         meta = family["render"](stage, m)
     else:
@@ -703,6 +730,10 @@ def render_entity(name):
             json.dump(meta, fh, indent=1)
 
 
+FIT_MODE = os.environ.get("DUO_FIT", "fold")  # "fold": the back folds forward; "scale": shrunk whole
+# Machines that turn four ways may rise above the box top (owner's choice,
+# CLAUDE.md): only their sides and bottom are held.
+FIT_TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine"}
 FIT_MARGIN = 0.05  # bevels round edges a little outside the fitted vertices
 # Entities drawn beyond their box by design: no fit (CLAUDE.md, tools/check-footprint.py).
 FIT_EXEMPT = {

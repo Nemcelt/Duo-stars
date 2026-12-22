@@ -105,6 +105,11 @@ EXEMPT = {
 }
 
 
+# Machines that turn four ways may rise above the box top (owner's choice,
+# 2026-12-22): only their sides and bottom are checked.
+TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine"}
+
+
 def base_name(name):
     import re
     return re.sub(r"-\d+$", "", name.replace("duo-stars-", "", 1))
@@ -183,6 +188,8 @@ def main():
                 x0, y0, x1, y1 = turned((bx0, by0, bx1, by1), direction)
                 over = {"top": y0 - extent_[1], "left": x0 - extent_[0], "right": extent_[2] - x1,
                         "bottom": extent_[3] - y1}
+                if base_name(name) in TOP_FREE:
+                    over.pop("top")
                 bad = {k: v for k, v in over.items() if v > args.margin}
                 if bad:
                     problems.append(f"{name} ({direction}): " + ", ".join(f"{k} +{v:.2f}" for k, v in bad.items()))

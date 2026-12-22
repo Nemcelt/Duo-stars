@@ -23,7 +23,7 @@ BLADES = 5
 def fans(t):
     """(x, y, radius) of the generator fans."""
     cy = (GEN_Y0 + GEN_Y1) / 2
-    return [(0, cy, 0.58)] if t < 4 else [(-0.37, cy, 0.34), (0.37, cy, 0.34)]
+    return [(0, cy, 0.64)]  # one big fan, as the base game's turbine
 
 
 def build(m):

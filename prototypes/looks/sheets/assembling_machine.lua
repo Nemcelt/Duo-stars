@@ -5,204 +5,204 @@ return {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.59375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 196,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.5, 0.109375},
+        north = {0.171875, 0.125},
       },
-      width = 280,
+      width = 236,
     },
   },
   [2] = {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.609375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.5, 0.109375},
+        north = {0.171875, 0.125},
       },
-      width = 280,
+      width = 236,
     },
   },
   [3] = {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.609375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.5, 0.109375},
+        north = {0.171875, 0.125},
       },
-      width = 280,
+      width = 236,
     },
   },
   [4] = {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.59375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.5, 0.109375},
+        north = {0.203125, 0.125},
       },
-      width = 280,
+      width = 240,
     },
   },
   [5] = {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.59375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.5, 0.109375},
+        north = {0.203125, 0.125},
       },
-      width = 280,
+      width = 240,
     },
   },
   [6] = {
     anims = {
       head = {
         frames = 16,
-        height = 132,
+        height = 116,
         kind = "color",
         line_length = 8,
         shift = {
-          north = {0, -0.53125},
+          north = {0, -0.59375},
         },
-        width = 124,
+        width = 100,
       },
     },
     body = {
-      height = 240,
+      height = 196,
       shift = {
-        north = {0, -0.34375},
+        north = {0, -0.03125},
       },
-      width = 208,
+      width = 200,
     },
     directions = {"north"},
     points = {
       north = {
-        light = {0, -0.78125},
+        light = {0, -0.890625},
       },
     },
     shadow = {
-      height = 240,
+      height = 208,
       shift = {
-        north = {0.53125, 0.109375},
+        north = {0.203125, 0.125},
       },
-      width = 284,
+      width = 240,
     },
   },
 }

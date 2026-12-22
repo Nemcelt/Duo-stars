@@ -26,14 +26,14 @@ from families import kit
 
 FRAMES = 16
 D = 0.3
-CY = 0.25  # column centre (y)
-CR = 0.9  # column radius
-CTOP = 2.45
+CY = 0.0  # vessel centre (y): central, the plant turns four ways (inside its box, CLAUDE.md)
+CR = 1.1  # vessel radius: the base game's big round cold vessel
+CTOP = 1.12
 # fluid connections from the prototype dump: inputs south (game y 2), outputs north
 FLUID = [((-2, 2), "south"), ((0, 2), "south"), ((2, 2), "south"),
          ((-2, -2), "north"), ((0, -2), "north"), ((2, -2), "north")]
-TANKS = (-1.75, 1.75)
-TR, T0, T1 = 0.36, 0.5, 1.85
+TANKS = (-1.45, 1.45)  # near the vessel: by the edges everything stays low
+TR, T0, T1 = 0.24, 0.36, 0.58  # small and low: they stand near the edges
 
 
 def materials():
@@ -91,26 +91,26 @@ def half_tube(m, r, z0, z1, centre, mat, n=24):
 def compressor(m, inner):
     """An input compressor over the nozzle: a motor block and a finned head."""
     p, t = m.p, m.tier
-    x, y = inner.x, inner.y + 0.35
-    m.box((0.62, 0.55, 0.42), (x, y, D + 0.21), p["paint"], 0.03)
-    m.box((0.64, 0.57, 0.04), (x, y, D + 0.43), p["dark_steel"], 0.01)
-    for k in range(5):  # cooling ribs on the head
-        m.cyl(0.2, 0.02, (x, y, D + 0.47 + k * 0.035), p["frame"], vertices=24)
-    m.cyl(0.14, 0.08, (x, y, D + 0.66), p["dark_steel"], vertices=20)
+    x, y = inner.x * 0.72, inner.y + 0.55  # in from the edges: low everywhere near them
+    m.box((0.55, 0.5, 0.24), (x, y, D + 0.12), p["paint"], 0.03)
+    m.box((0.57, 0.52, 0.04), (x, y, D + 0.25), p["dark_steel"], 0.01)
+    for k in range(3):  # cooling ribs on the head
+        m.cyl(0.18, 0.02, (x, y, D + 0.29 + k * 0.035), p["frame"], vertices=24)
+    m.cyl(0.12, 0.06, (x, y, D + 0.4), p["dark_steel"], vertices=20)
     m.box((0.4, 0.03, 0.06), (x, y - 0.29, D + 0.06), p["hazard"], 0.004)
-    m.pipe_path([tuple(inner), (x, inner.y + 0.08, plant.NOZZLE_Z), (x, inner.y + 0.08, D + 0.1)], 0.07, p["pipe"])
+    m.pipe_path([tuple(inner), (inner.x, inner.y + 0.08, plant.NOZZLE_Z), (x, y - 0.3, D + 0.1)], 0.07, p["pipe"])
     if t >= 2:
         m.cyl(0.09, 0.05, (x, inner.y + 0.08, D + 0.02), p["trim"], vertices=16)
-    return (x, y + 0.28, D + 0.3)
+    return (x, y + 0.26, D + 0.2)
 
 
 def build(m):
     p, t = m.p, m.tier
     m.c = c = materials()
-    W = 4.8
+    W = 4.2  # in from the edges: the plant turns four ways, so every edge can be the back
     m.plinth(W, W)
     m.box((W - 0.16, W - 0.16, D - 0.14), (0, 0, 0.14 + (D - 0.14) / 2), p["frame"], 0.03)
-    for k in range(-6, 7):  # grating ribs
+    for k in range(-5, 6):  # grating ribs
         m.box((0.03, W - 0.4, 0.02), (k * 0.36, 0, D + 0.005), p["dark_steel"], 0.004)
     nozzles = {side: [] for side in ("north", "south")}
     for tile, side in FLUID:
@@ -124,20 +124,20 @@ def build(m):
         a = 2 * math.pi * (k + 0.5) / panels
         if abs(math.sin(a) + 1) < 0.25 and abs(math.cos(a)) < 0.2:
             continue  # the window
-        for z0, z1 in ((D + 0.5, 1.25), (1.35, 2.1)):
+        for z0, z1 in ((D + 0.3, CTOP - 0.08),):
             m.box((0.07, 0.33, z1 - z0 - 0.04), ((CR + 0.03) * math.cos(a), CY + (CR + 0.03) * math.sin(a),
-                                                 (z0 + z1) / 2), c["quilt"], 0.03, rotation=(0, 0, a))
-    for z in (D + 0.45, 1.3, 2.15):  # steel bands
+                                                 (z0 + z1) / 2), p["paint"], 0.03, rotation=(0, 0, a))
+    for z in (D + 0.25, CTOP - 0.04):  # steel bands
         m.cyl(CR + 0.08, 0.07, (0, CY, z), p["frame"], vertices=64)
-    m.lathe([(CR + 0.02, 2.18), (CR + 0.02, CTOP), (CR * 0.8, CTOP + 0.14), (0.3, CTOP + 0.2), (0.0, CTOP + 0.21)],
+    m.lathe([(CR + 0.02, CTOP - 0.02), (CR * 0.85, CTOP + 0.18), (CR * 0.5, CTOP + 0.3), (0.0, CTOP + 0.33)],
             (0, CY, 0), p["paint"], n=56, cap_bottom=False)
     frost(m, (0.25, CY - 0.35, CTOP + 0.12), 0.32, 11)
     frost(m, (-0.4, CY + 0.2, CTOP + 0.1), 0.28, 12)
     # window on the front of the column, lit by the cold light
     wy = CY - CR - 0.02
-    m.box((0.36, 0.06, 0.76), (0, wy, 1.73), p["dark_steel"], 0.015)
-    m.box((0.26, 0.05, 0.62), (0, wy - 0.02, 1.73), p["window"], 0.01)
-    for z in (1.45, 2.0):
+    m.cyl(0.24, 0.08, (0, wy, 0.78), p["dark_steel"], axis="y", vertices=32)  # the round porthole
+    m.cyl(0.18, 0.08, (0, wy - 0.02, 0.78), p["window"], axis="y", vertices=32)
+    for z in ():
         m.box((0.4, 0.07, 0.04), (0, wy - 0.01, z), p["trim"] if t >= 2 else p["steel"], 0.006)
 
     # the radiator on the head, with its two fans (animated)
@@ -172,7 +172,7 @@ def build(m):
         a = 2 * math.pi * j / 24
         pts.append(((CR + 0.13) * math.cos(a), CY + (CR + 0.13) * math.sin(a), z0 + (z1 - z0) * j / (turns * 24)))
     m.pipe_path(pts, 0.028, c["cold"])
-    m.box((0.22, 0.03, 0.56), (0, wy - 0.045, 1.73), c["cold"], 0.01)
+    m.cyl(0.16, 0.03, (0, wy - 0.05, 0.78), c["cold"], axis="y", vertices=32)
 
     # compressors at the front, their lines up into the column
     for inner in nozzles["south"]:
@@ -185,18 +185,17 @@ def build(m):
 
     # the header at the back, risers to the outputs
     hy = 1.55
-    m.pipe_path([(-2, hy, 0.75), (2, hy, 0.75)], 0.08, c["frost"])
-    icicles(m, -1.9, 1.9, hy - 0.04, 0.68, 14, 3)
+    m.pipe_path([(-2, hy, 0.5), (2, hy, 0.5)], 0.08, c["frost"])
+    icicles(m, -1.9, 1.9, hy - 0.04, 0.44, 14, 3)
     for sx in (-1, 1):  # cold boxes under the header's ends
-        m.box((0.7, 0.45, 0.42), (sx * 1.55, 1.95, D + 0.21), c["quilt"], 0.04)
-        m.box((0.74, 0.49, 0.05), (sx * 1.55, 1.95, D + 0.44), p["frame"], 0.01)
-        m.box((0.05, 0.49, 0.42), (sx * 1.55, 1.95, D + 0.21), p["frame"], 0.008)
-    m.cyl(0.11, 0.05, (0, hy, 0.75), p["frame"], axis="x", vertices=20)
+        m.box((0.6, 0.4, 0.24), (sx * 1.4, 1.75, D + 0.12), c["quilt"], 0.04)
+        m.box((0.64, 0.44, 0.05), (sx * 1.4, 1.75, D + 0.26), p["frame"], 0.01)
+    m.cyl(0.11, 0.05, (0, hy, 0.5), p["frame"], axis="x", vertices=20)
     for inner in nozzles["north"]:
-        m.pipe_path([(inner.x, hy, 0.75), (inner.x, hy, plant.NOZZLE_Z), tuple(inner)], 0.07, p["pipe"])
-        frost(m, (inner.x, hy, 0.8), 0.1, int(40 + inner.x))
-        m.cyl(0.12, 0.1, (inner.x, hy, 0.55), p["dark_steel"], vertices=20)
-    m.pipe_path([(0.0, CY + CR, 1.0), (0.0, hy, 1.0), (0.0, hy, 0.75)], 0.065, p["pipe"])
+        m.pipe_path([(inner.x, hy, 0.5), (inner.x, hy, plant.NOZZLE_Z), tuple(inner)], 0.07, p["pipe"])
+        frost(m, (inner.x, hy, 0.55), 0.1, int(40 + inner.x))
+        m.cyl(0.12, 0.1, (inner.x, hy, 0.42), p["dark_steel"], vertices=20)
+    m.pipe_path([(0.0, CY + CR, 0.6), (0.0, hy, 0.6), (0.0, hy, 0.5)], 0.065, p["pipe"])
 
     # the side tanks in their cages (the product: animated, tinted)
     for x in TANKS:
@@ -204,7 +203,7 @@ def build(m):
         m.cyl(TR + 0.08, 0.18, (x, y, D + 0.09), p["dark_steel"], vertices=32)
         m.cyl(TR + 0.06, 0.12, (x, y, T1 + 0.06), p["frame"], vertices=32)
         m.cyl(TR * 0.6, 0.1, (x, y, T1 + 0.16), p["dark_steel"], vertices=24)
-        frost(m, (x, y, T1 + 0.2), TR * 0.6, int(60 + x))
+        # (no frost on the caps: by the edges everything stays low)
         half_tube(m, TR - 0.02, T0, T1, (x, y, 0), c["glass"])
         for k in range(4):
             a = math.pi / 4 + k * math.pi / 2
@@ -216,9 +215,24 @@ def build(m):
         sx = 1 if x > 0 else -1
         m.pipe_path([(x - sx * 0.3, y, T1 - 0.1), (x - sx * 0.6, y, T1 - 0.1), (sx * (CR + 0.08), CY, T1 - 0.1)],
                     0.05, p["pipe"])
-        m.pipe_path([(x, y + 0.3, D + 0.2), (x, 1.55, D + 0.2), (x * 1.14, 1.55, 0.75)], 0.05, p["pipe"])
+        m.pipe_path([(x, y + 0.3, D + 0.2), (x, 1.55, D + 0.2), (x * 1.1, 1.55, 0.5)], 0.05, p["pipe"])
         if t >= 6:
-            m.crystals((x, y, T1 + 0.3), count=3, size=0.28, seed=int(70 + x))
+            m.crystals((x * 0.8, y - 0.55, D + 0.02), count=2, size=0.16, seed=int(70 + x))
+
+    # the base game's big corrugated hoses, from the vessel down to the compressors
+    hose = kit.H["material"]("cryo_hose", (0.42, 0.33, 0.2), 0.3, 0.6)
+    for inner in nozzles["south"]:
+        x0, y0 = inner.x * 0.72, inner.y + 0.55
+        a = math.atan2(y0 - CY, x0)
+        start = (CR * 0.98 * math.cos(a), CY + CR * 0.98 * math.sin(a), 0.75)
+        pts = [start, ((start[0] + x0) / 2, (start[1] + y0) / 2, 0.85), (x0, y0 + 0.15, D + 0.42)]
+        m.pipe_path(pts, 0.085, hose)
+        for k in range(1, 6):
+            u = k / 6
+            px = start[0] + (x0 - start[0]) * u
+            py = start[1] + (y0 + 0.15 - start[1]) * u
+            pz = start[2] + (D + 0.42 - start[2]) * u + 0.15 * math.sin(math.pi * u)
+            m.torus(0.09, 0.02, (px, py, pz), hose, rotation=(math.pi / 2, 0, a + math.pi / 2))
 
     # control panel on the front left, status lights
     px, py = -0.95, -1.15
@@ -227,13 +241,11 @@ def build(m):
     m.box((0.6, 0.04, 0.04), (px, py - 0.155, D + 0.06), p["hazard"], 0.004)
     # a vent stack on the front right, breathing frost
     vx, vy = 0.95, -1.2
-    m.cyl(0.2, 0.7, (vx, vy, D + 0.35), c["quilt"], vertices=24)
-    for z in (D + 0.12, D + 0.6):
+    m.cyl(0.2, 0.4, (vx, vy, D + 0.2), c["quilt"], vertices=24)
+    for z in (D + 0.08, D + 0.36):
         m.cyl(0.22, 0.05, (vx, vy, z), p["frame"], vertices=24)
-    m.cyl(0.07, 0.35, (vx, vy, D + 0.88), p["pipe"], vertices=16)
-    m.cone(0.12, 0.07, 0.1, (vx, vy, D + 1.08), p["dark_steel"], vertices=16)
-    frost(m, (vx, vy, D + 0.72), 0.17, 77)
-    icicles(m, vx - 0.18, vx + 0.18, vy - 0.2, D + 0.6, 4, 9)
+    m.cone(0.12, 0.07, 0.1, (vx, vy, D + 0.45), p["dark_steel"], vertices=16)
+    frost(m, (vx, vy, D + 0.4), 0.15, 77)
     m.status_lights([(px, py - 0.16, D + 0.56), (px - 0.18, py - 0.16, D + 0.56), (px + 0.18, py - 0.16, D + 0.56)],
                     r=0.035)
     m.point("light", (0, CY, 1.2))
@@ -245,20 +257,19 @@ def build(m):
         m.sight_port((-0.55, CY - CR - 0.06, 0.85), r=0.1)
     if t >= 4:
         for inner in nozzles["south"]:
-            m.armour(0.5, 0.3, (inner.x, inner.y + 0.35 - 0.28, D + 0.22))
+            m.armour(0.45, 0.18, (inner.x * 0.72, inner.y + 0.55 - 0.26, D + 0.12))
         for k in range(8):
             a = math.pi / 2 + (k - 3.5) * 0.18
-            m.box((0.14, 0.025, 1.6), ((CR + 0.07) * math.cos(a), CY + (CR + 0.07) * math.sin(a), 1.35),
+            m.box((0.14, 0.025, 0.55), ((CR + 0.07) * math.cos(a), CY + (CR + 0.07) * math.sin(a), 0.7),
                   p["frame"], 0.004, rotation=(0, 0, a))
     if t >= 5:
         m.gold_trim(W - 0.16, W - 0.16, D - 0.02)
-        m.torus(CR + 0.09, 0.024, (0, CY, 2.19), p["gold"])
+        m.torus(CR + 0.09, 0.024, (0, CY, CTOP - 0.02), p["gold"])
         m.torus(CR + 0.09, 0.024, (0, CY, D + 0.49), p["gold"])
         m.conduits([[(sx * (CR + 0.1) * 0.7071, CY - (CR + 0.1) * 0.7071, D + 0.5),
-                     (sx * (CR + 0.1) * 0.7071, CY - (CR + 0.1) * 0.7071, 2.15)] for sx in (-1, 1)], r=0.026)
+                     (sx * (CR + 0.1) * 0.7071, CY - (CR + 0.1) * 0.7071, CTOP - 0.05)] for sx in (-1, 1)], r=0.026)
     if t >= 6:
-        m.core((0, CY, CTOP + 0.72), r=0.12)
-        m.rod((0, CY, CTOP + 0.44), (0, CY, CTOP + 0.58), 0.025, p["gold"])
+        m.core((0, CY, CTOP + 0.62), r=0.08)
 
     # the product in the side tanks (recipe tint)
     m.anim("fluid", "color", FRAMES)

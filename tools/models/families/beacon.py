@@ -18,112 +18,72 @@ FRAMES = 24
 
 
 def build(m):
+    """Signature A - Duo (tmp/PLAN-redesign.md), from the base game's silhouette:
+    a square frame full of copper coils and cables, a thin antenna spire with
+    radiating feet at its centre. Duo dress: the frame in the tier paint, the
+    Duo pair on its front, light strips on the rims. The spire is short and
+    central: inside its box by design."""
+    from families.duo import Tub, on_its_tiles, tier_marks
     p, t = m.p, m.tier
-    W = 2.9
-    m.plinth(W, W)
-    # stepped pedestal
-    B1, Z1 = 2.5, 0.5
-    m.box((B1, B1, Z1 - 0.14), (0, 0, 0.14 + (Z1 - 0.14) / 2), p["frame"], 0.04, taper=0.94)
-    m.box((B1 + 0.04, B1 + 0.04, 0.05), (0, 0, Z1), p["dark_steel"], 0.015)
-    B2, Z2 = 1.5, 0.82
-    m.box((B2, B2, Z2 - Z1), (0, 0, Z1 + (Z2 - Z1) / 2), p["paint"], 0.04, taper=0.85)
-    m.box((B2 * 0.85 + 0.04, B2 * 0.85 + 0.04, 0.05), (0, 0, Z2), p["dark_steel"], 0.015)
-    # painted faces on the lower step and a grating on its top
-    for sx in (-1, 1):
-        m.box((0.03, B1 - 0.5, 0.2), (sx * (B1 / 2 - 0.0), 0, 0.33), p["paint"], 0.01)
-    m.box((B1 - 0.5, 0.03, 0.2), (0, B1 / 2 - 0.0, 0.33), p["paint"], 0.01)
-    for k in range(-5, 6):
-        m.box((0.025, B1 - 0.3, 0.015), (k * 0.22, 0, Z1 + 0.03), p["dark_steel"], 0.003)
-    # the two module bays, on the front step
-    for sx in (-1, 1):
-        x = sx * 0.62
-        m.box((0.5, 0.18, 0.28), (x, -1.12, 0.36), p["dark_steel"], 0.02)
-        m.box((0.4, 0.04, 0.18), (x, -1.22, 0.36), p["black"], 0.008)
-        m.box((0.36, 0.05, 0.03), (x, -1.23, 0.48), p["hazard"], 0.004)
-    # vents on the sides of the pedestal
-    for sx in (-1, 1):
-        for k in range(4):
-            m.box((0.04, 1.4, 0.03), (sx * (B1 / 2 - 0.02), 0, 0.22 + k * 0.07), p["dark_steel"], 0.004)
-    # power feed boxes on the back corners
-    for sx in (-1, 1):
-        m.box((0.4, 0.4, 0.3), (sx * 0.95, 0.95, Z1 + 0.15), p["dark_steel"], 0.03)
-        m.cyl(0.05, 0.25, (sx * 0.95, 0.95, Z1 + 0.42), ceramic_of(m), vertices=12)
-        m.pipe_path([(sx * 0.95, 0.95, Z1 + 0.55), (sx * 0.5, 0.5, Z2 + 0.25), (sx * 0.2, 0.2, Z2 + 0.4)],
-                    0.022, p["copper"])
-
-    # the mast
-    MZ = 2.05
-    m.cone(0.32, 0.14, MZ - Z2, (0, 0, Z2 + (MZ - Z2) / 2), p["frame"], vertices=32)
-    ceramic = kit.H["material"]("beacon_ceramic", (0.32, 0.17, 0.09), 0.0, 0.15)
-    for k in range(4):  # insulator rings
-        z = Z2 + 0.22 + k * 0.24
-        r = 0.32 - (0.18 * (z - Z2) / (MZ - Z2))
-        m.torus(r + 0.03, 0.035, (0, 0, z), ceramic)
-    for sx in (-1, 1):  # bracing struts from the upper step to the mast
-        for sy in (-1, 1):
-            m.rod((sx * 0.55, sy * 0.55, Z2), (sx * 0.12, sy * 0.12, Z2 + 0.85), 0.025, p["frame"], 8)
-            m.sphere(0.04, (sx * 0.55, sy * 0.55, Z2), p["trim"])
-    m.cyl(0.2, 0.08, (0, 0, MZ), p["dark_steel"], vertices=32)
-    # the focus: a glass orb in a cup
-    m.cyl(0.24, 0.06, (0, 0, MZ + 0.06), p["trim"], vertices=32)
-    focus = MZ + 0.28
-    m.sphere(0.16, (0, 0, focus), p["window"])
-    m.point("light", (0, 0, focus))
-
-    # status lamps on the front step
-    m.status_lights([(0, -(B2 * 0.92) / 2 - 0.02, Z1 + 0.17), (-0.4, -(B2 * 0.92) / 2 - 0.02, Z1 + 0.17),
-                     (0.4, -(B2 * 0.92) / 2 - 0.02, Z1 + 0.17)], r=0.04)
-
-    # tier equipment
-    m.corner_brackets(B1, B1, 0.15, Z1)
-    m.straps(B1, B1, (0.28,))
-    if t >= 3:
-        for sx in (-1, 1):
-            m.sight_port((sx * 0.45, -(B2 * 0.92) / 2 - 0.01, Z1 + 0.18), r=0.07)
-    if t >= 4:
-        for sx in (-1, 1):
-            m.armour(1.2, 0.3, (sx * (B1 / 2 + 0.0), 0, 0.33), facing=(sx, 0, 0))
-        m.fins(-0.6, 0.6, B2 / 2 - 0.05, Z1 + 0.03, Z2 - 0.03, count=7, facing=(0, 1, 0))
-    m.gold_trim(B1, B1, Z1 - 0.02)
-    if t >= 5:
-        for a in (0.4, 0.4 + 2 * math.pi / 3, 0.4 + 4 * math.pi / 3):
-            c, s = math.cos(a), math.sin(a)
-            m.conduits([[(0.34 * c, 0.34 * s, Z2 + 0.02), (0.18 * c, 0.18 * s, MZ - 0.05)]], r=0.022)
-    if t >= 6:
-        for sx in (-1, 1):
-            m.crystals((sx * 1.0, -1.0, Z1 + 0.02), count=3, size=0.3, seed=int(51 + sx))
-        m.core((0, 0, MZ - 0.25), r=0.1)
-
-    # the crown of prongs, turning
-    n = PRONGS[t]
-    crown = m.spin("crown", FRAMES, turns=1 / n, location=(0, 0, focus - 0.08))
-    with m.under(crown):
-        m.torus(0.34, 0.035, (0, 0, -0.04), p["frame"])
-        for k in range(n):
-            a = 2 * math.pi * k / n
-            c, s = math.cos(a), math.sin(a)
-            m.rod((0.34 * c, 0.34 * s, -0.04), (0.42 * c, 0.42 * s, 0.25), 0.03, p["steel"])
-            m.rod((0.42 * c, 0.42 * s, 0.25), (0.3 * c, 0.3 * s, 0.45), 0.024, p["steel"])
-            m.sphere(0.05, (0.3 * c, 0.3 * s, 0.46), p["trim"])
-            m.box((0.1, 0.06, 0.14), (0.38 * c, 0.38 * s, 0.1), p["paint"], 0.015, rotation=(0, 0, a))
-
-    # powered: energy rings climb the mast, the focus pulses
-    m.anim("beam", "glow", FRAMES)
-    energy = kit.emitter("beacon_energy", (1.0, 1.0, 1.0), 0.8)
-    for f, g in enumerate(m.frame_groups("beam")):
-        ph = f / FRAMES
-        with m.under(g):
-            s = 1.0 + 0.25 * math.sin(2 * math.pi * ph)
-            m.sphere(0.13 * s, (0, 0, focus), energy)
-            for k in range(2):
-                h = (ph + k / 2) % 1
-                z = Z2 + 0.1 + h * (MZ - Z2 - 0.1)
-                r = 0.32 - 0.18 * (z - Z2) / (MZ - Z2)
-                m.torus(r + 0.05, 0.014 * (1 - 0.5 * h), (0, 0, z), energy)
+    with on_its_tiles(m, 3):
+        tub = Tub(m, 2.9, 2.9, 0.26, 0.24)
+        tub.ribs(p["dark_steel"])
+        tub.rim(p["gold"] if t >= 5 else p["dark_steel"], inner=p["rubber"])
+        tub.dress()
+        tub.lights()
+        tier_marks(m, tub)
+        z0 = tub.rim_z
+        # the coils: copper spirals filling the frame, cables between them
+        for (x, y, r) in ((-0.62, -0.62, 0.3), (0.62, -0.62, 0.3), (-0.62, 0.55, 0.26), (0.62, 0.55, 0.26),
+                          (0, -0.75, 0.2), (-0.8, 0, 0.2), (0.8, 0, 0.2)):
+            for k in range(4):
+                m.torus(r - 0.03 * k, 0.04, (x, y, z0 + 0.02 + k * 0.045), p["copper"])
+        cable = {"red": kit.H["material"]("beacon_cable_red", (0.5, 0.08, 0.06), 0.0, 0.5),
+                 "blue": kit.H["material"]("beacon_cable_blue", (0.08, 0.15, 0.45), 0.0, 0.5)}
+        for (a, b, c) in (((-0.62, -0.62), (0, -0.1), "red"), ((0.62, -0.62), (0, -0.1), "blue"),
+                          ((-0.62, 0.55), (0, -0.1), "blue"), ((0.62, 0.55), (0, -0.1), "red")):
+            m.pipe_path([(a[0], a[1], z0 + 0.12), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0 + 0.04), (b[0], b[1], z0 + 0.12)],
+                        0.03, cable[c])
+        # the spire: radiating feet, a thin mast, ceramic collars, the focus
+        sx0, sy0 = 0.0, -0.1
+        for k in range(6):
+            a = 2 * math.pi * k / 6 + 0.5
+            m.rod((sx0 + 0.42 * math.cos(a), sy0 + 0.42 * math.sin(a), z0 + 0.02), (sx0, sy0, z0 + 0.3), 0.02, p["steel"], 8)
+        Z2 = z0 + 0.25
+        MZ = z0 + 0.78
+        m.cyl(0.035, MZ - Z2, (sx0, sy0, (Z2 + MZ) / 2), p["steel"], vertices=12)
+        ceramic = ceramic_of(m)
+        for k in range(3):
+            m.cyl(0.08 - 0.015 * k, 0.04, (sx0, sy0, Z2 + 0.1 + k * 0.13), ceramic, vertices=16)
+        focus = MZ + 0.05
+        m.sphere(0.06, (sx0, sy0, focus), p["steel"])
+        if t >= 6:
+            m.core((sx0, sy0, focus + 0.16), r=0.05)
+        m.point("light", (sx0, sy0, focus))
+        n = 3 if t < 4 else 4
+        crown = m.spin("crown", FRAMES, turns=1 / n, location=(sx0, sy0, focus - 0.12))
+        with m.under(crown):
+            m.torus(0.14, 0.018, (0, 0, 0), p["frame"])
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                m.rod((0.14 * math.cos(a), 0.14 * math.sin(a), 0), (0.2 * math.cos(a), 0.2 * math.sin(a), 0.1), 0.014,
+                      p["steel"], 6)
+                m.sphere(0.025, (0.2 * math.cos(a), 0.2 * math.sin(a), 0.11), p["trim"])
+        # powered: energy rings climb the spire, the focus pulses
+        m.anim("beam", "glow", FRAMES)
+        energy = kit.emitter("beacon_energy", (1.0, 1.0, 1.0), 0.8)
+        for f, g in enumerate(m.frame_groups("beam")):
+            ph = f / FRAMES
+            with m.under(g):
+                sc = 1.0 + 0.25 * math.sin(2 * math.pi * ph)
+                m.sphere(0.07 * sc, (sx0, sy0, focus), energy)
+                for k in range(2):
+                    h = (ph + k / 2) % 1
+                    m.torus(0.12 - 0.06 * h, 0.01, (sx0, sy0, Z2 + h * (MZ - Z2)), energy)
 
 
 def ceramic_of(m):
     return kit.H["material"]("beacon_ceramic", (0.32, 0.17, 0.09), 0.0, 0.15)
 
 
-FAMILY = {"key": "beacon", "build": build, "directions": 1, "icon_view": (0, 45)}
+FAMILY = {"key": "beacon", "build": build, "directions": 1, "icon_view": (0, 70)}

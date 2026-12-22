@@ -1,129 +1,117 @@
-"""Electric furnace (3x3): an induction crucible on a squat housing. Copper
-coils wrap the crucible, whose open mouth shows the molten bath; a hot
-loading door at the front, a transformer cabinet and insulator posts at
-the back. Working, the bath bubbles and a pulse climbs the coils.
+"""Electric furnace (3x3), Duo Stars signature (tmp/PLAN-redesign.md), from the
+base game's silhouette: a square heater block with the big grilled heater
+mouth on its front, two round propeller housings on top, ventilation boxes
+and pipes running round it. Duo dress: the block in the tier paint with dark
+frames, the Duo pair (amber and blue) over the mouth, light strips on the
+edges.
 
-Tiers: 1 three coils, steel and amber; 2 bronze brackets and straps;
-3 sight ports and blue lights, four coils; 4 titanium armour and cabinet
-fins; 5 gold trim, violet conduits to the coils, five coils; 6 cryonite
-crystals on the posts and a cyan core floating over the bath.
+Inside its box by design (screen y = -(y + z)): the block is tall at the front
+and stops short of the back, where only low pipes and the footing run.
+
+Working: the heater rods and the mouth glow, pulsing (heat).
+
+Tiers: 2 bronze bands on the pipes; 3 blue lamps on the front corners;
+4 titanium plates on the sides; 5 a gold frame and violet conduits;
+6 cryonite crystals on the back pipes and a cyan core between the fans.
 """
 
 import math
-import random
 
 from families import kit
+from families.duo import DUO_AMBER, DUO_BLUE, on_its_tiles
+from families.research import paint
 
-COILS = {1: 3, 2: 3, 3: 4, 4: 4, 5: 5, 6: 5}
 FRAMES = 16
+FRONT, BACK = -1.36, 0.62  # the block's front and back faces (model y)
+H = 0.62  # block height above the footing
+Z0 = 0.1
+
+
+def fan(m, x, y, z, r):
+    p = m.p
+    m.cyl(r + 0.06, 0.12, (x, y, z + 0.06), p["dark_steel"], vertices=40)
+    m.cyl(r, 0.02, (x, y, z + 0.125), p["rubber"], vertices=40, bevel=0)
+    for k in range(4):
+        a = k * math.pi / 2 + 0.3
+        m.box((r * 0.95, 0.09, 0.015), (x + math.cos(a) * r * 0.45, y + math.sin(a) * r * 0.45, z + 0.14),
+              p["steel"], 0.004, rotation=(0.35, 0, a))
+    m.cyl(0.06, 0.05, (x, y, z + 0.16), p["paint"], vertices=16)
+    for k in range(8):  # guard grille
+        a = k * math.pi / 8
+        m.box((2 * r, 0.012, 0.01), (x, y, z + 0.17), p["dark_steel"], 0, rotation=(0, 0, a))
 
 
 def build(m):
     p, t = m.p, m.tier
-    W = 2.9
-    m.plinth(W, W)
-    # housing: a low block with chamfered corners
-    B = 2.62
-    H1 = 0.78
-    m.box((B, B, H1 - 0.14), (0, 0, 0.14 + (H1 - 0.14) / 2), p["frame"], 0.05)
-    m.box((B + 0.04, B + 0.04, 0.06), (0, 0, H1), p["dark_steel"], 0.02)
-    # painted panels on the sides and the front (two halves around the door)
-    for sx in (-1, 1):
-        m.box((0.04, B - 0.5, 0.42), (sx * (B / 2 + 0.005), 0, 0.46), p["paint"], 0.015)
-        m.box((0.8, 0.04, 0.42), (sx * 0.86, -(B / 2 + 0.005), 0.46), p["paint"], 0.015)
-        # side vents: slits glowing with the heat inside
+    with on_its_tiles(m, 3):
+        m.plinth(2.9, 2.9, h=Z0)
+        cy, d = (FRONT + BACK) / 2, BACK - FRONT
+        top = Z0 + H
+        # the heater block: painted panels in a dark frame
+        m.box((2.7, d, H), (0, cy, Z0 + H / 2), p["paint"], 0.04)
+        m.box((2.76, d + 0.04, 0.06), (0, cy, top), p["gold"] if t >= 5 else p["dark_steel"], 0.015)
+        for sx in (-1, 1):  # corner posts
+            for yy in (FRONT, BACK):
+                m.box((0.1, 0.1, H + 0.04), (sx * 1.33, yy, Z0 + H / 2), p["dark_steel"], 0.015)
+        m.box((2.6, d - 0.2, 0.04), (0, cy, top + 0.02), p["paint"], 0.01)  # the top deck, painted panels
+        for xx in (-0.9, 0.0, 0.9):
+            m.box((0.03, d - 0.2, 0.012), (xx, cy, top + 0.045), p["paint_dark"], 0)
+        # a pipe main looping round the fans, ventilation boxes at the front corners, a duct on the side
+        m.pipe_path([(-1.15, cy - 0.55, top + 0.1), (-1.15, cy + 0.65, top + 0.1), (1.15, cy + 0.65, top + 0.1),
+                     (1.15, cy - 0.55, top + 0.1)], 0.055, p["pipe"])
+        for sx in (-1, 1):
+            m.cyl(0.07, 0.1, (sx * 1.15, cy - 0.55, top + 0.08), p["dark_steel"], vertices=16)
+            m.box((0.42, 0.34, 0.18), (sx * 0.95, FRONT + 0.32, top + 0.11), p["frame"], 0.025)
+            for k in range(4):
+                m.box((0.36, 0.025, 0.02), (sx * 0.95, FRONT + 0.2 + k * 0.08, top + 0.21), p["dark_steel"], 0.003)
+        m.box((0.2, 0.9, 0.22), (1.3, cy - 0.1, Z0 + 0.42), p["frame"], 0.03)
+        m.cyl(0.08, 0.06, (1.3, cy - 0.1, Z0 + 0.56), p["dark_steel"], vertices=18)
+        # the heater mouth on the front: a rounded frame, its grille of rods
+        mz = Z0 + 0.3
+        m.box((1.3, 0.1, 0.46), (0, FRONT - 0.02, mz), p["dark_steel"], 0.06)
+        m.box((1.1, 0.06, 0.32), (0, FRONT - 0.05, mz), p["rubber"], 0.04)
+        for k in range(6):
+            m.cyl(0.03, 0.3, (-0.42 + k * 0.17, FRONT - 0.07, mz), p["steel"], vertices=10)
+        for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
+            m.box((1.3 - 0.2 * k, 0.03, 0.04), (0, FRONT - 0.03, mz + 0.29 + k * 0.06), color, 0.006)
+        for sx in (-1, 1):  # light strips on the front edges
+            m.box((0.03, 0.03, H - 0.1), (sx * 1.27, FRONT - 0.03, Z0 + H / 2), p["light"], 0.004)
+        # on top: the two propeller housings, side by side, a ventilation box between them
+        for sx in (-1, 1):
+            fan(m, sx * 0.62, cy + 0.08, top + 0.03, 0.34)
+        m.box((0.36, 0.5, 0.2), (0, cy + 0.08, top + 0.13), p["dark_steel"], 0.03)
         for k in range(4):
-            z = 0.32 + 0.09 * k
-            m.box((0.05, 0.7, 0.035), (sx * (B / 2 + 0.03), 0, z), p["fire"], 0.005)
-            m.box((0.07, 0.74, 0.02), (sx * (B / 2 + 0.04), 0, z + 0.035), p["dark_steel"], 0.004)
-    m.box((B - 0.5, 0.04, 0.42), (0, B / 2 + 0.005, 0.46), p["paint_dark"], 0.015)
-
-    # loading door with a glowing slot, under a hood
-    m.box((0.78, 0.12, 0.5), (0, -(B / 2 + 0.03), 0.44), p["dark_steel"], 0.025)
-    m.box((0.6, 0.05, 0.08), (0, -(B / 2 + 0.1), 0.52), p["fire"], 0.01)
-    m.box((0.64, 0.06, 0.03), (0, -(B / 2 + 0.11), 0.575), p["steel"], 0.008)
-    m.box((0.64, 0.06, 0.03), (0, -(B / 2 + 0.11), 0.465), p["steel"], 0.008)
-    m.box((0.9, 0.2, 0.06), (0, -(B / 2 + 0.06), 0.72), p["frame"], 0.02)
-    m.box((0.7, 0.05, 0.05), (0, -(B / 2 + 0.12), 0.27), p["hazard"], 0.005)
-    for sx in (-1, 1):  # door hinges and handle
-        m.cyl(0.03, 0.12, (sx * 0.3, -(B / 2 + 0.1), 0.34), p["steel"], vertices=12)
-    m.rod((-0.15, -(B / 2 + 0.13), 0.36), (0.15, -(B / 2 + 0.13), 0.36), 0.018, p["steel"])
-
-    # the crucible: refractory shell narrowing to the open mouth
-    R = 0.98
-    top = 1.52
-    m.lathe([(R, H1), (R, 1.3), (R * 0.92, 1.42), (0.62, top), (0.5, top), (0.5, top - 0.06)], (0, 0, 0),
-            p["frame"], n=56, cap_bottom=False)
-    m.cyl(R + 0.04, 0.08, (0, 0, H1 + 0.06), p["dark_steel"], vertices=56)
-    m.ring(R + 0.012, R - 0.06, H1 + 0.11, H1 + 0.5, (0, 0, 0), p["paint"], n=56)  # painted band under the coils
-    m.torus(0.56, 0.04, (0, 0, top), p["paint_dark"])
-    m.ring(0.52, 0.4, top - 0.25, top - 0.04, (0, 0, 0), p["brick"], n=40)
-    # the molten bath (glows in the glow pass)
-    m.cyl(0.42, 0.04, (0, 0, top - 0.15), p["molten"], vertices=40)
-    # induction coils around the shell
-    coils = COILS[t]
-    zs = [H1 + 0.16 + k * (0.46 / max(1, coils - 1)) for k in range(coils)]
-    for z in zs:
-        m.torus(R + 0.04, 0.035, (0, 0, z), p["copper"])
-    for a in (0.6, 2.55, 4.2):  # coil clamps
-        c, s = math.cos(a), math.sin(a)
-        m.box((0.08, 0.08, zs[-1] - zs[0] + 0.14), (c * (R + 0.08), s * (R + 0.08), (zs[0] + zs[-1]) / 2),
-              p["dark_steel"], 0.015, rotation=(0, 0, a))
-
-    # back: transformer cabinet and two insulator posts feeding the coils
-    m.box((1.1, 0.42, 0.55), (0, B / 2 - 0.14, H1 + 0.27), p["paint"], 0.03)
-    m.box((1.14, 0.46, 0.05), (0, B / 2 - 0.14, H1 + 0.56), p["dark_steel"], 0.015)
-    for sx in (-1, 1):
-        x, y = sx * 1.08, 1.08
-        m.box((0.3, 0.3, 0.12), (x, y, H1 + 0.06), p["dark_steel"], 0.02)
-        m.cyl(0.05, 0.6, (x, y, H1 + 0.4), p["steel"], vertices=12)
-        for k in range(4):
-            m.cyl(0.11 - 0.012 * k, 0.05, (x, y, H1 + 0.2 + 0.11 * k), p["white"], vertices=20)
-        m.sphere(0.06, (x, y, H1 + 0.72), p["copper"])
-        m.pipe_path([(x, y, H1 + 0.72), (x * 0.78, y * 0.78, H1 + 0.72), (x * 0.7, y * 0.66, zs[-1])], 0.025,
-                    p["copper"])
-    # front corners: small control boxes with the status lamps
-    for sx in (-1, 1):
-        m.box((0.34, 0.3, 0.26), (sx * 1.06, -1.06, H1 + 0.13), p["dark_steel"], 0.02)
-    m.status_lights([(-1.06, -1.22, H1 + 0.15), (1.06, -1.22, H1 + 0.15), (-0.98, -1.22, H1 + 0.15)], r=0.045)
-    m.point("light", (0, 0, top + 0.2))
-
-    # tier equipment
-    m.corner_brackets(B, B, 0.15, H1)
-    m.straps(B, B, (0.24, H1 - 0.08))
-    if t >= 3:
+            m.box((0.3, 0.03, 0.02), (0, cy - 0.12 + k * 0.13, top + 0.24), p["steel"], 0.004)
+        if t >= 6:
+            m.core((0, cy + 0.08, top + 0.4), r=0.08)
+        # pipes: round the block's sides at mid height, and low behind it
+        pipe = p["pipe"]
         for sx in (-1, 1):
-            m.sight_port((sx * 0.86, -(B / 2 + 0.02), 0.46), r=0.09)
-    if t >= 4:
-        for sx in (-1, 1):
-            m.armour(1.2, 0.36, (sx * (B / 2 + 0.03), 0, 0.68), facing=(sx, 0, 0), bolts=True)
-        m.fins(-0.48, 0.48, B / 2 + 0.07, H1 + 0.05, H1 + 0.5, count=8, facing=(0, 1, 0))
-    m.gold_trim(B, B, H1 - 0.03)
-    if t >= 5:
-        m.torus(0.6, 0.02, (0, 0, top + 0.01), p["gold"])
-        for sx in (-1, 1):
-            m.conduits([[(sx * 1.06, -1.06, H1 + 0.27), (sx * 0.72, -0.72, H1 + 0.4), (sx * 0.66, -0.66, zs[0])]],
-                       r=0.03)
-    if t >= 6:
-        for sx in (-1, 1):
-            m.crystals((sx * 1.08, 1.08, H1 + 0.76), count=3, size=0.28, seed=int(11 + sx))
-        m.core((0, 0, top + 0.35), r=0.12, pulse=FRAMES)
+            m.pipe_path([(sx * 1.4, FRONT + 0.25, Z0 + 0.25), (sx * 1.4, BACK - 0.1, Z0 + 0.25), (sx * 1.4, BACK + 0.3, Z0 + 0.1),
+                         (sx * 0.5, BACK + 0.3, Z0 + 0.1)], 0.06, pipe)
+            m.box((0.24, 0.3, 0.22), (sx * 1.0, BACK + 0.35, Z0 + 0.11), p["frame"], 0.02)  # low junction boxes
+            if t >= 2:
+                for yy in (FRONT + 0.6, BACK - 0.3):
+                    m.cyl(0.075, 0.05, (sx * 1.4, yy, Z0 + 0.25), p["bronze"], axis="y", vertices=16)
+            if t >= 3:
+                m.sphere(0.04, (sx * 1.27, FRONT - 0.04, top - 0.06), p["light"])
+            if t >= 4:
+                m.box((0.03, d * 0.6, H * 0.5), (sx * 1.355, cy, Z0 + H * 0.55), p["titanium"], 0.01)
+            if t >= 5:
+                m.conduits([[(sx * 1.2, FRONT + 0.1, top + 0.03), (sx * 0.62, cy - 0.3, top + 0.1)]], r=0.025)
+            if t >= 6:
+                m.crystals((sx * 1.0, BACK + 0.4, Z0 + 0.22), count=2, size=0.16, seed=int(5 + sx))
+        m.point("light", (0, cy, top + 0.3))
 
-    # working: the bath bubbles and a pulse climbs the coils
-    m.anim("heat", "glow", FRAMES)
-    blob = kit.emitter("efurnace_blob", (1.0, 0.62, 0.2), 2.2)
-    pulse = kit.emitter("efurnace_coil", (1.0, 0.42, 0.1), 0.5)
-    rnd = random.Random(3)
-    bubbles = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.05, 0.3), rnd.uniform(0, 1)) for _ in range(6)]
-    for f, g in enumerate(m.frame_groups("heat")):
-        with m.under(g):
-            for a, r, phase in bubbles:
-                s = math.sin(math.pi * ((f / FRAMES + phase) % 1))
-                if s > 0.25:
-                    m.sphere(0.05 * s + 0.015, (r * math.cos(a), r * math.sin(a), top - 0.13), blob,
-                             scale=(1, 1, 0.5))
-            lit = (f * coils) // FRAMES
-            m.torus(R + 0.045, 0.03, (0, 0, zs[lit]), pulse)
+        # working: the heater rods and the mouth glow
+        m.anim("heat", "glow", FRAMES)
+        for f, g in enumerate(m.frame_groups("heat")):
+            level = 0.6 + 0.4 * math.sin(2 * math.pi * f / FRAMES) ** 2
+            glow = kit.emitter(f"efurnace_heat_{f}", (1.0, 0.45, 0.12), 1.5 * level)
+            with m.under(g):
+                m.box((1.06, 0.02, 0.28), (0, FRONT - 0.04, mz), glow, 0.03)
+                for k in range(6):
+                    m.cyl(0.032, 0.3, (-0.42 + k * 0.17, FRONT - 0.075, mz), glow, vertices=10)
 
 
-FAMILY = {"key": "electric-furnace", "build": build, "directions": 1, "icon_view": (0, 45), "height": 0.5}
+FAMILY = {"key": "electric-furnace", "build": build, "directions": 1, "icon_view": (0, 70)}

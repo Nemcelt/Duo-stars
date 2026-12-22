@@ -106,16 +106,16 @@ def band(m, w, d, z, mat, h=0.05, t=0.04):
 def furnace(m, q):
     p, t = m.p, m.tier
     z0 = DECK + 0.03
-    SH = 1.55  # top of the basalt shaft
+    SH = 2.1  # top of the stack: tall, as the base game's (a turning machine may rise above its box, CLAUDE.md)
     # the shaft: dark basalt lining in steel ribs, a heavy footing ring
     m.cyl(FR + 0.14, 0.22, (0, FY, z0 + 0.11), q["basalt_light"], vertices=16)
-    m.cyl(FR, SH - z0 - 0.2, (0, FY, (SH + z0 + 0.2) / 2), q["basalt"], vertices=48)
+    m.cyl(FR, SH - z0 - 0.2, (0, FY, (SH + z0 + 0.2) / 2), p["paint"], vertices=48)  # the stack, in the tier paint
     for k in range(16):  # ribs
         a = 2 * math.pi * k / 16 + math.pi / 16
         x, y = (FR + 0.02) * math.cos(a), FY + (FR + 0.02) * math.sin(a)
         m.box((0.07, 0.07, SH - z0 - 0.25), (x, y, (SH + z0 + 0.25) / 2), p["dark_steel"], 0.01,
               rotation=(0, 0, a))
-    for z in (z0 + 0.32, 1.05):
+    for z in (z0 + 0.32, 1.05, 1.6):
         m.cyl(FR + 0.05, 0.09, (0, FY, z), p["trim"] if t >= 2 else p["steel"], vertices=48)
     # the painted hood and its exhaust stack
     m.cyl(FR + 0.1, 0.14, (0, FY, SH), p["paint"], vertices=48)

@@ -85,6 +85,8 @@ def report():
                     top = max(top, v.y + v.z - h / 2)
                     bottom = max(bottom, -v.y - h / 2)
                     side = max(side, abs(v.x) - w / 2)
+                if key in kit.FIT_TOP_FREE:
+                    top = -9  # a machine that turns four ways may rise above the box top
                 bad = {k: v for k, v in (("top", top), ("side", side), ("bottom", bottom)) if v > 0.03}
                 if bad:
                     out.append(f"OUT  {key} {tier} {direction} ({w:g}x{h:g}): "

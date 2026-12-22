@@ -22,11 +22,14 @@ from families.foundry import band, planet
 FRAMES = 16
 W = 3.4  # collision box
 DECK = 0.3
-DR = 0.78  # drive drum radius
-COIL_Z0, COIL_Z1 = 0.95, 1.75
-CROWN_Z = 2.02
-POST = 1.3  # corner posts
-POST_TOP = 1.35
+# the base game's silhouette: a wide low drum round a dark pit where the coil
+# turns, copper hoses round it; low everywhere but the centre (the plant turns
+# four ways: inside its box, CLAUDE.md)
+DR = 1.0  # drum radius
+COIL_Z0, COIL_Z1 = 0.62, 0.98
+CROWN_Z = 1.14
+POST = 1.08  # corner posts
+POST_TOP = 0.62
 # fluid connections (game tiles, y down) and sides, from the prototype
 FLUID = [((-1.5, 0.5), "west"), ((1.5, -0.5), "east"), ((0.5, 1.5), "south"), ((-0.5, -1.5), "north")]
 
@@ -102,17 +105,27 @@ def tower(m, q):
     m.cyl(DR + 0.08, 0.1, (0, 0, DECK + 0.05), p["dark_steel"], vertices=48)
     m.cyl(DR, 0.5, (0, 0, DECK + 0.35), p["paint"], vertices=48)
     m.cyl(DR + 0.03, 0.06, (0, 0, DECK + 0.6), p["dark_steel"], vertices=48)
+    m.cyl(DR - 0.1, 0.02, (0, 0, DECK + 0.64), p["rubber"], vertices=48, bevel=0)  # the dark pit
+    for k in range(3):  # copper hoses looping round the drum
+        a0 = 2 * math.pi * k / 3 + 0.4
+        pts = [((DR + 0.09) * math.cos(a0 + u * 1.4), (DR + 0.09) * math.sin(a0 + u * 1.4),
+                DECK + 0.18 + 0.22 * math.sin(math.pi * u)) for u in [i / 8 for i in range(9)]]
+        m.pipe_path(pts, 0.075, q["copper_coil"])
+        for u in [i / 6 for i in range(1, 6)]:  # corrugation
+            a = a0 + u * 1.4
+            m.torus(0.08, 0.018, ((DR + 0.09) * math.cos(a), (DR + 0.09) * math.sin(a), DECK + 0.18 + 0.22 * math.sin(math.pi * u)),
+                    q["copper_coil"], rotation=(math.pi / 2, 0, a))
     for k in range(8):
         a = 2 * math.pi * k / 8 + math.pi / 8
         m.box((0.03, 0.03, 0.44), ((DR + 0.01) * math.cos(a), (DR + 0.01) * math.sin(a), DECK + 0.35),
               p["dark_steel"], 0.006, rotation=(0, 0, a))
     # coil: a glass core wound with copper, clamped by steel bands
-    m.cyl(0.5, 0.1, (0, 0, COIL_Z0 - 0.05), p["frame"], vertices=40)
+    m.cyl(0.34, 0.06, (0, 0, COIL_Z0 - 0.03), p["frame"], vertices=40)
     m.cyl(0.22, COIL_Z1 - COIL_Z0 + 0.15, (0, 0, (COIL_Z0 + COIL_Z1) / 2), q["holmium_glow"], vertices=24)
-    n = 9
+    n = 5
     for k in range(n):
         z = COIL_Z0 + 0.06 + (COIL_Z1 - COIL_Z0 - 0.12) * k / (n - 1)
-        m.torus(0.36, 0.055, (0, 0, z), q["copper_coil"])
+        m.torus(0.28, 0.05, (0, 0, z), q["copper_coil"])
     for k in range(4):
         a = 2 * math.pi * k / 4 + math.pi / 4
         m.box((0.06, 0.06, COIL_Z1 - COIL_Z0 + 0.1), (0.44 * math.cos(a), 0.44 * math.sin(a), (COIL_Z0 + COIL_Z1) / 2),
@@ -120,12 +133,11 @@ def tower(m, q):
     m.cyl(0.48, 0.08, (0, 0, COIL_Z1 + 0.05), p["frame"], vertices=40)
     m.cyl(0.12, CROWN_Z - COIL_Z1, (0, 0, (CROWN_Z + COIL_Z1) / 2), p["steel"], vertices=20)
     # the holmium crown
-    m.torus(0.42, 0.11, (0, 0, CROWN_Z), q["holmium"])
-    m.cyl(0.36, 0.06, (0, 0, CROWN_Z), q["holmium"], vertices=32)
-    m.sphere(0.12, (0, 0, CROWN_Z + 0.06), p["trim"], scale=(1, 1, 0.6))
+    m.torus(0.2, 0.06, (0, 0, CROWN_Z), q["holmium"])  # small: the dark pit round it shows
+    m.cyl(0.16, 0.04, (0, 0, CROWN_Z), q["holmium"], vertices=32)
+    m.sphere(0.09, (0, 0, CROWN_Z + 0.05), p["trim"], scale=(1, 1, 0.6))
     if t >= 4:  # a second, smaller crown
-        m.cyl(0.08, 0.3, (0, 0, CROWN_Z + 0.2), p["steel"], vertices=16)
-        m.torus(0.24, 0.07, (0, 0, CROWN_Z + 0.32), q["holmium"])
+        m.torus(0.18, 0.05, (0, 0, CROWN_Z + 0.14), q["holmium"])
     m.point("light", (0, 0, CROWN_Z))
     # tier equipment on the drum
     if t >= 3:
@@ -148,7 +160,7 @@ def tower(m, q):
             m.conduits([[(c * DR * 0.9, s * DR * 0.9, DECK + 0.62), (c * 0.5, s * 0.5, COIL_Z0),
                          (c * 0.5, s * 0.5, COIL_Z1), (c * 0.3, s * 0.3, CROWN_Z - 0.1)]], r=0.022)
     if t >= 6:
-        m.core((0, 0, CROWN_Z + (0.62 if t >= 4 else 0.35)), r=0.11, pulse=FRAMES)
+        m.core((0, 0, CROWN_Z + 0.3), r=0.08, pulse=FRAMES)
 
 
 def posts(m, q):
@@ -160,13 +172,13 @@ def posts(m, q):
             x, y = sx * POST, sy * POST
             m.box((0.3, 0.3, 0.1), (x, y, DECK + 0.05), p["dark_steel"], 0.02)
             m.cyl(0.05, POST_TOP - DECK, (x, y, (POST_TOP + DECK) / 2), p["steel"], vertices=12)
-            for k in range(5):
-                z = DECK + 0.25 + k * 0.13
+            for k in range(2):
+                z = DECK + 0.12 + k * 0.1
                 m.cyl(0.11 - 0.025 * (k % 2), 0.08, (x, y, z), p["white"], vertices=16)
             m.sphere(0.1, (x, y, POST_TOP), q["holmium"])
             tops.append(Vector((x, y, POST_TOP)))
             if t >= 6:
-                m.crystals((x, y, POST_TOP + 0.05), count=3, size=0.18, seed=40 + sx + 3 * sy)
+                m.crystals((x * 0.85, y * 0.85, DECK + 0.05), count=2, size=0.14, seed=40 + sx + 3 * sy)
     return tops
 
 

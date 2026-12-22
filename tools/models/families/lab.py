@@ -54,115 +54,87 @@ def vial(m, base, k, h=0.2, r=0.045, lit=None):
 
 
 def build(m):
+    """Signature A - Duo (families/duo): the base game's geodesic glass dome on
+    a low sloped deck in the tier paint; under the dome the vial carousel and
+    the armillary turn round a glowing reagent column. The dome is low and set
+    a little forward so it stays inside its 4x4 box by design."""
+    from families.duo import Tub, on_its_tiles, tier_marks
     p, t = m.p, m.tier
-    W = 3.8
-    m.plinth(W - 0.05, W - 0.05)
-    # the drum
-    kit.H["prism"](octagon(APOTHEM), 0, 0.12, DECK - 0.06, (0, 0, 0), p["frame"], bevel=0.03)
-    kit.H["prism"](octagon(APOTHEM + 0.03), 0, DECK - 0.08, DECK, (0, 0, 0), p["dark_steel"], bevel=0.015)
-    kit.H["prism"](octagon(APOTHEM - 0.16), 0, DECK - 0.02, DECK + 0.012, (0, 0, 0), p["paint_dark"], bevel=0.008)
-    # painted panels on the eight faces, inlet hatches on the four sides (inserters)
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        c, s = math.cos(a), math.sin(a)
-        side = k % 2 == 0  # facing east, north, west, south
-        width = 0.9 if side else 0.55
-        m.box((0.04, width, 0.26), (c * (APOTHEM + 0.005), s * (APOTHEM + 0.005), 0.33), p["paint"], 0.012,
-              rotation=(0, 0, a))
-        if side:
-            m.box((0.06, 0.4, 0.2), (c * (APOTHEM + 0.02), s * (APOTHEM + 0.02), 0.3), p["dark_steel"], 0.012,
-                  rotation=(0, 0, a))
-            m.box((0.07, 0.42, 0.04), (c * (APOTHEM + 0.03), s * (APOTHEM + 0.03), 0.43), p["hazard"], 0.006,
-                  rotation=(0, 0, a))
-    # deck: a raised round platform for the carousel, sunk lamp ring
-    m.cyl(1.25, 0.08, (0, 0, DECK + 0.04), p["frame"], vertices=64)
-    m.cyl(1.12, 0.04, (0, 0, DECK + 0.09), p["paint_dark"], vertices=64)
-    m.cyl(0.58, 0.18, (0, 0, DECK + 0.17), p["dark_steel"], vertices=48)
-    m.torus(0.6, 0.025, (0, 0, DECK + 0.26), p["trim"])
-    # the glass column with its glowing reagent
-    z0, z1 = DECK + 0.26, 2.05
-    glow = kit.TIER_GLOW[t]
-    reagent = kit.H["material"](f"fam_reagent_{t}", tuple(0.25 * c for c in glow), 0.0, 0.08, transmission=0.35,
-                                glow=glow, cold=tuple(0.45 * c + 0.12 for c in glow))
-    m.cyl(0.4, z1 - z0, (0, 0, (z0 + z1) / 2), reagent, vertices=48)
-    for z in (z0 + 0.35, z0 + 0.75, z0 + 1.15):
-        m.torus(0.41, 0.022, (0, 0, z), p["frame"])
-    m.cyl(0.46, 0.1, (0, 0, z1 + 0.03), p["frame"], vertices=48)
-    m.cone(0.4, 0.12, 0.2, (0, 0, z1 + 0.18), p["paint"], vertices=48)
-    m.cyl(0.05, 0.3, (0, 0, z1 + 0.4), p["steel"], vertices=12)
-    m.sphere(0.06, (0, 0, z1 + 0.56), p["light"])
-    # vial racks on the four diagonal corners
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            cx, cy = sx * 1.12, sy * 1.12
-            m.box((0.5, 0.5, 0.06), (cx, cy, DECK + 0.03), p["dark_steel"], 0.015)
-            m.box((0.04, 0.04, 0.38), (cx + sx * 0.2, cy + sy * 0.2, DECK + 0.25), p["frame"], 0.008)
-            m.box((0.46, 0.04, 0.04), (cx, cy + sy * 0.2, DECK + 0.32), p["frame"], 0.008)
-            m.box((0.04, 0.46, 0.04), (cx + sx * 0.2, cy, DECK + 0.32), p["frame"], 0.008)
-            n0 = (0 if sy < 0 else 3) + (0 if sx < 0 else 1)
-            for k, (dx, dy) in enumerate(((-0.1, -0.1), (0.1, -0.1), (-0.1, 0.1), (0.1, 0.1))):
-                vial(m, (cx + dx, cy + dy, DECK + 0.06), n0 + k, h=0.22)
-            if t >= 3:
-                m.sphere(0.03, (cx + sx * 0.2, cy + sy * 0.2, DECK + 0.47), p["light"])
-            if t >= 6:
-                m.crystals((cx + sx * 0.2, cy + sy * 0.2, DECK + 0.48), count=3, size=0.28,
-                           seed=int(11 + sx + 3 * sy))
-    # front console (south face), status lights; the circuit connector is at the south-east corner
-    m.box((0.7, 0.1, 0.16), (0, -(APOTHEM - 0.02), DECK - 0.02), p["dark_steel"], 0.015)
-    m.box((0.5, 0.04, 0.08), (0, -(APOTHEM + 0.03), DECK - 0.02), p["window"], 0.008)
-    lights = [(-0.25, -(APOTHEM + 0.04), DECK + 0.03), (0.25, -(APOTHEM + 0.04), DECK + 0.03),
-              (0, -(APOTHEM + 0.04), DECK + 0.03)]
-    m.status_lights(lights, r=0.035)
-    m.point("light", (0, 0, 1.4))
+    from families.duo import DUO_AMBER, DUO_BLUE
+    from families.research import paint, prism
+    with on_its_tiles(m, 4):
+        # the octagonal base the dome stands on, in the tier paint
+        m.plinth(3.9, 3.9, h=0.08)
+        prism(octagon(1.8), 0.08, 0.26, (0, 0, 0), p["paint"], bevel=0.03)
+        prism(octagon(1.84), 0.24, 0.3, (0, 0, 0), p["gold"] if t >= 5 else p["dark_steel"], bevel=0.015)
+        for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
+            m.box((1.2 - 0.2 * k, 0.03, 0.035), (0, -1.81, 0.13 + k * 0.05), color, 0.005)
+        for k in range(8):  # light strips on the octagon's corners
+            a = math.pi / 8 + 2 * math.pi * k / 8
+            r = 1.8 / math.cos(math.pi / 8)
+            m.box((0.03, 0.03, 0.16), (r * math.cos(a), r * math.sin(a), 0.17), p["light"], 0.004)
+        if t >= 2:
+            for k in range(8):
+                a = 2 * math.pi * k / 8
+                m.sphere(0.035, (1.78 * math.cos(a), 1.78 * math.sin(a), 0.2), p["bronze"])
+        if t >= 3:
+            for sx in (-1, 1):
+                m.sphere(0.04, (sx * 0.75, -1.78, 0.2), p["light"])
+        if t >= 6:
+            for sx in (-1, 1):
+                m.crystals((sx * 1.35, -1.25, 0.3), count=2, size=0.18, seed=int(4 + sx))
+        z0 = 0.3
+        R, squash, cy = 1.45, 0.55, -0.1
+        # the reagent column at the heart
+        m.cyl(0.22, 0.08, (0, cy, z0 + 0.04), p["dark_steel"], vertices=32)
+        m.cyl(0.14, 0.5, (0, cy, z0 + 0.3), p["window"], vertices=32)
+        m.cyl(0.1, 0.48, (0, cy, z0 + 0.3), kit.emitter("lab_reagent", (0.35, 0.7, 1.0), 0.6), vertices=24)
+        m.cyl(0.2, 0.06, (0, cy, z0 + 0.58), p["paint"], vertices=32)
+        # the geodesic dome: blue glass in a triangulated frame (an icosphere's upper half)
+        import bmesh
+        glass = kit.H["material"]("lab_dome_glass", (0.1, 0.25, 0.65), 0.2, 0.06, transmission=0.35)
+        m.sphere(R, (0, cy, z0), glass, scale=(1, 1, squash))
+        strut = p["trim"] if t >= 2 else kit.H["material"]("lab_strut", (0.75, 0.62, 0.38), 0.9, 0.35)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=R)
+        for e in bm.edges:
+            a_, b_ = e.verts[0].co, e.verts[1].co
+            if a_.z < -0.01 or b_.z < -0.01:
+                continue
+            k = 1.045  # just outside the glass: a chord would sink into the curved dome
+            m.rod((a_.x * k, cy + a_.y * k, z0 + a_.z * squash * k), (b_.x * k, cy + b_.y * k, z0 + b_.z * squash * k),
+                  0.03, strut, 6)
+        for v in bm.verts:  # a node at every joint
+            if v.co.z >= -0.01:
+                m.sphere(0.045, (v.co.x * 1.045, cy + v.co.y * 1.045, z0 + v.co.z * squash * 1.045), strut)
+        bm.free()
+        # the base ring of the dome and its four feet
+        m.torus(R + 0.03, 0.05, (0, cy, z0 + 0.01), p["paint"])
+        if t >= 6:
+            m.core((0, cy, z0 + 0.78), r=0.09, pulse=FRAMES)
+        m.point("light", (0, cy, z0 + 0.6))
 
-    # tier equipment round the drum
-    if t >= 2:
-        for z in (0.2, DECK - 0.14):
-            kit.H["prism"](octagon(APOTHEM + 0.025), APOTHEM - 0.1, z - 0.025, z + 0.025, (0, 0, 0), p["trim"],
-                           bevel=0.006)
-        m.rivets((-0.7, -(APOTHEM + 0.03), 0.2), (0.7, -(APOTHEM + 0.03), 0.2), 8, (0, -1, 0))
-    if t >= 3:
-        m.sight_port((-0.62, -(APOTHEM + 0.01), 0.3), r=0.08)
-        m.sight_port((0.62, -(APOTHEM + 0.01), 0.3), r=0.08)
-    if t >= 4:
-        m.armour(0.9, 0.24, (APOTHEM + 0.01, 0, 0.18), facing=(1, 0, 0))
-        m.armour(0.9, 0.24, (-(APOTHEM + 0.01), 0, 0.18), facing=(-1, 0, 0))
-        m.fins(-0.6, 0.6, APOTHEM - 0.02, 0.15, 0.48, count=7, facing=(0, 1, 0))
-    if t >= 5:
-        kit.H["prism"](octagon(APOTHEM + 0.035), APOTHEM - 0.1, DECK - 0.03, DECK + 0.005, (0, 0, 0), p["gold"],
-                       bevel=0.005)
-        m.torus(1.2, 0.02, (0, 0, DECK + 0.1), p["gold"])
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                m.conduits([[(sx * 0.95, sy * 0.95, DECK + 0.1), (sx * 0.45, sy * 0.45, DECK + 0.16),
-                             (sx * 0.3, sy * 0.3, DECK + 0.3)]], r=0.026)
-    if t >= 6:
-        m.core((0, 0, z1 + 0.62), r=0.11, pulse=FRAMES)
-
-    # the vial carousel round the column (half a turn per loop: RGB RGB)
-    rotor = m.spin("rotor", FRAMES, turns=0.5, location=(0, 0, DECK + 0.3))
-    lit = m.empty("vials-lit", rotor)
-    m.anims["vials"] = {"kind": "glow", "frames": FRAMES, "group": lit,
-                        "members": lambda f: kit.descendants(lit), "set": m.anims["rotor"]["set"]}
-    with m.under(rotor):
-        m.torus(1.0, 0.04, (0, 0, 0.1), p["trim"] if t >= 2 else p["steel"])
-        m.torus(0.48, 0.03, (0, 0, 0.1), p["frame"])
-        for k in range(6):
-            a = 2 * math.pi * k / 6
-            c, s = math.cos(a), math.sin(a)
-            m.rod((0.48 * c, 0.48 * s, 0.1), (1.0 * c, 1.0 * s, 0.1), 0.022, p["frame"], vertices=10)
-            m.box((0.16, 0.16, 0.05), (1.0 * c, 1.0 * s, 0.13), p["paint"], 0.015, rotation=(0, 0, a))
-            vial(m, (1.0 * c, 1.0 * s, 0.155), (0, 1, 3)[k % 3], h=0.3, r=0.055, lit=lit)
-    # the armillary: two crossed rings, turning the other way (a third, beaded one from tier 4)
-    rings = m.spin("rings", FRAMES, turns=-0.5, location=(0, 0, 1.55))
-    with m.under(rings):
-        for tilt in (0.55, -0.55):
-            m.torus(0.62, 0.028, (0, 0, 0), p["trim"] if t >= 2 else p["steel"], rotation=(tilt, 0, 0))
-        if t >= 4:
-            m.torus(0.7, 0.024, (0, 0, -0.05), p["titanium"])
+        # the vial carousel round the column (half a turn per loop: RGB RGB)
+        rotor = m.spin("rotor", FRAMES, turns=0.5, location=(0, cy, z0 + 0.02))
+        lit = m.empty("vials-lit", rotor)
+        m.anims["vials"] = {"kind": "glow", "frames": FRAMES, "group": lit,
+                            "members": lambda f: kit.descendants(lit), "set": m.anims["rotor"]["set"]}
+        with m.under(rotor):
+            m.torus(0.78, 0.035, (0, 0, 0.06), p["trim"] if t >= 2 else p["steel"])
+            m.torus(0.32, 0.03, (0, 0, 0.06), p["frame"])
             for k in range(6):
                 a = 2 * math.pi * k / 6
-                m.sphere(0.045, (0.7 * math.cos(a), 0.7 * math.sin(a), -0.05), p["paint"])
+                c, s = math.cos(a), math.sin(a)
+                m.rod((0.32 * c, 0.32 * s, 0.06), (0.78 * c, 0.78 * s, 0.06), 0.02, p["frame"], vertices=10)
+                m.box((0.13, 0.13, 0.04), (0.78 * c, 0.78 * s, 0.09), p["paint"], 0.012, rotation=(0, 0, a))
+                vial(m, (0.78 * c, 0.78 * s, 0.11), (0, 1, 3)[k % 3], h=0.24, r=0.05, lit=lit)
+        # the armillary over the column, turning the other way
+        rings = m.spin("rings", FRAMES, turns=-0.5, location=(0, cy, z0 + 0.48))
+        with m.under(rings):
+            for tilt in (0.55, -0.55):
+                m.torus(0.36, 0.022, (0, 0, 0), p["trim"] if t >= 2 else p["steel"], rotation=(tilt, 0, 0))
+            if t >= 4:
+                m.torus(0.42, 0.02, (0, 0, -0.03), p["titanium"])
 
 
-FAMILY = {"key": "lab", "build": build, "directions": 1, "icon_view": (0, 45), "height": 0.75}
+FAMILY = {"key": "lab", "build": build, "directions": 1, "icon_view": (0, 70)}

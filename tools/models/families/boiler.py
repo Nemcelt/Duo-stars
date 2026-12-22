@@ -158,7 +158,7 @@ def build(m):
     m.groups = {}
     # firebox: y from -0.85 (front) to 0.45, a group centred on it for the tier helpers
     box = m.empty("firebox", location=(0, -0.2, 0))
-    FW, FD, FH = 2.5, 1.3, 0.78
+    FW, FD, FH = 2.5, 1.3, 1.02  # the firebox is the main block, as the base game's
     with m.under(box):
         fy = -FD / 2
         R = 0.26  # depth of the fire door recess
@@ -205,33 +205,33 @@ def build(m):
     m.groups["fire"] = groups
 
     # twin steam drums
-    DZ0, DZ1 = FH, 1.38
+    DZ0, DZ1 = FH, FH + 0.3
+    DR = 0.3
     for sx in (-1, 1):
-        x, y = sx * 0.62, 0.02
-        m.cyl(0.43, DZ1 - DZ0, (x, y, (DZ0 + DZ1) / 2), p["paint"], vertices=40)
-        m.sphere(0.43, (x, y, DZ1), p["frame"], scale=(1, 1, 0.42))
-        m.cyl(0.46, 0.06, (x, y, DZ0 + 0.04), p["dark_steel"], vertices=40)
-        m.cyl(0.445, 0.05, (x, y, DZ1 - 0.02), p["frame"], vertices=40)
+        x, y = sx * 0.55, 0.12
+        m.cyl(DR, DZ1 - DZ0, (x, y, (DZ0 + DZ1) / 2), p["paint"], vertices=40)
+        m.sphere(DR, (x, y, DZ1), p["frame"], scale=(1, 1, 0.42))
+        m.cyl(DR + 0.03, 0.06, (x, y, DZ0 + 0.04), p["dark_steel"], vertices=40)
+        m.cyl(DR + 0.015, 0.05, (x, y, DZ1 - 0.02), p["frame"], vertices=40)
         m.cyl(0.08, 0.1, (x, y, DZ1 + 0.2), p["steel"], vertices=16)  # safety valve
         m.sphere(0.05, (x, y, DZ1 + 0.27), p["trim"])
         # water gauge glass on the front of each drum
-        m.box((0.06, 0.05, 0.36), (x + sx * 0.18, y - 0.42, 1.06), p["glass"], 0.01)
-        m.box((0.1, 0.04, 0.04), (x + sx * 0.18, y - 0.42, 1.25), p["steel"], 0.005)
-        m.box((0.1, 0.04, 0.04), (x + sx * 0.18, y - 0.42, 0.87), p["steel"], 0.005)
+        m.box((0.05, 0.04, 0.2), (x + sx * 0.12, y - DR, FH + 0.15), p["glass"], 0.01)
         if t >= 2:
             for z in (DZ0 + 0.18, DZ1 - 0.12):
-                m.torus(0.44, 0.022, (x, y, z), p["trim"])
+                m.torus(DR + 0.01, 0.02, (x, y, z), p["trim"])
         if t >= 4:
-            m.armour(0.3, 0.3, (x - sx * 0.05, y - 0.43, 1.05), facing=(0, -1, 0), bolts=True)
+            m.armour(0.24, 0.2, (x - sx * 0.05, y - DR, FH + 0.15), facing=(0, -1, 0), bolts=True)
         if t >= 5:
-            m.conduits([[(x - sx * 0.3, y - 0.31, DZ1 - 0.05), (x - sx * 0.3, y - 0.31, DZ0 + 0.05)]], r=0.028)
+            m.conduits([[(x - sx * 0.22, y - 0.21, DZ1 - 0.05), (x - sx * 0.22, y - 0.21, DZ0 + 0.05)]], r=0.024)
     # manifold and steam outlet (north, model (0, +0.5) -> edge y = 1)
-    m.rod((-0.62, 0.02, 1.52), (0.62, 0.02, 1.52), 0.09, p["pipe"])
-    m.cyl(0.13, 0.16, (0, 0.02, 1.52), p["frame"], axis="x")
-    m.pipe_path([(0, 0.02, 1.52), (0, 0.62, 1.52), (0, 0.62, 0.4), (0, 0.96, 0.4)], 0.11, p["pipe"])
+    MZ = DZ1 + 0.2
+    m.rod((-0.55, 0.12, MZ), (0.55, 0.12, MZ), 0.08, p["pipe"])
+    m.cyl(0.12, 0.14, (0, 0.12, MZ), p["frame"], axis="x")
+    m.pipe_path([(0, 0.12, MZ), (0, 0.62, MZ), (0, 0.62, 0.4), (0, 0.96, 0.4)], 0.1, p["pipe"])
     m.cyl(0.17, 0.06, (0, 0.92, 0.4), p["frame"], axis="y")
-    m.cyl(0.1, 0.12, (0.12, 0.02, 1.66), p["dark_steel"], vertices=20)  # pressure gauge
-    m.cyl(0.075, 0.02, (0.12, -0.04, 1.66), p["white"], axis="y", vertices=20)
+    m.cyl(0.09, 0.1, (0.12, 0.12, MZ + 0.13), p["dark_steel"], vertices=20)  # pressure gauge
+    m.cyl(0.07, 0.02, (0.12, 0.06, MZ + 0.13), p["white"], axis="y", vertices=20)
     # water inlets (model (+-1, -0.5), facing +-x)
     for sx in (-1, 1):
         m.rod((sx * 1.2, -0.5, 0.36), (sx * 1.47, -0.5, 0.36), 0.12, p["pipe"])
@@ -239,21 +239,21 @@ def build(m):
     # chimney, back left
     cx, cy = -1.1, 0.58
     m.cyl(0.2, 0.12, (cx, cy, FH + 0.06), p["dark_steel"], vertices=24)
-    m.cyl(0.14, 1.15, (cx, cy, FH + 0.6), p["steel"], vertices=24)
-    m.cyl(0.18, 0.08, (cx, cy, FH + 1.18), p["dark_steel"], vertices=24)
-    m.cyl(0.12, 0.02, (cx, cy, FH + 1.225), p["black"], vertices=24)
+    m.cyl(0.14, 1.5, (cx, cy, FH + 0.78), p["steel"], vertices=24)  # tall, as the base game's
+    m.cyl(0.18, 0.08, (cx, cy, FH + 1.53), p["dark_steel"], vertices=24)
+    m.cyl(0.12, 0.02, (cx, cy, FH + 1.575), p["black"], vertices=24)
     if t >= 2:
         m.torus(0.145, 0.02, (cx, cy, FH + 0.55), p["trim"])
     if t >= 4:
         for k in range(4):
             m.cyl(0.19, 0.025, (cx, cy, FH + 0.25 + 0.09 * k), p["frame"], vertices=24)
-    m.point("smoke", (cx, cy, FH + 1.3))
+    m.point("smoke", (cx, cy, FH + 1.65))
     if t >= 5:
-        m.torus(0.15, 0.02, (cx, cy, FH + 1.1), p["gold"])
+        m.torus(0.15, 0.02, (cx, cy, FH + 1.45), p["gold"])
     if t >= 6:
-        m.core((0, 0.02, 1.08), r=0.15)
-        m.crystals((0.35, 0.02, 1.6), count=3, size=0.24, seed=3)
-        m.crystals((-0.35, 0.02, 1.6), count=3, size=0.24, seed=4)
+        m.core((0, 0.12, DZ1 + 0.05), r=0.12)
+        m.crystals((0.35, 0.12, MZ + 0.08), count=3, size=0.2, seed=3)
+        m.crystals((-0.35, 0.12, MZ + 0.08), count=3, size=0.2, seed=4)
 
 
 def render(stage, m):

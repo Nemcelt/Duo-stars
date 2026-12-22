@@ -46,134 +46,93 @@ def nozzle(m, tile, side, reach=0.5):
 
 
 def build(m):
+    """Signature A - Duo (tmp/PLAN-redesign.md), from the base game's silhouette:
+    two big round domed tanks side by side in the tier paint, a lot of
+    piping, the chimney at the centre, the four pipe stubs. The plant turns
+    four ways, so any side can be the back: every point keeps (its distance
+    from the centre along an axis) + (its height) within the box's half depth,
+    hence the steep domes and the central chimney. The Duo pair rings the
+    tanks; their sight glasses show the product (liquid)."""
+    from families.duo import DUO_AMBER, DUO_BLUE
+    from families.research import paint
     p, t = m.p, m.tier
-    W = 2.9
-    m.plinth(W, W)
-    # deck
-    D = 0.3
-    m.box((W - 0.16, W - 0.16, D - 0.14), (0, 0, 0.14 + (D - 0.14) / 2), p["frame"], 0.03)
-    for k in range(-3, 4):  # grating ribs
-        m.box((0.03, W - 0.4, 0.02), (k * 0.36, 0, D + 0.005), p["dark_steel"], 0.004)
-
-    # pipes: inputs at the back go up into the vessel, the tanks drain to the outputs
+    m.plinth(2.62, 2.62, h=0.1)
+    m.box((2.5, 2.5, 0.04), (0, 0, 0.12), p["frame"], 0.01)
     ins = [nozzle(m, tile, side) for tile, side in FLUID if side == "north"]
     outs = [nozzle(m, tile, side) for tile, side in FLUID if side == "south"]
-
-    # the reactor vessel, a little behind the centre
-    vx, vy = 0, 0.22
-    R = 0.66
-    m.cyl(R + 0.08, 0.14, (vx, vy, D + 0.07), p["dark_steel"], vertices=48)
-    m.lathe([(R, D + 0.1), (R, 1.25), (R * 0.95, 1.42), (R * 0.75, 1.56), (R * 0.4, 1.66), (0.18, 1.69)],
-            (vx, vy, 0), p["paint"], n=56, cap_bottom=False)
-    for z in (0.62, 1.05):
-        m.cyl(R + 0.03, 0.06, (vx, vy, z), p["steel"], vertices=56)
-    m.rivets((vx - 0.4, vy - R + 0.04, 0.68), (vx + 0.4, vy - R + 0.04, 0.68), 6, (0, -1, 0), p["steel"], r=0.02)
-    m.cyl(0.17, 0.06, (vx, vy - R * 0.72, 1.5), p["dark_steel"], vertices=24).rotation_euler = (math.radians(-50), 0, 0)
-    m.cyl(0.13, 0.08, (vx, vy - R * 0.74, 1.51), p["frame"], vertices=24).rotation_euler = (math.radians(-50), 0, 0)
-    m.rod((vx + 0.3, vy - R + 0.04, 0.45), (vx + 0.3, vy - R + 0.04, 1.15), 0.025, p["window"])
-    for z in (0.45, 1.15):
-        m.box((0.08, 0.08, 0.05), (vx + 0.3, vy - R + 0.05, z), p["dark_steel"], 0.01)
-    for x, inner in zip((-1, 1), ins):  # feed pipes rising behind the vessel
-        top = (inner.x * 0.55, vy + 0.5, 1.15)
-        m.pipe_path([tuple(inner), (inner.x, inner.y - 0.15, NOZZLE_Z), (inner.x, vy + 0.62, NOZZLE_Z),
-                     (inner.x, vy + 0.62, 1.15), top], 0.07, p["pipe"])
-        m.cyl(0.11, 0.24, (inner.x, inner.y - 0.12, 0.42), p["dark_steel"], vertices=20)  # feed pump
-        m.box((0.2, 0.16, 0.12), (inner.x, inner.y - 0.12, 0.6), p["paint_dark"], 0.02)
-        if t >= 2:
-            m.cyl(0.09, 0.05, (inner.x, vy + 0.62, 0.8), p["trim"], vertices=20)
-
-    # stirrer drive on the dome: gearbox, motor, and the turning wheel(s)
-    m.cyl(0.2, 0.2, (vx, vy, 1.76), p["dark_steel"], vertices=32)
-    m.box((0.3, 0.22, 0.2), (vx + 0.3, vy, 1.74), p["frame"], 0.03)  # motor
-    for k in range(5):
-        m.box((0.31, 0.012, 0.16), (vx + 0.3, vy - 0.115, 1.74 - 0.06 + k * 0.03), p["dark_steel"], 0.002)
-    wheels = 2 if t >= 4 else 1
-    for w in range(wheels):
-        z = 1.9 + 0.13 * w
-        drive = m.spin(f"drive{w}" if w else "drive", FRAMES, turns=(1 / 3) * (1 if w == 0 else -1),
-                       location=(vx, vy, z))
-        with m.under(drive):
-            m.cyl(0.4 - 0.08 * w, 0.05, (0, 0, 0), p["steel"], vertices=40)
-            m.torus(0.4 - 0.08 * w, 0.025, (0, 0, 0.0), p["paint_dark"])
-            m.cyl(0.08, 0.1, (0, 0, 0.02), p["trim"], vertices=20)
-            for k in range(3):
-                a = 2 * math.pi * k / 3
-                m.box((0.36 - 0.08 * w, 0.07, 0.05), (math.cos(a) * 0.19, math.sin(a) * 0.19, 0.035),
-                      p["paint_dark"], 0.01, rotation=(0, 0, a))
-                m.cyl(0.05, 0.07, (math.cos(a) * (0.33 - 0.08 * w), math.sin(a) * (0.33 - 0.08 * w), 0.04), p["hazard"], vertices=12)
-            if t >= 6 and w == wheels - 1:
-                m.core((0, 0, 0.18), r=0.08)
-
-    # the glass tanks over the outputs, in their cages
-    TR, T0, T1 = 0.3, D + 0.16, 1.28
-    for inner in outs:
-        x, y = inner.x, -0.82
-        m.cyl(TR + 0.06, 0.16, (x, y, D + 0.08), p["dark_steel"], vertices=32)
-        m.cyl(TR + 0.05, 0.1, (x, y, T1 + 0.05), p["frame"], vertices=32)
-        m.cyl(TR * 0.6, 0.1, (x, y, T1 + 0.14), p["dark_steel"], vertices=24)
-        # the back of the glass: dark, so an empty tank still reads as glass
-        m.lathe([(TR - 0.02, T0), (TR - 0.02, T1)], (x, y, 0), p["window"], n=32, cap_bottom=False)
-        for k in range(4):
-            a = math.pi / 4 + k * math.pi / 2
-            m.rod((x + math.cos(a) * TR, y + math.sin(a) * TR, T0), (x + math.cos(a) * TR, y + math.sin(a) * TR, T1),
-                  0.025, p["frame"], 8)
-        for z in (T0 + 0.3, T1 - 0.3):
-            m.torus(TR + 0.005, 0.018, (x, y, z), p["trim"] if t >= 2 else p["steel"])
-        # drain to the output nozzle and the line from the vessel
-        m.pipe_path([(x, y, D + 0.1), (x, y - 0.3, NOZZLE_Z), tuple(inner)], 0.065, p["pipe"])
-        m.pipe_path([(x, y, T1 + 0.18), (x, y, T1 + 0.3), (x * 0.5, vy - 0.2, T1 + 0.3), (x * 0.4, vy - 0.4, 1.2)],
-                    0.05, p["pipe"])
-        if t >= 6:
-            m.crystals((x + 0.05, y, T1 + 0.2), count=3, size=0.24, seed=int(17 + x))
-
-    # control box between the tanks
-    m.box((0.5, 0.2, 0.42), (0, -1.1, D + 0.21), p["dark_steel"], 0.02)
-    m.box((0.36, 0.03, 0.14), (0, -1.21, D + 0.28), p["window"], 0.008)
-    m.box((0.46, 0.04, 0.04), (0, -1.21, D + 0.06), p["hazard"], 0.004)
-    m.status_lights([(0, -1.21, D + 0.48), (-0.14, -1.21, D + 0.48), (0.14, -1.21, D + 0.48)], r=0.035)
-    # side cabinets
-    for sx in (-1, 1):
-        m.box((0.34, 0.9, 0.5), (sx * 1.18, 0.3, D + 0.25), p["paint"], 0.03)
-        m.box((0.36, 0.92, 0.04), (sx * 1.18, 0.3, D + 0.5), p["dark_steel"], 0.01)
-        for k in range(3):
-            m.box((0.02, 0.6, 0.03), (sx * 1.355, 0.3, D + 0.15 + k * 0.1), p["dark_steel"], 0.004)
-    m.point("light", (vx, vy, 1.4))
-
-    # tier equipment
-    m.corner_brackets(W - 0.16, W - 0.16, 0.15, D)
+    # the big round vessel at the centre: a squat dome in the tier paint
+    R, Z1 = 0.72, 0.34
+    m.cyl(R + 0.04, 0.06, (0, 0, 0.17), p["dark_steel"], vertices=56)
+    m.cyl(R, Z1 - 0.14, (0, 0, 0.14 + (Z1 - 0.14) / 2), p["paint"], vertices=56)
+    m.sphere(R, (0, 0, Z1), p["paint"], scale=(1, 1, 0.62))
+    m.torus(R + 0.005, 0.025, (0, 0, Z1), p["gold"] if t >= 5 else p["dark_steel"])
+    for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
+        m.cyl(R + 0.01, 0.03, (0, 0, 0.21 + k * 0.045), color, vertices=56)
+    for a in range(8):  # rivet seams on the dome
+        ang = 2 * math.pi * a / 8
+        m.rod((R * 0.98 * math.cos(ang), R * 0.98 * math.sin(ang), Z1 + 0.02),
+              (0.25 * math.cos(ang), 0.25 * math.sin(ang), Z1 + 0.42), 0.012, p["paint_dark"], 6)
     if t >= 2:
-        for z in (0.45, 1.2):
-            m.torus(R + 0.02, 0.025, (vx, vy, z), p["trim"])
-    if t >= 3:
-        m.sight_port((vx, vy - R - 0.01, 0.85), r=0.1)
+        m.cyl(R + 0.015, 0.035, (0, 0, Z1 - 0.06), p["bronze"], vertices=56)
     if t >= 4:
-        for sx in (-1, 1):
-            m.armour(0.8, 0.4, (sx * 1.35, 0.3, D + 0.25), facing=(sx, 0, 0))
-        m.fins(-0.4, 0.4, vy + R + 0.02, 0.5, 1.1, count=6, facing=(0, 1, 0))
+        m.sphere(R * 0.7, (0, 0, Z1 + 0.04), p["titanium"], scale=(1, 1, 0.55))
+    # four small round pots at the corners, low (any side can be the back)
+    pots = [(-0.95, -0.95), (0.95, -0.95), (-0.95, 0.95), (0.95, 0.95)]
+    for x, y in pots:
+        m.cyl(0.22, 0.16, (x, y, 0.2), p["frame"], vertices=28)
+        m.sphere(0.22, (x, y, 0.28), p["steel"], scale=(1, 1, 0.45))
+        m.cyl(0.05, 0.05, (x, y, 0.38), p["dark_steel"], vertices=12)
+    # the chimney rising from the vessel's top
+    m.cyl(0.12, 0.06, (0, 0, Z1 + 0.44), p["dark_steel"], vertices=24)
+    m.cyl(0.075, 0.5, (0, 0, Z1 + 0.7), p["pipe"], vertices=20)
+    m.cyl(0.095, 0.05, (0, 0, Z1 + 0.96), p["dark_steel"], vertices=20)
+    if t >= 3:
+        m.sphere(0.035, (0.0, -0.09, Z1 + 0.82), p["light"])
+    if t >= 6:
+        m.core((0, 0, Z1 + 1.06), r=0.06)
+    # piping: arched pipes from the inputs over the pots into the vessel, the vessel down to the outputs
+    for i in ins:
+        sx = 1 if i.x > 0 else -1
+        m.pipe_path([(i.x, i.y, 0.3), (i.x, 0.95, 0.42), (sx * 0.62, 0.62, 0.5), (sx * 0.45, 0.35, Z1 + 0.2)], 0.055,
+                    p["pipe"])
+    for o in outs:
+        sx = 1 if o.x > 0 else -1
+        m.pipe_path([(sx * 0.5, -0.4, Z1 + 0.05), (sx * 0.75, -0.75, 0.42), (o.x, -0.95, 0.42), (o.x, o.y, 0.3)], 0.055,
+                    p["pipe"])
+    for x, y in pots:  # the pots feed the vessel
+        m.pipe_path([(x * 0.8, y * 0.8, 0.3), (x * 0.62, y * 0.62, 0.26)], 0.04, p["pipe"])
+    # more pipework, as busy as the original: a ring main round the vessel, risers with valves
+    valve = kit.H["material"]("chem_valve", (0.6, 0.08, 0.05), 0.2, 0.4)
+    m.torus(R + 0.14, 0.045, (0, 0, 0.3), p["pipe"])
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        x, y = (R + 0.14) * math.cos(a), (R + 0.14) * math.sin(a)
+        m.pipe_path([(x, y, 0.3), (x * 0.9, y * 0.9, 0.5), (x * 0.72, y * 0.72, Z1 + 0.12)], 0.04, p["pipe"])
+        m.torus(0.06, 0.014, (x * 0.95, y * 0.95, 0.42), valve, rotation=(math.pi / 2, 0, a + math.pi / 2))
+    for sx in (-1, 1):  # two vertical stacks beside the chimney
+        m.cyl(0.05, 0.38, (sx * 0.22, 0.0, Z1 + 0.5), p["pipe"], vertices=14)
+        m.cyl(0.065, 0.04, (sx * 0.22, 0.0, Z1 + 0.7), p["dark_steel"], vertices=14)
+    for sx in (-1, 1):  # light strips on the footing edges
+        m.box((0.03, 2.2, 0.025), (sx * 1.25, 0, 0.13), p["light"], 0.004)
     if t >= 5:
-        m.torus(R * 0.76, 0.022, (vx, vy, 1.55), p["gold"])
-        m.gold_trim(W - 0.16, W - 0.16, D - 0.02)
-        m.conduits([[(vx - R - 0.04, vy, 0.4), (vx - R - 0.04, vy, 1.2), (vx - R * 0.8, vy, 1.4)],
-                     [(vx + R + 0.04, vy, 0.4), (vx + R + 0.04, vy, 1.2), (vx + R * 0.8, vy, 1.4)]], r=0.03)
+        m.conduits([[(-0.95, 0.95, 0.4), (-0.5, 0.5, Z1 + 0.25), (0, 0, Z1 + 0.42)],
+                    [(0.95, -0.95, 0.4), (0.5, -0.5, Z1 + 0.25), (0, 0, Z1 + 0.42)]], r=0.022)
+    if t >= 6:
+        for sx in (-1, 1):
+            m.crystals((sx * 0.62, -1.05, 0.12), count=2, size=0.15, seed=int(9 + sx))
+    m.point("light", (0, 0, Z1 + 0.8))
+    tanks = [(-0.95, -0.95), (0.95, -0.95)]
+    R = 0.22
 
-    # working: the tanks fill with the bubbling product (recipe tint)
+    # working: the product rises in the tanks' sight glasses (recipe tint)
+    TR = R + 0.012
     m.anim("liquid", "color", FRAMES)
     liquid = H_material(m, "chem_liquid", (0.62, 0.62, 0.6))
-    bubble = H_material(m, "chem_bubble", (0.9, 0.9, 0.9))
-    rnd = random.Random(5)
-    bubbles = [(rnd.uniform(-2.7, -0.45), 0, rnd.uniform(0, 1), rnd.uniform(0.022, 0.04))
-               for _ in range(9)]
-    level = T1 - 0.12
     for f, g in enumerate(m.frame_groups("liquid")):
         with m.under(g):
-            for inner in outs:
-                x, y = inner.x, -0.82
-                wave = 0.015 * math.sin(2 * math.pi * f / FRAMES + x)
-                m.cyl(TR - 0.035, level - T0 + wave, (x, y, (T0 + level + wave) / 2), liquid, vertices=32)
-                for a, r, phase, s in bubbles:
-                    h = (f / FRAMES + phase + 0.37 * x) % 1
-                    m.sphere(s, (x + (TR - 0.05) * math.cos(a), y + (TR - 0.05) * math.sin(a),
-                                 T0 + 0.05 + h * (level - T0 - 0.08)), bubble)
+            for x, y in tanks:
+                level = 0.04 + 0.08 * (0.5 + 0.5 * math.sin(2 * math.pi * f / FRAMES + x))
+                m.cyl(TR, level, (x, y, 0.14 + level / 2), liquid, vertices=40)  # the pots' sight band
 
 
 def H_material(m, name, color):
@@ -181,4 +140,4 @@ def H_material(m, name, color):
     return kit.H["material"](name, color, 0.0, 0.18, emit=(color, 0.05))
 
 
-FAMILY = {"key": "chemical-plant", "build": build, "directions": 4, "icon_view": (0, 45)}
+FAMILY = {"key": "chemical-plant", "build": build, "directions": 4, "icon_view": (0, 70)}

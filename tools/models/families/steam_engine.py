@@ -19,12 +19,12 @@ from families import boiler as parts
 FRAMES = 16
 SHAFT_Z, THROW, ROD = 0.62, 0.12, 0.5
 CYL_Z0, CYL_Z1, CYL_R = 1.32, 1.9, 0.4
-FLY_Y, FLY_R = -1.62, 0.6
+FLY_Y, FLY_R = -1.62, 0.72  # the big flywheel of the base game's engine
 CASE_W = 1.5
 
 
 def cylinders(t):
-    return [0.45, 1.4] if t < 4 else [0.0, 0.85, 1.7]
+    return [0.0, 0.85, 1.7]  # three cylinders, as the base game's
 
 
 def build(m):
