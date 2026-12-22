@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.16.0
+Date: 2026-12-22
+  Graphics:
+    - Most buildings have new models, closer to the base game's, and are no longer cut at the top.
+  Bugfixes:
+    - Turret shots leave from the barrels of their models.
+---------------------------------------------------------------------------------------------------
 Version: 0.15.1
 Date: 2026-12-22
   Graphics:
