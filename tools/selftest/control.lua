@@ -628,6 +628,11 @@ script.on_init(function()
   test.repair.energy = 1e9
   test.damaged = place("stone-wall", {104, 40})
   test.damaged.health = 100
+  -- in a corner of the area, where a circle would not reach, and just outside
+  test.corner = place("stone-wall", {144, -4})
+  test.corner.health = 100
+  test.outside = place("stone-wall", {154, -4})
+  test.outside.health = 100
 
   -- Binary turret against a biter, on its stored energy alone.
   local spot = nauvis.find_non_colliding_position("duo-stars-binary-turret", {160, 40}, 30, 1)
@@ -971,6 +976,13 @@ script.on_nth_tick(300, function()
   report(test.damaged.valid and test.damaged.health > 110, string.format(
     "repair turret repairs damaged walls (health %.1f, turret energy %.0f, pack %s)", test.damaged.health,
     test.repair.energy, pack.valid_for_read and (pack.count .. " x " .. pack.durability) or "none"))
+
+  report(test.corner.valid and test.corner.health > 100 and test.outside.valid and test.outside.health < 101, string.format(
+    "a repair turret covers its whole square, 50 tiles around (corner %.0f, outside %.0f)", test.corner.health, test.outside.health))
+  for tier = 1, 6 do
+    local radius = prototypes.entity["duo-stars-repair-turret-" .. tier].construction_radius
+    report(radius == 40 + 10 * tier, "repair turret " .. tier .. " reach: " .. tostring(radius))
+  end
 
   local nauvis = game.surfaces.nauvis
   local force = game.forces.player

@@ -424,7 +424,7 @@ local lines = {
     id = "repair-turret", group = "repair-turret", trade = "defense", size = "medium", type = "roboport",
     chain = {"duo-stars-repair-turret-1"}, min_science = 3,
     stats = function(proto, base, tier)
-      proto.construction_radius = base.construction_radius + 4 * (tier - 1)
+      proto.construction_radius = base.construction_radius + 10 * (tier - 1)
       proto.logistics_connection_distance = base.logistics_connection_distance + 25 * (tier - 1)
       scale_health(proto, base, tier)
     end,

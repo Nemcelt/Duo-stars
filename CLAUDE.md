@@ -30,7 +30,7 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 ## State (2026-12-22)
 
-- Published on the mod portal: duo-stars 0.16.3, duo-stars-buildings 1.4.0, duo-stars-vehicles 1.0.1, the characters pack 1.0.0, wax-o 0.6.4 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Published on the mod portal: duo-stars 0.16.4, duo-stars-buildings 1.4.0, duo-stars-vehicles 1.0.1, the characters pack 1.0.0, wax-o 0.6.5 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Not checked in game yet (0.14.6 / 0.5.3): the adjustable inserter panel, Logicire curves and underground, steady Relay power, rush farming, the Waxo and Magneta crafting tabs, the lowered crates.
 - Walls redesign released in 0.14.7: precast concrete barrier for the 6 stone wall tiers, new gate model (family `gate`, prototypes/looks/gate.lua), duo-stars-buildings 1.1.0. Gate on rails not checked in game.
 - 0.14.8: splitters show their direction with a white chevron over each belt (tools/models/families/splitter.py); auto-turning splitters to the belt was removed for good (the API cannot turn the cursor preview).

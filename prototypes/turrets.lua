@@ -81,7 +81,7 @@ repair.material_slots_count = 1
 repair.logistics_radius = 2
 -- Links to other turrets and roboports up to 50 tiles away, 25 more per tier.
 repair.logistics_connection_distance = 50
-repair.construction_radius = 20
+repair.construction_radius = 50  -- as far as the links, so linked turrets leave no gap; 10 more per tier
 repair.charging_offsets = {}
 repair.charging_station_count = 0
 repair.surface_conditions = nil
