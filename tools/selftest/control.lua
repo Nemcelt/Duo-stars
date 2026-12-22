@@ -42,7 +42,7 @@ local function duo_checks(test)
   end
   report(link_ok and prototypes.technology["duo-stars-link-4"] == nil,
     "Lien 1-3 list their 5 effects (" .. table.concat(link_text, "; ") .. ")")
-  local inputs = {"duo-stars-power-role", "duo-stars-power-beacon", "duo-stars-power-beacon-place", "duo-stars-power-ping"}
+  local inputs = {"duo-stars-power-role", "duo-stars-power-beacon", "duo-stars-power-beacon-place", "duo-stars-power-sprint"}
   local inputs_ok = true
   for _, name in pairs(inputs) do inputs_ok = inputs_ok and prototypes.custom_input[name] ~= nil end
   report(inputs_ok, "the four Duo keys exist")
@@ -166,8 +166,12 @@ local function duo_checks(test)
   report(not duo("duo_cast", "test-b", "forge"), "the pilot cannot use the Forge")
   report(duo("duo_cast", "test-b", "atelier"), "Express workshop is cast")
   local workshop = duo("duo_actor", "test-b")
-  report(math.abs(workshop.crafting - ((1 + 0.15) * 5 - 1)) < 0.001,
-    string.format("Express workshop: hand crafting x5 (modifier %+.2f)", workshop.crafting))
+  report(math.abs(workshop.crafting - ((1 + 0.15) * 10 - 1)) < 0.001,
+    string.format("Express workshop: hand crafting x10 (modifier %+.2f)", workshop.crafting))
+  local sprint = duo("duo_cast", "test-b", "sprint", {seconds = 3})
+  local fast = duo("duo_actor", "test-b").running
+  report(sprint and not duo("duo_cast", "test-b", "sprint") and math.abs(fast - ((1 + 0.15) * 3 - 1)) < 0.001,
+    string.format("Sprint: running x3 (modifier %+.2f), then waits for its cooldown", fast))
   local placed = duo("duo_cast", "test-b", "beacon", {place = true})
   b.teleport(at(30, 8))
   local back = duo("duo_cast", "test-b", "beacon")
@@ -191,6 +195,8 @@ local function duo_runtime(test)
   report(near and near.valid and near.speed_bonus >= 1.24 and far and far.valid and far.speed_bonus < 0.01,
     string.format("zone and Forge speed the machine up (speed bonus %.2f near, %.2f far)",
       near and near.valid and near.speed_bonus or -1, far and far.valid and far.speed_bonus or -1))
+  local running = remote.call("duo-stars", "duo_actor", "test-b").running
+  report(running < 1, string.format("the sprint ends by itself (running modifier %+.2f)", running))
   local drill = test.duo_drill
   report(drill and drill.valid and drill.speed_bonus >= 0.24,
     string.format("the pilot's zone speeds the drill up (speed bonus %.2f)", drill and drill.valid and drill.speed_bonus or -1))

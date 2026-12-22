@@ -42,6 +42,9 @@ function bonuses.compute(actor)
   if (record.atelier_until or 0) > game.tick then
     crafting = (1 + crafting) * DUO.powers.atelier.factor - 1
   end
+  if (record.sprint_until or 0) > game.tick then
+    running = (1 + running) * DUO.powers.sprint.factor - 1
+  end
   return {crafting = crafting, running = running, stage = stage}
 end
 

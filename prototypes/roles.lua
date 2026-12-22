@@ -68,5 +68,5 @@ data:extend({
   {type = "custom-input", name = "duo-stars-power-beacon", key_sequence = "F2", consuming = "game-only"},
   {type = "custom-input", name = "duo-stars-power-beacon-place", key_sequence = "SHIFT + F2",
     consuming = "game-only"},
-  {type = "custom-input", name = "duo-stars-power-ping", key_sequence = "F3", consuming = "game-only"},
+  {type = "custom-input", name = "duo-stars-power-sprint", key_sequence = "F3", consuming = "game-only"},
 })

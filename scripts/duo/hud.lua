@@ -111,7 +111,7 @@ local function key_name(power)
   return power.input and {"duo-hud.key-" .. power.input} or ""
 end
 
-local function power_tooltip(power, solo)
+local function power_tooltip(power)
   local parts = {{"duo-hud.power-tooltip", {"duo-stars-power." .. power.id}, key_name(power),
     {"duo-stars-power-description." .. power.id}}}
   if (power.cooldown or 0) > 0 then
@@ -124,7 +124,7 @@ local function power_tooltip(power, solo)
   end
   if not power.unlocked then
     table.insert(parts, "\n")
-    table.insert(parts, {power.id == "ping" and solo and "duo-hud.power-needs-partner" or "duo-hud.power-locked"})
+    table.insert(parts, {"duo-hud.power-locked"})
   end
   return concat(parts)
 end
@@ -200,13 +200,13 @@ local function snapshot(player)
   return role, stage, list, status
 end
 
-local function add_power(parent, view, power, solo, compact)
+local function add_power(parent, view, power, compact)
   local column = parent.add{type = "flow", direction = "vertical"}
   column.style.vertical_spacing = 2
   column.style.horizontal_align = "center"
   if not compact then column.style.width = 52 end
   local button = column.add{type = "sprite-button", style = "duo_stars_hud_power", sprite = power_sprite(power),
-    tooltip = power_tooltip(power, solo), mouse_button_filter = {"left", "right"},
+    tooltip = power_tooltip(power), mouse_button_filter = {"left", "right"},
     tags = {duo_stars_hud = "power", id = power.id}}
   local bar = column.add{type = "progressbar", style = "duo_stars_hud_bar", value = 1}
   if not compact then
@@ -300,7 +300,7 @@ local function build(player, role, stage, list, status)
   if #list > 0 then
     local buttons = row.add{type = "flow", direction = "horizontal"}
     buttons.style.horizontal_spacing = compact and 4 or 0
-    for _, power in ipairs(list) do add_power(buttons, view, power, status and status.solo, compact) end
+    for _, power in ipairs(list) do add_power(buttons, view, power, compact) end
   end
 
   rec.view = view
@@ -452,7 +452,7 @@ hud.events = {
 }
 if roles.on_chosen then
   hud.events[roles.on_chosen] = function()
-    -- The partner's HUD may change too (ping, aura).
+    -- The partner's HUD may change too (aura).
     for _, player in pairs(game.connected_players) do hud.update(player) end
   end
 end

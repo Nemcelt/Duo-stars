@@ -221,9 +221,9 @@ config.duo = {
   },
   powers = {
     forge = {cooldown = 90, duration = 30, radius = 8, speed = 1.0},
-    atelier = {cooldown = 180, duration = 30, factor = 5},
+    atelier = {cooldown = 180, duration = 30, factor = 10},
     beacon = {cooldown = 120},
-    ping = {cooldown = 5, marker = 20},  -- marker: seconds the map tag stays
+    sprint = {cooldown = 60, duration = 10, factor = 3},
   },
 }
 

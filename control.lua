@@ -111,7 +111,7 @@ remote.add_interface("duo-stars", {
   end,
   --- True if the building has its role zone bonus now.
   duo_zone_boosted = function(entity) return zones.boosted(entity) end,
-  --- Casts an ability ("forge", "atelier", "beacon", "ping") for a player or
+  --- Casts an ability ("forge", "atelier", "beacon", "sprint") for a player or
   --- test actor; opts.place = true places the beacon. True if cast.
   duo_cast = function(key, id, opts)
     local actor = duo_state.actor(key)

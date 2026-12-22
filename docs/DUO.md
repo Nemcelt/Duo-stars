@@ -24,7 +24,7 @@ palier 2 = armure 3-4, palier 3 = armure 5-6 (recherches « Armure de rôle 2..6
 | Palier 1 | **Mains habiles** : fabrication à la main +30 %. **Bûcheron** : arbres et rochers abattus d'un coup, +50 % de bois et de pierre | **Chef de chantier** : foreuses dans sa zone +25 % de vitesse. **Bélier** : immunité aux chocs (le personnage) et le véhicule conduit ne prend aucun dégât d'impact |
 | Palier 2 | **Contremaître** : machines (assembleurs, fours, usines chimiques...) dans sa zone +25 % de vitesse | **Pied au plancher** : voiture ou tank conduit +30 % de puissance (Factorio ne permet pas d'accélérer l'araignée ni la locomotive). **Robots vifs** : roboports perso zone ×1,5, recharge ×2, +50 % de robots |
 | Palier 3 | **Chercheur** : labos dans sa zone +25 % de vitesse. **Économie** : 20 % de chance de récupérer les ingrédients d'une fabrication à la main | **Blindage** : le véhicule conduit (voiture, tank, araignée, locomotive) subit −40 % de dégâts. **Mécano** : il se répare de 1 % par seconde. **Boucliers chargés** : boucliers d'armure +50 % |
-| Capacité | **Forge** : machines à 8 cases +100 % de vitesse pendant 30 s (recharge 90 s) | **Atelier express** : fabrication à la main ×5 pendant 30 s (recharge 180 s) |
+| Capacité | **Forge** : machines à 8 cases +100 % de vitesse pendant 30 s (recharge 90 s) | **Atelier express** : fabrication à la main ×10 pendant 30 s (recharge 180 s) |
 
 Les armures de rôle gardent leur saveur : Valkyrie +10 emplacements, Pilote +10 % de résistances.
 
@@ -37,7 +37,8 @@ toute la planète. Quand l'aura est active, la zone de chacun s'applique aussi a
 ## 2. Pour vous deux
 
 - **Repère de retour** : poser un repère (n'importe où), puis y revenir (même planète ; recharge 120 s).
-- **Ping** : marque un point sur la carte et dans le monde chez le binôme, avec un son (recharge 5 s).
+- **Sprint** : course ×3 pendant 10 s, à pied, avec une traînée de lumière (recharge 60 s). Il remplace le ping,
+  jamais utilisé (0.16.3).
 - **L'aura Duo** (section 3).
 - **Recherche à distance** : +20 % de vitesse de recherche quand vous êtes sur deux planètes différentes (gardé
   pour les départs séparés, comme Waxo & Magneta).
@@ -65,7 +66,7 @@ Lien 3 = 1000 × rouge, vert, bleu, espace.
 
 ## 4. Seul
 
-Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le repère. Pas d'aura, pas de ping.
+Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le repère, le sprint. Pas d'aura.
 
 ## 5. L'interface
 
@@ -75,6 +76,6 @@ Seul (pas de binôme dans la force) : le rôle, ses bonus et sa capacité, le re
 - **Choix du rôle** : un écran à deux grandes cartes, qui dit que le choix est définitif et demande de confirmer.
   Il s'ouvre dès que le joueur a un personnage au sol et aucun autre écran devant (le choix de planète d'un add-on
   passe donc toujours avant ; Duo Stars ne connaît pas l'add-on).
-- **Touches** : capacité de rôle F1, repère F2 (poser : Maj+F2), ping F3.
+- **Touches** : capacité de rôle F1, repère F2 (poser : Maj+F2), sprint F3.
 - **Explications** : 3 entrées dans les Astuces du jeu (Le Duo, Les rôles, L'aura et le Lien), et des infobulles
   avec les chiffres partout.

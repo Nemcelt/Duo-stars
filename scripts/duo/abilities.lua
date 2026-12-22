@@ -3,7 +3,7 @@
 -- The effects (prototypes/abilities.lua) are only visuals: abilities wire
 -- their gameplay elsewhere (scripts/duo/powers.lua) and call
 --   abilities.play(player, "valkyrie-forge", {seconds = 8})
---   abilities.play({surface = surface, position = position}, "duo-ping")
+--   abilities.play({surface = surface, position = position}, "pilot-boost")
 -- (also remote.call("duo-stars", "play_ability", player_index, name, opts)).
 -- The target is a player, a character (the effect follows it) or a spot.
 -- One-shot effects play once; looping ones play for `seconds`, or until

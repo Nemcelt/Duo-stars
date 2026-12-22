@@ -15,15 +15,15 @@ Requires **Space Age**. The 3D graphics come in three companion mods, *Duo Stars
 Each player picks a **role** for the whole game, and it grows with your **role armor**, upgraded by research.
 
 - **Valkyrie** keeps the base running: faster crafting, then faster machines and labs in her zone. Ability **Forge**: nearby machines work twice as fast for 30 s.
-- **Pilot** holds the field: faster drills in his zone, a tougher vehicle that repairs itself. Ability **Express workshop**: hand crafting x5 for 30 s.
+- **Pilot** holds the field: faster drills in his zone, a tougher vehicle that repairs itself. Ability **Express workshop**: hand crafting x10 for 30 s.
 
-Stand close and the **Duo aura** kicks in: speed, regeneration, a shield, and each zone also works around your partner. Both players also get a **return beacon** and a **ping**.
+Stand close and the **Duo aura** kicks in: speed, regeneration, a shield, and each zone also works around your partner. Both players also get a **return beacon** and a **sprint**.
 
 | Key | Action |
 | --- | --- |
 | F1 | Role ability |
 | F2 / Shift+F2 | Return to the beacon / place the beacon |
-| F3 | Ping your partner |
+| F3 | Sprint: run x3 for 10 s |
 
 ## Six tiers for every building
 

@@ -23,15 +23,15 @@ This repository holds the source code. The mod portal caps a mod at about 250 MB
 At the start, each player picks a **role** for the whole game. It grows with your **role armor**, which you never craft: research upgrades it for every player of your team, from heavy armor up to a flying tier-6 suit.
 
 - **Valkyrie** keeps the base running: faster hand crafting, one-hit lumberjack, then faster machines and labs in her zone. Ability **Forge**: machines within 8 tiles work twice as fast for 30 s.
-- **Pilot** holds the field: faster mining drills in his zone, a tougher and faster vehicle that repairs itself, swift personal robots. Ability **Express workshop**: hand crafting x5 for 30 s.
+- **Pilot** holds the field: faster mining drills in his zone, a tougher and faster vehicle that repairs itself, swift personal robots. Ability **Express workshop**: hand crafting x10 for 30 s.
 
-When you stand close, the **Duo aura** kicks in: crafting and running speed, regeneration, a Duo shield, and each role zone also works around your partner. The **Link** research widens it, up to the whole planet. Both players also get a **return beacon** and a **ping**, and research is 20 % faster while you are on different planets.
+When you stand close, the **Duo aura** kicks in: crafting and running speed, regeneration, a Duo shield, and each role zone also works around your partner. The **Link** research widens it, up to the whole planet. Both players also get a **return beacon** and a **sprint**, and research is 20 % faster while you are on different planets.
 
 | Key | Action |
 | --- | --- |
 | F1 | Role ability |
 | F2 / Shift+F2 | Return to the beacon / place the beacon |
-| F3 | Ping your partner |
+| F3 | Sprint: run x3 for 10 s |
 
 ## Six tiers for every building
 

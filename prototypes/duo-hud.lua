@@ -22,7 +22,7 @@ local sprites = {
   sprite("aura", "aura", 32),
   sprite("shield", "shield", 32),
 }
-for _, power in pairs({"forge", "atelier", "beacon", "ping"}) do
+for _, power in pairs({"forge", "atelier", "beacon", "sprint"}) do
   table.insert(sprites, sprite("power-" .. power, "power-" .. power, 64))
 end
 for stage = 0, 3 do

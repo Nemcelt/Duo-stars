@@ -189,7 +189,7 @@ local function build_cards(window, player)
   for _, role in ipairs(roles.LIST) do add_card(cards, player, role) end
 
   wrapped(content, {"duo-hud.choice-shared", {"duo-hud.key-duo-stars-power-beacon"},
-    {"duo-hud.key-duo-stars-power-ping"}}, width, "duo_stars_role_tagline_label")
+    {"duo-hud.key-duo-stars-power-sprint"}}, width, "duo_stars_role_tagline_label")
 end
 
 local function build_confirm(window, role)

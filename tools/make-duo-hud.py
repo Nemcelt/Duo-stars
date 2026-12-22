@@ -186,15 +186,20 @@ def beacon(d, c, S):
     d.ellipse((c - S * 0.08, c - S * 0.28, c + S * 0.08, c - S * 0.12), fill=teal)
 
 
-def ping(d, c, S):
-    # A dot with two signal arcs on each side.
-    col = (255, 200, 90, 255)
-    d.ellipse((c - S * 0.08, c - S * 0.08, c + S * 0.08, c + S * 0.08), fill=col)
-    for r in (0.2, 0.33):
-        box = (c - S * r, c - S * r, c + S * r, c + S * r)
-        d.arc(box, -45, 45, fill=col, width=int(S * 0.055))
-        d.arc(box, 135, 225, fill=col, width=int(S * 0.055))
-    d.line([(c, c + S * 0.08), (c, c + S * 0.4)], fill=col, width=int(S * 0.05))
+def sprint(d, c, S):
+    # A boot running to the right, with a wing at the heel.
+    white, red, sky = (236, 242, 250, 255), (226, 84, 70, 255), (120, 215, 255, 255)
+
+    def points(*pairs):
+        return [(c + x * S, c + y * S) for x, y in pairs]
+
+    d.polygon(points((-0.10, -0.36), (0.14, -0.36), (0.15, -0.04), (0.36, 0.08), (0.40, 0.24), (-0.12, 0.24),
+                     (-0.13, 0.0)), fill=white)
+    d.rounded_rectangle(points((-0.14, 0.24), (0.42, 0.33)), radius=S * 0.04, fill=red)
+    d.rectangle(points((-0.12, -0.38), (0.16, -0.28)), fill=red)
+    for y, length in ((-0.22, 0.34), (-0.08, 0.28), (0.05, 0.2)):
+        d.polygon(points((-0.04, y), (-0.04 - length, y - 0.10), (-0.04 - length * 0.55, y + 0.10), (-0.02, y + 0.11)),
+                  fill=sky)
 
 
 # -------------------------------------------------------------- small marks
@@ -255,7 +260,7 @@ def main():
     save(badge(JADE, (255, 230, 160), (150, 104, 30), valkyrie_emblem), "role-valkyrie.png")
     save(badge(NIGHT, (220, 228, 244), (70, 78, 100), pilot_emblem), "role-pilot.png")
     save(badge((84, 86, 94), (200, 200, 206), (60, 60, 66), none_emblem), "role-none.png")
-    for name, draw in (("forge", forge), ("atelier", atelier), ("beacon", beacon), ("ping", ping)):
+    for name, draw in (("forge", forge), ("atelier", atelier), ("beacon", beacon), ("sprint", sprint)):
         save(power_icon(draw), f"power-{name}.png")
     for stage in range(4):
         save(stage_pips(stage), f"stage-{stage}.png")

@@ -1,10 +1,10 @@
 -- The abilities (docs/DUO.md, sections 1, 2 and 5):
 --   forge    valkyrie: assemblers and furnaces within 8 tiles +100 % speed for 30 s
---   atelier  pilot (Express workshop): hand crafting x5 for 30 s
+--   atelier  pilot (Express workshop): hand crafting x10 for 30 s
 --   beacon   both: place a beacon anywhere, then come back to it (same planet)
---   ping     both: mark a spot for the partner, on the map and in the world
+--   sprint   both: run x3 for 10 s, with a light trail
 -- Keys: F1 (role ability), F2 (beacon: return; Shift+F2: place),
--- F3 (ping). The Duo lighthouse halves the cooldowns.
+-- F3 (sprint). The Duo lighthouse halves the cooldowns.
 --
 --   powers.list(player), powers.cast(player, id, opts) for the HUD.
 
@@ -22,13 +22,13 @@ local INPUT = {
   forge = "duo-stars-power-role",
   atelier = "duo-stars-power-role",
   beacon = "duo-stars-power-beacon",
-  ping = "duo-stars-power-ping",
+  sprint = "duo-stars-power-sprint",
 }
 local SPRITE = {
   forge = "item/assembling-machine-2",
   atelier = "item/iron-gear-wheel",
   beacon = "item/small-lamp",
-  ping = "item/radar",
+  sprint = "item/exoskeleton-equipment",
 }
 local ROLE_POWER = {valkyrie = "forge", pilot = "atelier"}
 
@@ -123,37 +123,71 @@ function CAST.beacon(actor, opts)
   return return_to_beacon(actor)
 end
 
-function CAST.ping(actor, opts)
-  local player = actor.player
-  local partner = player and state.partner(player)
-  if not (partner and partner.connected) then return false, {"duo-stars.power-ping-alone"} end
-  local surface = opts and opts.surface or player.surface
-  if type(surface) == "string" or type(surface) == "number" then surface = game.get_surface(surface) end
-  local position = opts and opts.position or player.position
-  position = {x = position.x or position[1], y = position.y or position[2]}
-  local gps = state.gps(position, surface)
-  partner.print({"duo-stars.power-ping-received", player.name, gps})
-  partner.play_sound{path = "utility/new_objective"}
-  player.print({"duo-stars.power-ping-sent", gps})
-  abilities.play({surface = surface, position = position}, "duo-ping")
-  -- In the world, for both: a ring that fades out; on the map: a tag.
-  rendering.draw_circle{color = {0.3, 0.75, 1, 0.9}, radius = 1.5, width = 4, target = position, surface = surface,
-    players = {player, partner}, time_to_live = 600, draw_on_ground = true}
-  local ok, tag = pcall(player.force.add_chart_tag, surface,
-    {position = position, icon = {type = "item", name = "radar"}, text = player.name})
-  if ok and tag then
-    local root = state.root()
-    root.ping_tags = root.ping_tags or {}
-    table.insert(root.ping_tags, {tag = tag, ends = game.tick + POWERS.ping.marker * 60})
-  end
+--- Sprint: opts.seconds shortens it (selftest).
+function CAST.sprint(actor, opts)
+  local character = actor.character
+  if character.vehicle then return false, {"duo-stars.power-sprint-driving"} end
+  local ends = game.tick + (opts and opts.seconds or POWERS.sprint.duration) * 60
+  state.player(actor.key).sprint_until = ends
+  local root = state.root()
+  root.sprints = root.sprints or {}
+  root.sprints[actor.key] = ends
+  bonuses.apply_actor(actor)
+  -- the burst stays where the run starts
+  abilities.play({surface = character.surface, position = character.position}, "pilot-boost")
   return true
+end
+
+-- The light trail: lines behind the runner, at the feet and higher up. Each
+-- step is drawn once per lifetime, so the trail thins out towards its end.
+local TRAIL = {
+  {height = 0, width = 4, alpha = 0.16},
+  {height = 0.3, width = 2, alpha = 0.1},
+  {height = 0.75, width = 2, alpha = 0.07},
+  {height = 1.2, width = 1, alpha = 0.07},
+}
+local TRAIL_LIFE = {2, 4, 6, 8, 10, 12, 14, 16}
+
+local function draw_trail(surface, from, to)
+  for _, line in ipairs(TRAIL) do
+    local a = line.alpha
+    for _, life in ipairs(TRAIL_LIFE) do
+      rendering.draw_line{color = {0.47 * a, 0.84 * a, a, a}, width = line.width, surface = surface,
+        from = {from.x, from.y - line.height}, to = {to.x, to.y - line.height}, time_to_live = life, draw_on_ground = true}
+    end
+  end
+end
+
+--- Every 2 ticks: the trails of the running sprints, and their end on time.
+local function update_sprints()
+  local root = state.root()
+  if not root.sprints or next(root.sprints) == nil then return end
+  root.sprint_steps = root.sprint_steps or {}
+  for key, ends in pairs(root.sprints) do
+    local actor = state.actor(key)
+    if game.tick >= ends then
+      root.sprints[key], root.sprint_steps[key] = nil, nil
+      if actor then bonuses.apply_actor(actor) end
+    elseif actor and not actor.character.vehicle then
+      local position, surface = actor.character.position, actor.character.surface
+      local last = root.sprint_steps[key]
+      if last and last.surface == surface.index then
+        local dx, dy = position.x - last.x, position.y - last.y
+        local moved = dx * dx + dy * dy
+        -- standing still draws nothing, a teleport neither
+        if moved > 0.01 and moved < 25 then draw_trail(surface, last, position) end
+      end
+      root.sprint_steps[key] = {x = position.x, y = position.y, surface = surface.index}
+    else
+      root.sprint_steps[key] = nil
+    end
+  end
 end
 
 ---------------------------------------------------------------- the list
 
-local function unlocked(id, role, solo)
+local function unlocked(id, role)
   if id == "forge" or id == "atelier" then return ROLE_POWER[role] == id end
-  if id == "ping" then return not solo end
   return true
 end
 
@@ -162,7 +196,7 @@ local function ids_of(role)
   local list = {}
   if ROLE_POWER[role] then table.insert(list, ROLE_POWER[role]) end
   table.insert(list, "beacon")
-  table.insert(list, "ping")
+  table.insert(list, "sprint")
   return list
 end
 
@@ -170,16 +204,16 @@ end
 function powers.list(player)
   local role = roles.get(player)
   local record = record_of(player.index)
-  local solo = state.partner(player) == nil
   local list = {}
   for _, id in ipairs(ids_of(role)) do
     local active_for = 0
     if id == "forge" then active_for = math.max(0, (record.forge_until or 0) - game.tick) end
     if id == "atelier" then active_for = math.max(0, (record.atelier_until or 0) - game.tick) end
+    if id == "sprint" then active_for = math.max(0, (record.sprint_until or 0) - game.tick) end
     table.insert(list, {
       id = id,
       input = INPUT[id],
-      unlocked = unlocked(id, role, solo),
+      unlocked = unlocked(id, role),
       ready_in = ready_in(record, id),
       cooldown = state.cooldown(player.force, id),
       active_for = active_for,
@@ -195,8 +229,7 @@ function powers.cast_actor(actor, id, opts)
   local cast = CAST[id]
   if not cast then return false end
   local record = record_of(actor.key)
-  local solo = actor.partner_key == nil
-  if not unlocked(id, actor.role, solo) then return false, {"duo-stars.power-locked"} end
+  if not unlocked(id, actor.role) then return false, {"duo-stars.power-locked"} end
   local placing = id == "beacon" and opts and opts.place
   if not placing then
     local wait = ready_in(record, id)
@@ -209,10 +242,6 @@ end
 
 function powers.cast(player, id, opts)
   local actor = state.actor_of_player(player)
-  if not actor and id == "ping" then
-    -- the ping needs no character (dead, on a space platform, in remote view)
-    actor = {key = player.index, player = player, force = player.force}
-  end
   if not actor then
     player.create_local_flying_text{text = {"duo-stars.power-no-character"}, create_at_cursor = true}
     return false
@@ -241,9 +270,7 @@ powers.events = {
   ["duo-stars-power-role"] = on_input(nil),
   ["duo-stars-power-beacon"] = on_input("beacon"),
   ["duo-stars-power-beacon-place"] = on_input("beacon", function() return {place = true} end),
-  ["duo-stars-power-ping"] = on_input("ping", function(event, player)
-    return {position = event.cursor_position, surface = player.surface}
-  end),
+  ["duo-stars-power-sprint"] = on_input("sprint"),
   -- Player indexes are reused: forget a removed player's role, beacon and aura.
   [defines.events.on_player_removed] = function(event)
     local root = state.root()
@@ -251,22 +278,10 @@ powers.events = {
     if record then clear_beacon(record) end
     abilities.aura(event.player_index, nil, false)
     root.players[event.player_index] = nil
+    if root.sprints then root.sprints[event.player_index] = nil end
   end,
 }
 
-powers.on_nth_tick = {
-  [60] = function()
-    local root = state.root()
-    local tags = root.ping_tags
-    if not tags then return end
-    for i = #tags, 1, -1 do
-      local entry = tags[i]
-      if game.tick >= entry.ends or not entry.tag.valid then
-        if entry.tag.valid then entry.tag.destroy() end
-        table.remove(tags, i)
-      end
-    end
-  end,
-}
+powers.on_nth_tick = {[2] = update_sprints}
 
 return powers
