@@ -20,6 +20,7 @@ require("prototypes.inserters")
 require("prototypes.petrochemistry.init")
 require("prototypes.trade-parts")
 require("prototypes.tiers.generator").generate(require("prototypes.tiers.lines"))
+require("prototypes.quality-drain")
 require("prototypes.looks.init").apply_singles()
 require("prototypes.roles")
 -- Role armors: vanilla armor icons and looks until the art gives them their own.

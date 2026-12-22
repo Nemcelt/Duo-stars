@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.16.6
+Date: 2026-12-22
+  Changes:
+    - Assemblers and electric mining drills go from speed 1 to 8, recyclers up to 3.5.
+    - Quality mining drills spare deposits more (legendary: 90% less ore used).
+    - The tier number of a building is in the top left corner of its icon, away from the item count.
+    - Loaders connect to the circuit network (condition, filters, transfers) and cost a little less.
+---------------------------------------------------------------------------------------------------
 Version: 0.16.5
 Date: 2026-12-22
   Changes:

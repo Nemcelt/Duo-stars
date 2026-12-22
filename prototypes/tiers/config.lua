@@ -230,6 +230,21 @@ config.duo = {
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 
+-- Lines that started at half speed in the base game and stayed behind the
+-- others: their own speeds, by tier. `power`: energy of each tier, relative to
+-- tier 1, about 40 % more each time and always less per item made.
+config.fast_lines = {
+  ["assembling-machine"] = {1, 1.5, 2.5, 4, 6, 8},
+  ["electric-mining-drill"] = {1, 1.5, 2.5, 4, 6, 8},
+  ["recycler"] = {0.5, 1, 1.5, 2, 2.75, 3.5},
+  power = {1, 1.4, 2, 2.8, 3.8, 4.8},
+}
+
+-- Share of the ore a mining drill takes from the deposit, by quality (base
+-- game: 0.83, 0.67, 0.5, 0.17). Only quality spares deposits, never the tier
+-- (owner's choice, 2026-12-22).
+config.quality_drain = {uncommon = 0.75, rare = 0.55, epic = 0.35, legendary = 0.1}
+
 -- Accumulators, by tier: stored energy, and power in and out. The flow grows
 -- with the storage (100 s at full power), or a night would never empty them.
 config.accumulator = {

@@ -647,6 +647,30 @@ script.on_init(function()
   test.alone_wall = place("stone-wall", {104, -520})
   test.alone_wall.health = 100
 
+  -- A loader stopped by a green wire: its condition (no signal A) is false.
+  -- The second one is free: it empties its chest.
+  test.loaders = {}
+  for index, y in ipairs({70, 74}) do
+    local chest = place("steel-chest", {40, y})
+    nauvis.set_tiles({{name = "concrete", position = {41, y}}, {name = "concrete", position = {42, y}}}, true)
+    local loader = nauvis.create_entity{name = "duo-stars-loader-1", position = {41, y}, direction = defines.direction.east,
+      type = "output", force = force, raise_built = true}
+    for x = 42, 45 do
+      nauvis.set_tiles({{name = "concrete", position = {x, y}}}, true)
+      nauvis.create_entity{name = "transport-belt", position = {x, y}, direction = defines.direction.east, force = force}
+    end
+    if index == 1 then
+      local source = place("constant-combinator", {41, y - 2})
+      source.get_or_create_control_behavior().get_section(1).set_slot(1, {value = {type = "virtual", name = "signal-A", quality = "normal"}, min = 1})
+      local green = defines.wire_connector_id.circuit_green
+      report(loader.get_wire_connector(green, true).connect_to(source.get_wire_connector(green, true)), "a loader takes a green wire")
+      local behavior = loader.get_or_create_control_behavior()
+      behavior.circuit_enable_disable = true
+      behavior.circuit_condition = {first_signal = {type = "virtual", name = "signal-A"}, comparator = "=", constant = 0}
+    end
+    test.loaders[index] = {chest = chest, loader = loader}  -- filled at tick 60, once the wire carries its signal
+  end
+
   -- Binary turret against a biter, on its stored energy alone.
   local spot = nauvis.find_non_colliding_position("duo-stars-binary-turret", {160, 40}, 30, 1)
   test.binary = nauvis.create_entity{name = "duo-stars-binary-turret", position = spot, force = force}
@@ -960,6 +984,11 @@ end)
 -- Missions size their goal from what Nauvis produced lately: fake some gears
 -- during the run, before the checks below.
 script.on_nth_tick(60, function()
+  local loaders = storage.selftest and storage.selftest.loaders
+  if loaders and not loaders.filled and game.tick >= 60 then
+    loaders.filled = true
+    for _, pair in ipairs(loaders) do pair.chest.insert{name = "iron-plate", count = 50} end
+  end
   -- Plates and cables too, with no circuits: circuits become a "new line".
   if game.tick < 300 then
     local statistics = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)
@@ -1007,6 +1036,35 @@ script.on_nth_tick(300, function()
       "a repair turret uses the packs of the turrets it is linked to (linked %.0f, alone %.0f)",
       test.linked_wall.health, test.alone_wall.health))
   end
+  local stopped, free = test.loaders[1].chest.get_item_count("iron-plate"), test.loaders[2].chest.get_item_count("iron-plate")
+  report(stopped == 50 and free < 50, "the circuit condition stops a loader (stopped: " .. stopped .. " left, free: " .. free .. " left)")
+  -- speeds of the lines of config.fast_lines, and what each quality spares
+  local function speeds(names, read)
+    local found = {}
+    for _, name in ipairs(names) do table.insert(found, string.format("%g", read(prototypes.entity[name]))) end
+    return table.concat(found, " ")
+  end
+  local crafting = function(p) return p.get_crafting_speed() end
+  local assemblers = speeds({"assembling-machine-1", "assembling-machine-2", "assembling-machine-3", "duo-stars-assembling-machine-4",
+    "duo-stars-assembling-machine-5", "duo-stars-assembling-machine-6"}, crafting)
+  report(assemblers == "1 1.5 2.5 4 6 8", "assembler speeds: " .. assemblers)
+  local drills = speeds({"electric-mining-drill", "duo-stars-electric-mining-drill-2", "duo-stars-electric-mining-drill-3",
+    "duo-stars-electric-mining-drill-4", "duo-stars-electric-mining-drill-5", "duo-stars-electric-mining-drill-6"},
+    function(p) return p.mining_speed end)
+  report(drills == "1 1.5 2.5 4 6 8", "mining drill speeds: " .. drills)
+  local recyclers = speeds({"recycler", "duo-stars-recycler-2", "duo-stars-recycler-3", "duo-stars-recycler-4", "duo-stars-recycler-5",
+    "duo-stars-recycler-6"}, crafting)
+  report(recyclers == "0.5 1 1.5 2 2.75 3.5", "recycler speeds: " .. recyclers)
+  local power = speeds({"assembling-machine-1", "assembling-machine-2", "assembling-machine-3", "duo-stars-assembling-machine-4",
+    "duo-stars-assembling-machine-5", "duo-stars-assembling-machine-6"}, function(p) return p.get_max_energy_usage() * 60 / 1000 end)
+  report(power == "75 105 150 210 285 360", "assembler power (kW): " .. power)
+  local drains = {}
+  for _, name in ipairs({"normal", "uncommon", "rare", "epic", "legendary"}) do
+    table.insert(drains, string.format("%.2f", prototypes.quality[name].mining_drill_resource_drain_multiplier))
+  end
+  drains = table.concat(drains, " ")
+  report(drains == "1.00 0.75 0.55 0.35 0.10", "ore used by quality of the drill: " .. drains)
+
   for tier = 1, 6 do
     local radius = prototypes.entity["duo-stars-repair-turret-" .. tier].construction_radius
     report(radius == 40 + 10 * tier, "repair turret " .. tier .. " reach: " .. tostring(radius))

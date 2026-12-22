@@ -183,7 +183,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 
 | Famille | Ce qui monte par niveau |
 | --- | --- |
-| Machines (raffinerie, usine chimique, centrifugeuse, recycleur, les sept nouveaux) | vitesse ×1,5 à ×3,75 (`config.multiplier`), puissance, vie |
+| Machines (raffinerie, usine chimique, centrifugeuse, les sept nouveaux ; recycleur : `config.fast_lines`) | vitesse ×1,5 à ×3,75 (`config.multiplier`), puissance, vie |
 | Pompe à pétrole, pompe côtière | vitesse d'extraction ou de pompage ×1,5 à ×3,75 |
 | Réservoir | +25 % de capacité par niveau (×2,25 au niveau 6) |
 | Diffuseur de modules | +5 % d'efficacité de diffusion par niveau seulement (×1,25 au niveau 6), même zone et mêmes emplacements |

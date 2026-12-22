@@ -55,6 +55,39 @@ local function crafting(proto, base, tier)
   scale_health(proto, base, tier)
 end
 
+-- Speed of the lines of config.fast_lines. `key` is the speed property. The
+-- moving parts speed up less than the work, or they would only blur.
+local function fast(line_id, key)
+  local speeds = config.fast_lines[line_id]
+  local natural, first_power  -- those of tier 1
+  local function set_speed(proto, tier)
+    local set = proto.graphics_set
+    if set then
+      -- (new tiers are copies of a vanilla one: start from tier 1's own value)
+      natural = natural or set.animation_progress or (key == "mining_speed" and 1 or 0.5)
+      set.animation_progress = natural * math.min(1, (2 / speeds[tier]) ^ 0.5)
+    end
+    proto[key] = speeds[tier]
+  end
+  return {
+    -- the vanilla tiers follow the same curve (the base game's third assembler
+    -- drew more than the tiers above it)
+    chain_stats = function(proto, tier)
+      set_speed(proto, tier)
+      first_power = first_power or proto.energy_usage
+      proto.energy_usage = energy.scale(first_power, config.fast_lines.power[tier])
+    end,
+    stats = function(proto, base, tier)
+      set_speed(proto, tier)
+      scale_energy_usage(proto, base, tier, config.fast_lines.power[tier])
+      scale_health(proto, base, tier)
+    end,
+  }
+end
+local fast_assembler = fast("assembling-machine", "crafting_speed")
+local fast_drill = fast("electric-mining-drill", "mining_speed")
+local fast_recycler = fast("recycler", "crafting_speed")
+
 -- Capacity of wagons and tanks: +25 % per tier (x2.25 at tier 6).
 local function capacity(tier)
   return 1 + 0.25 * (tier - 1)
@@ -83,11 +116,7 @@ local lines = {
   {
     id = "assembling-machine", group = "assembling-machine", trade = "mechanics", size = "medium", type = "assembling-machine",
     chain = {"assembling-machine-1", "assembling-machine-2", "assembling-machine-3"},
-    stats = function(proto, base, tier)
-      proto.crafting_speed = ({0.5, 0.75, 1.25, 1.75, 2.25, 3})[tier]
-      scale_energy_usage(proto, base, tier)
-      scale_health(proto, base, tier)
-    end,
+    stats = fast_assembler.stats, chain_stats = fast_assembler.chain_stats,
   },
   {
     id = "electric-furnace", group = "electric-furnace", trade = "heat", size = "medium", type = "furnace", min_science = 3,
@@ -101,11 +130,7 @@ local lines = {
   {
     id = "electric-mining-drill", group = "electric-mining-drill", trade = "mechanics", size = "medium", type = "mining-drill",
     chain = {"electric-mining-drill"},
-    stats = function(proto, base, tier)
-      proto.mining_speed = base.mining_speed * m[tier]
-      scale_energy_usage(proto, base, tier)
-      scale_health(proto, base, tier)
-    end,
+    stats = fast_drill.stats, chain_stats = fast_drill.chain_stats,
   },
   {
     id = "alloy-furnace", group = "alloy-furnace", trade = "heat", size = "medium", type = "assembling-machine",
@@ -205,6 +230,17 @@ local lines = {
         }}
       end
       proto.structure = {direction_in = sheets(0), direction_out = sheets(1)}
+      -- Red and green wires: condition, filters and transfers, as on inserters.
+      -- The small box stands on the hood. Directions are those of the items
+      -- (north, east, south, west), unloading then loading: the hood is
+      -- behind them when unloading, ahead when loading.
+      local north, east, south, west = {0.22, -0.3}, {0.24, 0.12}, {0.22, 0.2}, {-0.24, 0.12}
+      local spots = {}
+      for _, at in ipairs({south, west, north, east, north, east, south, west}) do
+        table.insert(spots, {variation = 26, main_offset = at, shadow_offset = at, show_shadow = false})
+      end
+      proto.circuit_connector = circuit_connector_definitions.create_vector(universal_connector_template, spots)
+      proto.circuit_wire_max_distance = default_circuit_wire_max_distance
     end,
     -- Own sprites in the tier colours: no tier paint on top.
     painted = true,
@@ -215,9 +251,9 @@ local lines = {
     -- that tier comes from (prototypes/logistics.lua).
     extra_ingredients = function(tier)
       local belts = loader_belts
-      local parts = {{"iron-gear-wheel", 5}, {"duo-stars-bronze-gear-wheel", 5}, {"steel-plate", 5},
-        {"duo-stars-titanium-gear-wheel", 5}, {"duo-stars-mutanium-rod", 5}, {"duo-stars-cryonite-lens", 2}}
-      return {{belts[tier], 5}, parts[tier]}
+      local parts = {{"iron-gear-wheel", 4}, {"duo-stars-bronze-gear-wheel", 4}, {"steel-plate", 4},
+        {"duo-stars-titanium-gear-wheel", 4}, {"duo-stars-mutanium-rod", 4}, {"duo-stars-cryonite-lens", 1}}
+      return {{belts[tier], 4}, parts[tier]}
     end,
   },
 
@@ -537,7 +573,8 @@ local lines = {
     end,
   },
   {id = "recycler", group = "recycler", trade = "mechanics", size = "medium", type = "furnace",
-    chain = {"recycler"}, science_tier = inner_planet_science, stats = crafting},
+    chain = {"recycler"}, science_tier = inner_planet_science,
+    stats = fast_recycler.stats, chain_stats = fast_recycler.chain_stats},
 
   ---------------------------------------------------------------- petrochemistry (prototypes/petrochemistry)
   {id = "gas-plant", group = "gas-processing", trade = "fluids", size = "large", type = "assembling-machine",

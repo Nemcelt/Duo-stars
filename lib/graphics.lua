@@ -58,14 +58,15 @@ function graphics.tier_icons(proto, tier, size)
   return graphics.tier_badge(icons, tier, size)
 end
 
---- Adds the tier number in the bottom-right corner of `icons` (and returns them).
+--- Adds the tier number in the top-left corner of `icons` (and returns them):
+--- the game writes the item count bottom right and the quality bottom left.
 function graphics.tier_badge(icons, tier, size)
   local badge = (size or 64) / 64
   table.insert(icons, {
     icon = "__base__/graphics/icons/signal/signal_" .. tier .. ".png",
     icon_size = 64,
-    scale = 0.25 * badge,
-    shift = {8 * badge, 8 * badge},
+    scale = 0.1875 * badge,
+    shift = {-10 * badge, -10 * badge},
   })
   return icons
 end
