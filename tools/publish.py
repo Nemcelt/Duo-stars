@@ -17,6 +17,7 @@ Order: the three graphics packs, then duo-stars, then wax-o (their dependencies
 come first). Run tools/package.ps1 in both repositories before.
 """
 import argparse
+import hashlib
 import json
 import sys
 import zipfile
@@ -139,8 +140,13 @@ class Portal:
         ids = []
         for name in names:
             upload_url = self.call("images/add", {"mod": mod})["upload_url"]
-            with open(folder / f"{name}.jpg", "rb") as f:
-                ids.append(self.call(None, {}, files={"image": (f"{name}.jpg", f, "image/jpeg")}, url=upload_url)["id"])
+            data = (folder / f"{name}.jpg").read_bytes()
+            try:
+                ids.append(self.call(None, {}, files={"image": (f"{name}.jpg", data, "image/jpeg")}, url=upload_url)["id"])
+            except RuntimeError as error:
+                if "already exists" not in str(error):
+                    raise
+                ids.append(hashlib.sha1(data).hexdigest())  # an unchanged picture: its id is its SHA-1
         self.call("images/edit", {"mod": mod, "images": ",".join(ids)})
 
 
