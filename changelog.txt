@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.16.5
+Date: 2026-12-22
+  Changes:
+    - Linked repair turrets share their repair packs: filling one is enough.
+    - Loaders are drawn whole in all four directions.
+---------------------------------------------------------------------------------------------------
 Version: 0.16.4
 Date: 2026-12-22
   Changes:

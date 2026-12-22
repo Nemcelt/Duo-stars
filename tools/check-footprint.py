@@ -107,7 +107,7 @@ EXEMPT = {
 
 # Machines that turn four ways may rise above the box top (owner's choice,
 # 2026-12-22): only their sides and bottom are checked.
-TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine", "chlor-alkali-cell", "air-separator", "arc-furnace", "oxygen-converter", "cooling-tower", "fusion-generator", "gun-turret", "laser-turret", "flamethrower-turret", "artillery-turret", "rocket-turret", "tesla-turret", "railgun-turret"}
+TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine", "chlor-alkali-cell", "air-separator", "arc-furnace", "oxygen-converter", "cooling-tower", "fusion-generator", "gun-turret", "laser-turret", "flamethrower-turret", "artillery-turret", "rocket-turret", "tesla-turret", "railgun-turret", "loader"}
 
 
 def base_name(name):

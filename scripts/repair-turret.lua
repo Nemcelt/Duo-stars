@@ -1,5 +1,6 @@
 -- Repair turret: every second, repairs damaged buildings of its force in its
--- construction area, the most damaged first, using the repair packs in its material slot.
+-- construction area, the most damaged first, using repair packs: its own
+-- first, then those of any turret or roboport it is linked to.
 -- Higher tiers heal more and reach more buildings at once.
 
 local repair_turret = {}
@@ -14,12 +15,40 @@ local function register(entity)
   end
 end
 
-local function find_pack(turret)
-  local inventory = turret.get_inventory(defines.inventory.roboport_material)
+local function pack_in(entity)
+  local inventory = entity.get_inventory(defines.inventory.roboport_material)
   if not inventory then return nil end
   for i = 1, #inventory do
     local stack = inventory[i]
     if stack.valid_for_read and stack.type == "repair-tool" then return stack end
+  end
+end
+
+--- A repair pack for the turret: its own, else one of its network, starting
+--- with the turret or roboport that gave the last one.
+local function find_pack(turret, scan)
+  local own = pack_in(turret)
+  if own then return own end
+  local cell = turret.logistic_cell
+  local network = cell and cell.valid and cell.logistic_network
+  if not (network and network.valid) then return nil end
+  local donor = scan.donor
+  if donor and donor.valid then
+    local donor_cell = donor.logistic_cell
+    local donor_network = donor_cell and donor_cell.logistic_network
+    local pack = donor_network and donor_network.network_id == network.network_id and pack_in(donor)
+    if pack then return pack end
+  end
+  scan.donor = nil
+  for _, other in pairs(network.cells) do
+    local owner = other.owner
+    if owner and owner.valid and owner.type == "roboport" and owner ~= turret then
+      local pack = pack_in(owner)
+      if pack then
+        scan.donor = owner
+        return pack
+      end
+    end
   end
 end
 
@@ -78,8 +107,6 @@ end
 
 local function repair(turret)
   if turret.energy <= 0 then return end
-  local pack = find_pack(turret)
-  if not pack then return end
 
   local tier = tonumber(string.sub(turret.name, #PREFIX + 1)) or 1
   local radius = turret.logistic_cell and turret.logistic_cell.construction_radius or 50
@@ -95,9 +122,10 @@ local function repair(turret)
 
   local done = {}
   for _ = 1, tier + 1 do
-    if not pack.valid_for_read then break end
     local target, unit = worst(turret, scan, radius, done)
     if not target then break end
+    local pack = find_pack(turret, scan)
+    if not pack then break end
     done[unit] = true
     local amount = math.min(heal, target.max_health - target.health)
     target.health = target.health + amount

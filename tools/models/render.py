@@ -1383,6 +1383,7 @@ def render_building(name):
 
 
 LOADER_FRAME = 128  # 2x2 tiles around the 1x1 loader: room for height and shadow
+LOADER_HEIGHT = 0.75  # a low hood: it covers little of the container behind it
 
 
 def render_loader(tier):
@@ -1401,6 +1402,7 @@ def render_loader(tier):
         stretch = bpy.data.objects.new("stretch", None)
         scene.collection.objects.link(stretch)
         root.parent = stretch
+        root.scale = (1, 1, LOADER_HEIGHT)
         stretch.scale = (1, math.sqrt(2), math.sqrt(2))
         ground_mesh = bpy.data.meshes.new("ground")
         ground_mesh.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
@@ -1425,7 +1427,9 @@ def render_loader(tier):
         for index in range(4):
             root.rotation_euler = (0, 0, -index * math.pi / 2)
             # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
-            family_kit.fit_meshes(root, meshes, family_kit.footprint("loader", tier), originals)
+            # A loader turns four ways, and any side can be the back: folding its
+            # top into the box cut the hood, so the top may rise above it.
+            family_kit.fit_meshes(root, meshes, family_kit.footprint("loader", tier), originals, top_free=True)
             for render_pass in ("color", "shadow", "glow"):
                 glow_pass(render_pass == "glow")
                 for obj in meshes:

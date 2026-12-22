@@ -633,6 +633,19 @@ script.on_init(function()
   test.corner.health = 100
   test.outside = place("stone-wall", {154, -4})
   test.outside.health = 100
+  -- no pack in these two: one is linked to the turret above, one stands alone
+  for _, y in pairs({-58, -520}) do nauvis.request_to_generate_chunks({100, y}, 2) end
+  nauvis.force_generate_chunk_requests()
+  -- the wild biters up there would eat the turrets and walls of the test
+  for _, enemy in pairs(nauvis.find_entities_filtered{force = "enemy", area = {{-150, -700}, {350, -8}}}) do enemy.destroy() end
+  test.linked = place("duo-stars-repair-turret-1", {100, -58})
+  test.linked.energy = 1e9
+  test.linked_wall = place("stone-wall", {104, -100})
+  test.linked_wall.health = 100
+  test.alone = place("duo-stars-repair-turret-1", {100, -520})
+  test.alone.energy = 1e9
+  test.alone_wall = place("stone-wall", {104, -520})
+  test.alone_wall.health = 100
 
   -- Binary turret against a biter, on its stored energy alone.
   local spot = nauvis.find_non_colliding_position("duo-stars-binary-turret", {160, 40}, 30, 1)
@@ -979,6 +992,21 @@ script.on_nth_tick(300, function()
 
   report(test.corner.valid and test.corner.health > 100 and test.outside.valid and test.outside.health < 101, string.format(
     "a repair turret covers its whole square, 50 tiles around (corner %.0f, outside %.0f)", test.corner.health, test.outside.health))
+  local function network(turret)
+    local net = turret.logistic_cell and turret.logistic_cell.logistic_network
+    return net and net.network_id
+  end
+  local lost = ""
+  for _, name in pairs({"linked", "linked_wall", "alone", "alone_wall"}) do
+    if not test[name].valid then lost = lost .. " " .. name end
+  end
+  report(lost == "", "the shared packs test kept its turrets and walls" .. lost)
+  if lost == "" then
+    report(network(test.linked) ~= nil and network(test.linked) == network(test.repair), "two repair turrets 98 tiles apart are linked")
+    report(test.linked_wall.health > 100 and test.alone_wall.health < 101, string.format(
+      "a repair turret uses the packs of the turrets it is linked to (linked %.0f, alone %.0f)",
+      test.linked_wall.health, test.alone_wall.health))
+  end
   for tier = 1, 6 do
     local radius = prototypes.entity["duo-stars-repair-turret-" .. tier].construction_radius
     report(radius == 40 + 10 * tier, "repair turret " .. tier .. " reach: " .. tostring(radius))
