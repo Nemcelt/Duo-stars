@@ -107,9 +107,24 @@ def centre_line(seg, x, y, size):
             if best and e > best[1] + 0.05:
                 break
         if best:
-            ext = end + t[None, :] * np.arange(0.01, best[1] + 1e-6, 0.01)[:, None]
-            ext[-1] = np.round(end + t * best[1])
-            p = np.concatenate([ext[::-1], p]) if k == 0 else np.concatenate([p, ext])
+            # end exactly on the grid point, along the exact rail direction:
+            # bend the last tile of the fit onto the straight line through
+            # that point (smoothstep, so position and tangent both match),
+            # then extend straight. A jump to the rounded point would tilt
+            # the last segment, which sets the cut of the ballast at the
+            # joint (V notches between pieces on curves).
+            target = np.round(end + t * best[1])
+            q = p[::-1] if k == -1 else p
+            dist = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+            straight = target[None, :] - t[None, :] * (best[1] + dist[:, None])
+            w = 1 - smoothstep(0.0, 1.0, dist)[:, None]
+            q = (1 - w) * q + w * straight
+            q = q[::-1] if k == -1 else q
+            steps = np.arange(0.01, best[1] + 1e-6, 0.01)
+            ext = target[None, :] - t[None, :] * (best[1] - steps)[:, None]
+            if len(ext):
+                ext[-1] = target
+            p = np.concatenate([ext[::-1], q]) if k == 0 else np.concatenate([q, ext])
     return resample(p, 0.02)
 
 

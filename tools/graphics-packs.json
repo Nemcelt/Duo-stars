@@ -8,8 +8,8 @@
     "duo-stars-vehicles":  {
                                "title":  "Duo Stars - Vehicles",
                                "description":  "3D models of the trains, rails and vehicles of Duo Stars. Required by Duo Stars and installed with it.",
-                               "version":  "1.0.0",
-                               "hash":  "2722c1bbe61b36b36d483f5af0da565fc0e18d588ab82f8bc24833099b6edbdb"
+                               "version":  "1.0.1",
+                               "hash":  "c43e32539734a74725c58519494aa6e83ceecce865e499b222c111564b6013bb"
                            },
     "duo-stars-characters":  {
                                  "title":  "Duo Stars - Characters",
