@@ -503,6 +503,11 @@ script.on_init(function()
   end
   report(#heavy == 0, "every other Duo Stars item fits in a rocket (" .. #heavy .. " too heavy"
     .. (#heavy > 0 and (", first: " .. heavy[1]) or "") .. ")")
+  -- Repair turrets keep a small reserve, not a roboport's.
+  for tier = 1, 6 do
+    local source = prototypes.entity["duo-stars-repair-turret-" .. tier].electric_energy_source_prototype
+    report(source.buffer_capacity <= 2e6, "repair turret " .. tier .. " reserve: " .. source.buffer_capacity / 1e6 .. " MJ")
+  end
   -- Accumulators: 40 MJ at tier 1, 200 MJ at tier 6, emptied in 100 s.
   for name, megajoules in pairs({accumulator = 40, ["duo-stars-accumulator-6"] = 200}) do
     local source = prototypes.entity[name].electric_energy_source_prototype

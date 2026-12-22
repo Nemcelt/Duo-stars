@@ -85,6 +85,11 @@ repair.construction_radius = 20
 repair.charging_offsets = {}
 repair.charging_station_count = 0
 repair.surface_conditions = nil
+-- No robot charges here: a small reserve, not the roboport's 100 MJ at 5 MW,
+-- which drained a young power grid each time a turret was placed.
+repair.energy_source.buffer_capacity = "2MJ"
+repair.energy_source.input_flow_limit = "200kW"
+repair.recharge_minimum = "500kJ"
 repair.drawing_box_vertical_extension = 2.5
 
 -- Shifts put the tower's ground centre on the entity (64 px per tile at
