@@ -4,10 +4,10 @@ science vials turns one way and an armillary of two crossed rings the
 other; racks of science vials stand on the four diagonal corners.
 
 Standard render (kit.render_building), one direction:
-  rotor   colour: the vial carousel (half a turn per loop, the vials go red,
-          green, blue twice round)
-  rings   colour: the crossed rings (half a turn the other way)
-  vials   glow: the carousel's vials, lit while researching
+  inside  glow: what shows through the dome while researching: the vials
+          (red, green, blue twice round, half a turn per loop) over a dim blue
+          floor, with the carousel and the crossed rings (half a turn the
+          other way) in silhouette. The dome is dark when idle.
   core    glow (tier 6): the breathing cyan core on the column
 
 Tiers: 1 steel and amber; 2 bronze bands, rivets and a bronze carousel;
@@ -40,17 +40,16 @@ def vial_material(k):
                              cold=tuple(0.55 * x + 0.03 for x in c))
 
 
-def vial(m, base, k, h=0.2, r=0.045, lit=None):
+def vial(m, base, k, h=0.2, r=0.045, mat=None):
     """A tube of science k on a steel foot (the tube itself glows: plain glass
-    would go black in the glow pass); `lit`: the group of the glowing tube."""
+    would go black in the glow pass)."""
     x, y, z = base
     m.cyl(r + 0.012, 0.03, (x, y, z + 0.015), m.p["dark_steel"], vertices=16)
-    if lit is not None:
-        with m.under(lit):
-            m.cyl(r, h, (x, y, z + 0.03 + h / 2), vial_material(k), vertices=16)
+    m.cyl(r, h, (x, y, z + 0.03 + h / 2), mat or vial_material(k), vertices=16)
+    if mat:  # a lit tube ends in a round top: a cap would show as a black notch
+        m.sphere(r, (x, y, z + 0.03 + h), mat, scale=(1, 1, 0.6))
     else:
-        m.cyl(r, h, (x, y, z + 0.03 + h / 2), vial_material(k), vertices=16)
-    m.cyl(r + 0.008, 0.03, (x, y, z + 0.045 + h), m.p["trim"], vertices=16)
+        m.cyl(r + 0.008, 0.03, (x, y, z + 0.045 + h), m.p["trim"], vertices=16)
 
 
 def build(m):
@@ -93,7 +92,7 @@ def build(m):
         # the geodesic dome: blue glass in a triangulated frame (an icosphere's upper half)
         import bmesh
         glass = kit.H["material"]("lab_dome_glass", (0.1, 0.25, 0.65), 0.2, 0.06, transmission=0.35)
-        m.sphere(R, (0, cy, z0), glass, scale=(1, 1, squash))
+        dome = m.sphere(R, (0, cy, z0), glass, scale=(1, 1, squash))
         strut = p["trim"] if t >= 2 else kit.H["material"]("lab_strut", (0.75, 0.62, 0.38), 0.9, 0.35)
         bm = bmesh.new()
         bmesh.ops.create_icosphere(bm, subdivisions=2, radius=R)
@@ -114,11 +113,20 @@ def build(m):
             m.core((0, cy, z0 + 0.78), r=0.09, pulse=FRAMES)
         m.point("light", (0, cy, z0 + 0.6))
 
-        # the vial carousel round the column (half a turn per loop: RGB RGB)
-        rotor = m.spin("rotor", FRAMES, turns=0.5, location=(0, cy, z0 + 0.02))
-        lit = m.empty("vials-lit", rotor)
-        m.anims["vials"] = {"kind": "glow", "frames": FRAMES, "group": lit,
-                            "members": lambda f: kit.descendants(lit), "set": m.anims["rotor"]["set"]}
+        # what shows through the dome while researching: one glow animation
+        inside = m.anim("inside", "glow", FRAMES)
+        m.anims["inside"]["through"] = (dome,)
+        rotor = m.empty("rotor", inside, (0, cy, z0 + 0.02))
+        rings = m.empty("rings", inside, (0, cy, z0 + 0.48))
+
+        def pose(f):  # half a turn per loop, the rings the other way
+            rotor.rotation_euler = (0, 0, math.pi * f / FRAMES)
+            rings.rotation_euler = (0, 0, -math.pi * f / FRAMES)
+        m.anims["inside"]["set"] = pose
+        with m.under(inside):
+            m.cyl(1.2, 0.01, (0, cy, z0 + 0.03), kit.emitter("lab_floor", (0.05, 0.16, 0.4), 0.3), vertices=48)
+        # the vial carousel round the column (RGB RGB)
+        lit = [kit.emitter(f"lab_vial_{n}", c, 0.9) for n, c in enumerate(((1, 0.08, 0.04), (0.15, 0.9, 0.03), (0.08, 0.35, 1)))]
         with m.under(rotor):
             m.torus(0.78, 0.035, (0, 0, 0.06), p["trim"] if t >= 2 else p["steel"])
             m.torus(0.32, 0.03, (0, 0, 0.06), p["frame"])
@@ -127,9 +135,8 @@ def build(m):
                 c, s = math.cos(a), math.sin(a)
                 m.rod((0.32 * c, 0.32 * s, 0.06), (0.78 * c, 0.78 * s, 0.06), 0.02, p["frame"], vertices=10)
                 m.box((0.13, 0.13, 0.04), (0.78 * c, 0.78 * s, 0.09), p["paint"], 0.012, rotation=(0, 0, a))
-                vial(m, (0.78 * c, 0.78 * s, 0.11), (0, 1, 3)[k % 3], h=0.24, r=0.05, lit=lit)
+                vial(m, (0.78 * c, 0.78 * s, 0.11), k, h=0.32, r=0.1, mat=lit[k % 3])
         # the armillary over the column, turning the other way
-        rings = m.spin("rings", FRAMES, turns=-0.5, location=(0, cy, z0 + 0.48))
         with m.under(rings):
             for tilt in (0.55, -0.55):
                 m.torus(0.36, 0.022, (0, 0, 0), p["trim"] if t >= 2 else p["steel"], rotation=(tilt, 0, 0))

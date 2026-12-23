@@ -482,6 +482,7 @@ def fit_meshes(root, meshes, box, originals, index=None, top_free=False):
     north) a point shows at screen y = -(y + z)."""
     if not box:
         return
+    meshes = [o for o in meshes if not o.get("fit_free")]  # pipe ports, which meet the neighbour's pipe
     if index is None:
         index = round(-root.rotation_euler.z / (math.pi / 2)) % 4
     x0, y0, x1, y1 = box
@@ -669,8 +670,9 @@ def render_building(stage, m, directions):
             for f in range(spec["frames"]):
                 spec["set"](f)
                 # glowing parts behind the body are hidden by it; colour parts too
+                # (except behind the glass listed in spec["through"])
                 stage.shoot(f"anim-{n}-{direction}-{f}", frames[n], "glow" if glow else "color",
-                            spec["members"](f), holdout=static,
+                            spec["members"](f), holdout=[o for o in static if o not in spec.get("through", ())],
                             samples=SAMPLES["anim-glow" if glow else "anim-color"])
             spec["set"](0)
     return meta

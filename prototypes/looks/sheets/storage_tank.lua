@@ -16,12 +16,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -33,12 +33,12 @@ return {
       },
     },
     shadow = {
-      height = 212,
+      height = 236,
       shift = {
-        east = {0.328125, 0.140625},
-        north = {0.328125, 0.140625},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
   [2] = {
@@ -56,12 +56,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -73,12 +73,12 @@ return {
       },
     },
     shadow = {
-      height = 212,
+      height = 236,
       shift = {
-        east = {0.328125, 0.140625},
-        north = {0.328125, 0.140625},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
   [3] = {
@@ -96,12 +96,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -113,12 +113,12 @@ return {
       },
     },
     shadow = {
-      height = 216,
+      height = 236,
       shift = {
-        east = {0.328125, 0.171875},
-        north = {0.328125, 0.171875},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
   [4] = {
@@ -136,12 +136,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -153,12 +153,12 @@ return {
       },
     },
     shadow = {
-      height = 216,
+      height = 236,
       shift = {
-        east = {0.328125, 0.171875},
-        north = {0.328125, 0.171875},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
   [5] = {
@@ -176,12 +176,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -193,12 +193,12 @@ return {
       },
     },
     shadow = {
-      height = 216,
+      height = 236,
       shift = {
-        east = {0.328125, 0.171875},
-        north = {0.328125, 0.171875},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
   [6] = {
@@ -227,12 +227,12 @@ return {
       },
     },
     body = {
-      height = 192,
+      height = 236,
       shift = {
-        east = {0, -0.09375},
-        north = {0, -0.09375},
+        east = {0, -0.25},
+        north = {0, -0.25},
       },
-      width = 176,
+      width = 204,
     },
     directions = {"north", "east"},
     points = {
@@ -244,12 +244,12 @@ return {
       },
     },
     shadow = {
-      height = 216,
+      height = 236,
       shift = {
-        east = {0.328125, 0.171875},
-        north = {0.328125, 0.171875},
+        east = {0.359375, 0.09375},
+        north = {0.359375, 0.09375},
       },
-      width = 236,
+      width = 272,
     },
   },
 }

@@ -75,7 +75,7 @@ def report():
             except Exception as error:  # a family that cannot build alone
                 out.append(f"?    {key} {tier}: {error}")
                 continue
-            meshes = kit.descendants(root)
+            meshes = [o for o in kit.descendants(root) if not o.get("fit_free")]  # pipe ports: see kit.fit_meshes
             for index, direction in enumerate(kit.DIRECTIONS[:family.get("directions", 1)]):
                 root.rotation_euler = (0, 0, -index * math.pi / 2)
                 bpy.context.view_layer.update()

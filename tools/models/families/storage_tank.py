@@ -18,7 +18,7 @@ conduits; 6 cryonite crystals and a cyan core on the roof.
 
 import math
 
-from . import kit
+from . import kit, pipe
 
 R = 1.05  # shell radius
 H = 0.56  # shell top
@@ -56,8 +56,8 @@ def shell(m):
     m.pipe_path([(0, 0, H + 0.33), (0.35, -0.28, H + 0.29), (0.74, -0.46, H + 0.16)], 0.03, p["pipe"])
     m.cyl(0.13, 0.05, (0.42, 0.3, H + 0.2), p["dark_steel"], vertices=24)  # hatch
     m.cyl(0.1, 0.04, (0.42, 0.3, H + 0.235), p["paint_dark"], vertices=24)
-    # ladder on the south-west
-    a = math.radians(-135)
+    # ladder at the front, between the gauge and the south-west port
+    a = math.radians(-116)
     lx, ly = (R + 0.06) * math.cos(a), (R + 0.06) * math.sin(a)
     tx, ty = -math.sin(a), math.cos(a)
     for q in (-1, 1):
@@ -90,20 +90,37 @@ def shell(m):
 
 
 def manifolds(m):
-    """Pipe ports on the north-west and south-east corners (prototype pipe connections)."""
-    p, t = m.p, m.tier
-    z = 0.12
+    """Pipe ports on the north-west and south-east corners (prototype pipe
+    connections): a cast block like the pipes' own, whose two arms have the
+    size and height of a pipe and close a half flange on the tile edge, so a
+    pipe or a pipe cover joins them without a gap. The arms go on into the
+    neighbour's pipe, so they are not held to the box (`fit_free`)."""
+    p = m.p
+    iron = kit.H["material"]("pipe_iron", (0.40, 0.41, 0.43), 0.9, 0.42, noise=0.4)  # as pipe.metal, tier 1
+    r, z, fr, ft = pipe.R, pipe.ZC, pipe.FR, pipe.FT
+    top = z + r + 0.025
     for sx, sy in ((-1, 1), (1, -1)):
-        c = (sx * 1.0, sy * 1.0, z)
-        m.cyl(0.13, 0.2, (c[0], c[1], 0.12), p["pipe"], vertices=24)
-        m.cyl(0.15, 0.03, (c[0], c[1], 0.22), p["dark_steel"], vertices=24)
-        m.rod(c, (c[0], c[1] + sy * 0.26, z), 0.1, p["pipe"], vertices=20)
-        m.rod(c, (c[0] + sx * 0.26, c[1], z), 0.1, p["pipe"], vertices=20)
-        m.cyl(0.12, 0.04, (c[0], c[1] + sy * 0.18, z), p["trim"], axis="y", vertices=20)
-        m.cyl(0.12, 0.04, (c[0] + sx * 0.18, c[1], z), p["trim"], axis="x", vertices=20)
-        m.rod(c, (c[0] * 0.55, c[1] * 0.55 + SHIFT * 0.4, z), 0.09, p["pipe"], vertices=20)  # into the shell
-        m.torus(0.08, 0.016, (c[0], c[1], 0.3), p["paint"])  # valve wheel
-        m.rod((c[0], c[1], 0.22), (c[0], c[1], 0.3), 0.015, p["steel"])
+        m.box((0.5, 0.5, top), (sx, sy, top / 2), iron, 0.05)
+        m.box((0.36, 0.36, 0.03), (sx, sy, top + 0.008), p["paint"], 0.01)
+        for qx in (-1, 1):
+            for qy in (-1, 1):
+                m.cyl(0.018, 0.022, (sx + qx * 0.135, sy + qy * 0.135, top + 0.03), p["dark_steel"], vertices=6, bevel=0.003)
+        for dx, dy in ((sx, 0), (0, sy)):
+            axis = "x" if dx else "y"
+            at = lambda s: (sx + dx * s, sy + dy * s, z)
+            m.rod(at(0.2), at(0.5), r, iron, vertices=40)
+            m.cyl(fr, ft, at(0.5 - ft / 2), iron, axis=axis, vertices=40, bevel=0.006)
+            for k in range(8):
+                a = 2 * math.pi * (k + 0.5) / 8
+                u, v = math.cos(a) * (fr - 0.03), math.sin(a) * (fr - 0.03)
+                x, y, _ = at(0.5 - ft - 0.008)
+                m.cyl(0.017, 0.022, (x + (0 if dx else u), y + (u if dx else 0), z + v), p["dark_steel"], axis=axis,
+                      vertices=6, bevel=0.003)
+        # into the shell
+        inner = (sx * 0.5, sy * 0.5 + SHIFT * 0.5, z)
+        m.rod((sx, sy, z), inner, r, iron, vertices=40)
+    for obj in kit.descendants(m.rotor):
+        obj["fit_free"] = True
 
 
 def gauge(m):

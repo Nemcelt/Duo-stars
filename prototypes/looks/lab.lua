@@ -1,7 +1,7 @@
 -- Lab (tools/models/families/lab.py): 4x4 instead of 3x3, and researching
 -- 16/9 faster (its area), set on the vanilla lab (tier 1); tiers 2 to 6 are
--- copied from it and scale its speed. While researching the vial carousel
--- and the armillary turn and the reagent and vials glow.
+-- copied from it and scale its speed. While researching the science vials
+-- turn under the dome and light it up; it is dark when idle.
 
 local looks = require("prototypes.looks.kit")
 
@@ -44,7 +44,7 @@ return {
     }
 
     local anims = sheet.anims
-    local frames = anims.rotor.frames
+    local frames = anims.inside.frames
     local hold = {frame_count = 1, repeat_count = frames, animation_speed = SPEED}
     local glow = {draw_as_glow = true, blend_mode = "additive"}
     local function moving(name, extra)
@@ -57,18 +57,14 @@ return {
     local on = {
       still("", sheet.body, looks.merge({}, hold)),
       still("-shadow", sheet.shadow, looks.merge({draw_as_shadow = true}, hold)),
-      moving("rotor"),
-      moving("rings"),
       still("-glow", sheet.body, looks.merge(looks.merge({}, glow), hold)),
-      moving("vials", glow),
+      moving("inside", glow),
     }
     if anims.core then table.insert(on, moving("core", glow)) end
     proto.on_animation = {layers = on}
     proto.off_animation = {layers = {
       still("", sheet.body),
       still("-shadow", sheet.shadow, {draw_as_shadow = true}),
-      moving("rotor", {frame_count = 1}),
-      moving("rings", {frame_count = 1}),
     }}
     proto.frozen_patch = nil
   end,
