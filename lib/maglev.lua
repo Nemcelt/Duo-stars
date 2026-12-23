@@ -17,6 +17,7 @@ maglev.CHARGER = "duo-stars-maglev-charger"
 maglev.CHARGER_POWER = "duo-stars-maglev-charger-power" -- hidden: what the post draws for the trains
 maglev.CATEGORY = "duo-stars-maglev-battery"            -- fuel category and crafting category
 maglev.CHARGE_RECIPE = "duo-stars-maglev-battery-charge"
+maglev.ARC_SOUND = "duo-stars-maglev-arc"               -- a post charging a train
 
 maglev.VEHICLES = {maglev.LOCOMOTIVE, maglev.CARGO_WAGON, maglev.FLUID_WAGON}
 maglev.IS_VEHICLE = {}

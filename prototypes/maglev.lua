@@ -8,6 +8,7 @@
 
 local graphics = require("lib.graphics")
 local maglev = require("lib.maglev")
+local sounds = require("prototypes.maglev-sounds")
 
 local SUBGROUP = "duo-stars-maglev"
 local RED = {r = 0.92, g = 0.07, b = 0, a = 1}
@@ -20,8 +21,8 @@ data:extend({
 
 ---------------------------------------------------------------- vehicles
 
--- No wheels, no sleepers knocking, no diesel and no brake smoke. Its own
--- sounds come with the final sound pass.
+-- No wheels, no sleepers knocking, no diesel and no brake smoke: its own
+-- sounds come from prototypes/maglev-sounds.lua.
 local function floats(vehicle)
   vehicle.wheels = nil
   vehicle.drive_over_tie_trigger = nil
@@ -53,6 +54,7 @@ locomotive.reversing_power_modifier = 1
 locomotive.energy_source = {type = "burner", fuel_categories = {maglev.CATEGORY}, effectivity = 1,
   fuel_inventory_size = 1, burnt_inventory_size = 1}
 locomotive.icons_positioning = nil
+sounds.locomotive(locomotive)
 
 -- A wagon without a max_speed does not count in the speed of its train: the
 -- Maglev pulls it at full speed, and it gives nothing to a standard one.
@@ -81,6 +83,7 @@ post.module_slots = 0
 post.allowed_effects = {}
 post.effect_receiver = {uses_module_effects = false, uses_beacon_effects = false, uses_surface_effects = false}
 post.icons_positioning = nil
+sounds.charger(post)
 
 -- What the trains draw from the network: a buffer of one second that the
 -- script empties into them. It stands inside the post and goes with it.

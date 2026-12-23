@@ -21,6 +21,7 @@ local projects = require("lib.projects")
 local module = {}
 
 local CHARGE_TICKS = 15
+local ARC_SOUND_TICKS = 60 -- the length of the sound
 local CAPACITY = maglev.battery * 1e6
 local REACH = maglev.charger.reach
 -- The coil head of the post, where its arc starts (tools/models/families/trains/maglev.py).
@@ -108,6 +109,9 @@ local function charge_from(record)
       local left = charge_train(train, energy)
       if left < energy then
         draw_arc(post, vehicle)
+        if game.tick % ARC_SOUND_TICKS < CHARGE_TICKS then
+          post.surface.play_sound{path = maglev.ARC_SOUND, position = post.position}
+        end
         energy = left
         if energy <= 0 then break end
       end
