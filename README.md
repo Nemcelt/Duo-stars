@@ -97,7 +97,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 Five huge 7x7 buildings on Nauvis, placed once and fed step by step like a silo, with no timer. Each one gives both players a lasting bonus on every planet:
 
 - **Rail network**: the Maglev, a train three times faster than the others, on a battery.
-- **Planetary rampart**: walls and turrets repair themselves, longer artillery range, an alert when Nauvis is attacked while you are away.
+- **Planetary rampart**: artillery range +30%.
 - **Orbital springboard**: cheaper rockets, a second cargo landing pad per planet.
 - **Computing centre**: research productivity, more efficient beacons.
 - **Duo lighthouse**: abilities recharge twice as fast, the Duo aura works even between two planets.

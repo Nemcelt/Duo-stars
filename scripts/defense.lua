@@ -13,8 +13,7 @@
 -- drill or pumpjack on a deep deposit, far from the base) and attack it.
 --
 -- Off with the map settings, in peaceful mode, without enemy nests, and for
--- a surface with no player buildings. The Planetary rampart (scripts/
--- projects.lua) warns when Nauvis is attacked while nobody is there.
+-- a surface with no player buildings.
 --
 -- storage.defense: next_wave, next_raid (ticks), rng, last = {kind, units, target}
 

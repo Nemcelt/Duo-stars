@@ -330,7 +330,7 @@ bonuses.events = {
   [defines.events.on_entity_damaged] = function(event)
     local entity = event.entity
     if not (entity and entity.valid) then return end
-    -- Other modules widen the damage filters (scripts/projects.lua): check the type.
+    -- Other modules may widen the damage filters (lib/events.lua): check the type.
     if entity.type == "character" then
       aura.on_damaged(event)
     elseif VEHICLES[entity.type] then

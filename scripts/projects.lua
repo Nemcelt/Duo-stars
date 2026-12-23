@@ -13,15 +13,12 @@
 -- building keeps its stages, and only one building per project and force can
 -- stand at a time.
 --
--- Scripted bonuses: Planetary rampart (walls, gates and turrets heal after
--- a few seconds without damage; an alert when Nauvis is attacked while no
--- player stands on it). Duo lighthouse: scripts/duo/powers.lua and aura.lua.
+-- The one bonus a script gives is that of the Duo lighthouse
+-- (scripts/duo/powers.lua and aura.lua).
 --
 -- storage.projects:
 --   progress   force index -> project name -> {stage = k, crafts = n, done = bool}
 --   buildings  unit number -> {entity, name, sprite = LuaRenderObject}
---   damaged    unit number -> {entity, tick}   (rampart self-repair)
---   alert      force index -> tick of the last "Nauvis attacked" alert
 --   open       player index -> the project building whose window is open
 
 local projects = require("lib.projects")
@@ -36,8 +33,6 @@ local function root()
   local r = storage.projects
   r.progress = r.progress or {}
   r.buildings = r.buildings or {}
-  r.damaged = r.damaged or {}
-  r.alert = r.alert or {}
   r.open = r.open or {}
   return r
 end
@@ -302,56 +297,6 @@ local function refresh_panels()
   end
 end
 
----------------------------------------------------------------- rampart
-
-local RAMPART = projects.RAMPART
-local REPAIRED = {}
-for _, kind in pairs(RAMPART.types) do REPAIRED[kind] = true end
-
-local function someone_on(force, surface)
-  for _, player in pairs(force.connected_players) do
-    if (player.physical_surface or player.surface) == surface then return true end
-  end
-  return false
-end
-
-local function on_damaged(event)
-  local entity = event.entity
-  if not (entity and entity.valid and entity.unit_number) then return end
-  local force = entity.force
-  if not module.finished(force, "planetary-rampart") then return end
-  if REPAIRED[entity.type] then
-    root().damaged[entity.unit_number] = {entity = entity, tick = game.tick}
-  end
-  -- Alert: Nauvis attacked by enemies while none of its players stands there.
-  local surface = entity.surface
-  if surface.name ~= "nauvis" then return end
-  if not (event.force and event.force.name == "enemy") then return end
-  local r = root()
-  if game.tick < (r.alert[force.index] or -math.huge) + RAMPART.alert_seconds * 60 then return end
-  if someone_on(force, surface) then return end
-  r.alert[force.index] = game.tick
-  local p = entity.position
-  force.print({"duo-stars-project.alert", string.format("[gps=%d,%d,%s]", math.floor(p.x), math.floor(p.y), surface.name),
-    {"entity-name." .. entity.name}})
-  play(force, "utility/alert_destroyed")
-end
-
-local function repair_tick()
-  local damaged = root().damaged
-  local delay = RAMPART.delay * 60
-  for unit, entry in pairs(damaged) do
-    local entity = entry.entity
-    if not (entity.valid and entity.health) then
-      damaged[unit] = nil
-    elseif game.tick >= entry.tick + delay then
-      local max = entity.max_health
-      entity.health = math.min(max, entity.health + max * RAMPART.heal_share)
-      if entity.health >= max then damaged[unit] = nil end
-    end
-  end
-end
-
 ---------------------------------------------------------------- events
 
 local function tick()
@@ -359,7 +304,6 @@ local function tick()
   for unit, record in pairs(r.buildings) do
     if record.entity.valid then collect(record) else r.buildings[unit] = nil end
   end
-  repair_tick()
   refresh_panels()
 end
 
@@ -381,7 +325,6 @@ module.events = {
       close_panel(game.get_player(event.player_index))
     end
   end,
-  [defines.events.on_entity_damaged] = on_damaged,
   [defines.events.on_research_finished] = function(event)
     -- A bonus research finished another way (editor, console) ends the project too.
     local research = event.research
@@ -398,22 +341,12 @@ module.events = {
 }
 for _, event in pairs(built_events) do module.events[event] = on_built end
 
-local damage_filters = {}
-for _, kind in pairs(RAMPART.types) do table.insert(damage_filters, {filter = "type", type = kind}) end
--- The alert also hears outposts and machines being hit.
-for _, kind in pairs({"mining-drill", "train-stop", "electric-pole", "assembling-machine", "furnace", "lab", "radar",
-  "roboport", "rocket-silo", "reactor", "boiler", "generator", "solar-panel", "accumulator", "storage-tank"}) do
-  table.insert(damage_filters, {filter = "type", type = kind})
-end
--- No filters on the build events: they would apply to every module listening
--- to them (lib/events.lua combines filters).
-module.event_filters = {[defines.events.on_entity_damaged] = damage_filters}
-
 module.on_nth_tick = {[60] = tick}
 
 -- Buildings placed before the script knew them (an older save): find them again.
 function module.on_configuration_changed()
   local r = root()
+  r.damaged, r.alert = nil, nil -- the Rampart's self-repair and alert, removed in 0.17.0
   local names = {}
   for _, name in pairs(projects.ORDER) do
     if prototypes.entity[projects.entity(name)] then table.insert(names, projects.entity(name)) end

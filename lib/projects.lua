@@ -10,8 +10,7 @@
 --   unlock    the research that unlocks the building (and shows its stages)
 --   building  what the building itself costs (the empty site)
 --   bonus     effects of the bonus research; "nothing" lines describe what
---             a script does (scripts/projects.lua, scripts/defense.lua,
---             scripts/duo)
+--             a script does (scripts/duo)
 
 local maglev = require("lib.maglev")
 
@@ -43,10 +42,9 @@ projects.LIST = {
     },
   },
 
-  -- Act II, before leaving: walls and turrets repair themselves, artillery
-  -- reaches further, and an alert when Nauvis is attacked while nobody is there.
+  -- Act IV: after the artillery (Vulcanus), whose range is its bonus.
   ["planetary-rampart"] = {
-    unlock = {prerequisites = {"gate", "laser-turret", "duo-stars-repair-turret", "duo-stars-tier-3-components"},
+    unlock = {prerequisites = {"artillery", "gate", "laser-turret", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, "military-science-pack", BLUE}, count = 400, time = 30},
     building = {{"stone-wall", 100}, {"concrete", 100}, {"steel-plate", 100}, {"advanced-circuit", 20}},
     stages = {
@@ -57,8 +55,6 @@ projects.LIST = {
     },
     bonus = {
       {type = "artillery-range", modifier = 0.3},
-      {type = "nothing", effect_description = {"duo-stars-effect.project-self-repair"}},
-      {type = "nothing", effect_description = {"duo-stars-effect.project-alert"}},
     },
   },
 
@@ -120,12 +116,6 @@ projects.LIST = {
 -- Phare du duo (scripts/duo): ability cooldowns divided by `cooldown_divisor`;
 -- the aura also works between two planets (aura.between).
 projects.LIGHTHOUSE = {cooldown_divisor = 2}
-
--- Rampart (scripts/projects.lua): walls, gates and turrets of the force heal
--- this share of their health per second, `delay` seconds after their last
--- hit; the alert repeats at most every `alert_seconds`.
-projects.RAMPART = {heal_share = 0.02, delay = 5, alert_seconds = 60,
-  types = {"wall", "gate", "ammo-turret", "electric-turret", "fluid-turret", "artillery-turret"}}
 
 function projects.entity(name) return "duo-stars-" .. name end
 function projects.unlock(name) return "duo-stars-" .. name end

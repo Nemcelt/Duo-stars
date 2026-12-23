@@ -701,6 +701,8 @@ script.on_init(function()
       end
     end
   end
+  report(prototypes.technology["duo-stars-planetary-rampart"].prerequisites["artillery"] ~= nil,
+    "the Planetary rampart comes after the artillery, whose range is its bonus")
   report(#project_errors == 0, "each project is placed on Nauvis only"
     .. (#project_errors > 0 and (": " .. table.concat(project_errors, ", ")) or ""))
 
@@ -773,12 +775,6 @@ script.on_init(function()
     .. pads .. " -> " .. force.cargo_landing_pad_limit .. ")")
   report(math.abs(force.beacon_distribution_modifier - beacons - 0.25) < 0.001, string.format(
     "the Computing centre makes beacons 25 %% more efficient (%.2f -> %.2f)", beacons, force.beacon_distribution_modifier))
-  -- The rampart's walls repair themselves (checked at tick 540).
-  local wall_spot = nauvis.find_non_colliding_position("stone-wall", {-200, 80}, 30, 1)
-  test.rampart_wall = nauvis.create_entity{name = "stone-wall", position = wall_spot, force = force}
-  test.rampart_wall.damage(200, "enemy")
-  test.rampart_health = test.rampart_wall.health
-
   -- Trains: a single tier, a Locomotive speed research, and wagons that show their cargo.
   local leftovers = {}
   for _, base in pairs({"locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon"}) do
@@ -939,6 +935,7 @@ script.on_init(function()
     report(post ~= nil and buffers == 1, "a charging post stands beside the track with its electric buffer (" .. buffers .. ")")
     post.insert{name = "duo-stars-maglev-battery-empty", count = 1}
     test.maglev_post = post
+    report(helpers.is_valid_sound_path("duo-stars-maglev-arc"), "the arc of the charging post has its sound")
   end
 
   -- Role armor: one armor per role and level, never crafted; wearing it keeps
@@ -1535,17 +1532,4 @@ script.on_nth_tick(300, function()
   end
 
   helpers.write_file("duo-stars-selftest-runtime.txt", table.concat(lines, "\n") .. "\n", false)
-end)
-
--- The Planetary rampart's self-repair: the wall damaged at the start heals
--- once 5 seconds have passed without a hit.
-script.on_nth_tick(540, function()
-  local test = storage.selftest
-  if not test or test.repair_done or game.tick < 540 then return end
-  test.repair_done = true
-  local wall = test.rampart_wall
-  local ok = wall and wall.valid and wall.health > test.rampart_health + 1
-  helpers.write_file("duo-stars-selftest-runtime.txt", (ok and "OK   " or "FAIL ")
-    .. string.format("the Planetary rampart repairs walls by itself (health %.0f -> %.0f)\n",
-      test.rampart_health or -1, wall and wall.valid and wall.health or -1), true)
 end)
