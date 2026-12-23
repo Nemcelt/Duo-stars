@@ -23,3 +23,10 @@ local changes = {
 }
 
 require("lib.recipes").change(changes)
+
+-- Steel: 2 steel plates instead of 1 for the same iron and time, in furnaces
+-- (5 iron plates) and in the foundry (30 molten iron). The oxygen converter
+-- (prototypes/petrochemistry) keeps its lead over the furnace.
+for _, name in pairs({"steel-plate", "casting-steel"}) do
+  data.raw.recipe[name].results = {{type = "item", name = "steel-plate", amount = 2}}
+end

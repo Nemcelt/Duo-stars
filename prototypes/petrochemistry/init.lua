@@ -282,11 +282,11 @@ recipe{name = "duo-stars-glycol-cooling", category = CAT.cooling, time = 1, orde
   icons = corner_icons("duo-stars-glycol", icon_of("duo-stars-hot-glycol"))}
 
 -- Oxygen converter: steel faster and with less iron than in a furnace
--- (5 plates, 16 s at speed 1).
+-- (5 plates for 2 steel, 16 s at speed 1).
 recipe{name = "duo-stars-oxygen-steel", category = CAT.converter, time = 4, order = "l",
   subgroup = "raw-material",
   ingredients = {{"iron-plate", 4}, {"coal", 1}, {"duo-stars-oxygen", 20, "fluid"}},
-  results = {{"steel-plate", 1}},
+  results = {{"steel-plate", 2}},
   icons = corner_icons(data.raw.item["steel-plate"], icon_of("duo-stars-oxygen"))}
 
 -- Nitric acid instead of water: twice the explosives.
