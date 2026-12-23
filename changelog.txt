@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.17.1
+Date: 2026-12-23
+  Changes:
+    - Tier recipes follow the trade of each building: twice its trade part, plus a frame or a control board, no longer both. Inserters, poles and pumps take their trade part only.
+    - Every building tier has its own research: none unlocks two tiers at once any more. Your researched tiers are kept.
+    - Electric poles and substations cover more ground and reach further with each tier.
+    - Belts, tiers 5 and 6, and all loaders are made of the metals of their tier, no longer of frames and control boards.
+    - Walls, tiers 2 to 6: made of concrete, then refined concrete and the alloy of the tier; each tier resists more, and the tooltip shows what it adds.
+---------------------------------------------------------------------------------------------------
 Version: 0.17.0
 Date: 2026-12-23
   Features:

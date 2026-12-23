@@ -39,7 +39,7 @@ When you stand close, the **Duo aura** kicks in: crafting and running speed, reg
 
 Every building family has six tiers, the vanilla building being tier 1: assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turrets, artillery, recyclers, beacons and more.
 
-- Tier N+1 is made from tier N, a **frame** and a **control board** of its tier, and a **trade part**: bearing (machines, drills, inserters), valve block (pumps, tanks, oil, petrochemistry), stator (poles, power), refractory (furnaces, boilers, reactors) or scope (turrets, radars, walls).
+- Tier N+1 is made from tier N and the **trade parts** of its tier: bearings (machines, drills, inserters), valve blocks (pumps, tanks, oil, petrochemistry), stators (poles, power), refractories (furnaces, boilers, reactors) or scopes (turrets, radars). Bigger buildings add a **frame** (machines, fluids, heat) or a **control board** (electricity, defense). Walls are made of concrete instead, then refined concrete and the alloy of the tier.
 - Each tier uses the materials of the last place you reached: bronze, PVC, titanium, the moon metals, then Cryolite.
 - Each family has its own 3D model that evolves with the tier: bronze fittings, portholes and lights, titanium plating, gold trims, then black obsidian armour and cryonite crystals.
 - Upgrade planners work, and equipment (batteries, shields, exoskeletons, lasers, roboports) has six tiers too.

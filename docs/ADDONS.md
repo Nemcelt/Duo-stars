@@ -100,12 +100,12 @@ Les verrous se posent sur des étapes nommées, que Duo Stars traduit en recherc
 
 Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une recette de Duo Stars. Elle crée une demande durable : il faut garder la planète en activité, comme les satellites.
 
-- Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche toute la famille du niveau N sans modifier chaque bâtiment, ou un pack scientifique.
+- Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche une bonne partie du niveau N sans modifier chaque bâtiment (châssis : machines, fluides, chaleur ; carte : électricité, défense ; et chacun entre dans celui du niveau d'après), ou un pack scientifique.
 - Une clé ne vise jamais un niveau débloqué avant que la planète soit accessible.
 
 ## Les niveaux des bâtiments de la planète
 
-Chaque famille de bâtiments de Duo Stars a 6 niveaux : le niveau N+1 se fabrique avec le niveau N, des châssis et des cartes de commande de son niveau, et la pièce métier de sa famille s'il en a une (`trade`), et le remplace avec le planificateur d'amélioration. Les bâtiments d'une planète ont les mêmes niveaux avec le champ `tiers` : Duo Stars les fabrique dans son `data-final-fixes`, avec le même générateur, les mêmes tables (`prototypes/tiers/config.lua` : matériaux, tailles, sciences, prérequis, multiplicateurs) et les mêmes noms que ses propres familles.
+Chaque famille de bâtiments de Duo Stars a 6 niveaux : le niveau N+1 se fabrique avec le niveau N, les pièces métier de sa famille (`trade`) et un châssis ou une carte de commande de son niveau, et le remplace avec le planificateur d'amélioration. Les bâtiments d'une planète ont les mêmes niveaux avec le champ `tiers` : Duo Stars les fabrique dans son `data-final-fixes`, avec le même générateur, les mêmes tables (`prototypes/tiers/config.lua` : matériaux, tailles, sciences, prérequis, multiplicateurs) et les mêmes noms que ses propres familles.
 
 Chaque entrée de `tiers` est une famille :
 
@@ -118,9 +118,9 @@ Chaque entrée de `tiers` est une famille :
 | `group` | non | Les familles d'un même groupe partagent une recherche par niveau ; par défaut, chaque famille a la sienne. Le nom d'un groupe partagé se traduit dans la section `[duo-stars-group]` de l'extension. |
 | `id` | non | Nom de la famille (par défaut le premier bâtiment) : les niveaux s'appellent `duo-stars-<id>-<N>`. |
 | `label` | non | Nom affiché (par défaut celui du premier bâtiment) : « Fondoir 3 ». |
-| `min_science` | non | Niveau de science minimal des recherches (comme `min_science` dans `lines.lua`). |
+| `min_science` | non | Niveau de science minimal des packs des recherches (comme `min_science` dans `lines.lua`). |
 | `science` | non | Niveau de science de chaque niveau de bâtiment, par exemple `{1, 4, 4, 5, 5, 6}` pour un bâtiment qui n'existe qu'après Lumen (comme les familles de Space Age). |
-| `trade` | non | Métier de la famille : chaque niveau demande en plus la pièce métier de son niveau (`config.trade_parts`, faite sur Nauvis). `"mechanics"` (roulement : machines, foreuses, bras, trains), `"fluids"` (bloc de vannes : pompes, réservoirs, chimie), `"electric"` (stator : poteaux, production d'électricité), `"heat"` (réfractaire : fours, chaudières, réacteurs) ou `"defense"` (viseur : tourelles, radars, murs). Sans `trade`, châssis et carte seuls (comme les convoyeurs, labos et robots de Duo Stars). Une autre valeur arrête le chargement. |
+| `trade` | non | Métier de la famille : chaque niveau demande la pièce métier de son niveau (`config.trade_parts`, faite sur Nauvis) et un seul composant commun, châssis ou carte (`config.trade_generic`) ; un bâtiment `small` ne prend que la pièce métier. `"mechanics"` (roulement : machines, foreuses, bras, trains), `"fluids"` (bloc de vannes : pompes, réservoirs, chimie), `"electric"` (stator : poteaux, production d'électricité), `"heat"` (réfractaire : fours, chaudières, réacteurs) ou `"defense"` (viseur : tourelles, radars). Sans `trade`, châssis et carte (comme les labos et les roboports de Duo Stars). Une autre valeur arrête le chargement. |
 
 Les règles :
 
@@ -130,7 +130,7 @@ Les règles :
 - **Graphismes** : Duo Stars ne fabrique pas de fichiers de peinture pour les graphismes d'une extension ; ses niveaux prennent une **teinte douce** de la couleur du niveau (sprites et icônes, ombres et lueurs à part), avec le numéro du niveau sur l'icône.
 - **Amélioration** : si les bâtiments de la chaîne ont la même taille, Duo Stars leur donne un groupe de remplacement rapide (le nom du premier) quand ils n'en ont pas, pour que le planificateur d'amélioration passe d'un niveau à l'autre.
 - Les recettes de recyclage des niveaux sont faites comme celles du jeu.
-- Les recherches s'appellent `duo-stars-tier-<science>-<groupe>`. Un nom de famille ou de groupe déjà pris (par Duo Stars ou une autre planète), un bâtiment inconnu ou un champ inconnu arrêtent le chargement avec un message qui nomme la planète. Une extension ne déclare donc que les bâtiments qui existent (un module absent : on retire la famille).
+- Les recherches s'appellent `duo-stars-tier-<niveau>-<groupe>` : une par niveau de bâtiment, jamais deux niveaux à la fois ; le niveau de science ne change que ses packs. Un nom de famille ou de groupe déjà pris (par Duo Stars ou une autre planète), un bâtiment inconnu ou un champ inconnu arrêtent le chargement avec un message qui nomme la planète. Une extension ne déclare donc que les bâtiments qui existent (un module absent : on retire la famille).
 - Un bâtiment piloté par un script qui le reconnaît par son nom ne doit pas avoir de niveaux : le script ne verrait pas les copies.
 
 ## Réserver à une planète (propriété de surface)

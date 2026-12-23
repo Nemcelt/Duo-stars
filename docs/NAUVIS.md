@@ -223,6 +223,8 @@ Le rapport a changé de forme depuis la mesure d'avant (chemin et facultatif sé
 
 ## C. Pièces métier
 
+*Revu en 0.17.1 (choix du propriétaire) : 262 recettes de niveau sur 264 demandaient châssis et carte, la carte faisait 60 à 80 % du coût et la pièce de métier 3 à 7 % à partir du niveau 4. Désormais chaque famille prend sa pièce de métier en double et un seul composant commun : le châssis (mécanique, fluides, chaleur) ou la carte (électricité, défense). Les petits bâtiments (bras, poteaux, pompes, caloducs) ne prennent que leur pièce, la sous-station une seule carte, les robots un châssis seul, et les convoyeurs 5 et 6 comme tous les chargeurs que les métaux de leur niveau. Labos, roboports et équipement gardent les deux. Si c'est trop facile, monter les pièces de métier plutôt que remettre des cartes. La suite décrit la première version.*
+
 Le châssis et la carte de commande restent la base de chaque niveau, en plus petite quantité. Chaque famille ajoute **une pièce de son métier**, faite des matériaux de son niveau. Une table dans `config.lua` donne les pièces par métier et par niveau ; chaque ligne de `lines.lua` dit son métier (`trade = "mechanics"`).
 
 | Métier | Familles | 2 | 3 | 4 | 5 | 6 |
@@ -231,9 +233,9 @@ Le châssis et la carte de commande restent la base de chaque niveau, en plus pe
 | Fluides : **bloc de vannes** | Pompes, raffinerie, usine chimique, pompe à pétrole, réservoir, pétrochimie | Tuyaux en bronze | Joints en PVC | Tuyaux en titane | Goldanium | Cryolithe |
 | Électricité : **stator** | Poteaux, sous-station, solaire, accumulateurs, machines à vapeur, turbines | Fil d'étain | Gaine en PVC | Titane | Fil d'or | Lentille de cryonite |
 | Chaleur : **réfractaire** | Fours, four à alliage, chaudières, réacteur, échangeur | Brique et quartz | Silicium | Titacier | Goldanium | Cryolithe |
-| Défense : **viseur** | Tourelles, artillerie, radar, murs | Lentille | Lentille et circuit avancé | Titane | Pâte d'argent | Lentille de cryonite |
+| Défense : **viseur** | Tourelles, artillerie, radar | Lentille | Lentille et circuit avancé | Titane | Pâte d'argent | Lentille de cryonite |
 
-Restent sans pièce métier (châssis et carte seuls) : convoyeurs, labos, robots et roboports, équipement. Les convoyeurs suivent déjà les matériaux des astres.
+Restent sans pièce métier (châssis et carte seuls) : convoyeurs, labos, robots et roboports, équipement. Les murs ne prennent ni châssis, ni carte, ni pièce depuis la 0.17.1 : du béton, puis du béton armé et l'alliage du niveau (`config.wall`, choix du propriétaire). Les convoyeurs suivent déjà les matériaux des astres.
 
 Pour les extensions : le champ `tiers` reçoit un champ facultatif `trade` (sans lui, châssis et carte seuls). *Fait : documenté dans `docs/ADDONS.md`, une valeur inconnue arrête le chargement.*
 
