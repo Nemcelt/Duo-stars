@@ -3,8 +3,13 @@ Version: 0.17.0
 Date: 2026-12-23
   Features:
     - Maglev train, unlocked by the Rail network project: three times faster than a standard train, on a battery you swap or charge at a charging post.
+  Changes:
+    - Planetary rampart: unlocked after artillery, gives artillery range only, no more self-repairing walls nor attack alert.
+    - Steel: 5 iron plates make 2 steel plates in a furnace; the oxygen converter and the foundry also make 2 at a time.
   Bugfixes:
     - Trains no longer crash into the ramps of elevated rails.
+    - Storage tanks: pipes join their ports without a gap.
+    - Labs: science vials turn and glow under the dome during a research.
 ---------------------------------------------------------------------------------------------------
 Version: 0.16.8
 Date: 2026-12-23

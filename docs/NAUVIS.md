@@ -49,12 +49,12 @@ Estimations pour un duo qui connaît le jeu de base (à mesurer avec l'outil de 
 | I (avec extension) | Waxo et Magneta séparés, reliés par le Relais | 6 à 10 h | inchangé | personne |
 | II | Nauvis jusqu'au départ : pétrochimie, niveaux 2 et 3, premiers chantiers | 12 à 18 h | 18 à 25 h | les deux |
 | II bis | Lumen (un joueur) | 3 à 5 h | inchangé | l'autre : Tremplin orbital, sonde de relevé de Lumen, gisements profonds, niveau 3 partout |
-| III (avec extension) | Retour sur Waxo et Magneta : verrous, clés du niveau 5 | 8 à 12 h | inchangé | personne : le Rempart planétaire doit tenir seul |
-| IV | Vulcanus, Fulgora, Gleba et leurs satellites | 15 à 25 h | inchangé | un joueur : alliages refroidis au glycol, sondes de relevé, Centre de calcul |
+| III (avec extension) | Retour sur Waxo et Magneta : verrous, clés du niveau 5 | 8 à 12 h | inchangé | personne : les défenses de Nauvis doivent tenir seules |
+| IV | Vulcanus, Fulgora, Gleba et leurs satellites | 15 à 25 h | inchangé | un joueur : alliages refroidis au glycol, sondes de relevé, Centre de calcul, Rempart planétaire |
 | V | Aquilo et Givre | 6 à 10 h | inchangé | un joueur : niveau 6, Phare du duo |
 | VI | Bord du système, recherches infinies | 5 à 10 h et plus | inchangé | les deux |
 
-Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis : le Rempart planétaire reste utile pendant les voyages.
+Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis.
 
 ## A. Visuel
 
@@ -145,7 +145,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 50 chlore + 40 soude (2 s) |
 | Séparateur d'air (3×5, 1,5 MW) | rien → 40 oxygène + 60 azote (2 s), pression d'au moins 800 |
 | Four à arc (3×3, 2 MW) | 20 oxygène + 20 azote → 20 acide nitrique (2 s) |
-| Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 1 acier (4 s ; au four : 5 plaques, 16 s) |
+| Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 2 aciers (4 s ; au four : 5 plaques → 2 aciers, 16 s) |
 | Tour de refroidissement (3×3, 100 kW) | 100 glycol chaud + 20 eau → 95 glycol (1 s) |
 | Usine de produits chimiques | 1 silicium + 20 chlore → 10 silane ; 10 silane → 1 plaquette de silicium (3 s) |
 | Usine de produits chimiques | 20 éthylène + 10 chlore → 2 PVC ; 20 éthylène → 3 plastiques (le jeu : 20 gaz de pétrole + 1 charbon → 2) |
@@ -154,7 +154,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Usine de produits chimiques | 1 soufre + 1 charbon + 10 acide nitrique → 4 explosifs (la recette du jeu, à l'eau, en donne 2) |
 | Machine d'assemblage | 2 chargeurs + 1 acier + 1 cuivre + 10 acide nitrique → 3 munitions perforantes (le jeu : 2 chargeurs, 1 acier, 2 cuivre → 2) |
 
-**Recettes existantes changées** : plaquette de silicium par le silane (le sel disparaît) ; châssis de niveau 3 : 2 PVC au lieu de 2 plastiques ; carte de niveau 3 : +20 azote (soudure sous azote) ; carburant pour fusée : 10 acide nitrique au lieu de 10 huile légère ; recettes chaudes : Titacier et Argenfer 10 glycol, Goldanium et Cryolithe 15, Alliage Duo 25, cartes 4, 5 et 6 : 10, 15 et 20 glycol, rendus en glycol chaud (le glycol chaud n'est pas multiplié par la productivité). Le four à alliage a une entrée et une sortie de fluide, visibles seulement pour ces recettes ; les cartes 3 à 6 se font en machine d'assemblage 2 et plus (plus à la main). La recette directe gaz naturel → gaz de pétrole est retirée (question ouverte tranchée : l'usine de traitement arrive avec la même recherche verte).
+**Recettes existantes changées** : acier : 5 fer → 2 aciers au four et 30 fer fondu → 2 aciers à la fonderie (le jeu : 1), pour toutes les planètes ; plaquette de silicium par le silane (le sel disparaît) ; châssis de niveau 3 : 2 PVC au lieu de 2 plastiques ; carte de niveau 3 : +20 azote (soudure sous azote) ; carburant pour fusée : 10 acide nitrique au lieu de 10 huile légère ; recettes chaudes : Titacier et Argenfer 10 glycol, Goldanium et Cryolithe 15, Alliage Duo 25, cartes 4, 5 et 6 : 10, 15 et 20 glycol, rendus en glycol chaud (le glycol chaud n'est pas multiplié par la productivité). Le four à alliage a une entrée et une sortie de fluide, visibles seulement pour ces recettes ; les cartes 3 à 6 se font en machine d'assemblage 2 et plus (plus à la main). La recette directe gaz naturel → gaz de pétrole est retirée (question ouverte tranchée : l'usine de traitement arrive avec la même recherche verte).
 
 **Recherches** :
 
@@ -265,7 +265,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | Chantier | Acte | Bonus |
 | --- | --- | --- |
 | Réseau ferroviaire | II | Train Maglev sur batterie, trois fois plus rapide |
-| Rempart planétaire | II (avant le départ) | Murs et tourelles se réparent seuls, portée de l'artillerie, alerte quand Nauvis est attaquée en l'absence de tous |
+| Rempart planétaire | IV (après l'artillerie) | Portée de l'artillerie |
 | Tremplin orbital | II bis (pendant Lumen) | Fusées moins chères, une 2ᵉ aire de réception par planète |
 | Centre de calcul | IV | Productivité de la recherche, diffuseurs de modules |
 | Phare du duo | V | Capacités rechargées deux fois plus vite, aura Duo entre deux planètes |
@@ -273,7 +273,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 *Fait (5 novembre 2026) : `prototypes/projects.lua` (prototypes), `lib/projects.lua` (table d'équilibrage, lue aussi par les scripts), `scripts/projects.lua` (en jeu), modèles 3D dans `tools/models/projects.py`.*
 
 - *Mécanisme : chaque chantier est une machine d'assemblage 7×7, sans modules ni balises, avec sa propre catégorie de recettes, posable seulement sur Nauvis (pression 1000 et aucun satellite, comme la sonde de relevé). Une recette par étape ; chaque fabrication donne un objet caché « commande » que le script retire de la sortie chaque seconde et compte. Le script pose la recette de l'étape en cours et la verrouille ; quand l'étape a ses commandes, il passe à la suivante. Choisi parce que tout passe par le jeu (bras, convoyeurs, trains, pas de fenêtre à part), que les ingrédients d'une commande restent petits, et que la progression se lit dans la fenêtre de la machine. Le silo (pièces de fusée) ne permettait pas plusieurs étapes de recettes différentes.*
-- *Bonus : une recherche « scriptée » par chantier (`duo-stars-<chantier>-bonus`), visible dans l'arbre, que le script termine à la dernière étape : ses effets valent pour toute l'équipe, sur toutes les planètes, et ne dépendent plus du bâtiment. Les bonus que le jeu ne sait pas faire sont des lignes « rien » décrites, appliquées par script (réparation et alerte du Rempart, charges et recharges du Phare).*
+- *Bonus : une recherche « scriptée » par chantier (`duo-stars-<chantier>-bonus`), visible dans l'arbre, que le script termine à la dernière étape : ses effets valent pour toute l'équipe, sur toutes les planètes, et ne dépendent plus du bâtiment. Les bonus que le jeu ne sait pas faire sont des lignes « rien » décrites, appliquées par script (recharges et aura du Phare).*
 - *La progression appartient à l'équipe, pas au bâtiment : un chantier détruit ou démonté garde ses étapes ; un seul bâtiment par chantier à la fois (le second est rendu à qui le pose), et refusé hors de Nauvis même posé par script.*
 - *Visuel : une image par étape (0 à 4). L'étape 0, le chantier vide (dalle de béton, coins à rayures, piquets, grue jaune), est l'image du bâtiment lui-même (fantômes et plans compris) ; le script dessine par-dessus l'image de la dernière étape finie (`rendering.draw_sprite` attaché au bâtiment, détruit avec lui). La grue reste jusqu'à la fin. Icônes des étapes (recettes, fenêtre) et images des recherches rendues avec les mêmes modèles. 25 images, 4 Mo. Limite connue : l'image dessinée par le script passe au-dessus de ce qui se tient juste devant le bâtiment (pas de tri en profondeur des dessins de script).*
 - *Fenêtre : un panneau à gauche de la fenêtre de la machine (étapes en icônes, l'étape en cours, barre des commandes, bonus), dans le style des missions. Les actions combinées ne s'y proposent pas (pas de modules ni de balises).*
@@ -282,7 +282,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | Chantier | Débloqué par (recherche `duo-stars-<chantier>`) | Étapes (commandes × recette ; 30 s par commande, 60 s à la dernière étape) | Bonus |
 | --- | --- | --- | --- |
 | Réseau ferroviaire | Signalisation ferroviaire automatisée, béton, composants 3 ; 300 × rouge, vert, bleu | 20 × (50 béton, 10 acier) ; 20 × (25 rails, 5 acier) ; 20 × (10 signaux, 5 signaux de chaîne, 5 circuits avancés) ; 10 × (1 locomotive, 2 wagons, 4 roulements 3) | Débloque le train Maglev (motrice, wagon, citerne, batterie, borne de charge) |
-| Rempart planétaire | Porte, tourelle laser, tourelle réparatrice, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Murs, portes et tourelles se réparent seuls (2 % de vie par seconde, 5 s après le dernier coup, sur toutes les planètes), portée de l'artillerie +30 %, alerte quand Nauvis est attaquée sans personne dessus (au plus une par minute) |
+| Rempart planétaire | Artillerie, porte, tourelle laser, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Portée de l'artillerie +30 % |
 | Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, une 2ᵉ aire de réception par planète |
 | Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Productivité de la recherche +20 %, diffuseurs de modules +25 % (les zones de rôle et la Forge aussi : elles passent par des diffuseurs cachés) |
 | Phare du duo | Relevé de Givre, Goldanium, Alliage Duo, Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | Capacités rechargées deux fois plus vite, aura Duo active même sur deux planètes différentes |
@@ -294,8 +294,8 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 - *Vitesse des trains et capacité des wagons : aucun effet de recherche du jeu ne les change. Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. La vitesse vient de la recherche Vitesse des locomotives (partie B, « Trains : un seul niveau ») ; la capacité des wagons ne change pas. Depuis la 0.17.0, tout cela est remplacé par le train Maglev.*
 - *Train Maglev (0.17.0 ; table `lib/maglev.lua`, prototypes `prototypes/maglev.lua`, scripts `scripts/maglev.lua`) : 1 166 km/h, trois fois le plafond d'un train standard avec toutes les recherches, 12 MW, sur les rails, gares et signaux du jeu. Il ne brûle pas de carburant : une batterie de 100 MJ, qui revient vide et se recharge à l'infini. La borne de charge (3×3, 10 MW) recharge les batteries vides qu'un bras y met, et tout Maglev arrêté à côté d'elle (un tampon électrique caché dans la borne). Un wagon standard dans la rame la ralentit ; un wagon Maglev n'accélère pas un train standard. Une personne percutée est projetée sur le côté au lieu de mourir. Les recherches de vitesse et la qualité ne changent pas sa vitesse.*
 - *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée d'abord par la productivité du carburant de propulseur, puis (0.16.8) par une 2ᵉ aire de réception par planète.*
-- *Bonus revus en 0.16.8, trop faibles pour des chantiers facultatifs : Tremplin, Centre de calcul et Phare. Puis le Réseau ferroviaire en 0.17.0 (train Maglev). À refaire : le Rempart. Refusés par le propriétaire : bloquer les nouveaux nids près de la base, freinage, bras de masse, rails moins chers, murs qui se réparent seuls.*
-- *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, porte, tourelle laser) n'y sont exigés que par un jalon de l'acte V (le pack de production demande les rails), même s'ils se font dès l'acte II. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
+- *Bonus revus en 0.16.8, trop faibles pour des chantiers facultatifs : Tremplin, Centre de calcul et Phare. Puis, en 0.17.0, le Réseau ferroviaire (train Maglev) et le Rempart, qui ne garde que la portée de l'artillerie et se débloque après elle (choix du propriétaire). Refusés par le propriétaire : bloquer les nouveaux nids près de la base, freinage, bras de masse, rails moins chers, murs qui se réparent seuls, alerte d'attaque, dégâts gagnés en détruisant des nids, tourelle géante unique, dôme qui absorbe les coups.*
+- *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, artillerie) n'y sont exigés par aucun jalon plus tôt (le pack de production demande les rails), même si le Réseau se fait dès l'acte II et le Rempart dès l'acte IV. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
 
 *Mesuré après les chantiers (`python tools\nauvis-report.py`, Normal, Duo Stars seul) :*
 
@@ -339,7 +339,7 @@ Chaque relevé de satellite (Lumen, Cendre, Ion, Muta, Givre) demande aussi une 
 
 - *Vagues (« Défense : attaques qui grandissent avec la base », oui par défaut) : toutes les 30 minutes environ (réglage de 5 à 240, divisé par la racine du facteur d'expansion de la difficulté, ±25 % au hasard, aucune avant 30 minutes), le nid le plus proche de la base (à moins de 900 cases du point d'apparition) envoie une vague sur la cible militaire la plus proche, sinon sur le centre de la base. Taille : force × facteur de groupe de la difficulté × (bâtiments sur Nauvis / 400 + racine de la pollution totale / 30), au plus 100 et la taille de groupe de la carte ; sous 5, rien. Les unités sont tirées dans la table du nid à l'évolution du moment, comme le jeu : les Titans n'y arrivent que tard, selon la difficulté. Ça tourne même quand personne n'est sur Nauvis ; rien en mode paisible, sans ennemis, sans nid proche, ni tant que Nauvis n'a pas de base (avec une planète de départ).*
 - *Raids de Titans (« Défense : raids de Titans sur les avant-postes », oui par défaut, toutes les 60 minutes environ, aucun avant 60 minutes) : seulement quand l'évolution de Nauvis atteint celle où les Titans apparaissent (`lib/aggression.lua`). Cibles : gares, foreuses et pompes sur gisement profond, à au moins 250 cases de la base et avec un nid à moins de 600 cases ; 2 Titans (jusqu'à 5 avec l'évolution et la force) et 6 unités d'escorte.*
-- *« Défense : force des attaques » (×0,1 à ×5) multiplie les deux. L'alerte « Nauvis attaquée en votre absence » est celle du Rempart planétaire. Les vagues des missions de défense restent à part.*
+- *« Défense : force des attaques » (×0,1 à ×5) multiplie les deux. Les vagues des missions de défense restent à part.*
 
 ### Trains et robots
 
