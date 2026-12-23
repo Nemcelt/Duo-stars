@@ -13,6 +13,7 @@ local projects = require("scripts.projects")
 local defense = require("scripts.defense")
 local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
+local maglev = require("scripts.maglev")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
 local adjustable_inserter = require("scripts.adjustable-inserter")
@@ -47,6 +48,7 @@ events.register({
   defense,
   train_cargo,
   train_speed,
+  maglev,
   merge_chests,
 })
 
@@ -175,6 +177,8 @@ remote.add_interface("duo-stars", {
     return train_speed.factor(force)
   end,
   train_speed_cap = function() train_speed.cap_all() end,
+  --- Maglev: one round of charging from every charging post now.
+  maglev_charge = maglev.charge,
   --- Trains: what a wagon shows now, without updating it.
   train_cargo_info = function(wagon) return train_cargo.info(wagon) end,
   --- Role armor: the armor name of a role and level, the level of a force.

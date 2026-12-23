@@ -753,7 +753,8 @@ FIT_EXEMPT = {
     "rail-ramp", "rail-support", "stone-wall", "gate", "transport-belt", "small-electric-pole", "medium-electric-pole",
     "big-electric-pole", "substation", "duo-lighthouse", "heating-tower", "agricultural-tower", "oil-refinery",
     "gas-plant", "lightning-rod", "lightning-collector", "rail-signal", "rail-chain-signal", "train-stop",
-    "locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon", "car", "tank", "capture-robot",
+    "locomotive", "cargo-wagon", "fluid-wagon", "artillery-wagon", "maglev-locomotive",
+    "maglev-cargo-wagon", "maglev-fluid-wagon", "car", "tank", "capture-robot",
     "construction-robot", "logistic-robot", "inserter", "burner-inserter", "long-handed-inserter", "bulk-inserter",
     "stack-inserter",
 }

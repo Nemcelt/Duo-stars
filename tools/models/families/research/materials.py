@@ -126,6 +126,35 @@ def battery(m):
     glow_light(m, (0, -0.4, 0.4), (0.3, 1.0, 0.35), 6)
 
 
+def maglev_battery(m, charged):
+    """The Maglev's battery, on its side: graphite caps, a window on the charge."""
+    p = P(m)
+    core = lit("maglev_charge", (0.05, 0.95, 0.75), 1.1) if charged else mat("maglev_spent", (0.05, 0.06, 0.065), 0.2, 0.3)
+    m.cyl(0.29, 1.0, (0, 0, 0.32), p["dark_steel"], axis="x", vertices=56)
+    m.cyl(0.305, 0.56, (0, 0, 0.32), core, axis="x", vertices=56)
+    for sx in (-1, 1):
+        m.cyl(0.33, 0.1, (sx * 0.3, 0, 0.32), p["amber"], axis="x", vertices=56)
+        m.cyl(0.33, 0.08, (sx * 0.47, 0, 0.32), p["steel"], axis="x", vertices=56)
+        m.cyl(0.15, 0.12, (sx * 0.55, 0, 0.32), p["copper"], axis="x", vertices=32)
+    for k in range(4):
+        a = -math.pi / 2 + (k - 1.5) * 0.7
+        m.box((0.6, 0.05, 0.05), (0, 0.31 * math.cos(a), 0.32 - 0.31 * math.sin(a)), p["steel"], 0.01)
+    if charged:
+        glow_light(m, (0, -0.5, 0.5), (0.05, 0.95, 0.75), 6)
+    else:
+        m.sphere(0.06, (0, -0.2, 0.57), lit("maglev_empty", (1.0, 0.12, 0.05), 1.3))
+
+
+@picture("item-maglev-battery", (24, 42))
+def maglev_battery_charged(m):
+    maglev_battery(m, True)
+
+
+@picture("item-maglev-battery-empty", (24, 42))
+def maglev_battery_empty(m):
+    maglev_battery(m, False)
+
+
 def engine_block(m, electric):
     p = P(m)
     body = p["blue_paint"] if electric else p["amber"]

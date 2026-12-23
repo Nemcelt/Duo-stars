@@ -705,7 +705,15 @@ script.on_init(function()
     .. (#project_errors > 0 and (": " .. table.concat(project_errors, ", ")) or ""))
 
   local function effect_now(key)
-    if key == "rail-network" then return force.train_braking_force_bonus end
+    if key == "rail-network" then
+      -- The Maglev: how many of its recipes are unlocked.
+      local unlocked = 0
+      for _, name in pairs({"locomotive", "cargo-wagon", "fluid-wagon", "charger", "battery-empty", "battery-charge"}) do
+        local recipe = force.recipes["duo-stars-maglev-" .. name]
+        if recipe and recipe.enabled then unlocked = unlocked + 1 end
+      end
+      return unlocked
+    end
     if key == "planetary-rampart" then return force.artillery_range_modifier end
     if key == "orbital-springboard" then return force.recipes["rocket-part"].productivity_bonus end
     if key == "computing-center" then return force.laboratory_productivity_bonus end
@@ -753,6 +761,7 @@ script.on_init(function()
       local state = remote.call("duo-stars", "project_state", force.name, key)
       local now = effect_now(key)
       local effect_ok = before == nil or now > before + 0.09
+      if key == "rail-network" then effect_ok = before == 0 and now == 6 end
       report(state.done and force.technologies[name .. "-bonus"].researched and effect_ok and building.get_recipe() == nil,
         name .. ": its " .. stages .. " stages give the bonus" .. (before and string.format(" (%.2f -> %.2f)", before, now) or ""))
     end
@@ -843,6 +852,93 @@ script.on_init(function()
     test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "iron-ore", count = 500}
     test.cargo_wagon.get_inventory(defines.inventory.cargo_wagon).insert{name = "copper-ore", count = 100}
     test.fluid_wagon.insert_fluid{name = "water", amount = 1000}
+  end
+
+  -- The Maglev (scripts/maglev.lua), on two tracks of its own: a train parked
+  -- beside a charging post, and one that runs into somebody.
+  do
+    local function track(y)
+      for x = -300, 280, 20 do
+        for _, entity in pairs(nauvis.find_entities_filtered{area = {{x, y - 7}, {x + 20, y + 7}}}) do
+          if entity.valid and entity.type ~= "character" then entity.destroy() end
+        end
+        local tiles = {}
+        for tx = x, x + 19 do
+          for ty = y - 7, y + 6 do table.insert(tiles, {name = "concrete", position = {tx, ty}}) end
+        end
+        nauvis.set_tiles(tiles, true)
+      end
+      for x = -299, 299, 2 do
+        nauvis.create_entity{name = "straight-rail", position = {x, y + 1}, direction = defines.direction.east, force = force}
+      end
+    end
+    local function maglev_train(y, x)
+      local cars = {}
+      for index, name in pairs({"locomotive", "cargo-wagon", "fluid-wagon"}) do
+        cars[index] = nauvis.create_entity{name = "duo-stars-maglev-" .. name, position = {x - 7 * (index - 1), y + 1},
+          direction = defines.direction.east, force = force, raise_built = true}
+      end
+      return cars[1], cars[1] and cars[1].train
+    end
+    local function battery(locomotive, joules)
+      locomotive.burner.currently_burning = "duo-stars-maglev-battery"
+      locomotive.burner.remaining_burning_fuel = joules
+    end
+    track(-330)
+    track(-350)
+    -- Up a ramp of elevated rails and down again (checked at tick 300).
+    test.bridge = {}
+    for index, name in pairs({"locomotive", "duo-stars-maglev-locomotive"}) do
+      local y = -350 - 20 * index
+      track(y)
+      for _, rail in pairs(nauvis.find_entities_filtered{name = "straight-rail", area = {{-100, y}, {-20, y + 2}}}) do rail.destroy() end
+      local function lay(rail, x, direction)
+        return nauvis.create_entity{name = rail, position = {x, y + 1}, direction = direction, force = force} ~= nil
+      end
+      local laid = lay("rail-ramp", -92, defines.direction.east)
+      for x = -83, -37, 2 do laid = lay("elevated-straight-rail", x, defines.direction.east) and laid end
+      laid = lay("rail-ramp", -28, defines.direction.west) and laid
+      local locomotive = nauvis.create_entity{name = name, position = {-140, y + 1}, direction = defines.direction.east, force = force}
+      if name == "locomotive" then
+        locomotive.burner.currently_burning = "nuclear-fuel"
+        locomotive.burner.remaining_burning_fuel = 1e9
+      else
+        battery(locomotive, 100e6)
+      end
+      locomotive.train.speed = 1
+      test.bridge[name] = locomotive
+      report(laid and not nauvis.can_place_entity{name = "duo-stars-boss", position = {-140, y + 1}, force = "enemy"},
+        name .. " stands before a bridge, and would stop the Colossus")
+    end
+
+    -- A full battery is worth 100 MJ; no research holds the Maglev back.
+    local runner, running = maglev_train(-350, -270)
+    battery(runner, 100e6)
+    local top = running.max_forward_speed
+    running.speed = top
+    remote.call("duo-stars", "train_speed_cap")
+    report(#running.carriages == 3 and math.abs(top - 5.4) < 1e-6 and math.abs(running.speed - top) < 1e-6,
+      string.format("a Maglev with its two wagons runs at %.0f km/h, whatever the research (%.0f km/h allowed)",
+        running.speed * 216, top * 216))
+    test.maglev_runner = runner
+    test.maglev_victim = nauvis.create_entity{name = "character", position = {-150, -349}, force = force}
+
+    -- Parked: one battery almost empty in use, an empty one aboard.
+    local parked = maglev_train(-330, 0)
+    battery(parked, 1e6)
+    parked.burner.burnt_result_inventory.insert{name = "duo-stars-maglev-battery-empty", count = 1}
+    test.maglev_parked = parked
+    -- One tile further than right beside the track (room for inserters).
+    local post = nauvis.create_entity{name = "duo-stars-maglev-charger", position = {0.5, -325.5}, force = force, raise_built = true}
+    nauvis.create_entity{name = "substation", position = {5, -326}, force = force}
+    local supply = nauvis.create_entity{name = "electric-energy-interface", position = {8, -326}, force = force}
+    supply.electric_buffer_size = 1e9
+    supply.power_production = 1e9 / 60
+    supply.energy = 1e9
+    local buffers = nauvis.count_entities_filtered{name = "duo-stars-maglev-charger-power", position = post.position}
+    report(post ~= nil and buffers == 1, "a charging post stands beside the track with its electric buffer (" .. buffers .. ")")
+    post.insert{name = "duo-stars-maglev-battery-empty", count = 1}
+    test.maglev_post = post
   end
 
   -- Role armor: one armor per role and level, never crafted; wearing it keeps
@@ -1396,6 +1492,33 @@ script.on_nth_tick(300, function()
     local manual = remote.call("duo-stars", "train_cargo_refresh", wagon) or {}
     report(manual.cargo == "item.copper-plate" and manual.icon and wagon.color.g < 0.01 and wagon.color.r > 0.99,
       "a wagon painted by hand keeps its colour (and still shows its cargo)")
+  end
+
+  for name, locomotive in pairs(test.bridge or {}) do
+    report(locomotive.valid and locomotive.position.x > -18, name .. " crosses a bridge of elevated rails ("
+      .. (locomotive.valid and string.format("x = %.0f", locomotive.position.x) or "destroyed") .. ")")
+  end
+
+  -- The Maglev: half way through its charge (10 MW: 50 MJ in 300 ticks), the
+  -- post filling a loose battery meanwhile, then somebody hit at full speed.
+  if test.maglev_parked and test.maglev_parked.valid then
+    local burner = test.maglev_parked.burner
+    local charge = burner.remaining_burning_fuel
+    report(burner.currently_burning ~= nil and charge > 20e6 and charge < 80e6, string.format(
+      "a charging post charges a parked Maglev at 10 MW (1 -> %.0f MJ in %d ticks)", charge / 1e6, game.tick))
+    local post = test.maglev_post
+    local progress = post and post.valid and post.crafting_progress or 0
+    report(progress > 0.2, string.format("and an empty battery put in the post charges too (%.0f %%)", 100 * progress))
+  end
+  if test.maglev_runner and test.maglev_runner.valid then
+    local victim = test.maglev_victim
+    local alive = victim and victim.valid
+    local aside = alive and math.abs(victim.position.y + 349) or 0
+    -- (the shock stops the train; in automatic mode it leaves again by itself)
+    report(alive and aside > 1.5 and test.maglev_runner.position.x > -160, string.format(
+      "somebody hit by a Maglev is thrown aside and lives (health %.0f, %.1f tiles from the track, train at x = %.0f)",
+      alive and victim.health or 0, aside, test.maglev_runner.position.x))
+    if alive then victim.destroy() end
   end
 
   -- Role ability effects: every listed effect draws on a character.

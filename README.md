@@ -62,6 +62,7 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 - Iron, bronze and titanium pipes; adjustable inserters (pick the pickup and drop tiles on a 7x7 grid and the drop point in its tile, opened step by step by research); stacks of 2000 (setting).
 - **Merge chests** (shortcut bar): select chests of one kind to turn each rectangle, up to 6x6, into one long chest, warehouse or depot with all their slots; shift-select to split them again.
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
+- **Maglev**: a train three times faster than the others (1,166 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 
 ## A moon near each planet
 
@@ -95,7 +96,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
 Five huge 7x7 buildings on Nauvis, placed once and fed step by step like a silo, with no timer. Each one gives both players a lasting bonus on every planet:
 
-- **Rail network**: train braking, bulk inserters carry more, rail productivity.
+- **Rail network**: the Maglev, a train three times faster than the others, on a battery.
 - **Planetary rampart**: walls and turrets repair themselves, longer artillery range, an alert when Nauvis is attacked while you are away.
 - **Orbital springboard**: cheaper rockets, a second cargo landing pad per planet.
 - **Computing centre**: research productivity, more efficient beacons.

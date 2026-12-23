@@ -34,6 +34,7 @@ Les règles :
 | Relais | Waxo & Magneta (le Relais) | La fusée d'un relevé porte une **sonde de relevé** |
 | Bouclier | Bouclier Duo (aura Duo) | Le grand chantier de défense s'appelle **Rempart planétaire** |
 | Balise | Balise du jeu (beacon, en français) | Pas de « balise » pour autre chose |
+| Maglev | Train Maglev (Réseau ferroviaire) | Pas d'autre « Maglev » ; la lévitation reste à Magneta |
 | Cryogénique, fluorocétone | Aquilo (Space Age) | Le refroidissement de Nauvis passe par le **glycol** et une tour à eau |
 | Saumure | Duo Stars (Nauvis) ; saumure de lithium (Aquilo) | Déjà le cas ; on garde « saumure » seul pour celle de Nauvis |
 
@@ -263,7 +264,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 | Chantier | Acte | Bonus |
 | --- | --- | --- |
-| Réseau ferroviaire | II | Freinage des trains, chargement en gare |
+| Réseau ferroviaire | II | Train Maglev sur batterie, trois fois plus rapide |
 | Rempart planétaire | II (avant le départ) | Murs et tourelles se réparent seuls, portée de l'artillerie, alerte quand Nauvis est attaquée en l'absence de tous |
 | Tremplin orbital | II bis (pendant Lumen) | Fusées moins chères, une 2ᵉ aire de réception par planète |
 | Centre de calcul | IV | Productivité de la recherche, diffuseurs de modules |
@@ -280,7 +281,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 | Chantier | Débloqué par (recherche `duo-stars-<chantier>`) | Étapes (commandes × recette ; 30 s par commande, 60 s à la dernière étape) | Bonus |
 | --- | --- | --- | --- |
-| Réseau ferroviaire | Signalisation ferroviaire automatisée, béton, composants 3 ; 300 × rouge, vert, bleu | 20 × (50 béton, 10 acier) ; 20 × (25 rails, 5 acier) ; 20 × (10 signaux, 5 signaux de chaîne, 5 circuits avancés) ; 10 × (1 locomotive, 2 wagons, 4 roulements 3) | Freinage des trains +50 %, bras de masse +2, productivité des rails +50 % |
+| Réseau ferroviaire | Signalisation ferroviaire automatisée, béton, composants 3 ; 300 × rouge, vert, bleu | 20 × (50 béton, 10 acier) ; 20 × (25 rails, 5 acier) ; 20 × (10 signaux, 5 signaux de chaîne, 5 circuits avancés) ; 10 × (1 locomotive, 2 wagons, 4 roulements 3) | Débloque le train Maglev (motrice, wagon, citerne, batterie, borne de charge) |
 | Rempart planétaire | Porte, tourelle laser, tourelle réparatrice, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Murs, portes et tourelles se réparent seuls (2 % de vie par seconde, 5 s après le dernier coup, sur toutes les planètes), portée de l'artillerie +30 %, alerte quand Nauvis est attaquée sans personne dessus (au plus une par minute) |
 | Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, une 2ᵉ aire de réception par planète |
 | Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Productivité de la recherche +20 %, diffuseurs de modules +25 % (les zones de rôle et la Forge aussi : elles passent par des diffuseurs cachés) |
@@ -290,9 +291,10 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 
 *Écarts au plan :*
 
-- *Vitesse des trains et capacité des wagons : aucun effet de recherche du jeu ne les change. Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. La vitesse vient de la recherche Vitesse des locomotives (partie B, « Trains : un seul niveau ») ; la capacité des wagons ne change pas.*
+- *Vitesse des trains et capacité des wagons : aucun effet de recherche du jeu ne les change. Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. La vitesse vient de la recherche Vitesse des locomotives (partie B, « Trains : un seul niveau ») ; la capacité des wagons ne change pas. Depuis la 0.17.0, tout cela est remplacé par le train Maglev.*
+- *Train Maglev (0.17.0 ; table `lib/maglev.lua`, prototypes `prototypes/maglev.lua`, scripts `scripts/maglev.lua`) : 1 166 km/h, trois fois le plafond d'un train standard avec toutes les recherches, 12 MW, sur les rails, gares et signaux du jeu. Il ne brûle pas de carburant : une batterie de 100 MJ, qui revient vide et se recharge à l'infini. La borne de charge (3×3, 10 MW) recharge les batteries vides qu'un bras y met, et tout Maglev arrêté à côté d'elle (un tampon électrique caché dans la borne). Un wagon standard dans la rame la ralentit ; un wagon Maglev n'accélère pas un train standard. Une personne percutée est projetée sur le côté au lieu de mourir. Les recherches de vitesse et la qualité ne changent pas sa vitesse.*
 - *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée d'abord par la productivité du carburant de propulseur, puis (0.16.8) par une 2ᵉ aire de réception par planète.*
-- *Bonus revus en 0.16.8, trop faibles pour des chantiers facultatifs : Tremplin, Centre de calcul et Phare. À refaire : le Réseau ferroviaire (il débloquera un train Maglev sur batterie, trois fois plus rapide) et le Rempart. Refusés par le propriétaire : bloquer les nouveaux nids près de la base, freinage, bras de masse, rails moins chers, murs qui se réparent seuls.*
+- *Bonus revus en 0.16.8, trop faibles pour des chantiers facultatifs : Tremplin, Centre de calcul et Phare. Puis le Réseau ferroviaire en 0.17.0 (train Maglev). À refaire : le Rempart. Refusés par le propriétaire : bloquer les nouveaux nids près de la base, freinage, bras de masse, rails moins chers, murs qui se réparent seuls.*
 - *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, porte, tourelle laser) n'y sont exigés que par un jalon de l'acte V (le pack de production demande les rails), même s'ils se font dès l'acte II. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
 
 *Mesuré après les chantiers (`python tools\nauvis-report.py`, Normal, Duo Stars seul) :*

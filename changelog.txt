@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.17.0
+Date: 2026-12-23
+  Features:
+    - Maglev train, unlocked by the Rail network project: three times faster than a standard train, on a battery you swap or charge at a charging post.
+  Bugfixes:
+    - Trains no longer crash into the ramps of elevated rails.
+---------------------------------------------------------------------------------------------------
 Version: 0.16.8
 Date: 2026-12-23
   Changes:

@@ -58,7 +58,7 @@ boss.resistances = resistances{
 }
 boss.collision_box = {{-1, -1}, {1, 1}}
 -- its own layers (prototypes/boss-collision.lua) to cross forests; trigger_target so shells still hit it
-boss.collision_mask = {layers = {[NAME] = true, [NAME .. "-tile"] = true, trigger_target = true}}
+boss.collision_mask = {layers = {[NAME] = true, [NAME .. "-tile"] = true, [NAME .. "-train"] = true, trigger_target = true}}
 boss.selection_box = {{-2, -4}, {2, 0.5}}
 boss.sticker_box = {{-1.5, -2.5}, {1.5, 0}}
 boss.attack_parameters.range = 3
@@ -111,4 +111,5 @@ local rage = {
   target_movement_modifier = 1.6,
 }
 
-data:extend{{type = "collision-layer", name = NAME}, {type = "collision-layer", name = NAME .. "-tile"}, boss, corpse, rage}
+data:extend{{type = "collision-layer", name = NAME}, {type = "collision-layer", name = NAME .. "-tile"},
+  {type = "collision-layer", name = NAME .. "-train"}, boss, corpse, rage}

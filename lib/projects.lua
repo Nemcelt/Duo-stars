@@ -13,6 +13,8 @@
 --             a script does (scripts/projects.lua, scripts/defense.lua,
 --             scripts/duo)
 
+local maglev = require("lib.maglev")
+
 local projects = {}
 
 local RED, GREEN, BLUE, SPACE = "automation-science-pack", "logistic-science-pack", "chemical-science-pack", "space-science-pack"
@@ -20,7 +22,7 @@ local RED, GREEN, BLUE, SPACE = "automation-science-pack", "logistic-science-pac
 projects.ORDER = {"rail-network", "planetary-rampart", "orbital-springboard", "computing-center", "duo-lighthouse"}
 
 projects.LIST = {
-  -- Act II: train braking, faster loading at stations, cheaper rails.
+  -- Act II: the Maglev train (lib/maglev.lua), three times faster than a standard one.
   ["rail-network"] = {
     unlock = {prerequisites = {"automated-rail-transportation", "concrete", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, BLUE}, count = 300, time = 30},
@@ -32,9 +34,12 @@ projects.LIST = {
       {crafts = 10, time = 60, ingredients = {{"locomotive", 1}, {"cargo-wagon", 2}, {"duo-stars-bearing-3", 4}}},
     },
     bonus = {
-      {type = "train-braking-force-bonus", modifier = 0.5},
-      {type = "bulk-inserter-capacity-bonus", modifier = 2},
-      {type = "change-recipe-productivity", recipe = "rail", change = 0.5},
+      {type = "unlock-recipe", recipe = maglev.LOCOMOTIVE},
+      {type = "unlock-recipe", recipe = maglev.CARGO_WAGON},
+      {type = "unlock-recipe", recipe = maglev.FLUID_WAGON},
+      {type = "unlock-recipe", recipe = maglev.CHARGER},
+      {type = "unlock-recipe", recipe = maglev.EMPTY_BATTERY},
+      {type = "unlock-recipe", recipe = maglev.CHARGE_RECIPE},
     },
   },
 

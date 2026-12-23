@@ -26,6 +26,7 @@
 -- shows the fully researched top speed.
 
 local config = require("prototypes.tiers.config")
+local maglev = require("lib.maglev")
 
 local train_speed = {}
 
@@ -66,15 +67,26 @@ function train_speed.factor(force)
   return (share or 1) * MAX_FACTOR
 end
 
+-- The Maglev has its full speed from the start: no research changes it.
+local function is_maglev(train)
+  local movers = train.locomotives
+  for _, side in pairs({movers.front_movers, movers.back_movers}) do
+    for _, locomotive in pairs(side) do
+      if locomotive.name == maglev.LOCOMOTIVE then return true end
+    end
+  end
+  return false
+end
+
 --- Caps one train to `share` of its own top speed.
 local function cap(train, share)
   local speed = train.speed
   if speed > 0 then
     local limit = train.max_forward_speed * share
-    if speed > limit and limit > 0 then train.speed = limit end
+    if speed > limit and limit > 0 and not is_maglev(train) then train.speed = limit end
   elseif speed < 0 then
     local limit = train.max_backward_speed * share
-    if -speed > limit and limit > 0 then train.speed = -limit end
+    if -speed > limit and limit > 0 and not is_maglev(train) then train.speed = -limit end
   end
 end
 

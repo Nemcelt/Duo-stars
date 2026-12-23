@@ -66,6 +66,13 @@ function stock.body(key, sheet, prefix, extra)
   }}
 end
 
+--- The same with its lights (the set <prefix>light), for a vehicle that shines by itself.
+function stock.lit_body(key, sheet, prefix, extra)
+  local body = stock.body(key, sheet, prefix, extra)
+  table.insert(body.layers, stock.layer(key, sheet, prefix .. "light", looks.merge({dice = 4}, extra)))
+  return body
+end
+
 -- Sloped sprites do not accept allow_low_quality_rotation (rotated ones do).
 local function sloped(graphics)
   for _, layer in ipairs(graphics.layers or {graphics}) do layer.allow_low_quality_rotation = nil end

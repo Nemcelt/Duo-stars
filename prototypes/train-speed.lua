@@ -12,6 +12,7 @@
 -- so it also catches locomotives and wagons added by other mods.
 
 local config = require("prototypes.tiers.config")
+local maglev = require("lib.maglev")
 
 local train_speed = {}
 
@@ -55,12 +56,15 @@ end
 
 --- Every locomotive gets the top speed of the last level; every wagon is made
 --- at least as fast, so that no wagon holds a fully researched train back.
+--- The Maglev keeps its own speed (lib/maglev.lua).
 function train_speed.raise_top_speeds()
   local factor = train_speed.max_factor()
   local fastest = 0
-  for _, locomotive in pairs(data.raw.locomotive) do
-    locomotive.max_speed = locomotive.max_speed * factor
-    fastest = math.max(fastest, locomotive.max_speed)
+  for name, locomotive in pairs(data.raw.locomotive) do
+    if not maglev.IS_VEHICLE[name] then
+      locomotive.max_speed = locomotive.max_speed * factor
+      fastest = math.max(fastest, locomotive.max_speed)
+    end
   end
   -- Fuels like nuclear fuel raise the top speed of the locomotive burning them.
   local fuel_factor = 1
@@ -71,8 +75,8 @@ function train_speed.raise_top_speeds()
   end
   local wagon_speed = fastest * fuel_factor
   for _, wagon_type in ipairs({"cargo-wagon", "fluid-wagon", "artillery-wagon", "infinity-cargo-wagon"}) do
-    for _, wagon in pairs(data.raw[wagon_type] or {}) do
-      wagon.max_speed = math.max(wagon.max_speed or 0, wagon_speed)
+    for name, wagon in pairs(data.raw[wagon_type] or {}) do
+      if not maglev.IS_VEHICLE[name] then wagon.max_speed = math.max(wagon.max_speed or 0, wagon_speed) end
     end
   end
 end

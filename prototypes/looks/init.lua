@@ -42,6 +42,7 @@ local MODULES = {
   "straight_rail", "half_diagonal_rail", "curved_rail_a", "curved_rail_b", "rail_ramp", "elevated_straight_rail",
   "elevated_half_diagonal_rail", "elevated_curved_rail_a", "elevated_curved_rail_b", "rail_support",
   "rail_signal", "rail_chain_signal", "train_stop", "locomotive", "cargo_wagon", "fluid_wagon", "artillery_wagon",
+  "maglev_locomotive", "maglev_cargo_wagon", "maglev_fluid_wagon", "maglev_charger",
   "car", "tank", "pipe", "pipe_to_ground", "small_lamp",
   "wooden_chest", "iron_chest", "steel_chest", "active_provider_chest", "passive_provider_chest",
   "storage_chest", "buffer_chest", "requester_chest",
