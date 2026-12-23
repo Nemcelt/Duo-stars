@@ -1,5 +1,6 @@
 -- Generates the missing tiers of building lines: entity, item, recipe,
--- upgrade chain and one technology per group and tier.
+-- upgrade chain and one technology per group and tier: a technology never
+-- unlocks two tiers of a building (owner's rule), it only changes its packs.
 --
 -- generator.generate(lines) is called twice with the same rules: in data.lua
 -- for Duo Stars' own lines (prototypes/tiers/lines.lua), and in
@@ -11,6 +12,17 @@
 --          whose paint files Duo Stars does not make (default: paint files)
 --   trade  trade part of each tier (config.trade_parts): "mechanics",
 --          "fluids", "electric", "heat" or "defense"; nil for none
+--   generic  "frame" or "board": the only generic part a line without a trade
+--          takes (default: both)
+--   min_science  science tier whose packs its researches cost at least (a tier
+--          never costs lower packs than the vanilla building it starts from);
+--          science_tier(tier) gives them tier by tier instead
+--   generic_amount  frames or boards of one building (default: by size)
+--   materials  own materials, {[tier] = {{name, amount, "fluid" or nil}...}}, in
+--          place of the frame, board and trade part; not scaled by size. A
+--          tier left out takes the usual ones
+--   follows  function(tier) -> recipe whose research must come first (loaders:
+--          the belt of their tier)
 --   tiers  highest tier of the line (default 6); 1 keeps only the vanilla
 --          building, which still gets its remodelled look
 
@@ -39,34 +51,43 @@ local function set_weight(item, line, tier)
   if item and line.rocket_capacity then item.weight = 1000000 / line.rocket_capacity[tier] end
 end
 
+-- Generic parts a line takes: {"frame"}, {"board"}, both or none (config.lua).
+local function generic_parts(line)
+  if line.generic then return {line.generic} end
+  if not line.trade then return {"frame", "board"} end
+  if line.size == "small" then return {} end
+  return {config.trade_generic[line.trade]}
+end
+
 local function make_recipe(line, tier, name)
   local size = config.size_class[line.size]
   local ingredients = {}
-  local previous = tier > 1 and tier_name(line, tier - 1)
-  if previous then
-    table.insert(ingredients, {type = "item", name = previous, amount = 1})
+  local fluid = false
+  local function add(item, amount, kind)
+    table.insert(ingredients, {type = kind or "item", name = item, amount = amount})
+    fluid = fluid or kind == "fluid"
   end
-  if tier >= 2 then
-    for _, material in pairs(config.materials[tier]) do
-      table.insert(ingredients, {type = "item", name = material[1], amount = math.ceil(material[2] * size.amount)})
+  if tier > 1 then add(tier_name(line, tier - 1), 1) end
+  local own = line.materials and line.materials[tier]
+  if own then
+    for _, material in ipairs(own) do add(material[1], material[2], material[3]) end
+  elseif tier >= 2 then
+    if line.trade and not config.trade_parts[line.trade] then
+      error("Duo Stars: line '" .. line.id .. "' has an unknown trade '" .. tostring(line.trade) .. "'")
     end
-    local trade = line.trade and (config.trade_parts[line.trade]
-      or error("Duo Stars: line '" .. line.id .. "' has an unknown trade '" .. tostring(line.trade) .. "'"))
-    local part = trade and trade[tier]
-    if part then
-      table.insert(ingredients, {type = "item", name = part[1], amount = math.ceil(part[2] * size.amount)})
+    for _, kind in ipairs(generic_parts(line)) do
+      local material = config.materials[tier][kind]
+      add(material[1], line.generic_amount or math.ceil(material[2] * size.amount))
     end
-  end
-  if line.extra_ingredients then
-    for _, extra in pairs(line.extra_ingredients(tier)) do
-      table.insert(ingredients, {type = "item", name = extra[1], amount = extra[2]})
-    end
+    local part = line.trade and config.trade_parts[line.trade][tier]
+    if part then add(part[1], math.ceil(part[2] * size.amount)) end
   end
   return {
     type = "recipe",
     name = name,
     enabled = false,
     energy_required = size.time,
+    categories = fluid and {"crafting-with-fluid"} or nil,
     ingredients = ingredients,
     results = {{type = "item", name = name, amount = 1}},
   }
@@ -90,13 +111,13 @@ end
 --- Generates the tiers of `lines` and their technologies. Returns the names
 --- of the recipes it created.
 function generator.generate(lines)
-  -- Technology effects collected while generating: techs[group][science_tier].
+  -- Technology effects collected while generating: techs[group][tier].
   local techs = {}
-  -- Extra prerequisites per technology: extra[group][science_tier] = {tech = true}.
+  -- Extra prerequisites per technology: extra[group][tier] = {tech = true}.
   local extra = {}
-  -- Highest building tier each technology unlocks, shown in its name.
-  local top_tier = {}
-  -- Line whose highest tier gives each technology its icon: icon_line[group][science_tier].
+  -- Science tier of the packs of each technology: packs_tier[group][tier].
+  local packs_tier = {}
+  -- Line that gives each technology its icon: icon_line[group][tier].
   local icon_line = {}
   local created = {}
 
@@ -111,23 +132,20 @@ function generator.generate(lines)
   -- Registers the recipe in its technology, which also requires the
   -- technologies that unlock each ingredient.
   local function add_unlock(group, science_tier, recipe, tier, line)
-    top_tier[group] = top_tier[group] or {}
-    icon_line[group] = icon_line[group] or {}
-    if tier > (top_tier[group][science_tier] or 0) or not icon_line[group][science_tier] then
-      icon_line[group][science_tier] = line
-    end
-    top_tier[group][science_tier] = math.max(top_tier[group][science_tier] or 0, tier)
-    techs[group] = techs[group] or {}
-    techs[group][science_tier] = techs[group][science_tier] or {}
-    table.insert(techs[group][science_tier], {type = "unlock-recipe", recipe = recipe.name})
+    for _, by_group in pairs({techs, extra, packs_tier, icon_line}) do by_group[group] = by_group[group] or {} end
+    icon_line[group][tier] = icon_line[group][tier] or line
+    packs_tier[group][tier] = math.max(packs_tier[group][tier] or 1, science_tier)
+    techs[group][tier] = techs[group][tier] or {}
+    table.insert(techs[group][tier], {type = "unlock-recipe", recipe = recipe.name})
     table.insert(created, recipe.name)
 
-    extra[group] = extra[group] or {}
-    extra[group][science_tier] = extra[group][science_tier] or {}
+    extra[group][tier] = extra[group][tier] or {}
     for _, ingredient in pairs(recipe.ingredients) do
       local required_tech = unlocked_by[ingredient.name]
-      if required_tech then extra[group][science_tier][required_tech] = true end
+      if required_tech then extra[group][tier][required_tech] = true end
     end
+    local followed = line.follows and unlocked_by[line.follows(tier)]
+    if followed then extra[group][tier][followed] = true end
   end
 
   for _, line in pairs(lines) do
@@ -297,22 +315,21 @@ function generator.generate(lines)
 
   -- Technology names do not end with a number: Factorio would read
   -- "duo-stars-plasma-turret-4" as level 4 of the "duo-stars-plasma-turret" research.
-  local function tech_name(group, science_tier)
-    return generator.technology_name(group, science_tier)
-  end
+  local tech_name = generator.technology_name
 
-  -- One technology per group and science tier.
+  -- One technology per group and tier: the count is the tier's own, the packs
+  -- those of its science tier.
   for group, by_tier in pairs(techs) do
-    for science_tier, effects in pairs(by_tier) do
-      local science = config.science[science_tier]
-      local prerequisites = table.deepcopy(config.prerequisites[science_tier])
-      for lower = science_tier - 1, 1, -1 do
+    for tier, effects in pairs(by_tier) do
+      local science = config.science[packs_tier[group][tier]]
+      local prerequisites = table.deepcopy(config.prerequisites[packs_tier[group][tier]])
+      for lower = tier - 1, 1, -1 do
         if by_tier[lower] then
           table.insert(prerequisites, tech_name(group, lower))
           break
         end
       end
-      for required in pairs(extra[group] and extra[group][science_tier] or {}) do
+      for required in pairs(extra[group][tier]) do
         table.insert(prerequisites, required)
       end
 
@@ -322,13 +339,13 @@ function generator.generate(lines)
       local first_recipe = data.raw.recipe[effects[1].recipe]
       data:extend({{
         type = "technology",
-        name = tech_name(group, science_tier),
-        localised_name = {"duo-stars.tier-technology", group_label(group), tostring(top_tier[group][science_tier])},
+        name = tech_name(group, tier),
+        localised_name = {"duo-stars.tier-technology", group_label(group), tostring(tier)},
         localised_description = {"duo-stars.tier-technology-description"},
-        icons = technology_icons(icon_line[group][science_tier], top_tier[group][science_tier], first_recipe.name),
+        icons = technology_icons(icon_line[group][tier], tier, first_recipe.name),
         effects = effects,
         prerequisites = prerequisites,
-        unit = {count = science.count, time = science.time, ingredients = ingredients},
+        unit = {count = config.science[tier].count, time = science.time, ingredients = ingredients},
       }})
     end
   end
@@ -336,9 +353,9 @@ function generator.generate(lines)
   return created
 end
 
---- Name of the technology that unlocks a group's tiers at a science tier.
-function generator.technology_name(group, science_tier)
-  return "duo-stars-tier-" .. science_tier .. "-" .. group
+--- Name of the technology that unlocks a tier of a group.
+function generator.technology_name(group, tier)
+  return "duo-stars-tier-" .. tier .. "-" .. group
 end
 
 return generator

@@ -1,11 +1,11 @@
--- Trade parts (docs/NAUVIS.md, part C): on top of its frame and control
--- board, a tier 2 to 6 building needs one part of its trade, made of the
+-- Trade parts (docs/NAUVIS.md, part C): on top of its frame or its control
+-- board, a tier 2 to 6 building needs the part of its trade, made of the
 -- tier's materials. Five trades:
 --   mechanics  bearing      assemblers, drills, inserters, trains, centrifuge, recycler
 --   fluids     valve block  pumps, oil and gas buildings, tanks, petrochemistry
 --   electric   stator       poles, solar, accumulators, engines and turbines
 --   heat       refractory   furnaces, boilers, reactor, arc furnace, converter
---   defense    sight        turrets, artillery, radar, walls
+--   defense    sight        turrets, artillery, radar
 -- Each building line says its trade (`trade` in prototypes/tiers/lines.lua);
 -- how many parts a building takes is in prototypes/tiers/config.lua
 -- (config.trade_parts). Tier N parts come with the tier N components research.

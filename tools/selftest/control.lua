@@ -13,6 +13,27 @@ local function count(surface, names)
   return found
 end
 
+-- Owner's rule: a research never unlocks two tiers of the same building.
+-- Buildings and equipment only (the stages of a project share their research).
+local function tier_checks()
+  local double, count_techs = {}, 0
+  for name, technology in pairs(prototypes.technology) do
+    local seen = {}
+    for _, effect in pairs(technology.effects) do
+      local family, tier = nil, nil
+      if effect.type == "unlock-recipe" then family, tier = string.match(effect.recipe, "^duo%-stars%-(.+)%-(%d)$") end
+      local item = family and prototypes.item[effect.recipe]
+      if item and (item.place_result or item.place_as_equipment_result) then
+        if seen[family] and seen[family] ~= tier then table.insert(double, name) end
+        seen[family] = tier
+      end
+    end
+    if string.find(name, "^duo%-stars%-tier%-%d%-") then count_techs = count_techs + 1 end
+  end
+  report(#double == 0, "no research unlocks two tiers of a building (" .. count_techs .. " tier researches)"
+    .. (#double > 0 and (": " .. table.concat(double, ", ")) or ""))
+end
+
 -- The Duo (docs/DUO.md), with test actors: characters that play a role like a
 -- player (no players on a test map). Layout, x from the spot: the valkyrie A
 -- at 0, the pilot B at 18 (aura on, base reach 20); an assembler at 4 (A's
@@ -620,6 +641,7 @@ script.on_init(function()
   local merge_ok, merge_error = pcall(merge_checks, test)
   report(merge_ok, "the merged chest checks run" .. (merge_ok and "" or (": " .. tostring(merge_error))))
 
+  tier_checks()
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))
 

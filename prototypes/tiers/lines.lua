@@ -1,8 +1,10 @@
 -- Building lines with 6 tiers. Vanilla buildings become the first tiers of
 -- their line (`chain`); the generator creates the missing tiers by copying the
 -- last vanilla tier and applying `stats`.
--- `trade` names the trade part its tiers 2 to 6 take (config.trade_parts,
--- prototypes/trade-parts.lua); lines without one take the frame and board only.
+-- `trade` names the trade part its tiers 2 to 6 take, with the frame or the
+-- board (config.trade_parts, prototypes/trade-parts.lua); lines without one take
+-- both, or the one `generic` names. `materials` replaces all three (walls,
+-- belts, loaders).
 
 local config = require("prototypes.tiers.config")
 local energy = require("lib.energy")
@@ -30,7 +32,15 @@ local function from_last(line_length, tier)
   return m[tier] / m[line_length]
 end
 
--- Belt of each tier, which loaders are made from and run on.
+-- Reach and powered area of an electric pole (config.poles).
+local function pole(id)
+  return function(proto, base, tier)
+    proto.maximum_wire_distance = config.poles[id].wire[tier]
+    proto.supply_area_distance = config.poles[id].area[tier] / 2
+  end
+end
+
+-- Belt of each tier, which loaders run on.
 local loader_belts = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt",
   "duo-stars-transport-belt-5", "duo-stars-transport-belt-6"}
 
@@ -165,7 +175,7 @@ local lines = {
 
   ---------------------------------------------------------------- logistics
   {
-    id = "transport-belt", group = "logistics", size = "small", type = "transport-belt",
+    id = "transport-belt", group = "logistics", materials = config.belt_materials["transport-belt"], size = "small", type = "transport-belt",
     chain = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt"},
     -- Items per rocket for each tier (sets the item weight).
     rocket_capacity = {2000, 2000, 2000, 1000, 500, 250},
@@ -176,7 +186,7 @@ local lines = {
     end,
   },
   {
-    id = "underground-belt", group = "logistics", size = "small", type = "underground-belt",
+    id = "underground-belt", group = "logistics", materials = config.belt_materials["underground-belt"], size = "small", type = "underground-belt",
     chain = {"underground-belt", "fast-underground-belt", "express-underground-belt", "turbo-underground-belt"},
     rocket_capacity = {250, 250, 250, 100, 100, 100},
     -- Range 50 at tier 1, 5 more per tier: the vanilla tiers are changed too.
@@ -190,7 +200,7 @@ local lines = {
     end,
   },
   {
-    id = "splitter", group = "logistics", size = "small", type = "splitter",
+    id = "splitter", group = "logistics", materials = config.belt_materials["splitter"], size = "small", type = "splitter",
     chain = {"splitter", "fast-splitter", "express-splitter", "turbo-splitter"},
     rocket_capacity = {100, 100, 100, 50, 50, 50},
     chain_stats = function(proto, tier) proto.speed = belt_speed[tier] end,
@@ -248,14 +258,10 @@ local lines = {
     icons = function(tier)
       return graphics.tier_badge(graphics.icon("duo-stars-loader-" .. tier), tier)
     end,
-    -- Loader N is made from the matching belt tier and the part of the place
-    -- that tier comes from (prototypes/logistics.lua).
-    extra_ingredients = function(tier)
-      local belts = loader_belts
-      local parts = {{"iron-gear-wheel", 4}, {"duo-stars-bronze-gear-wheel", 4}, {"steel-plate", 4},
-        {"duo-stars-titanium-gear-wheel", 4}, {"duo-stars-mutanium-rod", 4}, {"duo-stars-cryonite-lens", 1}}
-      return {{belts[tier], 4}, parts[tier]}
-    end,
+    -- Made like the belts of its tier (config.belt_materials), once they are
+    -- researched.
+    materials = config.belt_materials.loader,
+    follows = function(tier) return loader_belts[tier] end,
   },
 
   ---------------------------------------------------------------- inserters
@@ -293,25 +299,19 @@ local lines = {
   {
     id = "medium-electric-pole", group = "medium-electric-pole", trade = "electric", size = "small", type = "electric-pole",
     chain = {"medium-electric-pole"},
-    stats = function(proto, base, tier)
-      proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 2 * (tier - 1))
-      proto.supply_area_distance = math.min(64, base.supply_area_distance + 0.5 * (tier - 1))
-    end,
+    stats = pole("medium-electric-pole"),
   },
   {
     id = "big-electric-pole", group = "big-electric-pole", trade = "electric", size = "small", type = "electric-pole",
     chain = {"big-electric-pole"},
-    stats = function(proto, base, tier)
-      proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 6 * (tier - 1))
-    end,
+    stats = pole("big-electric-pole"),
   },
   {
-    id = "substation", group = "substation", trade = "electric", size = "medium", type = "electric-pole", min_science = 3,
+    -- Laid in a grid like poles: a single board.
+    id = "substation", group = "substation", trade = "electric", size = "medium", type = "electric-pole",
+    generic_amount = 1, min_science = 3,
     chain = {"substation"},
-    stats = function(proto, base, tier)
-      proto.maximum_wire_distance = math.min(64, base.maximum_wire_distance + 4 * (tier - 1))
-      proto.supply_area_distance = math.min(64, base.supply_area_distance + 2 * (tier - 1))
-    end,
+    stats = pole("substation"),
   },
 
   ---------------------------------------------------------------- defense
@@ -357,9 +357,16 @@ local lines = {
     end,
   },
   {
-    id = "stone-wall", group = "stone-wall", trade = "defense", size = "small", type = "wall",
-    chain = {"stone-wall"},
-    stats = function(proto, base, tier) scale_health(proto, base, tier) end,
+    -- Concrete recipes, health and resistances: config.wall.
+    id = "stone-wall", group = "stone-wall", size = "small", type = "wall",
+    chain = {"stone-wall"}, materials = config.wall.materials,
+    stats = function(proto, base, tier)
+      proto.max_health = config.wall.health[tier]
+      for _, resistance in pairs(proto.resistances) do
+        local own = config.wall.resistances[tier][resistance.type]
+        if own then resistance.decrease, resistance.percent = own[1], own[2] end
+      end
+    end,
   },
   {
     id = "radar", group = "radar", trade = "defense", size = "medium", type = "radar",
@@ -429,7 +436,7 @@ local lines = {
     end,
   },
   {
-    id = "construction-robot", group = "construction-robot", size = "small", type = "construction-robot", min_science = 3,
+    id = "construction-robot", group = "construction-robot", generic = "frame", size = "small", type = "construction-robot", min_science = 3,
     chain = {"construction-robot"},
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]
@@ -437,7 +444,7 @@ local lines = {
     end,
   },
   {
-    id = "logistic-robot", group = "logistic-robot", size = "small", type = "logistic-robot", min_science = 3,
+    id = "logistic-robot", group = "logistic-robot", generic = "frame", size = "small", type = "logistic-robot", min_science = 3,
     chain = {"logistic-robot"},
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]

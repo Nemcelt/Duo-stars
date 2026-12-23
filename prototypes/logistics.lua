@@ -1,11 +1,10 @@
 -- Belt tiers follow the trip: each tier is made from what the last place
 -- visited gives, and lubricant only belongs to tier 3.
 --   1 iron, 2 bronze (Nauvis), 3 steel, plastic and lubricant (Nauvis oil),
---   4 titanium and Titacier (Lumen), 5 Cendre, Ion and Muta (tier frames),
---   6 Givre and Aquilo (tier frames).
--- Tiers 5 and 6 are generated (prototypes/tiers): they add the frame and the
--- board of their tier to the tier below. Loaders get their tier's part here
--- (prototypes/tiers/lines.lua).
+--   4 titanium and Titacier (Lumen), 5 Silferon and mutanium (Ion, Muta),
+--   6 Cryolite (Givre).
+-- Tiers 5 and 6 are generated (prototypes/tiers): their materials, and those
+-- of the loaders, are in config.belt_materials.
 
 local recipes = require("lib.recipes")
 

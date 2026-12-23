@@ -13,33 +13,91 @@ config.size_class = {
   large  = {amount = 10, time = 10},
 }
 
--- Materials added to every tier N recipe (on top of one tier N-1 building).
+-- Generic parts of tier N (on top of one tier N-1 building), {item, amount}.
 -- Amounts are per "small" building; medium and large multiply them, rounded
--- up (0.75: 1 for small, 3 for medium, 8 for large). The trade part (below)
--- takes a quarter of the frame's place; the board stays whole.
-config.materials = {
-  [2] = {{"duo-stars-frame-2", 0.75}, {"duo-stars-board-2", 1}},
-  [3] = {{"duo-stars-frame-3", 0.75}, {"duo-stars-board-3", 1}},
-  [4] = {{"duo-stars-frame-4", 0.75}, {"duo-stars-board-4", 1}},
-  [5] = {{"duo-stars-frame-5", 0.75}, {"duo-stars-board-5", 1}},
-  [6] = {{"duo-stars-frame-6", 0.75}, {"duo-stars-board-6", 1}},
-}
+-- up (0.75: 1 for small, 3 for medium, 8 for large). A line without a trade
+-- (labs, roboports, equipment) takes both, or the one its
+-- `generic` field names (robots: the frame).
+config.materials = {}
+for tier = 2, config.max_tier do
+  config.materials[tier] = {
+    frame = {"duo-stars-frame-" .. tier, 0.75},
+    board = {"duo-stars-board-" .. tier, 1},
+  }
+end
 
--- Trade part added to every tier N recipe of a line with a `trade`
--- (prototypes/tiers/lines.lua, prototypes/trade-parts.lua), scaled by size
--- class like the materials. Lines without a trade (belts, labs, robots,
--- roboports, equipment) only take the frame and the board.
+-- A line with a `trade` (prototypes/tiers/lines.lua, prototypes/trade-parts.lua)
+-- takes the part of its trade, scaled by size class like the materials, and a
+-- single generic part: the frame for what moves, flows or heats, the board for
+-- what is electric or aims. Its small buildings (inserters, poles, pumps, heat
+-- pipes), laid by the hundred, take the trade part alone.
 local function trade(prefix, amount)
   local by_tier = {}
   for tier = 2, 6 do by_tier[tier] = {prefix .. "-" .. tier, amount} end
   return by_tier
 end
 config.trade_parts = {
-  mechanics = trade("duo-stars-bearing", 1),
-  fluids    = trade("duo-stars-valve-block", 1),
-  electric  = trade("duo-stars-stator", 1),
-  heat      = trade("duo-stars-refractory", 1),
-  defense   = trade("duo-stars-sight", 1),
+  mechanics = trade("duo-stars-bearing", 2),
+  fluids    = trade("duo-stars-valve-block", 2),
+  electric  = trade("duo-stars-stator", 2),
+  heat      = trade("duo-stars-refractory", 2),
+  defense   = trade("duo-stars-sight", 2),
+}
+config.trade_generic = {
+  mechanics = "frame", fluids = "frame", heat = "frame",
+  electric = "board", defense = "board",
+}
+
+-- Belts are laid by the thousand: no frame nor board, only the metals of their
+-- tier. Tiers 2 to 4 are vanilla recipes (prototypes/logistics.lua); these are
+-- the generated tiers, for one building each. Loaders follow at about half of
+-- the splitter of their tier.
+config.belt_materials = {
+  ["transport-belt"] = {
+    [5] = {{"duo-stars-argenfer", 5}, {"duo-stars-mutanium-rod", 4}},
+    [6] = {{"duo-stars-cryolithe", 3}},
+  },
+  ["underground-belt"] = {
+    [5] = {{"duo-stars-argenfer", 15}, {"duo-stars-mutanium-rod", 12}},
+    [6] = {{"duo-stars-cryolithe", 10}},
+  },
+  splitter = {
+    [5] = {{"duo-stars-argenfer", 15}, {"duo-stars-mutanium-rod", 12}, {"processing-unit", 2}},
+    [6] = {{"duo-stars-cryolithe", 10}, {"processing-unit", 2}},
+  },
+  loader = {
+    [1] = {{"transport-belt", 4}, {"iron-gear-wheel", 4}},
+    [2] = {{"duo-stars-bronze-gear-wheel", 5}, {"electronic-circuit", 5}},
+    [3] = {{"steel-plate", 3}, {"advanced-circuit", 5}, {"lubricant", 40, "fluid"}},
+    [4] = {{"duo-stars-titanium-gear-wheel", 3}, {"duo-stars-titacier", 3}, {"processing-unit", 1}},
+    [5] = {{"duo-stars-argenfer", 8}, {"duo-stars-mutanium-rod", 6}, {"processing-unit", 1}},
+    [6] = {{"duo-stars-cryolithe", 5}, {"processing-unit", 1}},
+  },
+}
+
+-- Walls, tiers 2 to 6 (tier 1 stays the base game's): concrete instead of the
+-- frame, board and trade part, as walls are laid by the hundred.
+--   materials: added to one wall of the tier below; from tier 4, the alloy of
+--     the tier on top of refined concrete.
+--   resistances: {decrease, percent} by damage type; the types not listed keep
+--     the base game's values. The tooltip shows them with the gain on the tier
+--     below (prototypes/wall-tooltips.lua).
+config.wall = {
+  materials = {
+    [2] = {{"concrete", 5}},
+    [3] = {{"refined-concrete", 3}},
+    [4] = {{"refined-concrete", 3}, {"duo-stars-titacier", 1}},
+    [5] = {{"refined-concrete", 3}, {"duo-stars-argenfer", 1}},
+    [6] = {{"refined-concrete", 3}, {"duo-stars-cryolithe", 1}},
+  },
+  health = {[2] = 500, [3] = 700, [4] = 900, [5] = 1100, [6] = 1300},
+  resistances = {
+    [2] = {physical = {6, 30}, explosion = {10, 40}, acid = {0, 82}},
+    [3] = {physical = {10, 40}, explosion = {15, 50}, acid = {0, 85}},
+    [4] = {physical = {15, 50}, explosion = {20, 60}, acid = {0, 88}},
+    [5] = {physical = {20, 60}, explosion = {25, 70}, acid = {0, 91}},
+    [6] = {physical = {30, 70}, explosion = {30, 80}, acid = {0, 95}},
+  },
 }
 
 -- Science for the technology that unlocks tier N. From tier 4, the data of
@@ -255,6 +313,15 @@ config.satellite_machine = {speed = 2, power = "300kW"}
 -- game: 0.83, 0.67, 0.5, 0.17). Only quality spares deposits, never the tier
 -- (owner's choice, 2026-12-22).
 config.quality_drain = {uncommon = 0.75, rare = 0.55, epic = 0.35, legendary = 0.1}
+
+-- Electric poles, by tier. wire: reach in tiles (64 is the most the game
+-- allows); area: side of the powered square. The wire of a pole always spans
+-- its square, so a grid of them leaves no gap.
+config.poles = {
+  ["medium-electric-pole"] = {wire = {9, 12, 15, 18, 21, 24}, area = {7, 9, 11, 13, 15, 17}},
+  ["big-electric-pole"] = {wire = {32, 40, 46, 52, 58, 64}, area = {4, 6, 8, 10, 12, 14}},
+  substation = {wire = {18, 24, 30, 36, 42, 48}, area = {18, 24, 30, 36, 42, 48}},
+}
 
 -- Accumulators, by tier: stored energy, and power in and out. The flow grows
 -- with the storage (100 s at full power), or a night would never empty them.
