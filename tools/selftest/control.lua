@@ -708,9 +708,22 @@ script.on_init(function()
     if key == "rail-network" then return force.train_braking_force_bonus end
     if key == "planetary-rampart" then return force.artillery_range_modifier end
     if key == "orbital-springboard" then return force.recipes["rocket-part"].productivity_bonus end
-    if key == "computing-center" then return force.laboratory_speed_modifier end
+    if key == "computing-center" then return force.laboratory_productivity_bonus end
   end
   local lumen = game.surfaces["duo-stars-lumen"]
+  -- Two players on two planets (test actors): only the Duo lighthouse lights their aura.
+  local pads, beacons = force.cargo_landing_pad_limit, force.beacon_distribution_modifier
+  local travellers = {}
+  for key, place in pairs({["test-home"] = nauvis, ["test-away"] = lumen}) do
+    travellers[key] = place.create_entity{name = "character", force = force,
+      position = place.find_non_colliding_position("character", {60, 60}, 100, 1)}
+    remote.call("duo-stars", "duo_test_actor", key, travellers[key], key == "test-home" and "test-away" or "test-home")
+  end
+  local function aura_apart()
+    local home, away = remote.call("duo-stars", "duo_actor", "test-home"), remote.call("duo-stars", "duo_actor", "test-away")
+    return home and away and home.aura and away.aura, home and away and not (home.aura or away.aura)
+  end
+  local _, dark_before = aura_apart()
   for index, key in pairs(PROJECTS) do
     local name = "duo-stars-" .. key
     local before = effect_now(key)
@@ -744,6 +757,13 @@ script.on_init(function()
         name .. ": its " .. stages .. " stages give the bonus" .. (before and string.format(" (%.2f -> %.2f)", before, now) or ""))
     end
   end
+  local lit_after = aura_apart()
+  report(dark_before and lit_after, "the Duo lighthouse lights the aura between two planets")
+  for _, character in pairs(travellers) do character.destroy() end
+  report(force.cargo_landing_pad_limit == pads + 1, "the Orbital springboard allows one more cargo landing pad per planet ("
+    .. pads .. " -> " .. force.cargo_landing_pad_limit .. ")")
+  report(math.abs(force.beacon_distribution_modifier - beacons - 0.25) < 0.001, string.format(
+    "the Computing centre makes beacons 25 %% more efficient (%.2f -> %.2f)", beacons, force.beacon_distribution_modifier))
   -- The rampart's walls repair themselves (checked at tick 540).
   local wall_spot = nauvis.find_non_colliding_position("stone-wall", {-200, 80}, 30, 1)
   test.rampart_wall = nauvis.create_entity{name = "stone-wall", position = wall_spot, force = force}
@@ -1055,6 +1075,30 @@ script.on_nth_tick(300, function()
   local recyclers = speeds({"recycler", "duo-stars-recycler-2", "duo-stars-recycler-3", "duo-stars-recycler-4", "duo-stars-recycler-5",
     "duo-stars-recycler-6"}, crafting)
   report(recyclers == "0.5 1 1.5 2 2.75 3.5", "recycler speeds: " .. recyclers)
+  local furnaces = speeds({"electric-furnace", "duo-stars-electric-furnace-2", "duo-stars-electric-furnace-3",
+    "duo-stars-electric-furnace-4", "duo-stars-electric-furnace-5", "duo-stars-electric-furnace-6"}, crafting)
+  report(furnaces == "2 3 5 8 11 14", "electric furnace speeds: " .. furnaces)
+  local big = prototypes.entity["big-mining-drill"].mining_speed
+  report(big == 8, "big mining drill speed: " .. big)
+  -- the machines of the satellites, and productivity modules on every plate
+  local slow, satellite_machines = {}, 0
+  for _, name in ipairs({"duo-stars-prism", "duo-stars-ash-crucible", "duo-stars-ion-coil", "duo-stars-mutation-vat",
+    "duo-stars-cryo-forge"}) do
+    local proto = prototypes.entity[name]
+    if proto then satellite_machines = satellite_machines + 1 end
+    if not proto or proto.get_crafting_speed() ~= 2 then table.insert(slow, name) end
+  end
+  report(#slow == 0, "satellite machines work at speed 2 (" .. satellite_machines .. ")"
+    .. (#slow > 0 and (": not " .. table.concat(slow, ", ")) or ""))
+  local refused = {}
+  for _, name in ipairs({"duo-stars-lead-plate", "duo-stars-tin-plate", "duo-stars-solder", "duo-stars-silicon",
+    "duo-stars-silicon-wafer", "duo-stars-titanium-plate", "duo-stars-gold-plate", "duo-stars-silver-plate",
+    "duo-stars-mutanium-bar", "duo-stars-cryonite-crystal"}) do
+    local recipe = prototypes.recipe[name]
+    if not (recipe and recipe.allowed_effects and recipe.allowed_effects.productivity) then table.insert(refused, name) end
+  end
+  report(#refused == 0, "productivity modules work on every plate"
+    .. (#refused > 0 and (": not on " .. table.concat(refused, ", ")) or ""))
   local power = speeds({"assembling-machine-1", "assembling-machine-2", "assembling-machine-3", "duo-stars-assembling-machine-4",
     "duo-stars-assembling-machine-5", "duo-stars-assembling-machine-6"}, function(p) return p.get_max_energy_usage() * 60 / 1000 end)
   report(power == "75 105 150 210 285 360", "assembler power (kW): " .. power)

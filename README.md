@@ -97,9 +97,9 @@ Five huge 7x7 buildings on Nauvis, placed once and fed step by step like a silo,
 
 - **Rail network**: train braking, bulk inserters carry more, rail productivity.
 - **Planetary rampart**: walls and turrets repair themselves, longer artillery range, an alert when Nauvis is attacked while you are away.
-- **Orbital springboard**: cheaper Nauvis rockets, thruster fuel productivity.
-- **Computing centre**: lab speed and research productivity.
-- **Duo lighthouse**: abilities recharge twice as fast, Duo shield x1.5.
+- **Orbital springboard**: cheaper rockets, a second cargo landing pad per planet.
+- **Computing centre**: research productivity, more efficient beacons.
+- **Duo lighthouse**: abilities recharge twice as fast, the Duo aura works even between two planets.
 
 ## Settings
 

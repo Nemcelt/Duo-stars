@@ -58,7 +58,8 @@ function state.lighthouse(force)
 end
 
 --- The aura values at the force's Lien level ({lien, radius, zone, crafting,
---- running, regen, shield}); radius and zone are math.huge for the whole planet.
+--- running, regen, shield, everywhere}); radius and zone are math.huge for the
+--- whole planet, `everywhere` is true when the aura also works between planets.
 function state.link(force)
   local lien = state.lien(force)
   local entry = config.duo.link[lien + 1]
@@ -69,7 +70,8 @@ function state.link(force)
     crafting = entry.crafting,
     running = entry.running,
     regen = entry.regen,
-    shield = entry.shield * (state.lighthouse(force) and projects.LIGHTHOUSE.shield or 1),
+    shield = entry.shield,
+    everywhere = state.lighthouse(force),
   }
 end
 

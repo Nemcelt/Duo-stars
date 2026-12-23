@@ -87,6 +87,7 @@ end
 local fast_assembler = fast("assembling-machine", "crafting_speed")
 local fast_drill = fast("electric-mining-drill", "mining_speed")
 local fast_recycler = fast("recycler", "crafting_speed")
+local fast_furnace = fast("electric-furnace", "crafting_speed")
 
 -- Capacity of wagons and tanks: +25 % per tier (x2.25 at tier 6).
 local function capacity(tier)
@@ -121,10 +122,10 @@ local lines = {
   {
     id = "electric-furnace", group = "electric-furnace", trade = "heat", size = "medium", type = "furnace", min_science = 3,
     chain = {"electric-furnace"},
+    chain_stats = fast_furnace.chain_stats,
     stats = function(proto, base, tier)
-      proto.crafting_speed = base.crafting_speed * m[tier]
-      scale_energy_usage(proto, base, tier)
-      scale_health(proto, base, tier)
+      fast_furnace.stats(proto, base, tier)
+      proto.perceived_performance = {maximum = 7.5}  -- a faster bath would only blur
     end,
   },
   {

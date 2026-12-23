@@ -87,7 +87,6 @@ function standard.create(spec)
     id = id,
     size = 3,
     categories = {spec.category},
-    energy_usage = "200kW",
     energy_source = {
       type = "burner",
       fuel_categories = {"chemical"},

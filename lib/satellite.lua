@@ -129,6 +129,7 @@ function satellite.create(params)
       categories = {"smelting"},
       energy_required = 6.4,
       enabled = false,
+      allow_productivity = true,
       surface_conditions = on_site(params.id),
       ingredients = {{type = "item", name = params.ore.name, amount = 2}},
       results = {{type = "item", name = product.name, amount = 1}},

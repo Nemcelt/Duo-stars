@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.16.8
+Date: 2026-12-23
+  Changes:
+    - Electric furnaces go from speed 2 to 14, the big mining drill works at 8.
+    - Machines made on the moons work twice as fast.
+    - Orbital springboard: a second cargo landing pad per planet, instead of thruster fuel productivity.
+    - Computing centre: research productivity +20%, beacons 25% more efficient, instead of lab speed.
+    - Duo lighthouse: the Duo aura works even between two planets, instead of a stronger shield.
+    - Productivity modules work on lead, tin, solder, silicon, wafers and the metals of the moons.
+---------------------------------------------------------------------------------------------------
 Version: 0.16.7
 Date: 2026-12-23
   Changes:

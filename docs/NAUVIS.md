@@ -265,9 +265,9 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | --- | --- | --- |
 | Réseau ferroviaire | II | Freinage des trains, chargement en gare |
 | Rempart planétaire | II (avant le départ) | Murs et tourelles se réparent seuls, portée de l'artillerie, alerte quand Nauvis est attaquée en l'absence de tous |
-| Tremplin orbital | II bis (pendant Lumen) | Fusées de Nauvis moins chères, plateformes plus rapides |
-| Centre de calcul | IV | Vitesse et productivité des labos |
-| Phare du duo | V | Duo à distance renforcé : plus de charges pour le Colis d'urgence et la Veille |
+| Tremplin orbital | II bis (pendant Lumen) | Fusées moins chères, une 2ᵉ aire de réception par planète |
+| Centre de calcul | IV | Productivité de la recherche, diffuseurs de modules |
+| Phare du duo | V | Capacités rechargées deux fois plus vite, aura Duo entre deux planètes |
 
 *Fait (5 novembre 2026) : `prototypes/projects.lua` (prototypes), `lib/projects.lua` (table d'équilibrage, lue aussi par les scripts), `scripts/projects.lua` (en jeu), modèles 3D dans `tools/models/projects.py`.*
 
@@ -282,17 +282,17 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | --- | --- | --- | --- |
 | Réseau ferroviaire | Signalisation ferroviaire automatisée, béton, composants 3 ; 300 × rouge, vert, bleu | 20 × (50 béton, 10 acier) ; 20 × (25 rails, 5 acier) ; 20 × (10 signaux, 5 signaux de chaîne, 5 circuits avancés) ; 10 × (1 locomotive, 2 wagons, 4 roulements 3) | Freinage des trains +50 %, bras de masse +2, productivité des rails +50 % |
 | Rempart planétaire | Porte, tourelle laser, tourelle réparatrice, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Murs, portes et tourelles se réparent seuls (2 % de vie par seconde, 5 s après le dernier coup, sur toutes les planètes), portée de l'artillerie +30 %, alerte quand Nauvis est attaquée sans personne dessus (au plus une par minute) |
-| Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, carburant et comburant de propulseur +50 % |
-| Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Vitesse des labos +50 %, productivité de la recherche +10 % |
-| Phare du duo | Relevé de Givre, Goldanium, Alliage Duo, Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | +2 charges d'actions combinées, Œil du duo et Colis d'urgence rechargés trois fois plus vite |
+| Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, une 2ᵉ aire de réception par planète |
+| Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Productivité de la recherche +20 %, diffuseurs de modules +25 % (les zones de rôle et la Forge aussi : elles passent par des diffuseurs cachés) |
+| Phare du duo | Relevé de Givre, Goldanium, Alliage Duo, Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | Capacités rechargées deux fois plus vite, aura Duo active même sur deux planètes différentes |
 
 *Le bâtiment vide coûte en plus quelques centaines d'objets (champ `building` de la table). Tous les ingrédients sont des produits finis : la difficulté les renchérit par leur minerai, sans changer le nombre de commandes. Les recherches de déblocage ne demandent que des packs de Nauvis : le joueur resté sur place les fait seul.*
 
 *Écarts au plan :*
 
 - *Vitesse des trains et capacité des wagons : aucun effet de recherche du jeu ne les change. Remplacées par le freinage (+50 %, effet du jeu), des bras de masse plus gros (chargement et déchargement plus rapides en gare) et des rails moins chers. La vitesse vient de la recherche Vitesse des locomotives (partie B, « Trains : un seul niveau ») ; la capacité des wagons ne change pas.*
-- *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée par +50 % de productivité du carburant et du comburant de propulseur : les propulseurs restent à pleine poussée pour moins cher.*
-- *Phare : « plus de charges » = +2 charges dans la réserve commune des actions (Colis d'urgence 1 ⚡, Bouclier jumelé de la Veille 2 ⚡), et les recharges de l'Œil et du Colis divisées par 3.*
+- *Plateformes plus rapides : la poussée est dans les prototypes. Remplacée d'abord par la productivité du carburant de propulseur, puis (0.16.8) par une 2ᵉ aire de réception par planète.*
+- *Bonus revus en 0.16.8, trop faibles pour des chantiers facultatifs : Tremplin, Centre de calcul et Phare. À refaire : le Réseau ferroviaire (il débloquera un train Maglev sur batterie, trois fois plus rapide) et le Rempart. Refusés par le propriétaire : bloquer les nouveaux nids près de la base, freinage, bras de masse, rails moins chers, murs qui se réparent seuls.*
 - *`tools/nauvis-report.py` compte le Réseau ferroviaire et le Rempart à l'acte V : leurs prérequis du jeu (signalisation automatisée, porte, tourelle laser) n'y sont exigés que par un jalon de l'acte V (le pack de production demande les rails), même s'ils se font dès l'acte II. Le Tremplin tombe bien à l'acte II bis et le Centre de calcul à l'acte IV. Le travail des étapes n'est pas compté par le rapport (seul le bâtiment vide l'est, en mise en place).*
 
 *Mesuré après les chantiers (`python tools\nauvis-report.py`, Normal, Duo Stars seul) :*

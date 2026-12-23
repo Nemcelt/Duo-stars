@@ -237,8 +237,19 @@ config.fast_lines = {
   ["assembling-machine"] = {1, 1.5, 2.5, 4, 6, 8},
   ["electric-mining-drill"] = {1, 1.5, 2.5, 4, 6, 8},
   ["recycler"] = {0.5, 1, 1.5, 2, 2.75, 3.5},
+  -- 24 to 38 furnaces of iron plates per belt of their tier (it grew to 64).
+  ["electric-furnace"] = {2, 3, 5, 8, 11, 14},
   power = {1, 1.4, 2, 2.8, 3.8, 4.8},
 }
+
+-- Big mining drill of Vulcanus, without tiers: as fast as the tier 6 electric
+-- drill (base game: 2.5 and 300 kW, slower than our tier 4). The only one that
+-- mines tungsten.
+config.big_mining_drill = {speed = 8, power = "600kW"}
+
+-- Machines made on the satellites (Prism, ash crucible...), without tiers:
+-- they never leave their satellite (lib/satellite-economy.lua).
+config.satellite_machine = {speed = 2, power = "300kW"}
 
 -- Share of the ore a mining drill takes from the deposit, by quality (base
 -- game: 0.83, 0.67, 0.5, 0.17). Only quality spares deposits, never the tier

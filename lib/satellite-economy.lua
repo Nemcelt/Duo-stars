@@ -9,6 +9,7 @@
 
 local graphics = require("lib.graphics")
 local satellite = require("lib.satellite")
+local balance = require("prototypes.tiers.config").satellite_machine
 
 local economy = {}
 
@@ -141,8 +142,9 @@ end
 economy.building_sprites = building_sprites
 
 --- A crafting building only placeable on its satellite.
---- params: name, satellite, id, size (tiles), categories, speed, energy_source,
----   energy_usage, frame = {w, h}, shift, light = {r, g, b}, health, modules
+--- Speed and power: config.satellite_machine (prototypes/tiers/config.lua).
+--- params: name, satellite, id, size (tiles), categories, energy_source,
+---   frame = {w, h}, shift, light = {r, g, b}, health, modules
 function economy.building(params)
   local machine = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-2"])
   local half = params.size / 2
@@ -158,9 +160,9 @@ function economy.building(params)
   machine.max_health = params.health or 350
   machine.heating_energy = nil -- never freezes, even on Givre
   machine.crafting_categories = params.categories
-  machine.crafting_speed = params.speed or 1
+  machine.crafting_speed = balance.speed
   machine.energy_source = params.energy_source
-  machine.energy_usage = params.energy_usage
+  machine.energy_usage = balance.power
   machine.module_slots = params.modules or 2
   machine.allowed_effects = {"consumption", "speed", "productivity", "pollution", "quality"}
   machine.fluid_boxes = nil

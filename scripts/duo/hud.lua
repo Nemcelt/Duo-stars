@@ -130,9 +130,10 @@ local function power_tooltip(power)
 end
 
 local function aura_tooltip(status)
-  return {"", {"duo-hud.aura-tooltip", {"duo-hud.lien-" .. (status.lien or 0)}, reach(status.radius), reach(status.zone),
+  local range = status.everywhere and {"duo-hud.all-planets"} or reach(status.radius)
+  return {"", {"duo-hud.aura-tooltip", {"duo-hud.lien-" .. (status.lien or 0)}, range, reach(status.zone),
     percent(status.crafting), status.regen or 0, status.shield_max or 0}, "\n\n",
-    {status.active and "duo-hud.aura-on" or "duo-hud.aura-off", reach(status.radius)}}
+    {status.active and (status.distance and "duo-hud.aura-on" or "duo-hud.aura-on-apart") or "duo-hud.aura-off", reach(status.radius)}}
 end
 
 -- --------------------------------------------------------------- status

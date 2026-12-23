@@ -15,13 +15,12 @@ local abilities = require("scripts.duo.abilities")
 local aura = {}
 
 --- The aura between two actors: active (bool), distance (same surface) or
---- nil (other surface).
+--- nil (other surface: only the Duo lighthouse keeps it on there).
 function aura.between(actor, other)
   if not (actor and other) then return false, nil end
   local a, b = actor.character, other.character
-  if not (state.valid_character(a) and state.valid_character(b)) or a.surface ~= b.surface then
-    return false, nil
-  end
+  if not (state.valid_character(a) and state.valid_character(b)) then return false, nil end
+  if a.surface ~= b.surface then return state.link(actor.force).everywhere, nil end
   local dx, dy = a.position.x - b.position.x, a.position.y - b.position.y
   local distance = math.sqrt(dx * dx + dy * dy)
   return distance <= state.link(actor.force).radius, distance
@@ -98,6 +97,7 @@ function aura.status(player)
     partner = partner,
     lien = link.lien,
     radius = link.radius,
+    everywhere = link.everywhere,
     zone = link.zone,
     crafting = link.crafting,
     running = link.running,

@@ -105,22 +105,22 @@ data:extend({
   item("duo-stars-silicon-wafer", "f"),
 
   {
-    type = "recipe", name = "duo-stars-lead-plate", categories = {"smelting"}, energy_required = 3.2, enabled = true,
+    type = "recipe", name = "duo-stars-lead-plate", categories = {"smelting"}, energy_required = 3.2, enabled = true, allow_productivity = true,
     ingredients = {{type = "item", name = "duo-stars-lead-ore", amount = 1}},
     results = {{type = "item", name = "duo-stars-lead-plate", amount = 1}},
   },
   {
-    type = "recipe", name = "duo-stars-tin-plate", categories = {"smelting"}, energy_required = 3.2, enabled = true,
+    type = "recipe", name = "duo-stars-tin-plate", categories = {"smelting"}, energy_required = 3.2, enabled = true, allow_productivity = true,
     ingredients = {{type = "item", name = "duo-stars-tin-ore", amount = 1}},
     results = {{type = "item", name = "duo-stars-tin-plate", amount = 1}},
   },
   {
-    type = "recipe", name = "duo-stars-silicon", categories = {"smelting"}, energy_required = 6.4, enabled = false,
+    type = "recipe", name = "duo-stars-silicon", categories = {"smelting"}, energy_required = 6.4, enabled = false, allow_productivity = true,
     ingredients = {{type = "item", name = "duo-stars-quartz", amount = 2}},
     results = {{type = "item", name = "duo-stars-silicon", amount = 1}},
   },
   {
-    type = "recipe", name = "duo-stars-solder", energy_required = 0.5, enabled = false,
+    type = "recipe", name = "duo-stars-solder", energy_required = 0.5, enabled = false, allow_productivity = true,
     ingredients = {
       {type = "item", name = "duo-stars-tin-plate", amount = 1},
       {type = "item", name = "duo-stars-lead-plate", amount = 1},
@@ -129,7 +129,7 @@ data:extend({
   },
   -- Pure silicon: deposited from silane (prototypes/petrochemistry).
   {
-    type = "recipe", name = "duo-stars-silicon-wafer", categories = {"chemistry"}, energy_required = 3, enabled = false,
+    type = "recipe", name = "duo-stars-silicon-wafer", categories = {"chemistry"}, energy_required = 3, enabled = false, allow_productivity = true,
     ingredients = {{type = "fluid", name = "duo-stars-silane", amount = 10}},
     results = {{type = "item", name = "duo-stars-silicon-wafer", amount = 1}},
   },

@@ -43,7 +43,7 @@ toute la planète. Quand l'aura est active, la zone de chacun s'applique aussi a
 - **Recherche à distance** : +20 % de vitesse de recherche quand vous êtes sur deux planètes différentes (gardé
   pour les départs séparés, comme Waxo & Magneta).
 - **La tourelle jumelée** (2,5× dégâts quand vous êtes deux à côté) et le **Phare du duo** (projet de Nauvis :
-  recharges des capacités ÷2 et bouclier Duo ×1,5).
+  recharges des capacités ÷2, et l'aura reste active même entre deux planètes, depuis 0.16.8).
 
 ## 3. L'aura Duo et le Lien
 

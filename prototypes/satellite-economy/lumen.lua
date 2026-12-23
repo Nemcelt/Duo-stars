@@ -139,8 +139,6 @@ economy.building{
   id = ID,
   size = 3,
   categories = {REFRACTION},
-  speed = 1,
-  energy_usage = "200kW",
   energy_source = {
     type = "burner",
     fuel_categories = {"chemical"},

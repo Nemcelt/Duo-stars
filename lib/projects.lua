@@ -57,8 +57,8 @@ projects.LIST = {
     },
   },
 
-  -- Act II bis, while the other player is on Lumen: cheaper Nauvis rockets,
-  -- more thruster fuel for the platforms.
+  -- Act II bis, while the other player is on Lumen: cheaper Nauvis rockets, a
+  -- second cargo landing pad on every planet (the game allows one).
   ["orbital-springboard"] = {
     unlock = {prerequisites = {"duo-stars-lumen-discovery", "rocket-silo"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 500, time = 60},
@@ -71,12 +71,13 @@ projects.LIST = {
     },
     bonus = {
       {type = "change-recipe-productivity", recipe = "rocket-part", change = 0.5},
-      {type = "change-recipe-productivity", recipe = "thruster-fuel", change = 0.5},
-      {type = "change-recipe-productivity", recipe = "thruster-oxidizer", change = 0.5},
+      {type = "cargo-landing-pad-count", modifier = 1},
     },
   },
 
-  -- Act IV, after the three inner satellites: faster, more productive labs.
+  -- Act IV, after the three inner satellites: more productive research, and
+  -- beacons that transmit more (the engine multiplies their efficiency, that of
+  -- the hidden beacons of the role zones and the Forge included).
   ["computing-center"] = {
     unlock = {prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey",
       "duo-stars-tier-4-components"}, packs = {RED, GREEN, BLUE, SPACE}, count = 1000, time = 60},
@@ -88,12 +89,12 @@ projects.LIST = {
       {crafts = 10, time = 60, ingredients = {{"lab", 2}, {"duo-stars-board-4", 2}, {"processing-unit", 20}}}, -- roof
     },
     bonus = {
-      {type = "laboratory-speed", modifier = 0.5},
-      {type = "laboratory-productivity", modifier = 0.1},
+      {type = "laboratory-productivity", modifier = 0.2},
+      {type = "beacon-distribution", modifier = 0.25},
     },
   },
 
-  -- Act V, after Givre: faster abilities, a stronger Duo shield.
+  -- Act V, after Givre: faster abilities, the Duo aura between two planets.
   ["duo-lighthouse"] = {
     unlock = {prerequisites = {"duo-stars-givre-survey", "duo-stars-goldanium", "duo-stars-duo-alloy", "duo-stars-link-3"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 1500, time = 60},
@@ -106,14 +107,14 @@ projects.LIST = {
     },
     bonus = {
       {type = "nothing", effect_description = {"duo-stars-effect.project-power-cooldown"}},
-      {type = "nothing", effect_description = {"duo-stars-effect.project-duo-shield"}},
+      {type = "nothing", effect_description = {"duo-stars-effect.project-duo-aura"}},
     },
   },
 }
 
--- Phare du duo (scripts/duo): ability cooldowns divided by `cooldown_divisor`,
--- Duo shield multiplied by `shield`.
-projects.LIGHTHOUSE = {cooldown_divisor = 2, shield = 1.5}
+-- Phare du duo (scripts/duo): ability cooldowns divided by `cooldown_divisor`;
+-- the aura also works between two planets (aura.between).
+projects.LIGHTHOUSE = {cooldown_divisor = 2}
 
 -- Rampart (scripts/projects.lua): walls, gates and turrets of the force heal
 -- this share of their health per second, `delay` seconds after their last
