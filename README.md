@@ -41,7 +41,7 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 
 - Tier N+1 is made from tier N, a **frame** and a **control board** of its tier, and a **trade part**: bearing (machines, drills, inserters), valve block (pumps, tanks, oil, petrochemistry), stator (poles, power), refractory (furnaces, boilers, reactors) or scope (turrets, radars, walls).
 - Each tier uses the materials of the last place you reached: bronze, PVC, titanium, the moon metals, then Cryolite.
-- Each family has its own 3D model that evolves with the tier: bronze fittings, portholes and lights, titanium plating, gold trims, then cryonite crystals.
+- Each family has its own 3D model that evolves with the tier: bronze fittings, portholes and lights, titanium plating, gold trims, then black obsidian armour and cryonite crystals.
 - Upgrade planners work, and equipment (batteries, shields, exoskeletons, lasers, roboports) has six tiers too.
 
 ![Nuclear reactors, tier 1 to 6](docs/portal/images/reactors.jpg)

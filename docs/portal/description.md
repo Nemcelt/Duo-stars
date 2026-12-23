@@ -29,7 +29,7 @@ Stand close and the **Duo aura** kicks in: speed, regeneration, a shield, and ea
 
 ![Assemblers and labs, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/tiers.jpg)
 
-Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turrets, recyclers and more: the vanilla building is tier 1, and each family has its own 3D model that evolves with the tier, from bronze fittings to cryonite crystals. Tier N+1 is made from tier N, a frame, a control board and a **trade part**. Upgrade planners work.
+Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turrets, recyclers and more: the vanilla building is tier 1, and each family has its own 3D model that evolves with the tier, from bronze fittings to black obsidian armour and cryonite crystals. Tier N+1 is made from tier N, a frame, a control board and a **trade part**. Upgrade planners work.
 
 ![Nuclear reactors, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/reactors.jpg)
 

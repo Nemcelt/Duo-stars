@@ -50,6 +50,7 @@ H = {}  # render.py helpers, filled by register()
 SQ2 = math.sqrt(2)
 DIRECTIONS = ("north", "east", "south", "west")
 QUICK = bool(os.environ.get("FAMILY_QUICK"))  # test renders: few samples
+KEEP_SHADOWS = bool(os.environ.get("DUO_KEEP_SHADOWS"))  # after a colour change: reuse the shadows already rendered
 SAMPLES = {"color": 96, "shadow": 32, "glow": 32, "anim-glow": 24, "anim-color": 48}
 MARGIN = 6
 GLOW_MARGIN = 12
@@ -62,7 +63,7 @@ TIER_PAINT = {
     3: (0.10, 0.32, 0.85),
     4: (0.14, 0.62, 0.20),
     5: (0.50, 0.16, 0.80),
-    6: (0.95, 0.68, 0.14),
+    6: (0.022, 0.024, 0.032),  # obsidian: nothing yellow, tier 1 is amber
 }
 # Glow colour of each tier's lights (tier 1-2: warm amber status lamps).
 TIER_GLOW = {
@@ -98,7 +99,7 @@ def tier_palette(tier):
     """render.py's palette plus the tier's materials:
     paint, paint_dark  the tier colour (body panels, a darker shade for recesses)
     frame              the structural metal (steel; titanium from tier 4)
-    trim               edges and straps (steel, bronze, bronze, titanium, gold, gold)
+    trim               edges and straps (steel, bronze, bronze, titanium, gold, silver)
     light              status lamps: dark in colour, lit in the glow pass
     conduit            glowing energy lines (tier colour)
     core               the tier 6 energy core / any bright glowing heart
@@ -111,7 +112,9 @@ def tier_palette(tier):
     p["paint"] = m(f"fam_paint_{tier}", paint, 0.35, 0.42, noise=0.12)
     p["paint_dark"] = m(f"fam_paint_dark_{tier}", tuple(c * 0.45 for c in paint), 0.4, 0.5, noise=0.15)
     p["frame"] = p["titanium"] if tier >= 4 else p["steel"]
-    p["trim"] = {1: p["steel"], 2: p["bronze"], 3: p["bronze"], 4: p["titanium"], 5: p["gold"], 6: p["gold"]}[tier]
+    p["trim"] = {1: p["steel"], 2: p["bronze"], 3: p["bronze"], 4: p["titanium"], 5: p["gold"], 6: p["silver"]}[tier]
+    if tier == 6:  # the gold parts of the models turn silver on obsidian
+        p["gold"] = p["silver"]
     p["light"] = m(f"fam_light_{tier}", tuple(0.25 * c for c in glow), 0.0, 0.25, glow=glow,
                    cold=tuple(0.3 * c + 0.05 for c in glow))
     p["conduit"] = m(f"fam_conduit_{tier}", tuple(0.2 * c for c in glow), 0.2, 0.3, glow=glow,
@@ -604,6 +607,8 @@ class Stage:
     def shoot(self, path, frame, render_pass, visible, holdout=(), samples=None):
         """Renders `visible` (objects) in `render_pass` ("color", "shadow" or
         "glow") into out/<path>.png, `holdout` hiding what it covers."""
+        if render_pass == "shadow" and KEEP_SHADOWS and os.path.exists(os.path.join(self.out, path + ".png")):
+            return
         self.fit()
         scene = self.scene
         (width, height), (sx, sy) = frame["frame"], frame["shift"]

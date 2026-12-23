@@ -9,7 +9,7 @@ graphics.tier_colors = {
   [3] = {r = 0.30, g = 0.60, b = 1.00, a = 1},  -- blue
   [4] = {r = 0.40, g = 0.90, b = 0.40, a = 1},  -- green
   [5] = {r = 0.75, g = 0.40, b = 1.00, a = 1},  -- purple
-  [6] = {r = 1.00, g = 0.82, b = 0.35, a = 1},  -- gold
+  [6] = {r = 0.16, g = 0.17, b = 0.21, a = 1},  -- obsidian
 }
 
 -- Shadows, lights and glows keep their own colours: tinting them looks wrong.
@@ -169,8 +169,12 @@ end
 -- Tier tint for graphics that have no paint files (the buildings of planet
 -- add-ons): the tier colour mixed with white, multiplied over the sprite.
 local SOFT_TINT = 0.45
+-- Obsidian mixed with white is only a dull grey, and some add-on buildings are
+-- dark at tier 1 already: a cold dark tint that also puts out their copper.
+local OWN_SOFT_TINT = {[6] = {r = 0.30, g = 0.42, b = 0.54, a = 1}}
 
 function graphics.soft_tint(tier)
+  if OWN_SOFT_TINT[tier] then return table.deepcopy(OWN_SOFT_TINT[tier]) end
   local color = graphics.tier_colors[tier]
   if not color then return nil end
   local function mix(c) return 1 - (1 - c) * SOFT_TINT end

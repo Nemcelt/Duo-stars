@@ -516,11 +516,11 @@ def model_lead_shielding(p):
         prism(pts, 0, 0, 0.012, (0.05, 0.02, top), p["black"], (0, 0, 0.08), bevel=0)
 
 
-# Tier colours, as in lib/graphics.lua: 2 red, 3 blue, 4 green, 5 purple, 6 gold.
-TIER_PAINT = {2: (0.85, 0.16, 0.10), 3: (0.10, 0.35, 0.90), 4: (0.15, 0.70, 0.20), 5: (0.55, 0.18, 0.85), 6: (1.0, 0.72, 0.15)}
+# Tier colours, as in lib/graphics.lua: 2 red, 3 blue, 4 green, 5 purple, 6 obsidian.
+TIER_PAINT = {2: (0.85, 0.16, 0.10), 3: (0.10, 0.35, 0.90), 4: (0.15, 0.70, 0.20), 5: (0.55, 0.18, 0.85), 6: (0.022, 0.024, 0.032)}
 # Frame beams and gears per tier.
 FRAME_METALS = {2: ("steel", "bronze"), 3: ("steel", "bronze"), 4: ("titacier", "titanium"),
-                5: ("argenfer", "goldanium"), 6: ("titacier", "goldanium")}
+                5: ("argenfer", "goldanium"), 6: ("titacier", "silver")}
 
 
 def model_frame(p, tier):
@@ -1023,14 +1023,12 @@ for _tier in range(2, 7):
 # flow: cyan chevrons pointing in when loading, amber pointing out when unloading.
 LOADER_PAINT = {1: (0.95, 0.66, 0.06), **TIER_PAINT}
 LOADER_METALS = {1: ("steel", "steel"), 2: ("steel", "bronze"), 3: ("steel", "bronze"),
-                 4: ("titacier", "titanium"), 5: ("argenfer", "goldanium"), 6: ("titacier", "goldanium")}
+                 4: ("titacier", "titanium"), 5: ("argenfer", "goldanium"), 6: ("titacier", "silver")}
 
 
 def model_loader(tier, mode="in"):
     def build_model(p):
-        # tier 6 is polished gold, so it does not look like the yellow tier 1
-        paint = (material("loader_gold", (1.0, 0.70, 0.22), 1.0, 0.2) if tier == 6
-                 else material(f"loader_paint{tier}", LOADER_PAINT[tier], 0.35, 0.4))
+        paint = material(f"loader_paint{tier}", LOADER_PAINT[tier], 0.35, 0.4)
         body, trim = (p[m] for m in LOADER_METALS[tier])
         lamp_color = (0.2, 0.95, 1.0) if mode == "in" else (1.0, 0.55, 0.08)
         lamp = material(f"lamp_{mode}", lamp_color, 0.0, 0.3, glow=lamp_color, cold=tuple(c * 0.35 for c in lamp_color))

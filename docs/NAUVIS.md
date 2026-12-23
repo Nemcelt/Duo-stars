@@ -66,7 +66,7 @@ Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis : le Remp
    | 3 | Verre et silicium | Hublots, voyants bleus |
    | 4 | Titane | Plaques de titane brossé sur les angles |
    | 5 | Or et argent | Liserés dorés, lueur chaude |
-   | 6 | Cryonite | Cristaux bleus lumineux (calque de lueur) |
+   | 6 | Cryonite | Peinture obsidienne, liserés argent, cristaux bleus lumineux (calque de lueur) |
 
    Les fichiers se font avec `tools/make-graphics.py --only tiers`, comme la peinture. Les familles des extensions les reçoivent aussi (en plus de leur teinte douce).
 

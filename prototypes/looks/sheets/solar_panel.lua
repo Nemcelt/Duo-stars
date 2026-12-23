@@ -128,7 +128,7 @@ return {
         height = 228,
         line_length = 1,
         passes = {"shadow"},
-        shift = {0.765625, 0.125},
+        shift = {0.765625, 0.109375},
         width = 308,
       },
     },

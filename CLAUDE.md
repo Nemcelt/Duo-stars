@@ -28,13 +28,14 @@ Read [docs/ADDONS.md](docs/ADDONS.md) before touching progression, recipes share
 
 - Waxo & Magneta (mod `wax-o`, planets `wax-o` and `magneta`): `..\wax-o` (its own git repository).
 
-## State (2026-12-22)
+## State (2026-12-23)
 
-- Published on the mod portal: duo-stars 0.16.6, duo-stars-buildings 1.4.0, duo-stars-vehicles 1.0.1, the characters pack 1.0.0, wax-o 0.6.6 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
+- Published on the mod portal: duo-stars 0.16.7, duo-stars-buildings 1.5.0, duo-stars-vehicles 1.0.1, the characters pack 1.0.0, wax-o 0.6.6 (`tools/publish.py`). A published zip must never be rebuilt with other content under the same version.
 - Not checked in game yet (0.14.6 / 0.5.3): the adjustable inserter panel, Logicire curves and underground, steady Relay power, rush farming, the Waxo and Magneta crafting tabs, the lowered crates.
 - Walls redesign released in 0.14.7: precast concrete barrier for the 6 stone wall tiers, new gate model (family `gate`, prototypes/looks/gate.lua), duo-stars-buildings 1.1.0. Gate on rails not checked in game.
 - 0.14.8: splitters show their direction with a white chevron over each belt (tools/models/families/splitter.py); auto-turning splitters to the belt was removed for good (the API cannot turn the cursor preview).
 - 0.15.0 (published 2026-12-21; the portal API listed it only after a delay, the web page at once): Lower recycler, roboport, cooling tower and steam cracker; chests are 3D families, logistic chests (1x1 and merged) painted in their colour; one crafting-menu row per tier line (`prototypes/tiers/generator.lua`, `prototypes/menu-rows.lua`); merged chests up to 6x6 with a merge tool (`scripts/merge-chests.lua`); module icons are glass vials (one per level). None of it checked in game yet.
 - 0.15.1 (2026-12-22, not checked in game): every building re-rendered inside its selection box, check-footprint at zero; recap tmp/RECAP-footprint.md.
 - 0.16.0 (2026-12-22; buildings looked at in game by the owner, the curved rail joints not yet): most buildings redesigned after the base game's silhouettes, turret shots leave the new muzzles; curved rails join without gaps (trains/rails.py); portal pictures recomposed with tools/portal-scenes.py; recap tmp/RECAP-redesign.md.
+- Tier 6 recoloured from gold to obsidian with silver trims (2026-12-23, owner's choice: gold read as tier 1; released in 0.16.7 with duo-stars-buildings 1.5.0, checked in game by the owner): colours in lib/graphics.lua, tools/make-graphics.py, tools/models/render.py, families/kit.py and transport_belt.py. Add-on buildings take a cold dark tint (`OWN_SOFT_TINT`). After a colour change, `DUO_KEEP_SHADOWS=1` skips the shadow renders. `make.py` on one tier of a family without `tools/models/build/families/<key>/sheets.json` drops the other tiers from its Lua sheet: check the diff.
 - Not done yet: the dedicated server on the VPS (`server/`, needs the owner's go-ahead).

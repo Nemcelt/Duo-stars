@@ -788,7 +788,7 @@ def make_satellite_graphics():
 
 # Same colours as graphics.tier_colors in lib/graphics.lua.
 TIER_COLORS = {2: (1.00, 0.32, 0.25), 3: (0.30, 0.60, 1.00), 4: (0.40, 0.90, 0.40),
-               5: (0.75, 0.40, 1.00), 6: (1.00, 0.82, 0.35)}
+               5: (0.75, 0.40, 1.00), 6: (0.16, 0.17, 0.21)}
 PAINT_SATURATION = (0.15, 0.35)  # below: bare metal; above: paint
 PAINT_BOOST = 1.15  # paint shades are a bit brighter than the original
 DUMP = os.path.join(REPO, ".test", "data-raw-dump-normal.json")
