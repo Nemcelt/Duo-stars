@@ -41,7 +41,9 @@ end
 
 for name, recipe in pairs(data.raw.recipe) do
   local is_recycling = string.find(name, "%-recycling$") and name ~= "scrap-recycling"
-  if not is_recycling and not recipe.parameter and recipe.ingredients then
+  -- Filling a barrel only moves the fluid: scaled, it would lose part of it.
+  local is_filling = recipe.subgroup == "fill-barrel"
+  if not is_recycling and not is_filling and not recipe.parameter and recipe.ingredients then
     local uses_raw = false
     for _, ingredient in pairs(recipe.ingredients) do
       if raw[ingredient.name] then uses_raw = true break end

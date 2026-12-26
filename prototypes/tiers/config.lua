@@ -134,9 +134,15 @@ config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclea
   "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "artillery"}
 
 -- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
--- the lines below also mine these resource categories.
+-- the lines below also mine these resource categories, once the Deep mining
+-- research is done (prototypes/deep-mining.lua, scripts/deep-mining.lua): with
+-- the yellow science, at the end of Nauvis. Read in the control stage too:
+-- plain data only.
 config.deep_mining = {
   min_tier = 3,
+  technology = "duo-stars-deep-mining",
+  research = {count = 500, time = 30, packs = {"automation-science-pack", "logistic-science-pack",
+    "chemical-science-pack", "utility-science-pack"}},
   lines = {
     ["electric-mining-drill"] = "duo-stars-deep",
     pumpjack = "duo-stars-deep-fluid",
@@ -317,6 +323,11 @@ config.quality_drain = {uncommon = 0.75, rare = 0.55, epic = 0.35, legendary = 0
 -- Fluid held by a storage tank, by tier: 25,000 more each time (owner's
 -- choice, 2026-12-26; doubling at each tier was refused).
 config.storage_tank = {25000, 50000, 75000, 100000, 125000, 150000}
+
+-- Fluid in a barrel, for every fluid (prototypes/barrels.lua; base game: 50).
+-- A full barrel still weighs 10 kg: 50,000 of fluid per rocket (owner's choice,
+-- 2026-12-26; 100 kg was refused).
+config.barrel_fluid = 500
 
 -- Electric poles, by tier. wire: reach in tiles (64 is the most the game
 -- allows); area: side of the powered square. The wire of a pole always spans

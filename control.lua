@@ -10,6 +10,7 @@ local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
 local projects = require("scripts.projects")
 local defense = require("scripts.defense")
+local deep_mining = require("scripts.deep-mining")
 local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
 local maglev = require("scripts.maglev")
@@ -41,6 +42,7 @@ events.register({
   missions,
   projects,
   defense,
+  deep_mining,
   train_cargo,
   train_speed,
   maglev,

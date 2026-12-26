@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.18.4
+Date: 2026-12-26
+  Changes:
+    - Deep deposits now need a new research, Deep mining (yellow science). Outposts already mining one keep running.
+    - Barrels hold 500 of a fluid instead of 50.
+  Bugfixes:
+    - Hard and Extreme: filling barrels with crude oil, natural gas, brine or sulfuric acid no longer loses part of the fluid.
+---------------------------------------------------------------------------------------------------
 Version: 0.18.3
 Date: 2026-12-26
   Bugfixes:

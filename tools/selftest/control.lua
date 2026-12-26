@@ -497,6 +497,24 @@ script.on_init(function()
       table.insert(barrels_missing, fluid)
     end
   end
+  -- A barrel gives back exactly what it took, at every difficulty.
+  local barrel_wrong, barrel_count = {}, 0
+  for fluid in pairs(prototypes.fluid) do
+    local fill, empty = prototypes.recipe[fluid .. "-barrel"], prototypes.recipe["empty-" .. fluid .. "-barrel"]
+    if fill and empty then
+      barrel_count = barrel_count + 1
+      local function amounts(list)
+        local found = {}
+        for _, entry in pairs(list) do found[entry.type] = entry.amount end
+        return found.fluid == 500 and found.item == 1
+      end
+      if not (amounts(fill.ingredients) and amounts(empty.products) and fill.products[1].amount == 1) then
+        table.insert(barrel_wrong, fluid)
+      end
+    end
+  end
+  report(barrel_count > 0 and #barrel_wrong == 0, "barrels take and give back 500 (" .. barrel_count .. " fluids"
+    .. (#barrel_wrong > 0 and "; wrong: " .. table.concat(barrel_wrong, ", ") or "") .. ")")
   report(#barrels_missing == 0, "fluid barrels exist and are unlocked"
     .. (#barrels_missing > 0 and (": none for " .. table.concat(barrels_missing, ", ")) or ""))
 
@@ -1311,7 +1329,31 @@ script.on_nth_tick(300, function()
       table.insert(ore, nauvis.create_entity{name = "duo-stars-deep-iron-ore", position = p, amount = 100000})
     end
   end
-  local drill = nauvis.create_entity{name = "duo-stars-electric-mining-drill-3", position = {outpost_at.x + 0.5, outpost_at.y + 0.5}, force = force}
+  local drill = nauvis.create_entity{name = "duo-stars-electric-mining-drill-3", position = {outpost_at.x + 0.5, outpost_at.y + 0.5}, force = force,
+    raise_built = true}
+  -- Deep mining: the drill stays stopped until the research is done.
+  local deep_tech = force.technologies["duo-stars-deep-mining"]
+  local packs = {}
+  for _, ingredient in pairs(deep_tech.research_unit_ingredients) do packs[ingredient.name] = true end
+  report(packs["utility-science-pack"] and not packs["space-science-pack"] and not packs["production-science-pack"]
+    and deep_tech.prerequisites["duo-stars-tier-3-electric-mining-drill"] ~= nil,
+    "Deep mining costs the yellow science and needs the tier 3 drill")
+  local was_researched = deep_tech.researched
+  deep_tech.researched = false
+  local before = drill and drill.disabled_by_script and drill.custom_status ~= nil
+  deep_tech.researched = true
+  local after = drill and not drill.disabled_by_script and drill.custom_status == nil
+  deep_tech.researched = false
+  local again = drill and drill.disabled_by_script
+  report(before and after and again, "a drill on a deep deposit waits for Deep mining (stopped " .. tostring(before)
+    .. ", running once researched " .. tostring(after) .. ", stopped again " .. tostring(again) .. ")")
+  local shallow_at = {x = outpost_at.x + 0.5, y = outpost_at.y + 10.5}
+  local shallow_ore = nauvis.create_entity{name = "iron-ore", position = shallow_at, amount = 1000}
+  local shallow = nauvis.create_entity{name = "duo-stars-electric-mining-drill-3", position = shallow_at, force = force, raise_built = true}
+  report(shallow ~= nil and not shallow.disabled_by_script, "a tier 3 drill on a normal deposit works without Deep mining")
+  if shallow then shallow.destroy() end
+  if shallow_ore and shallow_ore.valid then shallow_ore.destroy() end
+  deep_tech.researched = was_researched
   local raid_nest_spot = nauvis.find_non_colliding_position("spitter-spawner", {outpost_at.x + 150, outpost_at.y}, 60, 2)
   local raid_nest = raid_nest_spot and nauvis.create_entity{name = "spitter-spawner", position = raid_nest_spot, force = "enemy"}
   local titan_names = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}

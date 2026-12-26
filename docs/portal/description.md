@@ -39,7 +39,7 @@ Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turr
 
 ![The petrochemistry buildings](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/petrochemistry.jpg)
 
-- **Nauvis**: lead, tin, quartz, natural gas, brine and the air itself. **Deep deposits**, about nine times richer, for high-tier drills.
+- **Nauvis**: lead, tin, quartz, natural gas, brine and the air itself. **Deep deposits**, about nine times richer, for high-tier drills after the Deep mining research.
 - **Alloy furnace**: bronze, silicon, Titasteel, Silferon, Goldanium, Cryolite and the Duo alloy.
 - **Petrochemistry**: gas processing, steam cracking, chlor-alkali, air separation, arc furnace. Seven new animated buildings.
 

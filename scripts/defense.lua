@@ -18,6 +18,7 @@
 -- storage.defense: next_wave, next_raid (ticks), rng, last = {kind, units, target}
 
 local aggression = require("lib.aggression")
+local deep_mining = require("scripts.deep-mining")
 
 local defense = {}
 
@@ -41,7 +42,6 @@ local RAID = {
   first_minutes = 60,
 }
 local TITANS = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}
-local DEEP = "^duo%-stars%-deep%-"
 
 local function root()
   storage.defense = storage.defense or {}
@@ -189,19 +189,6 @@ end
 
 ---------------------------------------------------------------- titan raids
 
--- A drill sees its resource only once it works: look under it instead.
-local function on_deep_deposit(s, drill)
-  local target = drill.mining_target
-  if target and target.valid then return string.find(target.name, DEEP) ~= nil end
-  local radius = drill.prototype.mining_drill_radius or 1
-  local p = drill.position
-  for _, resource in pairs(s.find_entities_filtered{type = "resource",
-    area = {{p.x - radius, p.y - radius}, {p.x + radius, p.y + radius}}}) do
-    if string.find(resource.name, DEEP) then return true end
-  end
-  return false
-end
-
 -- Isolated outposts on `s`: train stops, and drills or pumpjacks on deep
 -- deposits, at least RAID.isolation tiles from the base.
 local function outposts(s)
@@ -213,7 +200,7 @@ local function outposts(s)
       if entity.type == "train-stop" then
         table.insert(list, entity)
       else
-        if on_deep_deposit(s, entity) then table.insert(list, entity) end
+        if deep_mining.on_deposit(entity) then table.insert(list, entity) end
       end
     end
   end

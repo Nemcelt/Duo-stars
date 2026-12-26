@@ -52,7 +52,7 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 
 ![The petrochemistry buildings](docs/portal/images/petrochemistry.jpg)
 
-- **Nauvis**: lead, tin, quartz, natural gas, brine, and the air itself. **Deep deposits**, about nine times richer, at least 450 tiles from the start, for tier 3+ drills and pumpjacks only.
+- **Nauvis**: lead, tin, quartz, natural gas, brine, and the air itself. **Deep deposits**, about nine times richer, at least 450 tiles from the start, for tier 3+ drills and pumpjacks, once Deep mining is researched (yellow science).
 - **Alloy furnace**: bronze (copper + tin), silicon (quartz + coal), Titasteel, Silferon, Goldanium, Cryolite and the Duo alloy.
 - **Petrochemistry** on Nauvis: gas processing, steam cracking, chlor-alkali, air separation, electric arc furnace. PVC, ethylene, silane, nitric acid, oxygen steel... From tier 4, hot recipes need glycol, cooled again in a cooling tower. Seven new buildings, each with its own animated 3D model.
 
