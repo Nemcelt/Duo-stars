@@ -82,7 +82,7 @@ Duo Stars is the core of a family of planet mods that slot into the journey. Fir
 
 ## Quality of life
 
-**[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)** is an optional add-on with six comfort features, each with its own checkbox: walk between buildings, merged chests, adjustable inserters, repair turrets, inventory repair and depleted drills.
+**[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)** is an optional add-on with five comfort features, each with its own checkbox: walk between buildings, merged chests, adjustable inserters, repair turrets and inventory repair.
 
 ## Compatibility
 

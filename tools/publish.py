@@ -66,10 +66,10 @@ def mods():
             "zip": QOL / "dist" / f"duo-stars-qol_{qol_version}.zip",
             "description": (QOL / "docs" / "portal" / "description.md").read_text(encoding="utf-8"),
             "category": "tweaks",
-            "tags": ["storage", "logistics", "mining"],
+            "tags": ["storage", "logistics"],
             "source_url": QOL_GITHUB,
             "homepage": QOL_GITHUB,
-            "images": (QOL / "docs" / "portal" / "images", ["walk", "chests", "inserters", "repair", "drills"]),
+            "images": (QOL / "docs" / "portal" / "images", ["walk", "chests", "inserters", "repair"]),
         },
         {
             "name": "duo-stars",
