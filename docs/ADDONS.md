@@ -142,6 +142,10 @@ Pour chaque planète déclarée, Duo Stars crée une propriété de surface cach
 
 Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellite`, numérotée de 1 à 5).
 
+## Images de Duo Stars
+
+Une extension trouve une image de Duo Stars avec `DuoStars.graphics.path("entity/...")` : le chemin mène au bon pack d'images, ou au dépôt en développement (depuis la 0.18.0).
+
 ## Ordre de chargement
 
 1. `data.lua` de Duo Stars : crée la table globale `DuoStars` et `register_world`.

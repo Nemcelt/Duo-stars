@@ -45,7 +45,7 @@ Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turr
 
 ![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
 
-Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, iron, bronze and titanium pipes, adjustable inserters (pickup and drop tiles on a 7x7 grid, drop point in the tile, opened by research), and a merge tool that turns chests into long chests, warehouses and depots up to 6x6. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron, bronze and titanium pipes. Merged chests, adjustable inserters and walking between buildings are in a separate, optional mod: Duo Stars - Quality of Life. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
 
 ## A moon near each planet
 

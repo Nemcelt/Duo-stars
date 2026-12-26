@@ -5,6 +5,8 @@
 
 -- Planet add-ons declare themselves through DuoStars.register_world (docs/ADDONS.md).
 require("lib.worlds")
+-- Add-ons find Duo Stars' images through DuoStars.graphics.path.
+DuoStars.graphics = require("lib.graphics")
 
 require("prototypes.nauvis-resources")
 require("prototypes.materials")
@@ -16,7 +18,6 @@ require("prototypes.satellite-materials")
 require("prototypes.pipes")
 require("prototypes.logistics")
 require("prototypes.turrets")
-require("prototypes.inserters")
 require("prototypes.petrochemistry.init")
 require("prototypes.trade-parts")
 require("prototypes.tiers.generator").generate(require("prototypes.tiers.lines"))

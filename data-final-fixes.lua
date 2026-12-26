@@ -19,8 +19,6 @@ require("prototypes.boss-collision")
 require("prototypes.costs")
 -- Pipe covers of every fluid building take the remodelled pipe (prototypes/looks/pipe.lua).
 require("prototypes.looks.pipe").replace_covers()
--- Merged chests and the merge tool (prototypes/merge-chests.lua), once the chests have their look.
-require("prototypes.merge-chests")
 -- Walls show their health and resistances, and what each tier adds.
 require("prototypes.wall-tooltips")
 -- Crafting-menu rows of the modules (prototypes/menu-rows.lua).

@@ -16,8 +16,6 @@ local train_speed = require("scripts.train-speed")
 local maglev = require("scripts.maglev")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
-local adjustable_inserter = require("scripts.adjustable-inserter")
-local merge_chests = require("scripts.merge-chests")
 
 local welcome = {
   events = {
@@ -36,7 +34,6 @@ events.register({
   require("scripts.satellites"),
   repair_turret,
   require("scripts.twin-turret"),
-  adjustable_inserter,
   bonuses,
   zones,
   require("scripts.duo.hud"),
@@ -49,20 +46,10 @@ events.register({
   train_cargo,
   train_speed,
   maglev,
-  merge_chests,
 })
 
 -- For other mods and for tools/selftest.
 remote.add_interface("duo-stars", {
-  --- Merged chests (scripts/merge-chests.lua): merges the chests among
-  --- `entities` as the merge tool does (returns how many merged chests were
-  --- made); splits a merged chest (returns its chests).
-  merge_chests = function(entities) return merge_chests.merge(entities) end,
-  split_chest = function(entity) return merge_chests.split(entity) end,
-  --- Adjustable inserters (scripts/adjustable-inserter.lua): the tiles of an
-  --- inserter, and setting one as the panel does (returns ok, reason, research).
-  inserter_read = function(entity) return adjustable_inserter.read(entity) end,
-  inserter_set = function(entity, kind, a, b) return adjustable_inserter.set(entity, kind, a, b) end,
   --- Plays the role ability effect `name` on a player (by index) or a character
   --- (see scripts/duo/abilities.lua). Returns true if it was drawn.
   play_ability = function(target, name, opts)

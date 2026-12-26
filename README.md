@@ -59,8 +59,8 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 ![Wagons take the colour of their cargo](docs/portal/images/trains.jpg)
 
 - Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
-- Iron, bronze and titanium pipes; adjustable inserters (pick the pickup and drop tiles on a 7x7 grid and the drop point in its tile, opened step by step by research); stacks of 2000 (setting).
-- **Merge chests** (shortcut bar): select chests of one kind to turn each rectangle, up to 6x6, into one long chest, warehouse or depot with all their slots; shift-select to split them again.
+- Iron, bronze and titanium pipes; stacks of 2000 (setting).
+- Optional comfort features (merged chests, adjustable inserters, walking between buildings) are in a separate mod, Duo Stars - Quality of Life.
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
 - **Maglev**: a train three times faster than the others (1,166 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 

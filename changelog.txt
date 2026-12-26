@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.18.0
+Date: 2026-12-26
+  Changes:
+    - Merged chests and adjustable inserters are now in a separate, optional mod: Duo Stars - Quality of Life.
+    - To keep them in your save, install that mod before you load it. Without it, merged chests disappear with their content and inserters go back to their normal tiles.
+    - The long-handed inserter is back.
+---------------------------------------------------------------------------------------------------
 Version: 0.17.2
 Date: 2026-12-26
   Changes:
