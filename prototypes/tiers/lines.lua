@@ -99,11 +99,6 @@ local fast_drill = fast("electric-mining-drill", "mining_speed")
 local fast_recycler = fast("recycler", "crafting_speed")
 local fast_furnace = fast("electric-furnace", "crafting_speed")
 
--- Capacity of wagons and tanks: +25 % per tier (x2.25 at tier 6).
-local function capacity(tier)
-  return 1 + 0.25 * (tier - 1)
-end
-
 -- Artillery cannon of a tier, shared by the turret and the wagon: +6 % range,
 -- +10 % fire rate and +15 % damage per tier.
 local function artillery_gun(base_gun, tier)
@@ -557,7 +552,7 @@ local lines = {
     id = "storage-tank", group = "fluid-handling", trade = "fluids", size = "medium", type = "storage-tank",
     chain = {"storage-tank"},
     stats = function(proto, base, tier)
-      proto.fluid_box.volume = base.fluid_box.volume * capacity(tier)
+      proto.fluid_box.volume = config.storage_tank[tier]
       scale_health(proto, base, tier)
     end,
   },

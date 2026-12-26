@@ -608,6 +608,17 @@ script.on_init(function()
   end
   report(ranges_ok, "underground belt ranges are 50 to 75 (" .. table.concat(ranges, ", ") .. ")")
 
+  -- Storage tanks: 25,000 more fluid at each tier.
+  local volumes = {}
+  local volumes_ok = true
+  for tier = 1, 6 do
+    local tank = prototypes.entity[tier == 1 and "storage-tank" or "duo-stars-storage-tank-" .. tier]
+    local volume = tank.get_fluid_capacity()
+    table.insert(volumes, tostring(volume))
+    if volume ~= 25000 * tier then volumes_ok = false end
+  end
+  report(volumes_ok, "storage tanks hold 25000 to 150000 (" .. table.concat(volumes, ", ") .. ")")
+
   -- Rocket part cost levels add up to +100 % productivity, i.e. half price.
   local rocket_bonus = 0
   for level = 1, 5 do
