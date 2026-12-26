@@ -4,6 +4,8 @@
 
 > **Early development.** Duo Stars is played and tested by its authors, but it has not been through a full playthrough yet. Expect balance changes and the odd bug, and keep backups of your saves. Bug reports are very welcome in the Discussion tab.
 
+> **Updating a save from 0.17.2 or earlier?** Merged chests, adjustable inserters and repair turrets are now in a separate, optional mod: **[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)**. **Install it before you load your save**, or merged chests disappear with their content, repair turrets disappear, and inserters go back to their normal tiles.
+
 Requires **Space Age**. The 3D graphics come in three companion mods, *Duo Stars - Buildings*, *Vehicles* and *Characters*, downloaded automatically. Made for two players; it also works solo, but the Duo features are made for a pair.
 
 ---
@@ -45,7 +47,7 @@ Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turr
 
 ![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
 
-Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron, bronze and titanium pipes. Merged chests, adjustable inserters, repair turrets and walking between buildings are in a separate, optional mod: Duo Stars - Quality of Life. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron, bronze and titanium pipes. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
 
 ## A moon near each planet
 
@@ -77,6 +79,10 @@ Five huge buildings on Nauvis, built step by step, each giving both players a la
 ## Planet add-ons
 
 Duo Stars is the core of a family of planet mods that slot into the journey. First one: **[Waxo & Magneta](https://mods.factorio.com/mod/wax-o)**, two twin starting planets, one for each player.
+
+## Quality of life
+
+**[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)** is an optional add-on with six comfort features, each with its own checkbox: walk between buildings, merged chests, adjustable inserters, repair turrets, inventory repair and depleted drills.
 
 ## Compatibility
 

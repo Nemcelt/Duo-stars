@@ -13,8 +13,11 @@ Usage:
   python tools/publish.py --dry-run          # what would be done, no key needed
   python tools/publish.py [--only duo-stars wax-o] [--images]
 
-Order: the three graphics packs, then duo-stars, then wax-o (their dependencies
-come first). Run tools/package.ps1 in both repositories before.
+Order: the three graphics packs, then duo-stars-qol, duo-stars and wax-o. The
+quality of life mod goes before duo-stars, which it requires, so that nobody
+gets Duo Stars 0.18 (without merged chests nor repair turrets) while the mod
+that keeps them is not there yet. Run tools/package.ps1 in the three
+repositories before.
 """
 import argparse
 import hashlib
@@ -27,9 +30,11 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 WAXO = ROOT.parent / "wax-o"
+QOL = ROOT.parent / "duo-stars-qol"
 API = "https://mods.factorio.com/api"
 DUO_GITHUB = "https://github.com/Nemcelt/Duo-stars"
 WAXO_GITHUB = "https://github.com/Nemcelt/wax-o"
+QOL_GITHUB = "https://github.com/Nemcelt/duo-stars-qol"
 
 
 def pack(name):
@@ -51,10 +56,21 @@ def pack(name):
 def mods():
     duo_version = json.loads((ROOT / "info.json").read_text(encoding="utf-8"))["version"]
     waxo_version = json.loads((WAXO / "info.json").read_text(encoding="utf-8"))["version"]
+    qol_version = json.loads((QOL / "info.json").read_text(encoding="utf-8"))["version"]
     return [
         pack("duo-stars-buildings"),
         pack("duo-stars-vehicles"),
         pack("duo-stars-characters"),
+        {
+            "name": "duo-stars-qol",
+            "zip": QOL / "dist" / f"duo-stars-qol_{qol_version}.zip",
+            "description": (QOL / "docs" / "portal" / "description.md").read_text(encoding="utf-8"),
+            "category": "tweaks",
+            "tags": ["storage", "logistics", "mining"],
+            "source_url": QOL_GITHUB,
+            "homepage": QOL_GITHUB,
+            "images": (QOL / "docs" / "portal" / "images", ["walk", "chests", "inserters", "repair", "drills"]),
+        },
         {
             "name": "duo-stars",
             "zip": ROOT / "dist" / f"duo-stars_{duo_version}.zip",

@@ -4,6 +4,8 @@
 
 > **Early development.** Duo Stars is played and tested by its authors, but it has not been through a full playthrough yet. Expect balance changes and the odd bug, and keep backups of your saves.
 
+> **Updating a save from 0.17.2 or earlier?** Merged chests, adjustable inserters and repair turrets are now in a separate, optional mod: **[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)**. **Install it before you load your save**, or merged chests disappear with their content, repair turrets disappear, and inserters go back to their normal tiles.
+
 ## Install
 
 Install Duo Stars from the **official Factorio mod portal**, not from this repository:
@@ -60,7 +62,7 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 
 - Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
 - Iron, bronze and titanium pipes; stacks of 2000 (setting).
-- Optional comfort features (merged chests, adjustable inserters, repair turrets, walking between buildings) are in a separate mod, Duo Stars - Quality of Life.
+- Optional comfort features (merged chests, adjustable inserters, repair turrets, walking between buildings) are in a separate mod, [Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol).
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
 - **Maglev**: a train three times faster than the others (1,166 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 
