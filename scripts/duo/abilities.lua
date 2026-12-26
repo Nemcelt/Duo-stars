@@ -85,6 +85,24 @@ function abilities.play(target, name, opts)
   return handle
 end
 
+--- Keeps the ground part of the effect `name` still on its frame `frame`
+--- (from 0) for `seconds`. Same target and handle as abilities.play.
+function abilities.hold(target, name, frame, seconds)
+  local info = list()[name]
+  if not (info and info.under) then return nil end
+  local anchor, surface = resolve(target)
+  if not anchor then return nil end
+  return {rendering.draw_animation{
+    animation = info.under,
+    target = anchor,
+    surface = surface,
+    render_layer = "lower-object-above-shadow",
+    animation_speed = 0,
+    animation_offset = frame,
+    time_to_live = math.ceil(seconds * 60),
+  }}
+end
+
 --- Stops an effect started by abilities.play.
 function abilities.stop(handle)
   for _, object in pairs(handle or {}) do

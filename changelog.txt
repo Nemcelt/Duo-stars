@@ -4,7 +4,7 @@ Date: 2026-12-26
   Bugfixes:
     - Valkyrie: Forge and Foreman now also speed up assembling machines 1, stone furnaces and steel furnaces.
   Changes:
-    - Valkyrie: clearer description of the Forge.
+    - Valkyrie: clearer description of the Forge, and its green ring stays on the ground for the whole 30 seconds.
 ---------------------------------------------------------------------------------------------------
 Version: 0.18.1
 Date: 2026-12-26

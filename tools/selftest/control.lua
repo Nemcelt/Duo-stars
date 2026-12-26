@@ -195,6 +195,16 @@ local function duo_checks(test)
   report(duo("duo_cast", "test-a", "forge") and not duo("duo_cast", "test-a", "forge")
     and surface.count_entities_filtered{name = "duo-stars-forge-beacon", position = test.duo_near.position, radius = 1} == 1,
     "Forge boosts the machine nearby, then waits for its cooldown")
+  -- Its ring stays on the spot of the cast for the whole bonus, not on the player.
+  local cast_at, rings = a.position, 0
+  for _, object in pairs(rendering.get_all_objects("duo-stars")) do
+    if object.type == "animation" and string.find(object.animation, "forge%-under") and object.time_to_live > 1700 then
+      local target = object.target
+      if not target.entity and target.position and math.abs(target.position.x - cast_at.x) < 0.01
+        and math.abs(target.position.y - cast_at.y) < 0.01 then rings = rings + 1 end
+    end
+  end
+  report(rings == 1, "the Forge ring stays on the ground where it was cast (" .. rings .. ")")
   report(not duo("duo_cast", "test-b", "forge"), "the pilot cannot use the Forge")
   report(duo("duo_cast", "test-b", "atelier"), "Express workshop is cast")
   local workshop = duo("duo_actor", "test-b")

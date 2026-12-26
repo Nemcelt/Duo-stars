@@ -56,12 +56,19 @@ end
 
 local CAST = {}
 
+-- The frame of the Forge effect where its ring has settled, at full light.
+local FORGE_RING_FRAME = 14
+
 function CAST.forge(actor)
   local spec = POWERS.forge
   local count = zones.forge(actor.character, spec.radius, spec.duration)
   if count == 0 then return false, {"duo-stars.power-forge-none", tostring(spec.radius)} end
   state.player(actor.key).forge_until = game.tick + spec.duration * 60
-  abilities.play(actor.character, "valkyrie-forge")
+  -- The machines are chosen once, here: the ring stays on this spot, as long as their bonus.
+  local character = actor.character
+  local spot = {surface = character.surface, position = character.position}
+  abilities.play(spot, "valkyrie-forge")
+  abilities.hold(spot, "valkyrie-forge", FORGE_RING_FRAME, spec.duration)
   return true
 end
 
