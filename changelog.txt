@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.17.2
+Date: 2026-12-26
+  Changes:
+    - Belts, tiers 3 to 6: bright arrows show which way they go, also before you place them.
+    - Storage tanks hold 25,000 more at each tier, up to 150,000.
+---------------------------------------------------------------------------------------------------
 Version: 0.17.1
 Date: 2026-12-23
   Changes:
