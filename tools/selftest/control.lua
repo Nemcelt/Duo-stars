@@ -111,6 +111,17 @@ local function duo_checks(test)
     return entity
   end
   test.duo_near = machine("assembling-machine-2", 4, 4)
+  -- The first machines of a game: they ignore beacons in the base game
+  -- (prototypes/boost-receivers.lua).
+  test.duo_early = {
+    machine("assembling-machine-1", 4, -4), machine("stone-furnace", 0, -5), machine("steel-furnace", -4, -4),
+  }
+  -- A player's speed beacon must still not reach them; it does reach the assembling machine 2.
+  test.duo_plain = {machine("assembling-machine-1", 88, 0), machine("stone-furnace", 88, 4)}
+  test.duo_beaconed = machine("assembling-machine-2", 96, 0)
+  machine("electric-energy-interface", 92, -3)
+  machine("substation", 92, 5)
+  machine("beacon", 92, 1).get_module_inventory().insert{name = "speed-module"}
   test.duo_lab = machine("lab", -4, 4)
   test.duo_through = machine("assembling-machine-2", 38, 4)
   test.duo_far = machine("assembling-machine-2", 80, 4)
@@ -216,6 +227,15 @@ local function duo_runtime(test)
   report(near and near.valid and near.speed_bonus >= 1.24 and far and far.valid and far.speed_bonus < 0.01,
     string.format("zone and Forge speed the machine up (speed bonus %.2f near, %.2f far)",
       near and near.valid and near.speed_bonus or -1, far and far.valid and far.speed_bonus or -1))
+  for _, machine in pairs(test.duo_early) do
+    report(machine.valid and machine.speed_bonus >= 1.24,
+      string.format("zone and Forge speed the %s up (speed bonus %.2f)", machine.name, machine.speed_bonus))
+  end
+  local plain = 0
+  for _, machine in pairs(test.duo_plain) do plain = math.max(plain, machine.speed_bonus) end
+  report(plain < 0.01 and test.duo_beaconed.speed_bonus > 0.01,
+    string.format("a player's speed beacon still leaves the first machines alone (speed bonus %.2f, assembling machine 2 %.2f)",
+      plain, test.duo_beaconed.speed_bonus))
   local running = remote.call("duo-stars", "duo_actor", "test-b").running
   report(running < 1, string.format("the sprint ends by itself (running modifier %+.2f)", running))
   local drill = test.duo_drill
