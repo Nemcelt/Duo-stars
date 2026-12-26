@@ -1,14 +1,10 @@
--- New turrets: plasma turret (long range, area damage) and repair turret
--- (repairs nearby buildings with repair packs, see scripts/repair-turret.lua).
+-- New turret: plasma turret (long range, area damage).
 -- Only tier 1 is defined here; the tier generator makes tiers 2 to 6.
 
 local graphics = require("lib.graphics")
 
--- Graphics: the plasma turret is a 3D model (tools/models/make.py), the repair
--- turret a lattice tower from tools/make-graphics.py. The projectile and beam
--- keep a tint.
+-- Graphics: a 3D model (tools/models/make.py). The projectile keeps a tint.
 local plasma_tint = {r = 0.85, g = 0.45, b = 1.00, a = 1}
-local repair_tint = {r = 0.55, g = 1.00, b = 0.60, a = 1}
 
 ---------------------------------------------------------------- plasma turret
 
@@ -62,63 +58,8 @@ ball.final_action = {
 }
 graphics.tint_sprites(ball, plasma_tint)
 
----------------------------------------------------------------- repair turret
--- A small roboport drawn as a lattice tower: its single material slot holds
--- repair packs, and it extends the construction area like a roboport.
-
-local repair = table.deepcopy(data.raw.roboport.roboport)
-repair.name = "duo-stars-repair-turret-1"
-repair.icon = nil
-repair.icons = graphics.icon("duo-stars-repair-turret")
-repair.minable.result = repair.name
-repair.fast_replaceable_group = "duo-stars-repair-turret"
-repair.next_upgrade = nil
-repair.max_health = 400
-repair.collision_box = {{-0.9, -0.9}, {0.9, 0.9}}
-repair.selection_box = {{-1, -1}, {1, 1}}
-repair.robot_slots_count = 0
-repair.material_slots_count = 1
-repair.logistics_radius = 2
--- Links to other turrets and roboports up to 50 tiles away, 25 more per tier.
-repair.logistics_connection_distance = 50
-repair.construction_radius = 50  -- as far as the links, so linked turrets leave no gap; 10 more per tier
-repair.charging_offsets = {}
-repair.charging_station_count = 0
-repair.surface_conditions = nil
--- No robot charges here: a small reserve, not the roboport's 100 MJ at 5 MW,
--- which drained a young power grid each time a turret was placed.
-repair.energy_source.buffer_capacity = "2MJ"
-repair.energy_source.input_flow_limit = "200kW"
-repair.recharge_minimum = "500kJ"
-repair.drawing_box_vertical_extension = 2.5
-
--- Shifts put the tower's ground centre on the entity (64 px per tile at
--- scale 0.5, canvases from make-graphics.py).
-local tower_dir = graphics.path("entity/repair-turret/")
-local empty = {filename = tower_dir .. "empty.png", size = 1, frame_count = 1}
-repair.base = {layers = {
-  {filename = tower_dir .. "repair-tower.png", width = 192, height = 352, shift = {0.1875, -1.625}, scale = 0.5},
-  {filename = tower_dir .. "repair-tower-shadow.png", width = 448, height = 224, shift = {2, -0.25}, scale = 0.5,
-    draw_as_shadow = true},
-}}
-repair.base_patch = empty
-repair.base_animation = {
-  filename = tower_dir .. "repair-tower-glow.png", width = 48, height = 48, frame_count = 8, animation_speed = 0.25,
-  shift = {0, -3.36}, scale = 0.5, draw_as_glow = true, blend_mode = "additive",
-}
-repair.door_animation_up = empty
-repair.door_animation_down = empty
-repair.frozen_patch = nil
-repair.corpse = "medium-remnants"  -- not the roboport wreck
-repair.water_reflection = nil
-
-local beam = table.deepcopy(data.raw.beam["laser-beam"])
-beam.name = "duo-stars-repair-beam"
-beam.action = nil
-graphics.tint_sprites(beam, repair_tint)
-
 data:extend({
-  plasma, ball, repair, beam,
+  plasma, ball,
   {
     type = "ammo-category",
     name = "duo-stars-plasma",
@@ -128,10 +69,6 @@ data:extend({
   {
     type = "item", name = plasma.name, icons = table.deepcopy(plasma.icons),
     subgroup = "turret", order = "b[turret]-d[duo-stars-plasma]", place_result = plasma.name, stack_size = 50,
-  },
-  {
-    type = "item", name = repair.name, icons = table.deepcopy(repair.icons),
-    subgroup = "logistic-network", order = "c[signal]-z[duo-stars-repair]", place_result = repair.name, stack_size = 20,
   },
   {
     type = "recipe", name = plasma.name, enabled = false, energy_required = 20,
@@ -144,16 +81,6 @@ data:extend({
     results = {{type = "item", name = plasma.name, amount = 1}},
   },
   {
-    type = "recipe", name = repair.name, enabled = false, energy_required = 10,
-    ingredients = {
-      {type = "item", name = "steel-plate", amount = 10},
-      {type = "item", name = "advanced-circuit", amount = 10},
-      {type = "item", name = "repair-pack", amount = 10},
-      {type = "item", name = "duo-stars-solder", amount = 10},
-    },
-    results = {{type = "item", name = repair.name, amount = 1}},
-  },
-  {
     type = "technology",
     name = "duo-stars-plasma-turret",
     icons = table.deepcopy(plasma.icons),
@@ -162,16 +89,6 @@ data:extend({
     unit = {count = 500, time = 30, ingredients = {
       {"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"military-science-pack", 1},
       {"chemical-science-pack", 1}, {"space-science-pack", 1},
-    }},
-  },
-  {
-    type = "technology",
-    name = "duo-stars-repair-turret",
-    icons = table.deepcopy(repair.icons),
-    effects = {{type = "unlock-recipe", recipe = repair.name}},
-    prerequisites = {"construction-robotics", "duo-stars-solder"},
-    unit = {count = 200, time = 30, ingredients = {
-      {"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"chemical-science-pack", 1},
     }},
   },
 })

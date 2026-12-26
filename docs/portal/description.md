@@ -45,7 +45,7 @@ Assemblers, furnaces, drills, pumps, refineries, chemical plants, reactors, turr
 
 ![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
 
-Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron, bronze and titanium pipes. Merged chests, adjustable inserters and walking between buildings are in a separate, optional mod: Duo Stars - Quality of Life. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron, bronze and titanium pipes. Merged chests, adjustable inserters, repair turrets and walking between buildings are in a separate, optional mod: Duo Stars - Quality of Life. Wagons show their cargo and take its colour. The **Maglev**, unlocked by the Rail network project, is a train three times faster than the others, on a battery you swap or charge.
 
 ## A moon near each planet
 
@@ -57,7 +57,7 @@ Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron
 
 ![Titans and a Colossus](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/enemies.jpg)
 
-- Six tiers of gun, laser, Tesla, plasma and rocket turrets, plus repair and twin turrets.
+- Six tiers of gun, laser, Tesla, plasma and rocket turrets, plus twin turrets.
 - **Titans** above behemoths, enemies of quality, and attack waves that grow with your base, even while you are away.
 - **Production missions** now and then, with no penalty on failure. Boss missions: a Colossus marches on your base.
 

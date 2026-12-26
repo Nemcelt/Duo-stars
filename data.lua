@@ -7,6 +7,16 @@
 require("lib.worlds")
 -- Add-ons find Duo Stars' images through DuoStars.graphics.path.
 DuoStars.graphics = require("lib.graphics")
+-- Add-ons make lines of tiers like Duo Stars' own (prototypes/tiers/lines.lua),
+-- with DuoStars.generate_tiers(lines) in their data.lua.
+DuoStars.tier_stats = require("prototypes.tiers.stats")
+DuoStars.added_lines = {}
+-- Required here: a require run from an add-on would search the add-on.
+local generator = require("prototypes.tiers.generator")
+function DuoStars.generate_tiers(lines)
+  for _, line in pairs(lines) do table.insert(DuoStars.added_lines, line) end
+  return generator.generate(lines)
+end
 
 require("prototypes.nauvis-resources")
 require("prototypes.materials")

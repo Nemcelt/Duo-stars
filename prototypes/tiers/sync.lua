@@ -7,7 +7,12 @@ local lines = require("prototypes.tiers.lines")
 
 local copied_fields = {"surface_conditions", "heating_energy"}
 
-for _, line in pairs(lines) do
+local all = {}
+for _, list in pairs({lines, DuoStars.added_lines}) do
+  for _, line in pairs(list) do table.insert(all, line) end
+end
+
+for _, line in pairs(all) do
   local entities = data.raw[line.type]
   local source = entities and entities[line.source or line.chain[#line.chain]]
   if source then

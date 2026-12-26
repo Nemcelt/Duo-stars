@@ -409,11 +409,6 @@ script.on_init(function()
   end
   report(#heavy == 0, "every other Duo Stars item fits in a rocket (" .. #heavy .. " too heavy"
     .. (#heavy > 0 and (", first: " .. heavy[1]) or "") .. ")")
-  -- Repair turrets keep a small reserve, not a roboport's.
-  for tier = 1, 6 do
-    local source = prototypes.entity["duo-stars-repair-turret-" .. tier].electric_energy_source_prototype
-    report(source.buffer_capacity <= 2e6, "repair turret " .. tier .. " reserve: " .. source.buffer_capacity / 1e6 .. " MJ")
-  end
   -- Accumulators: 40 MJ at tier 1, 200 MJ at tier 6, emptied in 100 s.
   for name, megajoules in pairs({accumulator = 40, ["duo-stars-accumulator-6"] = 200}) do
     local source = prototypes.entity[name].electric_energy_source_prototype
@@ -531,30 +526,6 @@ script.on_init(function()
   tier_checks()
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))
-
-  test.repair = place("duo-stars-repair-turret-1", {100, 40})
-  test.repair.get_inventory(defines.inventory.roboport_material).insert{name = "repair-pack", count = 10}
-  test.repair.energy = 1e9
-  test.damaged = place("stone-wall", {104, 40})
-  test.damaged.health = 100
-  -- in a corner of the area, where a circle would not reach, and just outside
-  test.corner = place("stone-wall", {144, -4})
-  test.corner.health = 100
-  test.outside = place("stone-wall", {154, -4})
-  test.outside.health = 100
-  -- no pack in these two: one is linked to the turret above, one stands alone
-  for _, y in pairs({-58, -520}) do nauvis.request_to_generate_chunks({100, y}, 2) end
-  nauvis.force_generate_chunk_requests()
-  -- the wild biters up there would eat the turrets and walls of the test
-  for _, enemy in pairs(nauvis.find_entities_filtered{force = "enemy", area = {{-150, -700}, {350, -8}}}) do enemy.destroy() end
-  test.linked = place("duo-stars-repair-turret-1", {100, -58})
-  test.linked.energy = 1e9
-  test.linked_wall = place("stone-wall", {104, -100})
-  test.linked_wall.health = 100
-  test.alone = place("duo-stars-repair-turret-1", {100, -520})
-  test.alone.energy = 1e9
-  test.alone_wall = place("stone-wall", {104, -520})
-  test.alone_wall.health = 100
 
   -- A loader stopped by a green wire: its condition (no signal A) is false.
   -- The second one is free: it empties its chest.
@@ -1029,32 +1000,6 @@ script.on_nth_tick(300, function()
   lines = {}
 
   duo_runtime(test)
-  local ok, err = pcall(remote.call, "duo-stars", "rescan_turrets")
-  report(ok, "repair turret rescan runs" .. (ok and "" or (": " .. tostring(err))))
-  local repair_count = remote.call("duo-stars", "tracked_turrets")
-  report(repair_count >= 1, "repair turret is tracked by the script (" .. repair_count .. ")")
-  local pack = test.repair.get_inventory(defines.inventory.roboport_material)[1]
-  report(test.damaged.valid and test.damaged.health > 110, string.format(
-    "repair turret repairs damaged walls (health %.1f, turret energy %.0f, pack %s)", test.damaged.health,
-    test.repair.energy, pack.valid_for_read and (pack.count .. " x " .. pack.durability) or "none"))
-
-  report(test.corner.valid and test.corner.health > 100 and test.outside.valid and test.outside.health < 101, string.format(
-    "a repair turret covers its whole square, 50 tiles around (corner %.0f, outside %.0f)", test.corner.health, test.outside.health))
-  local function network(turret)
-    local net = turret.logistic_cell and turret.logistic_cell.logistic_network
-    return net and net.network_id
-  end
-  local lost = ""
-  for _, name in pairs({"linked", "linked_wall", "alone", "alone_wall"}) do
-    if not test[name].valid then lost = lost .. " " .. name end
-  end
-  report(lost == "", "the shared packs test kept its turrets and walls" .. lost)
-  if lost == "" then
-    report(network(test.linked) ~= nil and network(test.linked) == network(test.repair), "two repair turrets 98 tiles apart are linked")
-    report(test.linked_wall.health > 100 and test.alone_wall.health < 101, string.format(
-      "a repair turret uses the packs of the turrets it is linked to (linked %.0f, alone %.0f)",
-      test.linked_wall.health, test.alone_wall.health))
-  end
   local stopped, free = test.loaders[1].chest.get_item_count("iron-plate"), test.loaders[2].chest.get_item_count("iron-plate")
   report(stopped == 50 and free < 50, "the circuit condition stops a loader (stopped: " .. stopped .. " left, free: " .. free .. " left)")
   -- speeds of the lines of config.fast_lines, and what each quality spares
@@ -1107,11 +1052,6 @@ script.on_nth_tick(300, function()
   end
   drains = table.concat(drains, " ")
   report(drains == "1.00 0.75 0.55 0.35 0.10", "ore used by quality of the drill: " .. drains)
-
-  for tier = 1, 6 do
-    local radius = prototypes.entity["duo-stars-repair-turret-" .. tier].construction_radius
-    report(radius == 40 + 10 * tier, "repair turret " .. tier .. " reach: " .. tostring(radius))
-  end
 
   local nauvis = game.surfaces.nauvis
   local force = game.forces.player

@@ -146,6 +146,10 @@ Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellit
 
 Une extension trouve une image de Duo Stars avec `DuoStars.graphics.path("entity/...")` : le chemin mène au bon pack d'images, ou au dépôt en développement (depuis la 0.18.0).
 
+## Lignes de paliers d'une extension
+
+Une extension qui n'est pas une planète crée une ligne de bâtiments à 6 paliers comme celles de Duo Stars : dans son `data.lua`, `DuoStars.generate_tiers({ligne, ...})` avec les champs de `prototypes/tiers/lines.lua` (depuis la 0.18.1). `DuoStars.tier_stats` donne les calculs communs (vie, consommation). Exemple : la tourelle réparatrice de `duo-stars-qol`.
+
 ## Ordre de chargement
 
 1. `data.lua` de Duo Stars : crée la table globale `DuoStars` et `register_world`.

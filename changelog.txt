@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.18.1
+Date: 2026-12-26
+  Changes:
+    - The repair turret is now in the optional mod Duo Stars - Quality of Life too. Without it, repair turrets disappear from your save: install it before you load.
+---------------------------------------------------------------------------------------------------
 Version: 0.18.0
 Date: 2026-12-26
   Changes:

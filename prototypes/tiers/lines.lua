@@ -463,15 +463,6 @@ local lines = {
     end,
   },
   {
-    id = "repair-turret", group = "repair-turret", trade = "defense", size = "medium", type = "roboport",
-    chain = {"duo-stars-repair-turret-1"}, min_science = 3,
-    stats = function(proto, base, tier)
-      proto.construction_radius = base.construction_radius + 10 * (tier - 1)
-      proto.logistics_connection_distance = base.logistics_connection_distance + 25 * (tier - 1)
-      scale_health(proto, base, tier)
-    end,
-  },
-  {
     id = "lightning-rod", group = "lightning-rod", trade = "electric", size = "medium", type = "lightning-attractor",
     chain = {"lightning-rod", "lightning-collector"}, science_tier = function(tier) return ({1, 1, 4, 5, 5, 6})[tier] end,
     stats = function(proto, base, tier, source)

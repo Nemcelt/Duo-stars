@@ -133,6 +133,10 @@ local function world_lines(world)
     taken[line.id] = taken[line.id] or "Duo Stars"
     taken[line.group] = taken[line.group] or "Duo Stars"
   end
+  for _, line in pairs(DuoStars.added_lines) do
+    taken[line.id] = taken[line.id] or "another add-on"
+    taken[line.group] = taken[line.group] or "another add-on"
+  end
 
   local lines = {}
   for index, def in pairs(world.tiers or {}) do

@@ -6,7 +6,6 @@ local aura = require("scripts.duo.aura")
 local zones = require("scripts.duo.zones")
 local bonuses = require("scripts.duo.bonuses")
 local powers = require("scripts.duo.powers")
-local repair_turret = require("scripts.repair-turret")
 local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
 local projects = require("scripts.projects")
@@ -32,7 +31,6 @@ events.register({
   require("scripts.enemies"),
   enemy_quality,
   require("scripts.satellites"),
-  repair_turret,
   require("scripts.twin-turret"),
   bonuses,
   zones,
@@ -106,13 +104,6 @@ remote.add_interface("duo-stars", {
     local actor = duo_state.actor(key)
     if not actor then return false end
     return (powers.cast_actor(actor, id, opts))
-  end,
-  --- Number of repair and twin turrets the scripts are tracking.
-  rescan_turrets = function()
-    repair_turret.rescan()
-  end,
-  tracked_turrets = function()
-    return table_size(storage.repair_turrets or {}), table_size(storage.twin_turrets or {})
   end,
   --- Missions: announce one now (returns it), start it, complete it (returns the phase).
   mission_announce = missions.force_announce,
