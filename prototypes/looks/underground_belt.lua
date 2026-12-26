@@ -32,7 +32,6 @@ return {
       frozen_patch_out = {sheet = sheet_of(key, tier, sheet, "frozen", 0)},
       frozen_patch_in = {sheet = sheet_of(key, tier, sheet, "frozen", 1)},
     }
-    local set = belt.animation_set(tier)
-    if set then proto.belt_animation_set = set end
+    belt.dress(proto, tier)
   end,
 }

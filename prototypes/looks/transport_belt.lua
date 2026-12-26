@@ -4,12 +4,16 @@
 -- frost patch: 16 frames per piece, one layer (glowing parts baked in).
 -- belt.animation_set is shared by the underground belts, splitters (and,
 -- through the belt prototype, the loaders) of the same tier.
+-- The tread keeps pace with the items up to tier 2; faster belts scroll at the
+-- pace of tier 2 (MAX_PACE), so that their chevrons never flicker.
 -- The belt reader and the circuit connector sprites stay vanilla.
 
 local looks = require("prototypes.looks.kit")
 
 local KEY = "transport-belt"
 local PIECES = 20
+local FRAMES_PER_TILE = 32
+local MAX_PACE = 30 / 480  -- tiles per tick (the speed of tier 2)
 
 local belt = {line = "transport-belt"}
 
@@ -43,10 +47,18 @@ function belt.animation_set(tier, reader)
   return set
 end
 
+--- Gives `proto` (belt, underground belt or splitter, its speed already set)
+--- the belt of tier `tier` and the pace of its tread.
+function belt.dress(proto, tier, reader)
+  local set = belt.animation_set(tier, reader)
+  if not set then return end
+  proto.belt_animation_set = set
+  proto.animation_speed_coefficient = FRAMES_PER_TILE * math.min(1, MAX_PACE / proto.speed)
+end
+
 function belt.apply(proto, tier, sheet, key)
   local old = proto.belt_animation_set
-  local set = belt.animation_set(tier, old and old.belt_reader)
-  if set then proto.belt_animation_set = set end
+  belt.dress(proto, tier, old and old.belt_reader)
 end
 
 return belt

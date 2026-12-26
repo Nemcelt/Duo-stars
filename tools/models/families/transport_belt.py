@@ -12,12 +12,15 @@ frame made from a scrolling tread texture:
   texture is sampled at (u - frame offset, v) and lit from its relief with
   the pixel's own frame (curves and drums are lit right).
 
-The texture moves 1/32 tile per frame (animation_speed_coefficient 32: it
-keeps pace with the items), over a period of half a tile: 16 frames per
-piece at every tier. The moving pattern is calmed for each tier's speed
-(CALM, SAFE): only slow harmonics survive, at low contrast, so nothing
-flickers; fast tiers are a smooth flow of streaks. The tier reads from the
-static parts: rails, equipment, painted side stripes, glowing lane lines.
+The texture moves 1/32 tile per frame over a period of half a tile: 16
+frames per piece at every tier. It keeps pace with the items up to tier 2;
+faster belts scroll at the pace of tier 2 (animation_speed_coefficient, set
+in prototypes/looks/transport_belt.lua), slow enough for clear chevrons. The
+rest of the moving pattern is calmed for each tier's speed (CALM, SAFE):
+only slow harmonics survive, at low contrast, so nothing flickers. From
+tier 3 bright chevrons (ARROW) are drawn over it: they show which way the
+belt goes, in the cursor preview too. The tier also reads from the static
+parts: rails, equipment, painted side stripes, glowing lane lines.
 One layer per piece: glowing parts are baked into the colour.
 
 Tiers: 1 rubber ribs, amber chevrons, amber rails; 2 bronze straps on the
@@ -139,6 +142,10 @@ GLOW = {1: (1.0, 0.62, 0.18), 2: (1.0, 0.45, 0.20), 3: (0.30, 0.62, 1.0),
 MARK_BRIGHT = {1: 0.55, 2: 0.7, 3: 0.85, 4: 1.0, 5: 1.1, 6: 1.2}  # tier paint marks get brighter
 # Chevron paint fades on fast tiers: once calmed, they leave a soft lane tint.
 MARK_OPACITY = {1: 1.0, 2: 0.85, 3: 0.6, 4: 0.4, 5: 0.32, 6: 0.32}
+# Bright chevrons of the fast tiers (sRGB), drawn after the calming: the tread
+# of these tiers moves 1/8 of their spacing per tick.
+ARROW = {3: (111, 171, 255), 4: (99, 224, 126), 5: (197, 133, 255), 6: (134, 235, 255)}
+ARROW_HALF, ARROW_SLOPE, ARROW_WIDTH = 0.13, 0.7, 0.07  # half span across the lane, lean, width along the travel
 CROSS = {1: 1 / 8, 2: 1 / 4, 3: 1 / 2, 4: 1 / 2, 5: 1 / 2, 6: 1 / 2}  # ribs, cleats or slats
 MARK = {t: 0.5 for t in range(1, 7)}  # chevron spacing
 # Calm motion: a harmonic k of the moving pattern (period P) moves k * speed / P
@@ -265,6 +272,15 @@ def tread(tier):
     step = k * SPEED[tier] / period  # cycles per tick of harmonic k
     weight = np.where(k == 0, 1.0, CALM[tier] * np.clip(1 - (step / SAFE) ** 2, 0, 1))
     tex = np.fft.irfft(spectrum * weight[:, None, None], n=nu, axis=0)
+    if tier in ARROW:
+        d = (U + ARROW_SLOPE * lane_w) % m - m * 0.5
+        rim = line_mask(d, ARROW_WIDTH + 0.04, 0.014) * band(lane_w, -1, ARROW_HALF + 0.014, 0.014)
+        arrow = line_mask(d, ARROW_WIDTH, 0.014) * band(lane_w, -1, ARROW_HALF, 0.014)
+        c = np.array(ARROW[tier]) / 255
+        colour = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        tex *= (1 - 0.6 * rim)[..., None]  # a dark rim, flat paint
+        tex[..., :3] += arrow[..., None] * (0.55 * colour - tex[..., :3])
+        tex[..., 4:7] += arrow[..., None] * 0.6 * colour
     h = tex[..., 7] * H_SCALE
     du = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * RU / 2
     dv = np.gradient(h, axis=1) * (NV - 1) / (2 * VMAX)

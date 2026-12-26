@@ -31,7 +31,6 @@ return {
     proto.structure = structure
     proto.structure_patch = patch
     proto.frozen_patch = frozen
-    local set = belt.animation_set(tier)
-    if set then proto.belt_animation_set = set end
+    belt.dress(proto, tier)
   end,
 }

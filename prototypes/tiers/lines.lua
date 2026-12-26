@@ -222,7 +222,10 @@ local lines = {
       proto.fast_replaceable_group = "duo-stars-loader"
       -- The belt of the same tier runs under the hood.
       local belt = data.raw["transport-belt"][loader_belts[tier]]
-      if belt then proto.belt_animation_set = table.deepcopy(belt.belt_animation_set) end
+      if belt then
+        proto.belt_animation_set = table.deepcopy(belt.belt_animation_set)
+        proto.animation_speed_coefficient = belt.animation_speed_coefficient
+      end
       -- Hood rendered by tools/models (model_loader), already in its tier
       -- colours: 4 directions across, loading then unloading down.
       local function sheets(row)
