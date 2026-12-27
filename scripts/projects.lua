@@ -93,7 +93,7 @@ local function spill(entity, items)
   end
 end
 
--- Sets the recipe of the current stage (none once done) and locks it.
+-- Sets the recipe of the current stage and locks it (no recipe, no lock once done).
 local function set_stage_recipe(record)
   local entity = record.entity
   local progress = module.progress(entity.force, record.name)
@@ -103,7 +103,8 @@ local function set_stage_recipe(record)
     local ok, returned = pcall(entity.set_recipe, wanted)
     if ok then spill(entity, returned) end
   end
-  pcall(function() entity.recipe_locked = true end)
+  -- The game does not open a locked machine without a recipe: unlock it once done.
+  pcall(function() entity.recipe_locked = not progress.done end)
 end
 
 local function refresh_building(record)
@@ -242,9 +243,12 @@ local function build_panel(player, entity)
   if not name then return end
   local stages = projects.LIST[name].stages
   local progress = module.progress(entity.force, name)
+  -- Without a recipe (project finished) the game opens the recipe selection window instead.
+  local window = entity.get_recipe() and defines.relative_gui_type.assembling_machine_gui
+    or defines.relative_gui_type.assembling_machine_select_recipe_gui
   local frame = relative.add{
     type = "frame", name = PANEL, direction = "vertical", caption = {"duo-stars-project.title"},
-    anchor = {gui = defines.relative_gui_type.assembling_machine_gui, position = defines.relative_gui_position.left,
+    anchor = {gui = window, position = defines.relative_gui_position.left,
       names = {entity.name}},
   }
   frame.style.width = WIDTH
@@ -273,8 +277,10 @@ local function build_panel(player, entity)
   end
   local reward = inside.add{type = "frame", style = "duo_stars_mission_reward_frame", direction = "vertical"}
   reward.style.horizontally_stretchable = true
-  reward.add{type = "label", style = "caption_label",
+  local heading = reward.add{type = "label", style = "caption_label",
     caption = progress.done and {"duo-stars-project.bonus-active"} or {"duo-stars-project.bonus-title"}}
+  heading.style.single_line = false
+  heading.style.maximal_width = WIDTH - 50
   local text = reward.add{type = "label", style = "duo_stars_mission_text_label", caption = {"duo-stars-project.bonus-" .. name}}
   text.style.maximal_width = WIDTH - 50
 end
