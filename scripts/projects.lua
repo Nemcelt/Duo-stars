@@ -248,7 +248,10 @@ local function build_panel(player, entity)
       names = {entity.name}},
   }
   frame.style.width = WIDTH
-  local inside = frame.add{type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical"}
+  local panel = frame.add{type = "frame", style = "inside_shallow_frame_with_padding", direction = "vertical"}
+  panel.style.horizontally_stretchable = true
+  -- vertical_spacing exists on flows, not on frames.
+  local inside = panel.add{type = "flow", direction = "vertical"}
   inside.style.horizontally_stretchable = true
   inside.style.vertical_spacing = 8
   local title = inside.add{type = "label", style = "duo_stars_mission_goal_label", caption = {"entity-name." .. entity.name}}
