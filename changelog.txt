@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.18.5
+Date: 2026-12-27
+  Changes:
+    - New look for underground belts, all six tiers: a high rounded hood, easy to tell from a loader.
+    - New sulfur icon.
+---------------------------------------------------------------------------------------------------
 Version: 0.18.4
 Date: 2026-12-26
   Changes:

@@ -69,6 +69,8 @@ DuoStars.register_world{
 }
 ```
 
+Une seconde recette pour un objet courant, si elle n'est pas réservée à sa planète, doit porter `allow_as_intermediate = false` : sinon, en fabrication à la main, le jeu peut la choisir pour l'étape intermédiaire et réclamer les pièces de la planète partout (c'est arrivé à la Pump 2, wax-o 0.6.10).
+
 Tous les champs sont facultatifs, mais un verrou (`visits` avec `gate`) ou une clé (`keys`) est obligatoire (règle 3) : sans, Duo Stars refuse de charger. Un champ inconnu, une recherche, une recette ou un objet qui n'existe pas arrêtent aussi le chargement, avec un message qui nomme la planète.
 
 ## Plusieurs planètes de départ

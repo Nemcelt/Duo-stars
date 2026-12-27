@@ -152,14 +152,14 @@ def bacteria_cultivation(m):
 
 @picture("tech-bioflux-processing", (15, 30))
 def bioflux_processing(m):
-    """Bioflux turned into industry: the capsule, a bioplastic bar, a sulfur
-    heap and a drop of lubricant."""
+    """Bioflux turned into industry: the capsule, a bioplastic bar, sulfur
+    crystals and a drop of lubricant."""
     with group(m, (-0.05, 0.2, 0.05), (0, 0, 0.2), 0.7):
         gleba.bioflux(m)
     with group(m, (-0.2, -0.2, 0), (0, 0, -0.3), 0.5):
         materials.plastic_bar(m)
-    with group(m, (0.3, -0.1, 0), (0, 0, 0), 0.45):
-        materials.sulfur(m)
+    with group(m, (0.33, -0.12, 0), (0, 0, 0), 0.31):
+        materials.sulfur_crystals(m)
     lube = lit("lube", (0.3, 0.9, 0.3), 1.0)
     m.sphere(0.06, (0.4, -0.35, 0.45), lube, scale=(1, 1, 1.3))
     m.cone(0.045, 0.0, 0.07, (0.4, -0.35, 0.53), lube, vertices=16)

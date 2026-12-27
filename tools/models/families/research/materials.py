@@ -4,7 +4,7 @@ import math
 import random
 
 from . import (P, mat, lit, picture, group, prism, polygon, rounded_rect, slab, lathe, tube, helix, star,
-               glow_light, rim, spark)
+               glow_light, light, rim, spark)
 from families import kit
 
 
@@ -98,17 +98,54 @@ def plastic_bar(m):
                 m.box((0.04, 0.25, 0.02), (x, 0, 0.14), rib, 0.008)
 
 
-@picture("item-sulfur", (20, 45))
+def crystal(base, direction, length, r, material, rnd, sides=6, blunt=0.14):
+    """A faceted crystal: a slightly irregular prism that ends in an off-centre point."""
+    import bmesh
+    from mathutils import Quaternion, Vector
+    from families import transport_belt as tb
+    turn = Vector(direction).normalized().to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), rnd.uniform(0, 6))
+    radii = [r * rnd.uniform(0.82, 1.15) for _ in range(sides)]
+    shoulders = [length * rnd.uniform(0.60, 0.74) for _ in range(sides)]
+    tip = (rnd.uniform(-0.2, 0.2) * r, rnd.uniform(-0.2, 0.2) * r)
+    bm = bmesh.new()
+    for k in range(sides):
+        c, s = math.cos(2 * math.pi * k / sides), math.sin(2 * math.pi * k / sides)
+        for point in ((c * radii[k] * 0.72, s * radii[k] * 0.72, 0), (c * radii[k], s * radii[k], shoulders[k]),
+                      (tip[0] + c * r * blunt, tip[1] + s * r * blunt, length)):
+            bm.verts.new(Vector(base) + turn @ Vector(point))
+    bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(7), verts=bm.verts, edges=bm.edges)
+    return tb.obj_from_bmesh(bm, "crystal", material, 0.008)
+
+
+def sulfur_crystals(m):
+    """A spray of golden crystals, tall in the middle, on a crust of small
+    ones (look A, chosen by the owner on 2026-12-27)."""
+    deep = mat("sulfur_deep", (0.60, 0.25, 0.003), 0.0, 0.13, transmission=0.2, noise=0.25)
+    mid = mat("sulfur_mid", (0.76, 0.41, 0.004), 0.0, 0.11, transmission=0.2, noise=0.2)
+    pale = mat("sulfur_pale", (0.86, 0.60, 0.02), 0.0, 0.13, transmission=0.12, noise=0.12)
+    rnd = random.Random(21)
+    crystal((0.03, 0.05, 0), (0.10, 0.0, 1), 0.94, 0.20, pale, rnd)
+    for x, y, heading, tilt, length, r, tone in (  # degrees
+            (-0.15, 0.03, 190, 20, 0.80, 0.176, mid), (0.20, 0.02, 350, 27, 0.76, 0.169, mid),
+            (0.05, 0.20, 80, 15, 0.86, 0.156, deep), (-0.28, -0.02, 188, 42, 0.62, 0.143, deep),
+            (0.33, -0.03, 352, 50, 0.58, 0.137, deep), (-0.06, -0.17, 250, 24, 0.54, 0.156, pale),
+            (0.14, -0.19, 292, 32, 0.48, 0.137, mid), (-0.25, -0.18, 222, 48, 0.42, 0.111, mid),
+            (0.30, -0.18, 318, 55, 0.40, 0.104, pale)):
+        t, a = math.radians(tilt), math.radians(heading)
+        crystal((x, y, 0), (math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t)), length, r, tone, rnd)
+    for _ in range(16):  # the crust, on the side we see
+        a, d = rnd.uniform(math.pi, 2 * math.pi), rnd.uniform(0.24, 0.40)
+        crystal((d * 1.1 * math.cos(a), d * math.sin(a), 0), (math.cos(a) * 0.8, math.sin(a) * 0.8, 1),
+                rnd.uniform(0.14, 0.24), rnd.uniform(0.06, 0.09), rnd.choice((deep, mid, pale)), rnd, 5, 0.2)
+
+
+@picture("item-sulfur", (12, 38))
 def sulfur(m):
-    """A heap of yellow crystals."""
-    yellow = mat("sulfur", (0.95, 0.82, 0.12), 0.0, 0.45, noise=0.2)
-    rnd = random.Random(4)
-    for k in range(9):
-        a = rnd.uniform(0, 2 * math.pi)
-        d = rnd.uniform(0.1, 0.3) if k else 0
-        h = rnd.uniform(0.25, 0.45) if k else 0.6
-        m.cone(rnd.uniform(0.12, 0.2), 0.02, h, (d * math.cos(a), d * math.sin(a), h / 2 - 0.02), yellow,
-               rotation=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), a), vertices=6)
+    sulfur_crystals(m)
+    light(m, "AREA", (-1.7, -1.6, 2.0), 16, (1, 0.97, 0.9), 0.5)
+    rim(m, 60)
 
 
 @picture("item-battery", (15, 40))

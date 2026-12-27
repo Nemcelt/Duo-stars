@@ -747,7 +747,7 @@ def render_entity(name):
 FIT_MODE = os.environ.get("DUO_FIT", "fold")  # "fold": the back folds forward; "scale": shrunk whole
 # Machines that turn four ways may rise above the box top (owner's choice,
 # CLAUDE.md): only their sides and bottom are held.
-FIT_TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine", "chlor-alkali-cell", "air-separator", "arc-furnace", "oxygen-converter", "cooling-tower", "fusion-generator", "gun-turret", "laser-turret", "flamethrower-turret", "artillery-turret", "rocket-turret", "tesla-turret", "railgun-turret"}
+FIT_TOP_FREE = {"foundry", "electromagnetic-plant", "cryogenic-plant", "biochamber", "recycler", "chemical-plant", "big-mining-drill", "burner-mining-drill", "electric-mining-drill", "pump", "pumpjack", "steam-cracker", "boiler", "heat-exchanger", "steam-engine", "steam-turbine", "chlor-alkali-cell", "air-separator", "arc-furnace", "oxygen-converter", "cooling-tower", "fusion-generator", "gun-turret", "laser-turret", "flamethrower-turret", "artillery-turret", "rocket-turret", "tesla-turret", "railgun-turret", "underground-belt"}
 FIT_MARGIN = 0.05  # bevels round edges a little outside the fitted vertices
 # Entities drawn beyond their box by design: no fit (CLAUDE.md, tools/check-footprint.py).
 FIT_EXEMPT = {
