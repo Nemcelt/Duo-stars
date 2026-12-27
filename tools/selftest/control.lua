@@ -30,6 +30,13 @@ local function tier_checks()
     end
     if string.find(name, "^duo%-stars%-tier%-%d%-") then count_techs = count_techs + 1 end
   end
+  local uneven = {}
+  for name, character in pairs(prototypes.get_entity_filtered{{filter = "type", type = "character"}}) do
+    local reach = character.reach_distance
+    if character.build_distance ~= reach or character.reach_resource_distance ~= reach
+      or character.drop_item_distance ~= reach then table.insert(uneven, name) end
+  end
+  report(#uneven == 0, "characters build, reach, mine and drop as far" .. (#uneven > 0 and (": " .. table.concat(uneven, ", ")) or ""))
   report(#double == 0, "no research unlocks two tiers of a building (" .. count_techs .. " tier researches)"
     .. (#double > 0 and (": " .. table.concat(double, ", ")) or ""))
 end
@@ -1104,6 +1111,14 @@ script.on_nth_tick(300, function()
   local nauvis = game.surfaces.nauvis
   local force = game.forces.player
 
+  -- Rewards kept for good (checked below): what the force has before any mission.
+  local function bonuses()
+    return {force.character_build_distance_bonus, force.character_reach_distance_bonus, force.character_resource_reach_distance_bonus,
+      force.character_item_drop_distance_bonus, force.character_inventory_slots_bonus, force.character_health_bonus,
+      math.floor(force.manual_crafting_speed_modifier * 100 + 0.5), math.floor(force.character_running_speed_modifier * 100 + 0.5)}
+  end
+  local start = bonuses()
+
   local mission = remote.call("duo-stars", "mission_announce")
   report(mission ~= nil, "a mission of a random type is generated" .. (mission and (": " .. mission.type) or ""))
   remote.call("duo-stars", "mission_fail")
@@ -1119,7 +1134,7 @@ script.on_nth_tick(300, function()
   remote.call("duo-stars", "mission_end_bonuses")
 
   -- Build: one more of the chosen machine counts as progress.
-  mission = remote.call("duo-stars", "mission_announce", "build")
+  mission = remote.call("duo-stars", "mission_announce", "build", {kind = "reach"})
   report(mission ~= nil, "a build mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.entity) or ""))
   if mission then
     remote.call("duo-stars", "mission_start")
@@ -1246,17 +1261,58 @@ script.on_nth_tick(300, function()
   end
   report(#new_lines > 0, "items made from plates and gears are offered as new lines (" .. table.concat(new_lines, ", ") .. ")")
 
+  -- Levels: the harder, the longer and the more it asks for. The gear line
+  -- (one machine) is sized on what it can make, not on what it made lately.
+  local asked, minutes = {}, {}
+  for level, reward in ipairs({"reach", "power", "binary"}) do
+    mission = remote.call("duo-stars", "mission_announce", "production", {kind = reward})
+    minutes[level] = mission and mission.duration / 3600
+    remote.call("duo-stars", "mission_fail")
+    for _, option in pairs(remote.call("duo-stars", "mission_options", 20, level)) do
+      if option.item == "iron-gear-wheel" then asked[level] = option end
+    end
+  end
+  report(minutes[1] == 10 and minutes[2] == 15 and minutes[3] == 20, "missions last 10, 15 and 20 minutes by level")
+  report(asked[1] and asked[2] and asked[3] and asked[1].target > asked[1].line * 20
+    and asked[2].target > asked[1].target and asked[3].target > asked[2].target,
+    "a harder mission asks for more, always above the line at full speed (gears: "
+    .. table.concat({asked[1] and asked[1].target or "none", asked[2] and asked[2].target or "none", asked[3] and asked[3].target or "none"}, ", ") .. ")")
+
   -- Every reward, granted directly.
   local before = nauvis.count_entities_filtered{name = "crude-oil"}
   remote.call("duo-stars", "mission_reward", {kind = "deposit", resource = "crude-oil"})
   local after = nauvis.count_entities_filtered{name = "crude-oil"}
   report(after > before, "the oil field reward places wells (" .. before .. " -> " .. after .. ")")
 
+  before = nauvis.count_entities_filtered{name = "duo-stars-lead-ore"}
+  remote.call("duo-stars", "mission_reward", {kind = "deposit", resource = "duo-stars-lead-ore"})
+  after = nauvis.count_entities_filtered{name = "duo-stars-lead-ore"}
+  report(after >= before + 300, "the ore deposit reward places a patch (" .. before .. " -> " .. after .. ")")
+
+  local function gained(from)
+    local list = bonuses()
+    for i, value in ipairs(list) do list[i] = value - from[i] end
+    return table.concat(list, " ")
+  end
+  local now = bonuses()
+  for _, kind in ipairs({"reach", "slots", "health", "crafting", "running"}) do remote.call("duo-stars", "mission_reward", {kind = kind}) end
+  report(gained(now) == "2 2 2 2 2 50 10 5", "each permanent reward gives its step (" .. gained(now) .. ")")
+  for _ = 1, 16 do
+    for _, kind in ipairs({"reach", "slots", "health", "crafting", "running"}) do remote.call("duo-stars", "mission_reward", {kind = kind}) end
+  end
+  report(gained(start) == "30 30 30 30 30 250 50 25", "permanent rewards stop at their limit (" .. gained(start) .. ")")
+  force.reset_technology_effects()
+  report(gained(start) == "30 30 30 30 30 250 50 25", "permanent rewards survive a reset of the research effects (" .. gained(start) .. ")")
+
   local gears = force.recipes["iron-gear-wheel"]
   local productivity, lab = gears.productivity_bonus, force.laboratory_speed_modifier
   report(remote.call("duo-stars", "mission_reward", {kind = "production", duration = 3600}) == 1, "doubled production starts a bonus")
   report(gears.productivity_bonus >= productivity + 0.99 and force.laboratory_speed_modifier >= lab + 0.99,
     "doubled production adds +100 % productivity and lab speed")
+  local doubled, doubled_lab = gears.productivity_bonus, force.laboratory_speed_modifier
+  force.reset_technology_effects()
+  report(math.abs(gears.productivity_bonus - doubled) < 0.001 and math.abs(force.laboratory_speed_modifier - doubled_lab) < 0.001,
+    "doubled production survives a reset of the research effects (" .. gears.productivity_bonus .. ", labs " .. force.laboratory_speed_modifier .. ")")
   report(remote.call("duo-stars", "mission_end_bonuses") == 0 and math.abs(gears.productivity_bonus - productivity) < 0.001
     and math.abs(force.laboratory_speed_modifier - lab) < 0.001, "doubled production is fully removed at its end")
 

@@ -62,7 +62,7 @@ Every building family has six tiers, the vanilla building being tier 1: assemble
 
 - Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
 - Iron, bronze and titanium pipes; stacks of 2000 (setting).
-- Optional comfort features (merged chests, adjustable inserters, repair turrets, walking between buildings) are in a separate mod, [Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol).
+- Optional comfort features (merged chests, adjustable inserters, repair turrets, walking between buildings, longer reach, larger inventory) are in a separate mod, [Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol).
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
 - **Maglev**: a train three times faster than the others (1,166 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 
@@ -87,7 +87,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 - Plasma and twin turrets; six tiers of gun, laser, Tesla, plasma and rocket turrets.
 - **Titans** (biter, spitter, worm) above behemoths, and enemies of quality.
 - Nauvis defends itself: attack waves that grow with your base and its pollution, even while you are away, and Titan raids on isolated outposts.
-- **Production missions** now and then, sized on your base, timed only once everyone is ready, with no penalty on failure. Boss missions: a Colossus marches on your base.
+- **Missions** every 20 to 40 minutes, sized on your base, timed only once everyone is ready, with no penalty on failure. The better the reward, the harder the mission: more reach, inventory slots or health for good, doubled production, free power, a Binary turret... Boss missions: a Colossus marches on your base.
 - Infinite research: productivity per recipe, plasma damage, fire rate, labs, robots, inserters, character.
 
 ![Gun and laser turrets, tier 1 to 6](docs/portal/images/defense.jpg)

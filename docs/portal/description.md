@@ -61,7 +61,7 @@ Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders, and iron
 
 - Six tiers of gun, laser, Tesla, plasma and rocket turrets, plus twin turrets.
 - **Titans** above behemoths, enemies of quality, and attack waves that grow with your base, even while you are away.
-- **Production missions** now and then, with no penalty on failure. Boss missions: a Colossus marches on your base.
+- **Missions** every 20 to 40 minutes, with no penalty on failure: the better the reward, the harder the mission. Boss missions: a Colossus marches on your base.
 
 ![Gun and laser turrets, tier 1 to 6](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/defense.jpg)
 
@@ -82,7 +82,7 @@ Duo Stars is the core of a family of planet mods that slot into the journey. Fir
 
 ## Quality of life
 
-**[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)** is an optional add-on with five comfort features, each with its own checkbox: walk between buildings, merged chests, adjustable inserters, repair turrets and inventory repair.
+**[Duo Stars - Quality of Life](https://mods.factorio.com/mod/duo-stars-qol)** is an optional add-on with seven comfort features, each with its own checkbox: walk between buildings, merged chests, adjustable inserters, repair turrets, inventory repair, longer reach and larger inventory.
 
 ## Compatibility
 

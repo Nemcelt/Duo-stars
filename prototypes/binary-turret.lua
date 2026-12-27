@@ -1,6 +1,6 @@
 -- Binary turret: the mission reward that cannot be crafted (at most 4 in a
 -- game, see scripts/missions/rewards.lua). A binary star tamed in a gyroscope
--- over a hexagonal 3x3 plinth; each shot fires a blue twisting beam, an orange
+-- over an obsidian drum and a crown of claws; each shot fires a blue twisting beam, an orange
 -- nova that bursts on enemies, and a chain of arcs. Roughly ten tier 6 laser
 -- turrets in one. Art rendered by tools/models (binary.py and binary_art.py).
 
@@ -8,7 +8,7 @@ local graphics = require("lib.graphics")
 
 local NAME = "duo-stars-binary-turret"
 local RANGE = 74
-local CORE_HEIGHT = 1.75 -- tiles above the ground centre, where the cores orbit
+local CORE_HEIGHT = 1.72 -- tiles above the ground centre, where the cores orbit
 local ART = "entity/binary-turret/binary-"
 
 local function layer(file, width, height, extra)
@@ -33,8 +33,8 @@ local function cage(state, frame_count)
   local glowing = glow(table.deepcopy(frames))
   local light = {frame_count = frame_count, line_length = line, scale = 4, draw_as_light = true}
   return {layers = {
-    layer(state, 208, 208, frames),
-    layer(state .. "-glow", 208, 208, glowing),
+    layer(state, 224, 224, frames),
+    layer(state .. "-glow", 224, 224, glowing),
     layer(state .. "-light", 64, 64, light),
   }}
 end
@@ -173,11 +173,11 @@ local turret = {
   graphics_set = {
     base_visualisation = {
       {animation = {layers = {
-        layer("base", 224, 288, {shift = {0, -0.6}}),
-        layer("base-shadow", 448, 288, {shift = {1.8, 0.5}, draw_as_shadow = true}),
+        layer("base", 224, 320, {shift = {0, -0.85}}),
+        layer("base-shadow", 448, 320, {shift = {1.8, 0.3}, draw_as_shadow = true}),
       }}},
-      -- the plinth's light lines go out without power
-      {animation = layer("base-glow", 224, 288, glow({shift = {0, -0.6}})), draw_when_no_energy = false},
+      -- the light lines go out without power
+      {animation = layer("base-glow", 224, 320, glow({shift = {0, -0.85}})), draw_when_no_energy = false},
     },
   },
   folded_animation = cage("idle", 64),

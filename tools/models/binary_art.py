@@ -2,7 +2,7 @@
 
 Reads the Blender frames of tools/models/binary.py (build/entity/binary-turret/)
 and writes graphics/entity/binary-turret/:
-  binary-base[-shadow|-glow].png           the plinth
+  binary-base[-shadow|-glow].png           the drum and its claws
   binary-<state>[-glow|-light].png         the cage for each state (idle, wake, attack)
   binary-beam-<part>.png                   the blue core's beam (body 1-3, head, tail, start, ending)
   binary-nova.png, binary-nova-trail.png   the orange core's nova and its embers
@@ -161,7 +161,7 @@ def ground_light(info):
 
 
 def base_glow(load):
-    """The plinth's light lines: a soft bloom (the colour layer holds the lines)."""
+    """The base's light lines: a soft bloom (the colour layer holds the lines)."""
     g = arr(load("base-glow"), "RGB")
     return glow_rgba(0.3 * g + 0.45 * blur(g, 2) + 0.3 * blur(g, 6))
 
@@ -472,7 +472,7 @@ def animation(frames, load, spec, path):
         if state == "attack":
             shot = k - 76
             beam_frame = shot % BEAM_FRAMES
-            source = (0, -1.75)
+            source = spec["head"]["shift"]
             canvas.put(sheet_frame(REL, "beam-tail", BEAM_W, BEAM_H, beam_frame), (0, 0), "add", at=(source[0] + 0.5, source[1]))
             # a straight beam drawn flat for the preview, segment by segment
             for s in range(1, int(target[0])):

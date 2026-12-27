@@ -1,30 +1,65 @@
--- Mission rewards. Each one has a sprite, a title and a description for the
--- mission window, and an apply function run on success. Timed rewards
+-- Mission rewards. Each one has a level, a sprite, a title and a description
+-- for the mission banner, and an apply function run on success. Timed rewards
 -- (production, power) are kept in storage.missions.bonuses until they end;
 -- they last as long as the mission did.
 
+local force_bonuses = require("lib.force-bonuses")
 local state = require("scripts.missions.state")
+local generator = require("scripts.missions.generator")
 
 local rewards = {}
 
 local DEPOSIT_WELLS = {{0, 0}, {7, 2}, {-6, 4}, {3, -7}, {-5, -6}}
 local DEPOSIT_RICHNESS = 10    -- times the normal amount of a well (1000 %)
+local DEPOSIT_RADIUS = 11      -- of an ore patch, in tiles
+local DEPOSIT_ORE = 10000      -- ore per tile at the centre, half as much at the edge
 local DEPOSIT_DISTANCE = {200, 400}
+-- What Nauvis already has: ores of the moons would skip the journey there.
+local DEPOSITS = {"crude-oil", "duo-stars-natural-gas-well", "duo-stars-brine-well",
+  "duo-stars-lead-ore", "duo-stars-tin-ore", "duo-stars-quartz"}
 local ENEMY_CLEARANCE = 64
 local PRODUCTIVITY = 1         -- +100 %, within each recipe's own cap
 local FREE_POWER = 10e9        -- watts per electric network
 local TURRETS = {"duo-stars-laser-turret-6", "duo-stars-plasma-turret-6", "duo-stars-tesla-turret-6"}
 local BINARY = "duo-stars-binary-turret"
 local BINARY_LIMIT = 4         -- Binary turrets in the game at the same time
-local TIMED = {production = true, power = true}
 
-rewards.SPRITES = {
-  deposit = "duo-stars-reward-deposit",
-  production = "duo-stars-reward-production",
-  power = "duo-stars-reward-power",
-  turret = "duo-stars-reward-turret",
-  binary = "duo-stars-reward-binary",
+-- Rewards kept for good by the whole force: `step` more each time, up to
+-- `limit`; then they are no longer drawn. `shown` turns a value into the
+-- number read by the players. Reach always goes as far for building,
+-- opening, mining and dropping (prototypes/reach.lua).
+local function identity(value) return value end
+local function percent(value) return math.floor(value * 100 + 0.5) end
+local PERMANENT = {
+  reach = {step = 2, limit = 30, shown = identity, fields = {"character_build_distance_bonus", "character_reach_distance_bonus",
+    "character_resource_reach_distance_bonus", "character_item_drop_distance_bonus"}},
+  slots = {step = 2, limit = 30, shown = identity, fields = {"character_inventory_slots_bonus"}},
+  health = {step = 50, limit = 250, shown = identity, fields = {"character_health_bonus"}},
+  crafting = {step = 0.1, limit = 0.5, shown = percent, fields = {"manual_crafting_speed_modifier"}},
+  running = {step = 0.05, limit = 0.25, shown = percent, fields = {"character_running_speed_modifier"}},
 }
+
+-- `chance` in percent (owner's choice, 2026-12-27). The level is the
+-- difficulty of the mission that gives it. A rare reward keeps its chance
+-- whatever happens; the common ones share the rest, so the part of one that
+-- is not offered (at its limit, or a timed bonus running) goes to the others.
+local KINDS = {
+  {kind = "reach", level = 1, chance = 15},
+  {kind = "slots", level = 1, chance = 15},
+  {kind = "health", level = 1, chance = 11},
+  {kind = "crafting", level = 1, chance = 11},
+  {kind = "running", level = 1, chance = 11},
+  {kind = "production", level = 2, chance = 13, timed = true},
+  {kind = "power", level = 2, chance = 13, timed = true},
+  {kind = "deposit", level = 2, chance = 3, rare = true},
+  {kind = "turret", level = 2, chance = 8, rare = true},  -- once every Binary turret is given
+  {kind = "binary", level = 3, chance = 8, rare = true},
+}
+local BY_KIND = {}
+for _, entry in pairs(KINDS) do BY_KIND[entry.kind] = entry end
+
+rewards.SPRITES = {}
+for kind in pairs(BY_KIND) do rewards.SPRITES[kind] = "duo-stars-reward-" .. kind end
 
 local function bonuses()
   local root = state.root()
@@ -32,66 +67,144 @@ local function bonuses()
   return root.bonuses
 end
 
+--- Permanent rewards won so far: kind -> how many times.
+local function won()
+  local root = state.root()
+  root.permanent = root.permanent or {}
+  return root.permanent
+end
+
+local function total(kind)
+  local rule = PERMANENT[kind]
+  return math.min(rule.limit, (won()[kind] or 0) * rule.step)
+end
+
 --- Binary turrets given and not destroyed since.
 function rewards.binaries()
   return state.root().binaries or 0
 end
 
---- A reward for a mission of `duration` ticks. At most one timed reward runs at
---- once. The turret slot gives a Binary turret while fewer than 4 exist.
-function rewards.pick(duration)
-  local options = {{kind = "deposit", resource = "crude-oil"}}
-  local turrets = {}
+function rewards.level(reward)
+  return BY_KIND[reward.kind].level
+end
+
+local function turrets()
+  local list = {}
   for _, name in pairs(TURRETS) do
-    if prototypes.item[name] then table.insert(turrets, name) end
+    if prototypes.item[name] then table.insert(list, name) end
   end
-  if rewards.binaries() < BINARY_LIMIT then
-    table.insert(options, {kind = "binary"})
-  elseif #turrets > 0 then
-    table.insert(options, {kind = "turret", item = turrets[state.rng()(1, #turrets)]})
+  return list
+end
+
+--- At most one timed reward runs at once. The turret takes the place of the
+--- Binary turret while 4 of them exist.
+local function offered(entry)
+  if PERMANENT[entry.kind] then return total(entry.kind) < PERMANENT[entry.kind].limit - 1e-6 end
+  if entry.timed then return #bonuses() == 0 end
+  if entry.kind == "binary" then return rewards.binaries() < BINARY_LIMIT end
+  if entry.kind == "turret" then return rewards.binaries() >= BINARY_LIMIT and #turrets() > 0 end
+  return true
+end
+
+local function build(kind)
+  if kind == "deposit" then
+    local known = {}
+    for _, name in pairs(DEPOSITS) do
+      if prototypes.entity[name] then table.insert(known, name) end
+    end
+    return {kind = kind, resource = known[state.rng()(1, #known)]}
   end
-  if #bonuses() == 0 then
-    table.insert(options, {kind = "production", duration = duration})
-    table.insert(options, {kind = "power", duration = duration})
+  if kind == "turret" then
+    local list = turrets()
+    return {kind = kind, item = list[state.rng()(1, #list)]}
   end
-  return options[state.rng()(1, #options)]
+  return {kind = kind}
+end
+
+--- What a mission can give now, as {kind, level, chance, timed, rare, weight};
+--- the weights add up to 100 as long as a common reward is left.
+function rewards.options()
+  local list, common, rare = {}, 0, 0
+  for _, entry in pairs(KINDS) do
+    if offered(entry) then
+      table.insert(list, entry)
+      if entry.rare then rare = rare + entry.chance else common = common + entry.chance end
+    end
+  end
+  local scale = common > 0 and (100 - rare) / common or 1
+  for i, entry in pairs(list) do
+    list[i] = {kind = entry.kind, level = entry.level, chance = entry.chance, timed = entry.timed, rare = entry.rare,
+      weight = entry.chance * (entry.rare and 1 or scale)}
+  end
+  return list
+end
+
+function rewards.pick()
+  return build(generator.weighted_pick(rewards.options()).kind)
 end
 
 --- The best reward: a Binary turret while fewer than 4 exist, else a tier 6 turret.
 function rewards.best()
-  if rewards.binaries() < BINARY_LIMIT then return {kind = "binary"} end
-  local turrets = {}
-  for _, name in pairs(TURRETS) do
-    if prototypes.item[name] then table.insert(turrets, name) end
+  for _, kind in pairs({"binary", "turret"}) do
+    if offered(BY_KIND[kind]) then return build(kind) end
   end
-  if #turrets == 0 then return {kind = "deposit", resource = "crude-oil"} end
-  return {kind = "turret", item = turrets[state.rng()(1, #turrets)]}
+  return build("deposit")
+end
+
+--- Timed rewards last as long as the mission did.
+function rewards.timed(reward, duration)
+  if BY_KIND[reward.kind].timed then reward.duration = duration end
+  return reward
+end
+
+--- A deposit shows what it gives, any other reward its own picture.
+function rewards.sprite(reward)
+  if reward.kind == "deposit" then
+    local product = prototypes.entity[reward.resource].mineable_properties.products[1]
+    return product.type .. "/" .. product.name
+  end
+  return rewards.SPRITES[reward.kind]
 end
 
 function rewards.title(reward)
-  if reward.kind == "turret" then return {"duo-stars-mission.reward-turret", prototypes.item[reward.item].localised_name} end
-  return {"duo-stars-mission.reward-" .. reward.kind}
+  local kind = reward.kind
+  if kind == "turret" then return {"duo-stars-mission.reward-turret", prototypes.item[reward.item].localised_name} end
+  if kind == "deposit" then return {"duo-stars-mission.reward-deposit", prototypes.entity[reward.resource].localised_name} end
+  if PERMANENT[kind] then return {"duo-stars-mission.reward-" .. kind, PERMANENT[kind].shown(PERMANENT[kind].step)} end
+  return {"duo-stars-mission.reward-" .. kind}
 end
 
 function rewards.description(reward)
-  if reward.kind == "binary" then
-    return {"duo-stars-mission.reward-binary-description", rewards.binaries(), BINARY_LIMIT}
-  end
-  if TIMED[reward.kind] then
-    return {"duo-stars-mission.reward-" .. reward.kind .. "-description", math.floor(reward.duration / state.MINUTE)}
-  end
-  return {"duo-stars-mission.reward-" .. reward.kind .. "-description"}
+  local kind = reward.kind
+  local key = "duo-stars-mission.reward-" .. kind .. "-description"
+  if kind == "binary" then return {key, rewards.binaries(), BINARY_LIMIT} end
+  if BY_KIND[kind].timed then return {key, math.floor(reward.duration / state.MINUTE)} end
+  local rule = PERMANENT[kind]
+  if rule then return {key, rule.shown(total(kind)), rule.shown(rule.limit)} end
+  return {key}
 end
 
--- ------------------------------------------------------------- oil field
+-- ----------------------------------------------------- permanent rewards
+
+local function add_permanent(kind, amount, force)
+  for _, field in pairs(PERMANENT[kind].fields) do force[field] = force[field] + amount end
+end
+
+local function give_permanent(reward, force)
+  local before = total(reward.kind)
+  won()[reward.kind] = (won()[reward.kind] or 0) + 1
+  add_permanent(reward.kind, total(reward.kind) - before, force)
+end
+
+-- --------------------------------------------------------------- deposit
 
 local function generate(surface, position)
   surface.request_to_generate_chunks(position, 2)
   surface.force_generate_chunk_requests()
 end
 
---- A free spot at the given distance from the spawn, away from enemies.
-local function deposit_site(surface, force, distance)
+--- A free spot on dry land at the given distance from the spawn, away from enemies.
+local function deposit_site(resource, surface, force, distance)
   local rng = state.rng()
   local spawn = force.get_spawn_position(surface)
   for _ = 1, 30 do
@@ -99,52 +212,80 @@ local function deposit_site(surface, force, distance)
     local radius = distance[1] + rng() * (distance[2] - distance[1])
     local position = {x = spawn.x + radius * math.cos(angle), y = spawn.y + radius * math.sin(angle)}
     generate(surface, position)
-    local free = surface.find_non_colliding_position("crude-oil", position, 12, 1)
+    local free = surface.find_non_colliding_position(resource, position, 12, 1)
     if free and surface.count_entities_filtered{position = free, radius = ENEMY_CLEARANCE, force = "enemy"} == 0
-      and surface.count_entities_filtered{position = free, radius = 12, type = "resource"} == 0 then
+      and surface.count_entities_filtered{position = free, radius = DEPOSIT_RADIUS + 2, type = "resource"} == 0
+      and surface.count_tiles_filtered{position = free, radius = DEPOSIT_RADIUS, collision_mask = "water_tile"} == 0 then
       return free
     end
   end
 end
 
-local function place_deposit(reward, force)
-  local surface = state.surface()
-  local site = deposit_site(surface, force, DEPOSIT_DISTANCE) or deposit_site(surface, force, {120, 700})
-  if not site then
-    force.print({"duo-stars-mission.deposit-failed"})
-    return
-  end
-  local amount = prototypes.entity[reward.resource].normal_resource_amount * DEPOSIT_RICHNESS
+--- Five rich wells for a fluid.
+local function place_wells(resource, surface, site)
+  local amount = prototypes.entity[resource].normal_resource_amount * DEPOSIT_RICHNESS
   for _, offset in pairs(DEPOSIT_WELLS) do
-    local position = surface.find_non_colliding_position(reward.resource, {site.x + offset[1], site.y + offset[2]}, 5, 1)
-    if position then
-      surface.create_entity{name = reward.resource, position = position, amount = amount}
+    local position = surface.find_non_colliding_position(resource, {site.x + offset[1], site.y + offset[2]}, 5, 1)
+    if position then surface.create_entity{name = resource, position = position, amount = amount} end
+  end
+end
+
+--- A round patch for an ore.
+local function place_ore(resource, surface, site)
+  local cx, cy = math.floor(site.x) + 0.5, math.floor(site.y) + 0.5
+  for dx = -DEPOSIT_RADIUS, DEPOSIT_RADIUS do
+    for dy = -DEPOSIT_RADIUS, DEPOSIT_RADIUS do
+      local far = math.sqrt(dx * dx + dy * dy) / DEPOSIT_RADIUS
+      if far <= 1 then
+        surface.create_entity{name = resource, position = {cx + dx, cy + dy},
+          amount = math.floor(DEPOSIT_ORE * (1 - far / 2)), snap_to_tile_center = true}
+      end
     end
   end
-  -- Clear trees and rocks so pumpjacks fit right away.
+end
+
+local function place_deposit(reward, force)
+  local surface, resource = state.surface(), reward.resource
+  local site = deposit_site(resource, surface, force, DEPOSIT_DISTANCE) or deposit_site(resource, surface, force, {120, 700})
+  if not site then
+    force.print({"duo-stars-mission.deposit-failed", prototypes.entity[resource].localised_name})
+    return
+  end
+  local product = prototypes.entity[resource].mineable_properties.products[1]
+  if product.type == "fluid" then place_wells(resource, surface, site) else place_ore(resource, surface, site) end
+  -- Clear trees and rocks so the drills fit right away.
   for _, entity in pairs(surface.find_entities_filtered{position = site, radius = 14, type = {"tree", "simple-entity"}}) do
     entity.destroy()
   end
   force.chart(surface, {{site.x - 48, site.y - 48}, {site.x + 48, site.y + 48}})
-  force.add_chart_tag(surface, {position = site, icon = {type = "fluid", name = reward.resource}, text = "Mission"})
-  force.print({"duo-stars-mission.deposit-placed", string.format("[gps=%d,%d,%s]", site.x, site.y, surface.name)})
+  force.add_chart_tag(surface, {position = site, icon = {type = product.type, name = product.name}, text = "Mission"})
+  force.print({"duo-stars-mission.deposit-placed", prototypes.entity[resource].localised_name,
+    string.format("[gps=%d,%d,%s]", site.x, site.y, surface.name)})
 end
 
 -- ---------------------------------------------------- doubled production
 
-local function start_production(reward, force)
-  local added = {}
-  for name, recipe in pairs(force.recipes) do
-    local room = recipe.prototype.maximum_productivity - recipe.productivity_bonus
-    local add = math.min(PRODUCTIVITY, room)
-    if add > 0 then
-      recipe.productivity_bonus = recipe.productivity_bonus + add
-      added[name] = add
+local PRODUCTION_FIELDS = {"laboratory_speed_modifier", "mining_drill_productivity_bonus"}
+
+--- Doubles the recipes not doubled yet (or not any more, see restore).
+local function double_recipes(bonus)
+  for name, recipe in pairs(bonus.force.recipes) do
+    local after = bonus.after[name]
+    if not after or recipe.productivity_bonus < after - 1e-6 then
+      local add = math.min(PRODUCTIVITY, recipe.prototype.maximum_productivity - recipe.productivity_bonus)
+      if add > 0 then
+        recipe.productivity_bonus = recipe.productivity_bonus + add
+        bonus.added[name], bonus.after[name] = add, recipe.productivity_bonus
+      end
     end
   end
-  force.laboratory_speed_modifier = force.laboratory_speed_modifier + PRODUCTIVITY
-  force.mining_drill_productivity_bonus = force.mining_drill_productivity_bonus + PRODUCTIVITY
-  table.insert(bonuses(), {kind = "production", force = force, added = added, ends = game.tick + reward.duration, duration = reward.duration})
+end
+
+local function start_production(reward, force)
+  local bonus = {kind = "production", force = force, added = {}, after = {}, ends = game.tick + reward.duration, duration = reward.duration}
+  double_recipes(bonus)
+  for _, field in pairs(PRODUCTION_FIELDS) do force[field] = force[field] + PRODUCTIVITY end
+  table.insert(bonuses(), bonus)
 end
 
 --- Removes exactly what was added, so research done meanwhile is kept.
@@ -155,8 +296,42 @@ local function end_production(bonus)
     local recipe = force.recipes[name]
     if recipe then recipe.productivity_bonus = math.max(0, recipe.productivity_bonus - add) end
   end
-  force.laboratory_speed_modifier = force.laboratory_speed_modifier - PRODUCTIVITY
-  force.mining_drill_productivity_bonus = force.mining_drill_productivity_bonus - PRODUCTIVITY
+  for _, field in pairs(PRODUCTION_FIELDS) do force[field] = force[field] - PRODUCTIVITY end
+end
+
+-- ------------------------------------------- bonuses wiped by the game
+
+local function seen()
+  local root = state.root()
+  root.seen = root.seen or {}
+  return root.seen
+end
+
+--- Notes the bonuses of the force, every second and when one is given.
+local function remember(force)
+  for _, rule in pairs(PERMANENT) do force_bonuses.remember(seen(), force, rule.fields) end
+  force_bonuses.remember(seen(), force, PRODUCTION_FIELDS)
+end
+
+--- Gives again what the game wiped: everything after a reset of the research
+--- effects, or (`only_wiped`) what is missing after a change of mods.
+function rewards.restore(force, only_wiped)
+  local function lost(field) return not only_wiped or force_bonuses.wiped(seen(), force, field) end
+  for kind, rule in pairs(PERMANENT) do
+    for _, field in pairs(rule.fields) do
+      if lost(field) then force[field] = force[field] + total(kind) end
+    end
+  end
+  for _, bonus in pairs(bonuses()) do
+    if bonus.kind == "production" then
+      bonus.after = bonus.after or {} -- a bonus started before 0.19.0
+      for _, field in pairs(PRODUCTION_FIELDS) do
+        if lost(field) then force[field] = force[field] + PRODUCTIVITY end
+      end
+      if next(bonus.after) then double_recipes(bonus) end
+    end
+  end
+  remember(force)
 end
 
 -- ------------------------------------------------------------ free power
@@ -240,10 +415,12 @@ end
 -- ----------------------------------------------------------------- apply
 
 local APPLY = {deposit = place_deposit, production = start_production, power = start_power, turret = give_turret, binary = give_binary}
+for kind in pairs(PERMANENT) do APPLY[kind] = give_permanent end
 local EXPIRE = {production = end_production, power = end_power}
 
 function rewards.apply(reward, force)
   APPLY[reward.kind](reward, force)
+  remember(force)
 end
 
 --- Ends finished bonuses and covers new networks (every second).
@@ -262,6 +439,7 @@ function rewards.update()
       cover_networks(bonus)
     end
   end
+  remember(state.force())
   return changed
 end
 

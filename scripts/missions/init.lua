@@ -10,6 +10,7 @@ local gui = require("scripts.missions.gui")
 
 local missions = {}
 
+local RESULT_TICKS = 10 * 60     -- how long the banner shows how a mission ended
 local RETRY = 5 * state.MINUTE -- when the base makes nothing worth asking for yet
 
 local function play(paths)
@@ -35,6 +36,8 @@ local function announce(mission)
   root.phase = "announced"
   root.mission = mission
   root.votes = {}
+  root.result = nil
+  gui.unfold_all()
   state.force().print({"duo-stars-mission.announced", goal_text(mission)})
   play({"utility/new_objective", "utility/console_message"})
   gui.refresh_all()
@@ -48,11 +51,13 @@ local function start()
   root.phase = "active"
   root.progress = 0
   root.votes = {}
-  state.force().print({"duo-stars-mission.started", goal_text(mission)})
+  gui.unfold_all()
+  state.force().print({"duo-stars-mission.started", goal_text(mission), types.get(mission).where(mission)})
   gui.refresh_all()
 end
 
---- Ends the mission (`won` only matters for a running one) and schedules the next.
+--- Ends the mission and schedules the next. `won`: true or false for the
+--- result of a running one, nil when it is dropped.
 local function finish(message, sounds, won)
   local root = state.root()
   local mission = root.mission
@@ -60,6 +65,7 @@ local function finish(message, sounds, won)
   state.force().print(message)
   play(sounds)
   if won then rewards.apply(mission.reward, state.force()) end
+  root.result = won ~= nil and mission and {mission = mission, won = won, ends = game.tick + RESULT_TICKS} or nil
   state.schedule_next()
   state.root().progress = nil
   gui.refresh_all()
@@ -94,17 +100,17 @@ local function vote(player, choice)
   if root.phase ~= "announced" or player.force ~= state.force() then return end
   root.votes[player.index] = root.votes[player.index] ~= choice and choice or nil
   count_votes()
-  if root.phase == "announced" then
-    for _, other in pairs(game.connected_players) do
-      if other.gui.screen["duo_stars_mission_window"] then gui.open(other) end
-    end
-  end
+  if root.phase == "announced" then gui.refresh_banners() end
 end
 
 local function tick()
   local root = state.root()
   -- Bonuses already won run to their end, even with missions disabled.
   if rewards.update() then gui.refresh_all() else gui.update_bonuses() end
+  if root.result and game.tick >= root.result.ends then
+    root.result = nil
+    gui.refresh_banners()
+  end
   if not state.enabled() then return end
   if root.phase == "waiting" then
     if game.tick >= (root.next_tick or 0) then
@@ -119,11 +125,11 @@ local function tick()
     root.progress = handler.progress(mission)
     mission.progress = root.progress
     if handler.lost and handler.lost(mission) then
-      finish({"duo-stars-mission.failed-" .. mission.type}, {"utility/cannot_build"})
+      finish({"duo-stars-mission.failed-" .. mission.type}, {"utility/cannot_build"}, false)
     elseif root.progress >= mission.target or (handler.hold and game.tick >= mission.end_tick) then
       succeed()
     elseif game.tick >= mission.end_tick then
-      finish({"duo-stars-mission.failed"}, {"utility/cannot_build"})
+      finish({"duo-stars-mission.failed"}, {"utility/cannot_build"}, false)
     else
       gui.update_all()
     end
@@ -155,6 +161,8 @@ end
 function missions.on_configuration_changed()
   local root = state.root()
   if not root.next_tick and root.phase == "waiting" then state.schedule_first() end
+  rewards.restore(state.force(), true)
+  gui.clean_old()
   gui.refresh_all()
 end
 
@@ -192,12 +200,10 @@ missions.events = {
     if not (element and element.valid) then return end
     local player = game.get_player(event.player_index)
     local action = element.tags.duo_stars_mission
-    if element.name == gui.BUTTON or action == "open" then
-      gui.toggle(player)
-    elseif action == "close" then
-      gui.close(player)
-    elseif action == "collapse" then
+    if action == "collapse" then
       gui.toggle_collapsed(player)
+    elseif action == "locate" then
+      gui.locate(player)
     elseif action == "ready" or action == "ignore" then
       vote(player, action)
     end
@@ -206,10 +212,23 @@ missions.events = {
   [defines.events.on_player_joined_game] = function(event)
     gui.refresh(game.get_player(event.player_index))
     count_votes()
+    if state.root().phase == "announced" then gui.refresh_banners() end
   end,
 
   [defines.events.on_player_left_game] = function()
     count_votes()
+    if state.root().phase == "announced" then gui.refresh_banners() end
+  end,
+
+  [defines.events.on_player_display_resolution_changed] = function(event) gui.refresh(game.get_player(event.player_index)) end,
+  [defines.events.on_player_display_scale_changed] = function(event) gui.refresh(game.get_player(event.player_index)) end,
+
+  -- Both wipe what the missions gave for good.
+  [defines.events.on_technology_effects_reset] = function(event)
+    if event.force == state.force() then rewards.restore(event.force) end
+  end,
+  [defines.events.on_force_reset] = function(event)
+    if event.force == state.force() then rewards.restore(event.force) end
   end,
 
   [defines.events.on_runtime_mod_setting_changed] = function(event)
@@ -217,13 +236,13 @@ missions.events = {
   end,
 }
 
---- For tools/selftest: forces a mission now (of `kind` if given) and returns it.
-function missions.force_announce(kind)
+--- For tools/selftest: forces a mission now (of `kind`, for `reward`, if given) and returns it.
+function missions.force_announce(kind, reward)
   local root = state.root()
   if root.phase ~= "waiting" then return nil end
   local mission
   if kind then
-    mission = types.make(kind)
+    mission = types.make(kind, reward)
     if not mission then return nil end
   end
   root.next_tick = game.tick
@@ -274,8 +293,8 @@ function missions.binaries()
 end
 
 --- For tools/selftest: the missions the base could get now.
-function missions.options(minutes)
-  return generator.options(minutes)
+function missions.options(minutes, level)
+  return generator.options(minutes, level)
 end
 
 --- For tools/selftest: starts the announced mission without votes.
@@ -288,6 +307,11 @@ end
 function missions.force_succeed()
   if state.root().phase == "active" then succeed() end
   return state.root().phase
+end
+
+--- For tests on screen: folds or unfolds the banner of a player (index).
+function missions.force_fold(player_index)
+  gui.toggle_collapsed(game.get_player(player_index))
 end
 
 function missions.phase()

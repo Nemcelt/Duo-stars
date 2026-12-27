@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.19.0
+Date: 2026-12-27
+  Features:
+    - Missions reworked: more frequent, with a difficulty that follows the reward, in a new banner at the top of the screen.
+    - New mission rewards, kept for good: reach, inventory slots, health, crafting speed and running speed.
+  Changes:
+    - You build, open, mine and drop at the same distance.
+    - New look for the Binary turret, whose head was cut off.
+  Bugfixes:
+    - Bonuses in progress are kept when mods are updated.
+---------------------------------------------------------------------------------------------------
 Version: 0.18.5
 Date: 2026-12-27
   Changes:

@@ -1,7 +1,8 @@
--- Sizes missions to the base. Production options ask for more of an item
--- the base already makes on Nauvis, based on its last 10 minutes, or for a
--- new line of an item whose ingredients are all made already.
---   target = rate * minutes * 1.5 * difficulty factor, rounded to a readable number
+-- Sizes missions to the base. A survey reads what each line of Nauvis can
+-- make at full speed: a line stopped because its output is full counts for
+-- all its machines, not for the little it made lately. Missions ask for more
+-- than that, so the line always has to grow; the level (1 easy, 2 medium,
+-- 3 hard) says by how much. Players crafting by hand are counted too.
 -- The mission types themselves are in scripts/missions/types.lua.
 
 local projects = require("lib.projects")
@@ -10,13 +11,19 @@ local state = require("scripts.missions.state")
 
 local generator = {}
 
-local DURATIONS = {15, 20, 30}       -- minutes
-generator.DURATIONS = DURATIONS
-generator.MIN_RATE = 2
-local EFFORT = 1.5                   -- 50 % above the current rate
+-- By level.
+generator.MINUTES = {10, 15, 20}
+local MORE = {0.2, 0.6, 1.2}         -- asked above the line at full speed
+local MACHINES = {{1, 4}, {3, 12}, {6, 30}} -- that growth in machines to add, at least and at most
+local SUPPLY = {0.3, 0.5, 0.8}       -- of what the ingredients could feed, at most
+local BUDGET = {0.08, 0.16, 0.3}     -- of the ore the base mines, at most, for what it does not make yet
+local NEW_LINE_SHARE = {0.15, 0.25, 0.4} -- of what the ingredients of a new line could feed
+
+generator.MIN_RATE = 2               -- items per minute, below that the item is skipped
+local MIN_RATE = generator.MIN_RATE
 local MIN_TARGET = 50
-local MIN_RATE = 2                   -- items per minute, below that the item is skipped
-local NEW_LINE_SHARE = 0.25          -- a new line asks for a quarter of what its ingredients could feed
+local HAND_SHARE = 0.5               -- of the time, each player crafting by hand
+local FLUID_COST = 0.05              -- ore a unit of fluid is worth
 local RECENT = 3 * 60 * state.MINUTE -- a recipe counts as new for about 3 hours
 local DIFFICULTY_FACTOR = {normal = 1, hard = 1.15, extreme = 1.3}
 local EXCLUDED_CATEGORIES = {recycling = true, ["recycling-or-hand-crafting"] = true, parameters = true}
@@ -27,9 +34,9 @@ function generator.difficulty_factor()
   return math.min(1.3, math.max(0.85, 1 + (settings.cost - 1) * 0.15))
 end
 
---- 1234 -> 1250, 587 -> 575, 83 -> 85; never below MIN_TARGET.
+--- 1234 -> 1250, 12345 -> 12500, 83 -> 85: within 5 %; never below MIN_TARGET.
 function generator.readable(value)
-  local step = math.max(5, 10 ^ math.floor(math.log(value, 10)) / 4)
+  local step = math.max(5, 10 ^ math.floor(math.log(value, 10)) / 20)
   return math.max(MIN_TARGET, math.floor(value / step + 0.5) * step)
 end
 
@@ -80,53 +87,219 @@ function generator.weighted_pick(entries)
   return entries[#entries]
 end
 
---- Output per minute a recipe could reach from what its item ingredients
---- are made at today; nil if one is not made at all (or is a fluid).
-local function reachable_rate(recipe, product, rate_of)
-  local crafts = math.huge
-  for _, ingredient in pairs(recipe.ingredients) do
-    if ingredient.type ~= "item" then return nil end
-    local rate = rate_of(ingredient.name)
-    if rate < MIN_RATE then return nil end
-    crafts = math.min(crafts, rate / ingredient.amount)
-  end
-  if crafts == math.huge then return nil end
+local function amount_of(products, name)
   local amount = 0
-  for _, result in pairs(recipe.products) do
-    if result.name == product then amount = amount + (result.amount or result.amount_min or 1) * (result.probability or 1) end
+  for _, product in pairs(products) do
+    if product.name == name then
+      local average = product.amount or ((product.amount_min or 1) + (product.amount_max or product.amount_min or 1)) / 2
+      amount = amount + average * (product.probability or 1)
+    end
   end
-  return crafts * amount
+  return amount
 end
 
---- Every mission the base could get now, as {item, target, weight, new_line}.
---- Items made lately: their rate times the effort. "New line": an item never
---- made on Nauvis whose ingredients all are; a quarter of what they could feed.
-function generator.options(minutes)
-  local force = state.force()
-  local statistics = force.get_item_production_statistics(state.surface())
-  local effort = EFFORT * generator.difficulty_factor()
-  local rates = {}
-  local function rate_of(item)
-    if not rates[item] then
-      rates[item] = statistics.get_flow_count{
-        name = item, category = "input", precision_index = defines.flow_precision_index.ten_minutes, count = true,
-      } / 10
+--- Machines of Nauvis by recipe: {count, speed, ready}, speeds with their
+--- productivity. `ready`: the part that works or only waits for room.
+local function machines(force, surface)
+  local found = {}
+  local status = defines.entity_status
+  local READY = {[status.working] = true, [status.low_power] = true, [status.full_output] = true}
+  for _, machine in pairs(surface.find_entities_filtered{type = {"assembling-machine", "furnace"}, force = force}) do
+    local recipe = machine.get_recipe()
+    local name = recipe and recipe.name
+    if not name and machine.type == "furnace" and machine.previous_recipe then
+      local previous = machine.previous_recipe.name
+      name = type(previous) == "string" and previous or previous.name
     end
-    return rates[item]
+    if name then
+      local entry = found[name] or {count = 0, speed = 0, ready = 0}
+      local speed = machine.crafting_speed * (1 + machine.productivity_bonus)
+      entry.count = entry.count + 1
+      entry.speed = entry.speed + speed
+      if READY[machine.status] then entry.ready = entry.ready + speed end
+      found[name] = entry
+    end
+  end
+  return found
+end
+
+local function minerals()
+  local found = {}
+  for _, resource in pairs(prototypes.get_entity_filtered{{filter = "type", type = "resource"}}) do
+    for _, product in pairs(resource.mineable_properties.products or {}) do
+      if product.type == "item" then found[product.name] = true end
+    end
+  end
+  return found
+end
+
+--- Ore in one of each item: the cheapest recipe, looked for again until
+--- nothing gets cheaper (recipes may loop).
+local function ore_costs(candidates, mined)
+  local cost = {}
+  for item in pairs(mined) do cost[item] = 1 end
+  local function of_recipe(recipe, item)
+    local total = 0
+    for _, ingredient in pairs(recipe.ingredients) do
+      local unit = FLUID_COST
+      if ingredient.type == "item" then
+        unit = cost[ingredient.name] or (not candidates[ingredient.name] and 1)
+        if not unit then return nil end
+      end
+      total = total + unit * ingredient.amount
+    end
+    local amount = amount_of(recipe.products, item)
+    return amount > 0 and total > 0 and total / amount or nil
+  end
+  for _ = 1, 30 do
+    local changed = false
+    for item, candidate in pairs(candidates) do
+      if not mined[item] then
+        for _, recipe in pairs(candidate.recipes) do
+          local found = of_recipe(recipe, item)
+          if found and found < (cost[item] or math.huge) * 0.999 then
+            cost[item] = found
+            changed = true
+          end
+        end
+      end
+    end
+    if not changed then break end
+  end
+  return cost
+end
+
+--- What the base can do now:
+---   candidates      item -> {weight, recipes}
+---   total(item)     ever made on Nauvis
+---   flow(item)      made per minute (the best of the last 10 minutes and the last hour)
+---   line(item)      {rate = per minute at full speed, machine = of one machine, count = machines}
+---   supply(item)    per minute if every ingredient went there; nil without item ingredients
+---   hand(item)      per minute from the connected players, 0 if not made by hand
+---   hand_speed      crafting speed of a player
+---   ore(item)       ore in one item; mined: ore mined per minute (nil if none)
+function generator.survey()
+  local force, surface = state.force(), state.surface()
+  local statistics = force.get_item_production_statistics(surface)
+  local survey = {candidates = generator.candidates(force), hand_speed = 1 + force.manual_crafting_speed_modifier,
+    players = math.max(1, #state.voters())}
+  local by_recipe = machines(force, surface)
+  local mined = minerals()
+  local costs = ore_costs(survey.candidates, mined)
+  local by_hand = prototypes.entity.character.crafting_categories
+  local flows, lines = {}, {}
+
+  function survey.total(item) return statistics.get_input_count(item) end
+  function survey.ore(item) return costs[item] or 1 end
+
+  function survey.flow(item)
+    if not flows[item] then
+      local function per_minute(precision, minutes)
+        return statistics.get_flow_count{name = item, category = "input", precision_index = precision, count = true} / minutes
+      end
+      flows[item] = math.max(per_minute(defines.flow_precision_index.ten_minutes, 10),
+        per_minute(defines.flow_precision_index.one_hour, 60))
+    end
+    return flows[item]
   end
 
+  -- `rate_of` gives what each ingredient is made at.
+  local function fed(item, rate_of)
+    local best
+    for _, recipe in pairs(survey.candidates[item] and survey.candidates[item].recipes or {}) do
+      local crafts = math.huge
+      for _, ingredient in pairs(recipe.ingredients) do
+        if ingredient.type == "item" then crafts = math.min(crafts, rate_of(ingredient.name) / ingredient.amount) end
+      end
+      if crafts < math.huge then best = math.max(best or 0, crafts * amount_of(recipe.products, item)) end
+    end
+    return best
+  end
+
+  function survey.line(item)
+    if lines[item] then return lines[item] end
+    local line = {rate = survey.flow(item), machine = 0, count = 0}
+    lines[item] = line -- recipes may loop: seen from inside, the line is its flow
+    local all, ready = 0, 0
+    for _, recipe in pairs(survey.candidates[item] and survey.candidates[item].recipes or {}) do
+      local entry = by_recipe[recipe.name]
+      if entry then
+        local each = amount_of(recipe.products, item) * 60 / recipe.energy
+        line.count = line.count + entry.count
+        all = all + entry.speed * each
+        ready = ready + entry.ready * each
+      end
+    end
+    if line.count > 0 then
+      line.machine = all / line.count
+      line.rate = math.max(line.rate, math.min(ready, survey.supply(item) or math.huge))
+    end
+    return line
+  end
+
+  function survey.supply(item)
+    return fed(item, function(name) return survey.line(name).rate end)
+  end
+
+  --- For an item never made: every ingredient must be made already, no fluid.
+  function survey.new_supply(item)
+    local best = 0
+    for _, recipe in pairs(survey.candidates[item].recipes) do
+      local crafts = math.huge
+      for _, ingredient in pairs(recipe.ingredients) do
+        local rate = ingredient.type == "item" and survey.line(ingredient.name).rate or 0
+        crafts = math.min(crafts, rate < MIN_RATE and 0 or rate / ingredient.amount)
+      end
+      if crafts < math.huge then best = math.max(best, crafts * amount_of(recipe.products, item)) end
+    end
+    return best
+  end
+
+  function survey.hand(item)
+    local best = 0
+    for _, recipe in pairs(survey.candidates[item].recipes) do
+      local solid = true
+      for _, ingredient in pairs(recipe.ingredients) do solid = solid and ingredient.type == "item" end
+      local known = false
+      for _, category in pairs(recipe.categories) do known = known or by_hand[category] == true end
+      if solid and known then best = math.max(best, amount_of(recipe.products, item) * 60 / recipe.energy) end
+    end
+    return best * survey.hand_speed * survey.players
+  end
+
+  local ore = 0
+  for item in pairs(mined) do ore = ore + survey.flow(item) end
+  survey.mined = ore > 0 and ore or nil
+  return survey
+end
+
+--- Every production mission the base could get now, as {item, target, weight,
+--- new_line, line}: more of an item than its machines can make, or a new line
+--- of an item never made on Nauvis whose ingredients all are.
+function generator.options(minutes, level)
+  level = level or 2
+  minutes = minutes or generator.MINUTES[level]
+  local survey = generator.survey()
+  local factor = generator.difficulty_factor()
   local entries = {}
-  for item, candidate in pairs(generator.candidates(force)) do
-    local rate = rate_of(item)
-    -- The minimum target must stay within twice the current rate.
-    if rate >= MIN_RATE and rate * minutes * 2 >= MIN_TARGET then
-      table.insert(entries, {item = item, weight = candidate.weight, target = generator.readable(rate * minutes * effort)})
-    elseif statistics.get_input_count(item) == 0 then
-      local best = 0
-      for _, recipe in pairs(candidate.recipes) do best = math.max(best, reachable_rate(recipe, item, rate_of) or 0) end
-      if best * minutes * NEW_LINE_SHARE >= MIN_TARGET then
-        table.insert(entries, {item = item, weight = candidate.weight, new_line = true,
-          target = generator.readable(best * minutes * NEW_LINE_SHARE)})
+  for item, candidate in pairs(survey.candidates) do
+    local line = survey.line(item)
+    local spare = survey.mined and BUDGET[level] * survey.mined / survey.ore(item) or math.huge
+    if line.count > 0 and line.rate >= MIN_RATE then
+      local feed = (survey.supply(item) or math.huge) * SUPPLY[level]
+      local more = math.max(line.rate * MORE[level], MACHINES[level][1] * line.machine)
+      more = math.min(more, MACHINES[level][2] * line.machine, feed) + math.min(survey.hand(item) * HAND_SHARE, feed)
+      local rate = math.min((line.rate + more) * factor, survey.flow(item) + spare)
+      -- Not offered when the base is too short of something to grow the line,
+      -- or for so few items that anyone has them at once.
+      local grows = rate >= line.rate * (1 + MORE[level] * 0.5) or MACHINES[level][2] * line.machine < line.rate * MORE[level]
+      if grows and rate >= line.rate and rate * minutes >= MIN_TARGET then
+        table.insert(entries, {item = item, weight = candidate.weight, line = line.rate, target = generator.readable(rate * minutes)})
+      end
+    elseif survey.total(item) == 0 then
+      local rate = math.min(survey.new_supply(item) * NEW_LINE_SHARE[level] * factor, spare)
+      if rate * minutes >= MIN_TARGET then
+        table.insert(entries, {item = item, weight = candidate.weight, new_line = true, target = generator.readable(rate * minutes)})
       end
     end
   end

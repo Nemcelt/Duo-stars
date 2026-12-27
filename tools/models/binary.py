@@ -1,8 +1,9 @@
 """Binary turret: the mission reward, rendered in Blender (imported by render.py).
 
-A hexagonal observatory plinth (3x3) with six ribs and a pivot spindle holds a
-gyroscope: an outer meridian ring spinning about the vertical axis and an
-inner gimbal tumbling inside it. In the cage, a binary star: an orange giant
+An obsidian drum (3x3) and a crown of eight claws (look B "the Crown", chosen by
+the owner, 2026-12-27) hold a gyroscope on a pivot spindle: an outer meridian
+ring spinning about the vertical axis and an inner gimbal tumbling inside it.
+Like the other turrets, it rises above the top of its selection box. In the cage, a binary star: an orange giant
 pulled into a teardrop, feeding a stream of plasma into the accretion disk of a
 small blue-white star. The plasma surfaces boil (4D noise), the stream flows,
 the disk turns, and both stars light the rings with their own colour.
@@ -12,7 +13,7 @@ Y and Z, see render.py); the cage is a true 3D object seen from 45 degrees, so
 the stars stay round and the rings read as proper ellipses.
 
 Writes to tools/models/build/entity/binary-turret/:
-  base-<pass>.png                      the fixed plinth (color, shadow, glow)
+  base-<pass>.png                      the fixed drum and claws (color, shadow, glow)
   <state>-<frame>-<pass>.png           the cage (color, glow) for each STATES frame
   frames.json                          screen position and size of the stars per frame,
                                        for the coronas, flares and lights added by binary_art.py
@@ -31,11 +32,11 @@ KEY = "binary-turret"
 # Sprite frames: size in pixels, shift in tiles (Factorio sprite shift, y down).
 # Read by binary_art.py and copied in prototypes/binary-turret.lua.
 FRAMES = {
-    "base": {"frame": (224, 288), "shift": (0, -0.6)},
-    "base-shadow": {"frame": (448, 288), "shift": (1.8, 0.5)},
-    "head": {"frame": (208, 208), "shift": (0, -1.75)},
+    "base": {"frame": (224, 320), "shift": (0, -0.85)},
+    "base-shadow": {"frame": (448, 320), "shift": (1.8, 0.3)},
+    "head": {"frame": (224, 224), "shift": (0, -1.72)},
 }
-CORE_HEIGHT = 1.75  # screen height of the orbit centre (the beam source), in tiles
+CORE_HEIGHT = 1.72  # screen height of the orbit centre (the beam source), in tiles
 
 # Animation states: frames, energy (brightness) at the start and the end, and
 # how many turns the orbit makes over the loop. The rings make half a turn
@@ -46,15 +47,18 @@ STATES = {
     "attack": {"frames": 32, "energy": (1.7, 1.7)},   # prepared and attacking: fast and bright
 }
 
-# Binary system, in tiles (true 3D, around the orbit centre).
+# Binary system, before CAGE_SCALE (true 3D, around the orbit centre).
 ORANGE_ORBIT, BLUE_ORBIT = 0.40, 0.62   # distance of each star to the barycentre
 ORANGE_RADIUS, BLUE_RADIUS = 0.33, 0.14
 DISK = (0.17, 0.40)                     # accretion disk, inner and outer radius
 MERIDIAN, GIMBAL = 1.32, 1.15           # ring radii
 ORBIT_TILT = math.radians(-20)          # the far side of the orbit dips: an ellipse on screen
-SPINDLE_TOP = CORE_HEIGHT - MERIDIAN / math.sqrt(2)  # model height where the meridian sits
+CAGE_SCALE = 0.86                       # the whole cage, in tiles
+CAGE_RADIUS = CAGE_SCALE * (MERIDIAN + 0.05)  # the sphere the claws follow
+SPINDLE_TOP = CORE_HEIGHT - CAGE_RADIUS / math.sqrt(2)  # model height where the meridian sits
 
 QUICK = bool(os.environ.get("BINARY_QUICK"))  # test renders: two frames per state only
+ONLY = os.environ.get("BINARY_ONLY", "").split()  # "base idle wake attack": render these parts only (parallel runs)
 
 H = {}  # render.py helpers, filled by register()
 
@@ -239,6 +243,7 @@ def disk_material():
 def binary_palette(p):
     p["hull"] = H["material"]("binary_hull", (0.10, 0.11, 0.15), 0.85, 0.34, noise=0.2)
     p["deck"] = H["material"]("binary_deck", (0.07, 0.075, 0.10), 0.6, 0.55, noise=0.3)
+    p["obsidian"] = H["material"]("binary_obsidian", (0.028, 0.030, 0.042), 0.75, 0.24, noise=0.15)
     p["blue_line"] = emitter("binary_blue_line", (0.22, 0.50, 1.0), 1.15)
     p["orange_line"] = emitter("binary_orange_line", (1.0, 0.42, 0.06), 1.15)
     p["white_line"] = emitter("binary_white_line", (0.85, 0.82, 1.0), 1.3)
@@ -318,52 +323,59 @@ def tube(points, radii, mat, sides=12, name="tube"):
     return H["finish"](obj, mat)
 
 
-def hexagon(radius, turn=0.0):
-    return [(radius * math.cos(turn + k * math.pi / 3), radius * math.sin(turn + k * math.pi / 3)) for k in range(6)]
-
-
 def flat_ring(radius, width, thickness, location, mat, rotation=(0, 0, 0), n=128):
     return H["prism"](H["circle"](radius, n), radius - width, -thickness / 2, thickness / 2, location, mat, rotation, 0.004)
 
 
-# ---------------------------------------------------------------- the plinth
+# ---------------------------------------------------------------- the drum and its crown
 
-def plinth(p):
-    """The fixed base on the ground, 3x3 tiles, in Factorio's projection."""
+def cup(gap, a0, a1, centre, squash, limit=1.43, n=14):
+    """Points (distance outwards, height) following the cage at `gap` from
+    angle `a0` to `a1` in degrees (0: its equator, -90: its bottom)."""
+    out = []
+    for k in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * k / n)
+        out.append((min((CAGE_RADIUS + gap) * math.cos(a), limit), centre + (CAGE_RADIUS + gap) * squash * math.sin(a)))
+    return out
+
+
+def seam(points, radius, mat, turn, side=0.0):
+    """A thin tube along `points` (as cup), on the claw turned by `turn`, `side` off its middle."""
+    c, s = math.cos(turn), math.sin(turn)
+    return tube([Vector((d * c + side * s, d * s - side * c, z)) for d, z in points], [radius] * len(points), mat,
+                sides=8, name="seam")
+
+
+def crown(p, centre=CORE_HEIGHT, squash=1 / math.sqrt(2)):
+    """The fixed base, 3x3 tiles: the drum, eight claws round the cage and the
+    spindle. `centre`, `squash`: height of the orbit centre and of the cage in
+    model space (Factorio's projection flattens it; the icon does not)."""
     prism, box, cylinder, cone, torus, sphere = (H[k] for k in ("prism", "box", "cylinder", "cone", "torus", "sphere"))
-    prism(hexagon(1.5), 0, 0, 0.1, (0, 0, 0), p["dark_steel"], bevel=0.03)
-    prism(hexagon(1.38), 0, 0.1, 0.34, (0, 0, 0), p["hull"], bevel=0.04)
-    prism(hexagon(1.43), 0, 0.33, 0.37, (0, 0, 0), p["gold"], bevel=0.012)
-    prism(hexagon(1.24), 0, 0.37, 0.45, (0, 0, 0), p["deck"], bevel=0.025)
-    for k in range(6):  # a glowing slit on each side face, blue and orange in turn
-        a = math.pi / 6 + k * math.pi / 3
-        r = 1.38 * math.cos(math.pi / 6) + 0.005
-        box((0.9, 0.03, 0.05), (r * math.cos(a), r * math.sin(a), 0.22), p["blue_line" if k % 2 else "orange_line"],
-            0.008, rotation=(0, 0, a + math.pi / 2))
-        # buttress on each corner
-        c = k * math.pi / 3
-        box((0.34, 0.2, 0.3), (1.32 * math.cos(c), 1.32 * math.sin(c), 0.2), p["dark_steel"], 0.03, (0, 0, c), taper=0.75)
-    # the deck: two inlaid rings, the orbits of the duo
-    for radius, mat in ((1.02, p["blue_line"]), (0.84, p["orange_line"])):
-        flat_ring(radius, 0.025, 0.012, (0, 0, 0.452), mat, n=96)
-    for k in range(12):  # dial marks between the rings
-        a = k * math.pi / 6
-        box((0.12, 0.022, 0.012), (0.93 * math.cos(a), 0.93 * math.sin(a), 0.452), p["gold"], 0.004, (0, 0, a))
+    for radius, z0, z1, mat in ((1.44, 0, 0.14, "dark_steel"), (1.36, 0.14, 0.42, "obsidian"), (1.40, 0.38, 0.44, "silver"),
+                                (1.22, 0.44, 0.52, "deck"), (0.74, 0.52, 0.66, "obsidian"), (0.76, 0.63, 0.67, "silver")):
+        prism(H["circle"](radius, 64), 0, z0, z1, (0, 0, 0), p[mat], bevel=0.03 if z1 - z0 > 0.08 else 0.012)
+    for k in range(16):  # windows round the drum, blue and orange in turn
+        a = (k + 0.5) * math.pi / 8
+        box((0.05, 0.2, 0.1), (1.35 * math.cos(a), 1.35 * math.sin(a), 0.27), p["blue_line" if k % 2 else "orange_line"],
+            0.012, (0, 0, a))
+    for k in range(8):
+        a = (k + 0.5) * math.pi / 4
+        light = p["blue_line" if k % 2 else "orange_line"]
+        inner = cup(0.05, -66, -8, centre, squash)
+        outer = cup(0.25, -8, -50, centre, squash, 1.42)
+        tip = (inner[-1][0] + 0.05, inner[-1][1] + 0.12)
+        prism(inner + [tip] + outer + [(1.2, 0.5), (0.8, 0.5)], 0, -0.105, 0.105, (0, 0, 0), p["obsidian"],
+              (math.pi / 2, 0, a), 0.03)
+        seam(cup(0.265, -12, -48, centre, squash), 0.03, p["silver"], a)
+        for side in (-0.11, 0.11):  # light lines along both faces
+            seam(cup(0.13, -56, -14, centre, squash), 0.022, light, a, side)
     # pivot spindle up to the meridian ring
-    cylinder(0.42, 0.08, (0, 0, 0.49), p["hull"])
-    torus(0.42, 0.02, (0, 0, 0.53), p["titanium"])
-    cylinder(0.28, 0.06, (0, 0, 0.56), p["dark_steel"])
-    cone(0.16, 0.07, SPINDLE_TOP - 0.59, (0, 0, (SPINDLE_TOP + 0.59) / 2), p["titanium"])
-    sphere(0.06, (0, 0, SPINDLE_TOP - 0.01), p["white_line"])
-    # six ribs rising round the cage, glowing tips blue and orange
-    for k in range(6):
-        a = math.pi / 6 + k * math.pi / 3
-        c, s = math.cos(a), math.sin(a)
-        path = bezier((1.18 * c, 1.18 * s, 0.42), (1.55 * c, 1.55 * s, 0.7), (1.5 * c, 1.5 * s, 1.15),
-                      (1.3 * c, 1.3 * s, 1.38), 16)
-        tube(path, [0.075 - 0.035 * i / 16 for i in range(17)], p["titanium"], name="rib")
-        box((0.2, 0.16, 0.12), (1.2 * c, 1.2 * s, 0.47), p["gold"], 0.02, (0, 0, a))
-        sphere(0.055, (1.29 * c, 1.29 * s, 1.41), p["blue_line" if k % 2 else "orange_line"])
+    top = centre - CAGE_RADIUS * squash
+    cylinder(0.46, 0.10, (0, 0, 0.71), p["hull"])
+    torus(0.46, 0.025, (0, 0, 0.76), p["gold"])
+    cylinder(0.30, 0.08, (0, 0, 0.79), p["dark_steel"])
+    cone(0.20, 0.09, top - 0.80, (0, 0, (top + 0.80) / 2), p["titanium"])
+    sphere(0.07, (0, 0, top), p["white_line"])
 
 
 # ---------------------------------------------------------------- the cage
@@ -376,9 +388,9 @@ class Cage:
         self.root = parent
         self.meridian = empty("meridian", parent)
         with under(self.meridian):
-            flat_ring(MERIDIAN, 0.1, 0.07, (0, 0, 0), p["titanium"], rotation=(math.pi / 2, 0, 0))
-            for y in (-0.037, 0.037):  # glowing grooves on both faces
-                flat_ring(MERIDIAN - 0.035, 0.016, 0.006, (0, y, 0), p["blue_line"], rotation=(math.pi / 2, 0, 0))
+            flat_ring(MERIDIAN, 0.15, 0.095, (0, 0, 0), p["titanium"], rotation=(math.pi / 2, 0, 0))
+            for y in (-0.049, 0.049):  # glowing grooves on both faces
+                flat_ring(MERIDIAN - 0.05, 0.024, 0.006, (0, y, 0), p["blue_line"], rotation=(math.pi / 2, 0, 0))
             for k in range(36):  # dial ticks outside
                 a = k * math.pi / 18
                 long = k % 3 == 0
@@ -393,9 +405,9 @@ class Cage:
             cylinder(0.07, 0.08, (0, 0, -MERIDIAN + 0.01), p["dark_steel"], vertices=24)
         self.gimbal = empty("gimbal", self.meridian)
         with under(self.gimbal):
-            flat_ring(GIMBAL, 0.07, 0.055, (0, 0, 0), p["gold"])
-            for z in (-0.029, 0.029):
-                flat_ring(GIMBAL - 0.03, 0.012, 0.005, (0, 0, z), p["orange_line"])
+            flat_ring(GIMBAL, 0.105, 0.074, (0, 0, 0), p["gold"])
+            for z in (-0.038, 0.038):
+                flat_ring(GIMBAL - 0.045, 0.018, 0.005, (0, 0, z), p["orange_line"])
             for side in (-1, 1):
                 sphere(0.045, (0, side * GIMBAL, 0), p["blue_line"])
                 box((0.05, 0.12, 0.08), (0, side * (GIMBAL - 0.02), 0), p["titanium"], 0.01)
@@ -475,10 +487,11 @@ def model_icon(p):
     """Icon: the whole turret, the stars seen apart."""
     p = binary_palette(p)
     root = H["ROOT"]["root"]
-    plinth_root = empty("plinth", root)
-    with under(plinth_root):
-        plinth(p)
-    centre = empty("cage", root, (0, 0, SPINDLE_TOP + MERIDIAN))
+    height = SPINDLE_TOP + CAGE_RADIUS
+    with under(empty("crown", root)):
+        crown(p, height, 1.0)
+    centre = empty("cage", root, (0, 0, height))
+    centre.scale = (CAGE_SCALE,) * 3
     cage = Cage(p, centre, tilt=math.radians(8), lights=True)
     cage.pose(0.1, 1.3, 0.0)
 
@@ -492,19 +505,19 @@ def screen(world, shift_y):
 
 
 def render_entity():
-    """Base and cage frames of the binary turret (see the module docstring)."""
+    """Base and cage frames of the Binary turret (see the module docstring)."""
     H["reset_scene"]()
     H["MATERIALS"].clear()
     scene = bpy.context.scene
     p = binary_palette(H["palette"]())
     stretch = empty("stretch", None)
     stretch.scale = (1, math.sqrt(2), math.sqrt(2))
-    base_root = empty("plinth", stretch)
+    base_root = empty("crown", stretch)
     with under(base_root):
-        plinth(p)
+        crown(p)
     # the cage cancels the stretch: true 3D around the orbit centre
     centre = empty("cage", stretch, (0, 0, CORE_HEIGHT))
-    centre.scale = (1, 1 / math.sqrt(2), 1 / math.sqrt(2))
+    centre.scale = (CAGE_SCALE, CAGE_SCALE / math.sqrt(2), CAGE_SCALE / math.sqrt(2))
     cage = Cage(p, centre)
     ground_mesh = bpy.data.meshes.new("ground")
     ground_mesh.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
@@ -512,8 +525,8 @@ def render_entity():
     scene.collection.objects.link(ground)
     ground.parent = stretch
     ground.is_shadow_catcher = True
-    background = H["sky"](0.8)
-    light = H["sun"](4.0)
+    background = H["sky"](0.95)
+    light = H["sun"](4.4)
     camera_data = bpy.data.cameras.new("camera")
     camera_data.type = "ORTHO"
     camera = bpy.data.objects.new("camera", camera_data)
@@ -534,7 +547,8 @@ def render_entity():
 
     def shoot(path, part, render_pass):
         # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
-        family_kit.fit_meshes(base_root, base_meshes + cage_meshes, fit_size, fit_originals)
+        family_kit.fit_meshes(base_root, base_meshes + cage_meshes, fit_size, fit_originals,
+                              top_free=KEY in family_kit.FIT_TOP_FREE)
         spec = FRAMES[part + ("-shadow" if render_pass == "shadow" else "")]
         width, height = spec["frame"]
         sx, sy = spec["shift"]
@@ -555,14 +569,15 @@ def render_entity():
         light.hide_render = render_pass == "glow"
         for star_light in cage.lights:
             star_light.hide_render = render_pass != "color"
-        background.inputs[1].default_value = 0.0 if render_pass == "glow" else 0.8
+        background.inputs[1].default_value = 0.0 if render_pass == "glow" else 0.95
         scene.render.film_transparent = render_pass != "glow"
         scene.cycles.samples = {"color": 48, "shadow": 24, "glow": 16}[render_pass]
         H["render"](os.path.join(out, path + "-" + render_pass + ".png"))
 
     cage.pose(0.0, 1.0, 0.0)
-    for render_pass in ("color", "shadow", "glow"):
-        shoot("base", "base", render_pass)
+    if not ONLY or "base" in ONLY:
+        for render_pass in ("color", "shadow", "glow"):
+            shoot("base", "base", render_pass)
 
     meta = {"frames": FRAMES, "states": {}}
     head_shift = FRAMES["head"]["shift"][1]
@@ -584,10 +599,10 @@ def render_entity():
             for key, obj, radius in (("orange", cage.orange, ORANGE_RADIUS), ("blue", cage.blue, BLUE_RADIUS)):
                 world = obj.matrix_world.translation
                 x, y = screen(world, head_shift)
-                stars[key] = {"x": x, "y": y, "r": radius * H["PX_PER_TILE"],
+                stars[key] = {"x": x, "y": y, "r": radius * CAGE_SCALE * H["PX_PER_TILE"],
                               "ground": (world.x, world.y / math.sqrt(2)), "depth": world.z - world.y}
             frames.append({"turn": turn, "energy": energy, "stars": stars})
-            if QUICK and f % (count // 2):
+            if QUICK and f % (count // 2) or ONLY and state not in ONLY:
                 continue
             for render_pass in ("color", "glow"):
                 shoot(f"{state}-{f}", "head", render_pass)

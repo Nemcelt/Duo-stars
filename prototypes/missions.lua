@@ -1,4 +1,4 @@
--- Sprites and GUI styles of the mission window and HUD (scripts/missions).
+-- Sprites and GUI styles of the mission banner (scripts/missions).
 -- The art comes from tools/make-graphics.py; 9-slice sheets hold one square
 -- of 2 * corner + 1 pixels per state, side by side.
 
@@ -20,12 +20,18 @@ end
 local sprites = {
   sprite("duo-stars-mission-emblem", "gui/mission-emblem.png", 128),
   sprite("duo-stars-mission-emblem-alert", "gui/mission-emblem-alert.png", 128),
-  sprite("duo-stars-mission-banner", "gui/mission-banner.png", {480, 112}, {"gui"}),
+  sprite("duo-stars-mission-star", "gui/mission-star.png", 64),
+  sprite("duo-stars-mission-star-off", "gui/mission-star-off.png", 64),
   sprite("duo-stars-mission-clock", "gui/mission-clock.png", 64),
   sprite("duo-stars-reward-deposit", "gui/reward-deposit.png", 128),
   sprite("duo-stars-reward-production", "gui/reward-production.png", 128),
   sprite("duo-stars-reward-power", "gui/reward-power.png", 128),
   sprite("duo-stars-reward-turret", "gui/reward-turret.png", 128),
+  sprite("duo-stars-reward-reach", "gui/reward-reach.png", 128),
+  sprite("duo-stars-reward-slots", "gui/reward-slots.png", 128),
+  sprite("duo-stars-reward-health", "gui/reward-health.png", 128),
+  sprite("duo-stars-reward-crafting", "gui/reward-crafting.png", 128),
+  sprite("duo-stars-reward-running", "gui/reward-running.png", 128),
   sprite("duo-stars-vote-ready", "gui/vote-ready.png", 32),
   sprite("duo-stars-vote-waiting", "gui/vote-waiting.png", 32),
   sprite("duo-stars-vote-ignore", "gui/vote-ignore.png", 32),
@@ -51,7 +57,9 @@ local function vote_button(first, minimal_width)
     selected_hovered_font_color = {1, 1, 1},
     selected_clicked_font_color = {1, 1, 1},
     disabled_font_color = {0.62, 0.62, 0.62},
-    height = 40,
+    height = 36,
+    top_padding = 0,
+    bottom_padding = 0,
     minimal_width = minimal_width,
     horizontal_align = "center",
     default_graphical_set = slice(BUTTONS, first, BUTTON_CORNER),
@@ -63,15 +71,16 @@ local function vote_button(first, minimal_width)
     selected_clicked_graphical_set = slice(BUTTONS, first + 2, BUTTON_CORNER),
   }
 end
-styles.duo_stars_mission_ready_button = vote_button(0, 180)
-styles.duo_stars_mission_ignore_button = vote_button(4, 140)
+styles.duo_stars_mission_ready_button = vote_button(0, 116)
+styles.duo_stars_mission_ignore_button = vote_button(4, 116)
 
 local function panel(index, padding)
   return {type = "frame_style", parent = "frame", padding = padding, graphical_set = slice(PANELS, index, PANEL_CORNER)}
 end
-styles.duo_stars_mission_slot_frame = panel(0, 8)   -- gold inset around the goal item
-styles.duo_stars_mission_reward_frame = panel(1, 10) -- glowing violet card
-styles.duo_stars_mission_hud_frame = panel(2, 8)    -- the HUD while a mission runs
+styles.duo_stars_mission_slot_frame = panel(0, 6)   -- gold inset around the goal item
+styles.duo_stars_mission_reward_frame = panel(1, 8) -- glowing violet card
+styles.duo_stars_mission_hud_frame = panel(2, 8)    -- the banner and the bonuses
+styles.duo_stars_mission_won_frame = panel(3, 8)    -- the banner of a mission that succeeds
 
 local function bar(color)
   return {type = "progressbar_style", parent = "progressbar", color = color, bar_width = 12, horizontally_stretchable = "on"}
@@ -85,14 +94,8 @@ end
 styles.duo_stars_mission_goal_label = label("heading-1", {1, 0.9, 0.62})
 styles.duo_stars_mission_timer_label = label("default-large-bold", {0.62, 0.82, 1})
 styles.duo_stars_mission_reward_label = label("default-large-bold", {0.86, 0.76, 1})
+styles.duo_stars_mission_level_label = label("default-bold", {1, 1, 1})
 styles.duo_stars_mission_text_label = {type = "label_style", parent = "label", single_line = false, font_color = {0.86, 0.88, 0.94}}
-
-styles.duo_stars_mission_top_button = {
-  type = "button_style",
-  parent = "slot_button",
-  size = 40,
-  padding = 2,
-}
 
 -- Delivery missions: a golden steel chest placed by the script near the spawn.
 local chest = table.deepcopy(data.raw.container["steel-chest"])

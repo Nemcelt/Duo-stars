@@ -21,6 +21,7 @@ function state.root()
   local root = storage.duo
   root.players = root.players or {}
   root.lab_bonus = root.lab_bonus or {}
+  root.lab_seen = root.lab_seen or {} -- lib/force-bonuses.lua
   root.test_actors = root.test_actors or {}
   return root
 end

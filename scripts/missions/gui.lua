@@ -1,6 +1,7 @@
--- Mission interface: the Duo emblem at the top of the screen, the mission
--- window (banner, goal, reward, Ready and Ignore votes) and the HUD shown
--- while a mission runs, with its orbiting emblem and draining timer.
+-- Mission interface: a banner at the top centre of the screen, always with
+-- the difficulty (stars) and the reward. Four states: a mission is announced
+-- (goal and votes), it runs (count, timer), either one folded, and its result
+-- for a few seconds. The bonuses won for a time stay on the left.
 
 local state = require("scripts.missions.state")
 local rewards = require("scripts.missions.rewards")
@@ -8,11 +9,18 @@ local types = require("scripts.missions.types")
 
 local gui = {}
 
-local BUTTON = "duo_stars_mission_button"
-local WINDOW = "duo_stars_mission_window"
-local HUD = "duo_stars_mission_hud"
-local WIDTH = 452
+local BANNER = "duo_stars_mission_banner"
+-- Elements of the interface before 0.19.0, removed from older saves.
+local OLD = {top = {"duo_stars_mission_button"}, screen = {"duo_stars_mission_window"}, left = {"duo_stars_mission_hud"}}
+local TOP = 8                 -- GUI px between the banner and the top of the screen
+-- A frame on the screen does not tell its size: each state has its own, to centre it.
+local WIDTH = {announced = 1110, active = 590, folded = 380, folded_active = 290, result = 480}
+local GOAL_WIDTH = 330        -- of the announced goal; up to SHRINK less on small screens
+local SHRINK = 140
+local SIDE = 270              -- the research and minimap panels of the game, on the right
 local ORBIT_FRAMES = 8
+local LEVEL_COLORS = {{0.56, 0.88, 0.54}, {1, 0.77, 0.36}, {1, 0.55, 0.47}}
+local VOTE_ICON = {ready = "duo-stars-vote-ready", ignore = "duo-stars-vote-ignore"}
 
 local function refs(player)
   local root = state.root()
@@ -35,212 +43,216 @@ local function sized_sprite(parent, sprite, size, tooltip)
   return element
 end
 
+local function flow(parent, direction, spacing)
+  local element = parent.add{type = "flow", direction = direction}
+  element.style.vertical_align = "center"
+  if direction == "horizontal" then
+    element.style.horizontal_spacing = spacing
+  else
+    element.style.vertical_spacing = spacing
+  end
+  return element
+end
+
+local function label(parent, style, caption, width, tooltip)
+  local element = parent.add{type = "label", style = style, caption = caption, tooltip = tooltip}
+  if width then
+    element.style.single_line = false
+    element.style.width = width
+  end
+  return element
+end
+
+local function spacer(parent)
+  parent.add{type = "empty-widget"}.style.horizontally_stretchable = true
+end
+
 local function orbit_sprite()
   return "duo-stars-mission-orbit-" .. (math.floor(game.tick / 15) % ORBIT_FRAMES + 1)
 end
 
--- ------------------------------------------------------------ top button
+-- --------------------------------------------------------------- banner
 
-local function update_button(player)
-  local root = state.root()
-  local button = player.gui.top[BUTTON]
-  if root.phase == "waiting" or not state.enabled() then
-    if button then button.destroy() end
-    return
+--- Three stars, lit up to the level; its name after them if `named`.
+local function add_stars(parent, level, named)
+  local tooltip = {"duo-stars-mission.level-tooltip", {"duo-stars-mission.level-" .. level}}
+  local row = flow(parent, "horizontal", 1)
+  for i = 1, 3 do
+    sized_sprite(row, i <= level and "duo-stars-mission-star" or "duo-stars-mission-star-off", 22, tooltip)
   end
-  if not button then
-    button = player.gui.top.add{type = "sprite-button", name = BUTTON, style = "duo_stars_mission_top_button"}
+  if named then
+    local name = label(row, "duo_stars_mission_level_label", {"duo-stars-mission.level-" .. level}, nil, tooltip)
+    name.style.font_color = LEVEL_COLORS[level]
+    name.style.left_margin = 5
   end
-  if root.phase == "announced" then
-    button.sprite = "duo-stars-mission-emblem-alert"
-    button.tooltip = {"duo-stars-mission.button-announced"}
-  else
-    button.sprite = orbit_sprite()
-    button.tooltip = {"duo-stars-mission.button-active"}
-  end
+  return row
 end
 
--- ---------------------------------------------------------------- window
-
-local function add_titlebar(window)
-  local titlebar = window.add{type = "flow", direction = "horizontal"}
-  titlebar.drag_target = window
-  titlebar.style.vertical_align = "center"
-  titlebar.style.horizontal_spacing = 8
-  sized_sprite(titlebar, "duo-stars-mission-emblem", 24).ignored_by_interaction = true
-  titlebar.add{type = "label", caption = {"duo-stars-mission.title"}, style = "frame_title", ignored_by_interaction = true}
-  local dragger = titlebar.add{type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true}
-  dragger.style.height = 24
-  dragger.style.horizontally_stretchable = true
-  titlebar.add{type = "sprite-button", style = "frame_action_button", sprite = "utility/close",
-    tooltip = {"duo-stars-gui.close"}, tags = {duo_stars_mission = "close"}}
+local function add_reward_icon(parent, reward, size)
+  return sized_sprite(parent, rewards.sprite(reward), size, {"", rewards.title(reward), "\n", rewards.description(reward)})
 end
 
-local function add_goal(parent, mission, view)
-  local row = parent.add{type = "flow", direction = "horizontal"}
-  row.style.vertical_align = "center"
-  row.style.horizontal_spacing = 12
+local function add_fold(parent, folded)
+  local button = parent.add{type = "sprite-button", style = "frame_action_button",
+    sprite = folded and "utility/expand" or "utility/collapse",
+    tooltip = {folded and "duo-stars-mission.expand" or "duo-stars-mission.collapse"}, tags = {duo_stars_mission = "collapse"}}
+  return button
+end
+
+--- Everything about the mission, for the tooltips of the small states.
+local function summary(mission)
   local handler = types.get(mission)
-  local slot = row.add{type = "frame", style = "duo_stars_mission_slot_frame"}
-  sized_sprite(slot, handler.sprite(mission), 48)
-  local text = row.add{type = "flow", direction = "vertical"}
-  text.style.vertical_spacing = 2
-  local goal = text.add{type = "label", style = "duo_stars_mission_goal_label", caption = handler.goal(mission)}
-  goal.style.single_line = false
-  goal.style.maximal_width = WIDTH - 110
-  local where = text.add{type = "label", style = "duo_stars_mission_text_label", caption = handler.where(mission)}
-  where.style.maximal_width = WIDTH - 110
+  return {"", handler.goal(mission), "\n", handler.where(mission)}
+end
+
+local function show_announced(row, player, mission, narrower)
+  local root = state.root()
+  local handler = types.get(mission)
+  sized_sprite(row, "duo-stars-mission-emblem-alert", 56)
+  sized_sprite(row.add{type = "frame", style = "duo_stars_mission_slot_frame"}, handler.sprite(mission), 44)
+
+  local goal_width = GOAL_WIDTH - narrower
+  local text = flow(row, "vertical", 2)
+  label(text, "duo_stars_mission_goal_label", handler.goal(mission), goal_width)
+  label(text, "duo_stars_mission_text_label", handler.where(mission), goal_width)
   if mission.new_line then
-    text.add{type = "label", style = "duo_stars_mission_timer_label", caption = {"duo-stars-mission.new-line"},
-      tooltip = {"duo-stars-mission.new-line-tooltip"}}
+    label(text, "duo_stars_mission_timer_label", {"duo-stars-mission.new-line"}, goal_width, {"duo-stars-mission.new-line-tooltip"})
+  end
+  spacer(row)
+
+  local effort = flow(row, "vertical", 6)
+  effort.style.width = 146
+  add_stars(effort, types.level(mission), true)
+  local duration = flow(effort, "horizontal", 6)
+  sized_sprite(duration, "duo-stars-mission-clock", 22)
+  label(duration, "duo_stars_mission_timer_label", {"duo-stars-mission.minutes", math.floor(mission.duration / state.MINUTE)})
+
+  local reward = mission.reward
+  local card = flow(row.add{type = "frame", style = "duo_stars_mission_reward_frame"}, "horizontal", 8)
+  add_reward_icon(card, reward, 48)
+  local about = flow(card, "vertical", 0)
+  label(about, "duo_stars_mission_text_label", {"duo-stars-mission.reward-title"})
+  label(about, "duo_stars_mission_reward_label", rewards.title(reward), 176,
+    rewards.description(reward))
+
+  local mine = root.votes[player.index]
+  local buttons = flow(row, "vertical", 4)
+  for _, choice in ipairs({"ready", "ignore"}) do
+    buttons.add{type = "button", caption = {"duo-stars-mission." .. choice}, style = "duo_stars_mission_" .. choice .. "_button",
+      tooltip = {"duo-stars-mission." .. choice .. "-tooltip"}, tags = {duo_stars_mission = choice}}.toggled = mine == choice
   end
 
-  if state.root().phase ~= "active" then return end
-  local progress = parent.add{type = "flow", direction = "horizontal"}
-  progress.style.vertical_align = "center"
-  progress.style.horizontal_spacing = 8
-  view.goal_bar = progress.add{type = "progressbar", style = "duo_stars_mission_goal_bar"}
-  view.goal_count = progress.add{type = "label", style = "duo_stars_mission_reward_label"}
-  local timer = parent.add{type = "flow", direction = "horizontal"}
-  timer.style.vertical_align = "center"
-  timer.style.horizontal_spacing = 8
-  sized_sprite(timer, "duo-stars-mission-clock", 24)
-  view.time_bar = timer.add{type = "progressbar", style = "duo_stars_mission_time_bar"}
-  view.time_label = timer.add{type = "label", style = "duo_stars_mission_timer_label"}
-end
-
-local function add_reward(parent, reward)
-  local frame = parent.add{type = "frame", style = "duo_stars_mission_reward_frame"}
-  frame.style.horizontally_stretchable = true
-  local card = frame.add{type = "flow", direction = "horizontal"}
-  card.style.vertical_align = "center"
-  card.style.horizontal_spacing = 12
-  sized_sprite(card, rewards.SPRITES[reward.kind], 64)
-  local text = card.add{type = "flow", direction = "vertical"}
-  text.style.vertical_spacing = 2
-  text.add{type = "label", caption = {"duo-stars-mission.reward-title"}, style = "caption_label"}
-  text.add{type = "label", caption = rewards.title(reward), style = "duo_stars_mission_reward_label"}
-  local description = text.add{type = "label", caption = rewards.description(reward),
-    style = "duo_stars_mission_text_label"}
-  description.style.maximal_width = WIDTH - 140
-end
-
-local VOTE_ICON = {ready = "duo-stars-vote-ready", ignore = "duo-stars-vote-ignore"}
-
-local function add_votes(parent, player)
-  local votes = state.root().votes
-  local hint = parent.add{type = "label", caption = {"duo-stars-mission.hint"}, style = "duo_stars_mission_text_label"}
-  hint.style.maximal_width = WIDTH - 24
-
-  local buttons = parent.add{type = "flow", direction = "horizontal"}
-  buttons.style.horizontal_align = "center"
-  buttons.style.horizontally_stretchable = true
-  buttons.style.horizontal_spacing = 12
-  local mine = votes[player.index]
-  local ready = buttons.add{type = "button", caption = {"duo-stars-mission.ready"}, style = "duo_stars_mission_ready_button",
-    tooltip = {"duo-stars-mission.ready-tooltip"}, tags = {duo_stars_mission = "ready"}}
-  ready.toggled = mine == "ready"
-  local ignore = buttons.add{type = "button", caption = {"duo-stars-mission.ignore"}, style = "duo_stars_mission_ignore_button",
-    tooltip = {"duo-stars-mission.ignore-tooltip"}, tags = {duo_stars_mission = "ignore"}}
-  ignore.toggled = mine == "ignore"
-
-  local voters = parent.add{type = "flow", direction = "horizontal"}
-  voters.style.horizontal_align = "center"
-  voters.style.horizontally_stretchable = true
-  voters.style.horizontal_spacing = 16
-  for _, voter in pairs(state.voters()) do
-    local icon = VOTE_ICON[votes[voter.index]] or "duo-stars-vote-waiting"
-    voters.add{type = "label", caption = "[img=" .. icon .. "] " .. voter.name,
-      tooltip = {"duo-stars-mission.vote-" .. (votes[voter.index] or "waiting")}}
+  local side = flow(row, "vertical", 4)
+  add_fold(side, false)
+  local voters = state.voters()
+  if #voters > 1 then
+    for _, voter in pairs(voters) do
+      local choice = root.votes[voter.index]
+      sized_sprite(side, VOTE_ICON[choice] or "duo-stars-vote-waiting", 20,
+        {"", voter.name, "\n", {"duo-stars-mission.vote-" .. (choice or "waiting")}})
+    end
   end
 end
 
-local function close_window(player)
-  local window = player.gui.screen[WINDOW]
-  if window then
-    refs(player).location = window.location
-    window.destroy()
-  end
-  refs(player).window = nil
+local function show_announced_folded(row, mission)
+  sized_sprite(row, "duo-stars-mission-emblem-alert", 34, summary(mission))
+  label(row, "duo_stars_mission_goal_label", {"duo-stars-mission.new"}, nil, summary(mission))
+  spacer(row)
+  add_stars(row, types.level(mission))
+  add_reward_icon(row, mission.reward, 32)
+  add_fold(row, true)
 end
 
-local function open_window(player)
-  local root = state.root()
-  close_window(player)
-  if root.phase == "waiting" or not root.mission then return end
-  local view = {}
-  local window = player.gui.screen.add{type = "frame", name = WINDOW, direction = "vertical"}
-  window.style.width = WIDTH
-  add_titlebar(window)
+local function show_active(row, mission, view)
+  local handler = types.get(mission)
+  view.orbit = sized_sprite(row, orbit_sprite(), 44)
+  local located = types.position(mission) ~= nil
+  local tooltip = located and {"", summary(mission), "\n", {"duo-stars-mission.locate"}} or summary(mission)
+  local slot = row.add{type = "frame", style = "duo_stars_mission_slot_frame"}
+  sized_sprite(slot, handler.sprite(mission), 34, tooltip).tags = {duo_stars_mission = "locate"}
 
-  local banner_frame = window.add{type = "frame", style = "inside_deep_frame"}
-  local banner = sized_sprite(banner_frame, "duo-stars-mission-banner", WIDTH - 24)
-  banner.style.height = math.floor((WIDTH - 24) * 112 / 480)
+  local column = flow(row, "vertical", 4)
+  column.style.width = 236
+  local top = flow(column, "horizontal", 6)
+  view.goal_count = label(top, "duo_stars_mission_reward_label", "", nil, tooltip)
+  spacer(top)
+  sized_sprite(top, "duo-stars-mission-clock", 20)
+  view.time_label = label(top, "duo_stars_mission_timer_label", "")
+  view.goal_bar = column.add{type = "progressbar", style = "duo_stars_mission_goal_bar"}
+  view.time_bar = column.add{type = "progressbar", style = "duo_stars_mission_time_bar"}
+  spacer(row)
 
-  local inside = window.add{type = "frame", style = "inside_shallow_frame_with_padding"}
-  inside.style.horizontally_stretchable = true
-  local body = inside.add{type = "flow", direction = "vertical"}
-  body.style.vertical_spacing = 10
-  add_goal(body, root.mission, view)
-  if root.phase == "announced" then
-    local duration = body.add{type = "flow", direction = "horizontal"}
-    duration.style.vertical_align = "center"
-    sized_sprite(duration, "duo-stars-mission-clock", 24)
-    duration.add{type = "label", caption = {"duo-stars-mission.duration", math.floor(root.mission.duration / state.MINUTE)},
-      style = "duo_stars_mission_timer_label"}
-  end
-  add_reward(body, root.mission.reward)
-  if root.phase == "announced" then add_votes(body, player) end
-
-  local saved = refs(player).location
-  if saved then window.location = saved else window.auto_center = true end
-  refs(player).window = view
-  gui.update_values(player)
+  add_stars(row, types.level(mission))
+  add_reward_icon(row, mission.reward, 40)
+  add_fold(row, false)
 end
 
--- ------------------------------------------------------------------- HUD
-
-local function close_hud(player)
-  if player.gui.left[HUD] then player.gui.left[HUD].destroy() end
-  refs(player).hud = nil
+local function show_active_folded(row, mission, view)
+  view.orbit = sized_sprite(row, orbit_sprite(), 32, summary(mission))
+  view.time_label = label(row, "duo_stars_mission_timer_label", "", nil, summary(mission))
+  spacer(row)
+  add_stars(row, types.level(mission))
+  add_reward_icon(row, mission.reward, 30)
+  add_fold(row, true)
 end
 
-local function open_hud(player)
-  close_hud(player)
-  local root = state.root()
-  if root.phase ~= "active" then return end
-  local mission = root.mission
-  local collapsed = refs(player).collapsed
-  local view = {}
-  local outer = player.gui.left.add{type = "frame", name = HUD, style = "duo_stars_mission_hud_frame"}
-  local frame = outer.add{type = "flow", direction = "horizontal"}
-  frame.style.vertical_align = "center"
-  frame.style.horizontal_spacing = 8
-  local orbit = frame.add{type = "sprite-button", sprite = orbit_sprite(), style = "duo_stars_mission_top_button",
-    tooltip = {"duo-stars-mission.button-active"}, tags = {duo_stars_mission = "open"}}
-  view.orbit = orbit
+local function show_result(row, result)
+  local mission = result.mission
+  sized_sprite(row, result.won and "duo-stars-vote-ready" or "duo-stars-vote-ignore", 28)
+  label(row, "duo_stars_mission_goal_label", {result.won and "duo-stars-mission.won" or "duo-stars-mission.lost"})
+  add_stars(row, types.level(mission))
+  spacer(row)
+  if result.won then
+    add_reward_icon(row, mission.reward, 40)
+    label(row, "duo_stars_mission_reward_label", rewards.title(mission.reward), 160)
+  end
+end
 
-  local column = frame.add{type = "flow", direction = "vertical"}
-  column.style.vertical_spacing = 4
-  column.style.width = collapsed and 70 or 220
-  local top = column.add{type = "flow", direction = "horizontal"}
-  top.style.vertical_align = "center"
-  top.style.horizontal_spacing = 6
-  if not collapsed then
-    sized_sprite(top, types.get(mission).sprite(mission), 24, types.get(mission).goal(mission))
-    view.goal_count = top.add{type = "label", style = "duo_stars_mission_reward_label"}
-    local spacer = top.add{type = "empty-widget"}
-    spacer.style.horizontally_stretchable = true
+--- Centred, or moved left on a small screen so as not to cover the minimap.
+local function place(player, banner, width)
+  local scale = player.display_scale
+  local screen = player.display_resolution.width / scale
+  local x = math.max(8, math.min((screen - width) / 2, screen - SIDE - width))
+  banner.location = {math.floor(x * scale), math.floor(TOP * scale)}
+end
+
+--- Rebuilds the banner of a player, or removes it when there is nothing to say.
+local function refresh_banner(player)
+  local screen, record, root = player.gui.screen, refs(player), state.root()
+  if screen[BANNER] then screen[BANNER].destroy() end
+  record.view = nil
+  local kind = root.phase
+  if kind == "waiting" or not root.mission then kind = root.result and "result" or nil end
+  if not kind or not state.enabled() then return end
+
+  local folded = record.collapsed and kind ~= "result"
+  local size = folded and (kind == "active" and "folded_active" or "folded") or kind
+  local screen_width = math.floor(player.display_resolution.width / player.display_scale)
+  local width = WIDTH[size]
+  if size == "announced" then width = math.min(width, math.max(width - SHRINK, screen_width - SIDE - 8)) end
+  width = math.min(width, screen_width - 16)
+  local won = kind == "result" and root.result.won
+  local banner = screen.add{type = "frame", name = BANNER,
+    style = won and "duo_stars_mission_won_frame" or "duo_stars_mission_hud_frame"}
+  banner.style.width = width
+  local row = flow(banner, "horizontal", 10)
+  row.style.horizontally_stretchable = true
+  local view = {width = width}
+  if kind == "result" then
+    show_result(row, root.result)
+  elseif kind == "announced" then
+    if folded then
+      show_announced_folded(row, root.mission)
+    else
+      show_announced(row, player, root.mission, math.min(SHRINK + 50, WIDTH.announced - width))
+    end
+  elseif folded then
+    show_active_folded(row, root.mission, view)
+  else
+    show_active(row, root.mission, view)
   end
-  view.time_label = top.add{type = "label", style = "duo_stars_mission_timer_label"}
-  if not collapsed then
-    view.goal_bar = column.add{type = "progressbar", style = "duo_stars_mission_goal_bar"}
-    view.time_bar = column.add{type = "progressbar", style = "duo_stars_mission_time_bar"}
-  end
-  frame.add{type = "sprite-button", style = "frame_action_button",
-    sprite = collapsed and "utility/expand" or "utility/collapse",
-    tooltip = {collapsed and "duo-stars-mission.expand" or "duo-stars-mission.collapse"}, tags = {duo_stars_mission = "collapse"}}
-  refs(player).hud = view
+  record.view = view
+  place(player, banner, width)
   gui.update_values(player)
 end
 
@@ -252,7 +264,7 @@ local function bonus_remaining(bonus)
   return math.max(0, bonus.ends - game.tick)
 end
 
-local function open_bonuses(player)
+local function refresh_bonuses(player)
   if player.gui.left[BONUS] then player.gui.left[BONUS].destroy() end
   refs(player).bonuses = nil
   local list = rewards.active()
@@ -271,8 +283,7 @@ local function open_bonuses(player)
     text.style.width = 214
     local top = text.add{type = "flow", direction = "horizontal"}
     top.add{type = "label", caption = rewards.title(bonus), style = "duo_stars_mission_reward_label"}
-    local spacer = top.add{type = "empty-widget"}
-    spacer.style.horizontally_stretchable = true
+    spacer(top)
     local view = {bonus = bonus}
     view.time_label = top.add{type = "label", style = "duo_stars_mission_timer_label"}
     view.time_bar = text.add{type = "progressbar", style = bonus.kind == "power" and "duo_stars_mission_time_bar" or "duo_stars_mission_goal_bar"}
@@ -296,8 +307,13 @@ end
 
 -- -------------------------------------------------------------- updates
 
-local function fill(view, mission, progress, remaining)
-  if not view then return end
+--- Refreshes bars and counters (every second, and when a banner is built).
+function gui.update_values(player)
+  local root, view = state.root(), refs(player).view
+  if root.phase ~= "active" or not view then return end
+  local mission = root.mission
+  local progress = root.progress or 0
+  local remaining = math.max(0, mission.end_tick - game.tick)
   if view.goal_bar and view.goal_bar.valid then view.goal_bar.value = math.min(1, progress / mission.target) end
   if view.goal_count and view.goal_count.valid then
     view.goal_count.caption = types.get(mission).progress_text(mission, progress)
@@ -306,16 +322,8 @@ local function fill(view, mission, progress, remaining)
   if view.time_label and view.time_label.valid then view.time_label.caption = clock(remaining) end
 end
 
---- Refreshes bars and counters (every second, and when a view is built).
-function gui.update_values(player)
-  local root = state.root()
-  if root.phase ~= "active" then return end
-  local mission = root.mission
-  local progress = root.progress or 0
-  local remaining = math.max(0, mission.end_tick - game.tick)
-  local views = refs(player)
-  fill(views.window, mission, progress, remaining)
-  fill(views.hud, mission, progress, remaining)
+function gui.update_all()
+  for _, player in pairs(game.connected_players) do gui.update_values(player) end
 end
 
 --- Turns the orbit and drains the timer bar smoothly (every 15 ticks).
@@ -325,11 +333,9 @@ function gui.animate()
   local sprite = orbit_sprite()
   local remaining = math.max(0, root.mission.end_tick - game.tick)
   for _, player in pairs(game.connected_players) do
-    local views = refs(player)
-    if views.hud and views.hud.orbit and views.hud.orbit.valid then views.hud.orbit.sprite = sprite end
-    local button = player.gui.top[BUTTON]
-    if button then button.sprite = sprite end
-    for _, view in pairs({views.hud, views.window}) do
+    local view = refs(player).view
+    if view then
+      if view.orbit and view.orbit.valid then view.orbit.sprite = sprite end
       if view.time_bar and view.time_bar.valid then view.time_bar.value = remaining / root.mission.duration end
     end
   end
@@ -337,37 +343,49 @@ end
 
 --- Rebuilds everything a player sees after a phase change.
 function gui.refresh(player)
-  update_button(player)
-  open_hud(player)
-  open_bonuses(player)
-  if player.gui.screen[WINDOW] then open_window(player) end
+  refresh_banner(player)
+  refresh_bonuses(player)
 end
 
 function gui.refresh_all()
   for _, player in pairs(game.players) do gui.refresh(player) end
 end
 
-function gui.update_all()
-  for _, player in pairs(game.connected_players) do gui.update_values(player) end
+--- Votes changed: everyone sees them.
+function gui.refresh_banners()
+  for _, player in pairs(game.connected_players) do refresh_banner(player) end
 end
 
-function gui.open(player)
-  open_window(player)
-end
-
-function gui.close(player)
-  close_window(player)
-end
-
-function gui.toggle(player)
-  if player.gui.screen[WINDOW] then close_window(player) else open_window(player) end
+--- A new mission, or one that starts, is shown in full.
+function gui.unfold_all()
+  for _, player in pairs(game.players) do refs(player).collapsed = nil end
 end
 
 function gui.toggle_collapsed(player)
-  refs(player).collapsed = not refs(player).collapsed
-  open_hud(player)
+  refs(player).collapsed = not refs(player).collapsed or nil
+  refresh_banner(player)
 end
 
-gui.BUTTON = BUTTON
+--- Shows on the map the place of the mission, if it has one.
+function gui.locate(player)
+  local root = state.root()
+  local position = root.phase == "active" and types.position(root.mission)
+  if position then
+    player.set_controller{type = defines.controllers.remote, position = position, surface = state.surface()}
+  end
+end
+
+--- Removes the button, window and HUD of versions before 0.19.0.
+function gui.clean_old()
+  for _, player in pairs(game.players) do
+    for root, names in pairs(OLD) do
+      for _, name in pairs(names) do
+        if player.gui[root][name] then player.gui[root][name].destroy() end
+      end
+    end
+    local record = refs(player)
+    record.window, record.hud, record.location = nil, nil, nil
+  end
+end
 
 return gui

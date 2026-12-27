@@ -11,6 +11,7 @@
 --             driven vehicle)
 -- Research is also faster while the two players are on different planets.
 
+local force_bonuses = require("lib.force-bonuses")
 local state = require("scripts.duo.state")
 local roles = require("scripts.duo.roles")
 local aura = require("scripts.duo.aura")
@@ -229,6 +230,10 @@ local function update_lab_bonus(force)
     force.laboratory_speed_modifier = force.laboratory_speed_modifier + (apart and bonus or -bonus)
     root.lab_bonus[force.index] = apart
   end
+  if apart then
+    root.lab_seen[force.index] = root.lab_seen[force.index] or {}
+    force_bonuses.remember(root.lab_seen[force.index], force, {"laboratory_speed_modifier"})
+  end
 end
 
 --- The Duo tick (every second; zones every other second). Returns the
@@ -322,6 +327,15 @@ end
 local function forget_lab_bonus(event)
   local root = state.root()
   if root.lab_bonus and event.force then root.lab_bonus[event.force.index] = nil end
+end
+
+--- A change of mods may wipe it too, without an event.
+function bonuses.on_configuration_changed()
+  local root = state.root()
+  for index, values in pairs(root.lab_seen) do
+    local force = game.forces[index]
+    if force and force_bonuses.wiped(values, force, "laboratory_speed_modifier") then forget_lab_bonus{force = force} end
+  end
 end
 
 bonuses.events = {

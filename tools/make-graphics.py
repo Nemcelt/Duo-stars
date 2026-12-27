@@ -1004,6 +1004,33 @@ def make_titans():
              f"icons/duo-stars-{name}.png", name)
 
 
+# The Colossus, cut out of its own attack sheet: facing the viewer, body
+# lightened and a warm halo around it, so that it reads at 32 px.
+
+COLOSSUS_FRAME = (272, 316)      # of attack.png, see prototypes/creatures/beetle-golem.lua
+COLOSSUS_POSE = (0, 8)           # frame, direction
+
+
+def make_colossus():
+    folder = os.path.join(OUT, "entity", "beetle-golem")
+    w, h = COLOSSUS_FRAME
+    x, y = COLOSSUS_POSE[0] * w, COLOSSUS_POSE[1] * h
+    body = Image.open(os.path.join(folder, "attack.png")).convert("RGBA").crop((x, y, x + w, y + h))
+    box = body.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+    body = body.crop(box)
+    side = max(body.size) + 6
+    canvas = Image.new("RGBA", (side, side))
+    canvas.alpha_composite(body, ((side - body.width) // 2, (side - body.height) // 2))
+    pixels = np.asarray(canvas).astype(float)
+    light = pixels[..., :3].max(axis=2, keepdims=True) / 255
+    pixels[..., :3] = np.clip(pixels[..., :3] * (1.5 - 0.35 * light) + np.array([14, 9, 12]), 0, 255)
+    canvas = Image.fromarray(pixels.astype("uint8"), "RGBA")
+    halo = Image.new("RGBA", canvas.size, (255, 110, 25, 0))
+    halo.putalpha(canvas.getchannel("A").filter(ImageFilter.GaussianBlur(side / 28)).point(lambda a: int(a * 0.75)))
+    halo.alpha_composite(canvas)
+    save(halo.resize((64, 64), Image.LANCZOS), "icons/duo-stars-boss.png", "colossus")
+
+
 # --------------------------------------------------------------- repair tower
 # A lattice tower on a concrete pad, a green repair emitter on top and a sign
 # with a wrench beside it, drawn from a small wire model: x right, y towards
@@ -1248,7 +1275,7 @@ def make_roles():
 
 
 # ------------------------------------------------------------------- missions
-# The mission window and HUD: Duo emblem, animated orbit, banner, 9-slice
+# The mission banner: Duo emblem, animated orbit, stars, 9-slice
 # buttons and panels for GUI styles, and small icons. Drawn at 4x, then
 # reduced. 9-slice sheets put each state side by side in a square of
 # 2 * corner + 1 pixels: Factorio stretches the middle row and column.
@@ -1336,31 +1363,6 @@ def emblem(size=128, angle=0.6, alert=False):
     return supersample(size, draw)
 
 
-def mission_banner(W=480, H=112):
-    """Night sky with a blue and gold nebula and the Duo orbit."""
-    k = 2
-    w, h = W * k, H * k
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    a = np.zeros((h, w, 4), np.float32)
-    a[..., :3] = ramp(1 - yy / h * 0.9, NIGHT) * 0.85
-    n = Noise3(5).fbm(xx / w * 4, yy / h * 1.2, np.zeros_like(xx))
-    for cx, col, spread in ((0.3, STAR_BLUE, 0.28), (0.72, GOLD, 0.22)):
-        m = np.exp(-((xx / w - cx) / spread) ** 2 - ((yy / h - 0.5) / 0.6) ** 2) * np.clip(n * 1.4 - 0.2, 0, 1) * 0.45
-        a[..., :3] += m[..., None] * (np.array(col, np.float32) / 255)
-    starfield(a, 0.0012, 3)
-    edge = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / (6 * k), 0, 1)
-    a[..., :3] *= (0.55 + 0.45 * edge)[..., None]
-    a[..., 3] = 1
-    img = to_img(a)
-    duo_stars(img, w / 2, h / 2, h * 0.36, 0.6, 1.2)
-    line = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(line)
-    for x0, x1 in ((w * 0.06, w * 0.36), (w * 0.64, w * 0.94)):
-        d.line([(x0, h - 10 * k), (x1, h - 10 * k)], fill=GOLD + (150,), width=k)
-    img.alpha_composite(line)
-    return img.resize((W, H), Image.LANCZOS)
-
-
 def slice_tile(corner, top, bottom, border, highlight=0.3, radius=6, border_w=1.5, inner_shadow=False):
     """One 9-slice square: rounded body with a vertical gradient and border."""
     T = corner * 2 + 1
@@ -1407,6 +1409,21 @@ def button_states(top, bottom, border):
         slice_tile(SLICE, shade(bottom, 0.9), shade(top, 0.8), border, highlight=0),
         slice_tile(SLICE, grey(top), grey(bottom), grey(border), highlight=0.1),
     ]
+
+
+def level_star(size=64, lit=True):
+    """A difficulty star of the mission banner: gold and glowing, or dull."""
+    def draw(img, k):
+        S = img.size[0]
+        u, c0 = S / 100, S / 2
+        if lit:
+            img.alpha_composite(glow_blob(S, c0, c0, S * 0.46, (255, 170, 40), 0.5))
+        rim, body, light = ((120, 74, 10), (255, 200, 66), (255, 240, 176)) if lit else ((20, 22, 40), (62, 67, 102), (84, 90, 128))
+        d = ImageDraw.Draw(img)
+        d.polygon(star_polygon(c0, c0 + 3 * u, 45 * u, 21 * u), fill=rim + (255,))
+        d.polygon(star_polygon(c0, c0 + 3 * u, 38 * u, 17.5 * u), fill=body + (255,))
+        d.polygon(star_polygon(c0 - 3 * u, c0 - 1 * u, 22 * u, 10 * u), fill=light + (255,))
+    return supersample(size, draw)
 
 
 def disc_icon(size, col, symbol):
@@ -1538,24 +1555,146 @@ def tier_turret(size=128):
     return supersample(size, draw)
 
 
+def plus_badge(d, u, x, y, r=15):
+    """Green round badge with a white plus: a reward kept for good."""
+    d.ellipse(((x - r) * u, (y - r) * u, (x + r) * u, (y + r) * u), fill=(26, 82, 38, 255))
+    d.ellipse(((x - r + 2.5) * u, (y - r + 2.5) * u, (x + r - 2.5) * u, (y + r - 2.5) * u), fill=(84, 196, 92, 255))
+    for w, h in ((r * 0.62, r * 0.2), (r * 0.2, r * 0.62)):
+        d.rectangle(((x - w) * u, (y - h) * u, (x + w) * u, (y + h) * u), fill=(255, 255, 255, 255))
+
+
+def more_reach(size=128):
+    """A player seen from above, the reach growing around them."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (80, 220, 200))
+        d = ImageDraw.Draw(img)
+        d.ellipse((30 * u, 30 * u, 70 * u, 70 * u), fill=(28, 92, 92, 255), outline=(120, 220, 208, 255), width=int(3 * u))
+        for i in range(16):
+            a = i * 22.5
+            d.arc((9 * u, 9 * u, 91 * u, 91 * u), a, a + 13, fill=(166, 246, 232, 255), width=int(4.5 * u))
+        for i in range(4):
+            a = math.radians(45 + 90 * i)
+            x, y, nx, ny = 50 + 37 * math.cos(a), 50 + 37 * math.sin(a), -math.sin(a), math.cos(a)
+            bx, by = 50 + 28 * math.cos(a), 50 + 28 * math.sin(a)
+            d.polygon([(x * u, y * u), ((bx + 8 * nx) * u, (by + 8 * ny) * u), ((bx - 8 * nx) * u, (by - 8 * ny) * u)], fill=GOLD + (255,))
+        d.ellipse((38 * u, 44 * u, 62 * u, 60 * u), fill=(206, 122, 48, 255))   # shoulders
+        d.ellipse((42 * u, 41 * u, 58 * u, 57 * u), fill=(250, 214, 160, 255))  # head
+    return supersample(size, draw)
+
+
+def more_slots(size=128):
+    """A backpack with a plus."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (230, 160, 80))
+        d = ImageDraw.Draw(img)
+        dark, body, light = (74, 44, 22, 255), (172, 108, 54, 255), (208, 146, 82, 255)
+        d.arc((36 * u, 6 * u, 64 * u, 34 * u), 180, 360, fill=dark, width=int(6 * u))
+        for x in (12, 76):
+            d.rounded_rectangle((x * u, 52 * u, (x + 12) * u, 80 * u), radius=5 * u, fill=dark)
+        d.rounded_rectangle((20 * u, 18 * u, 80 * u, 90 * u), radius=15 * u, fill=dark)
+        d.rounded_rectangle((23 * u, 21 * u, 77 * u, 87 * u), radius=12 * u, fill=body)
+        d.rounded_rectangle((23 * u, 21 * u, 77 * u, 50 * u), radius=12 * u, fill=light)
+        d.rounded_rectangle((31 * u, 58 * u, 69 * u, 81 * u), radius=5 * u, fill=light, outline=dark, width=int(2.5 * u))
+        for x in (35, 59):
+            d.rectangle((x * u, 42 * u, (x + 6) * u, 62 * u), fill=dark)
+            d.rectangle(((x - 1) * u, 50 * u, (x + 7) * u, 56 * u), fill=GOLD + (255,))
+        plus_badge(d, u, 79, 79)
+    return supersample(size, draw)
+
+
+def more_health(size=128):
+    """A glossy heart with a plus."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (255, 90, 90))
+        d = ImageDraw.Draw(img)
+        def heart(grow, col):
+            points = []
+            for i in range(120):
+                t = i / 120 * 2 * math.pi
+                x = 16 * math.sin(t) ** 3
+                y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+                points.append(((50 + x * grow) * u, (47 - y * grow) * u))
+            d.polygon(points, fill=col)
+        heart(2.45, (96, 14, 24, 255))
+        heart(2.2, (222, 48, 58, 255))
+        d.ellipse((24 * u, 26 * u, 40 * u, 40 * u), fill=(255, 170, 168, 255))
+        plus_badge(d, u, 79, 79)
+    return supersample(size, draw)
+
+
+def faster_crafting(size=128):
+    """A hammer over a gear."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, GOLD)
+        d = ImageDraw.Draw(img)
+        gear(d, 40 * u, 62 * u, 30 * u, 23 * u, 10, (150, 158, 176, 255), 9 * u, (0, 0, 0, 0))
+        tool = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        t = ImageDraw.Draw(tool)
+        t.rounded_rectangle((45 * u, 30 * u, 55 * u, 92 * u), radius=4 * u, fill=(84, 50, 24, 255))
+        t.rounded_rectangle((47 * u, 32 * u, 52 * u, 90 * u), radius=2 * u, fill=(186, 122, 64, 255))
+        t.rounded_rectangle((25 * u, 10 * u, 75 * u, 34 * u), radius=5 * u, fill=(58, 64, 82, 255))
+        t.rounded_rectangle((28 * u, 13 * u, 72 * u, 31 * u), radius=3 * u, fill=(206, 212, 226, 255))
+        t.rectangle((28 * u, 23 * u, 72 * u, 31 * u), fill=(150, 158, 178, 255))
+        img.alpha_composite(tool.rotate(-38, center=(50 * u, 50 * u), resample=Image.BICUBIC))
+        plus_badge(ImageDraw.Draw(img), u, 79, 79)
+    return supersample(size, draw)
+
+
+def faster_running(size=128):
+    """A boot leaving speed lines."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (110, 200, 255))
+        d = ImageDraw.Draw(img)
+        for x0, x1, y in ((6, 30, 34), (2, 26, 50), (8, 26, 66)):
+            d.line([(x0 * u, y * u), (x1 * u, y * u)], fill=(170, 222, 255, 255), width=int(5 * u))
+        dark, body = (66, 38, 20, 255), (196, 118, 54, 255)
+        boot = [(36, 14), (62, 14), (63, 46), (82, 56), (92, 66), (92, 76), (34, 76), (36, 50)]
+        d.polygon([(x * u, y * u) for x, y in boot], fill=dark)
+        d.line([(x * u, y * u) for x, y in boot + boot[:1]], fill=dark, width=int(5 * u), joint="curve")
+        inner = [(38, 18), (59, 18), (60, 48), (80, 59), (89, 68), (89, 73), (37, 73), (39, 50)]
+        d.polygon([(x * u, y * u) for x, y in inner], fill=body)
+        d.rectangle((36 * u, 15 * u, 62 * u, 25 * u), fill=(236, 190, 120, 255))
+        d.rounded_rectangle((31 * u, 75 * u, 95 * u, 85 * u), radius=3 * u, fill=(44, 46, 58, 255))
+        for i in range(3):
+            d.line([(52 * u, (34 + i * 8) * u), (63 * u, (37 + i * 8) * u)], fill=(250, 230, 200, 255), width=int(3 * u))
+    return supersample(size, draw)
+
+
 def make_missions():
     save(emblem(128), "gui/mission-emblem.png", "mission emblem")
     save(emblem(128, alert=True), "gui/mission-emblem-alert.png", "mission alert")
     frames = [emblem(64, angle=0.6 + i * math.pi / 4) for i in range(8)]
     save(slice_sheet(frames), "gui/mission-orbit.png", "orbit frames")
-    save(mission_banner(), "gui/mission-banner.png", "mission banner")
+    save(level_star(64), "gui/mission-star.png", "star")
+    save(level_star(64, lit=False), "gui/mission-star-off.png", "star off")
     save(slice_sheet(button_states((96, 196, 92), (34, 104, 46), GOLD)
                      + button_states((110, 116, 130), (52, 56, 66), (168, 174, 188))), "gui/mission-buttons.png", "buttons")
     save(slice_sheet([
         slice_tile(SLICE_PANEL, (14, 16, 28), (30, 34, 56), GOLD, highlight=0, border_w=2, inner_shadow=True),
         slice_tile(SLICE_PANEL, (70, 40, 110), (34, 20, 60), (176, 128, 255), highlight=0.2, border_w=1.5),
-        slice_tile(SLICE_PANEL, (24, 28, 50), (12, 14, 28), (150, 120, 60), highlight=0.12, border_w=1.5),
+        slice_tile(SLICE_PANEL, (24, 28, 50), (12, 14, 28), (200, 154, 74), highlight=0.12, border_w=2),
+        slice_tile(SLICE_PANEL, (24, 50, 40), (12, 28, 22), (95, 196, 107), highlight=0.15, border_w=2),
     ]), "gui/mission-panels.png", "panels")
     save(stopwatch(64), "gui/mission-clock.png", "clock")
     save(oil_deposit(128), "gui/reward-deposit.png", "reward deposit")
     save(double_production(128), "gui/reward-production.png", "reward production")
     save(free_power(128), "gui/reward-power.png", "reward power")
     save(tier_turret(128), "gui/reward-turret.png", "reward turret")
+    save(more_reach(128), "gui/reward-reach.png", "reward reach")
+    save(more_slots(128), "gui/reward-slots.png", "reward slots")
+    save(more_health(128), "gui/reward-health.png", "reward health")
+    save(faster_crafting(128), "gui/reward-crafting.png", "reward crafting")
+    save(faster_running(128), "gui/reward-running.png", "reward running")
     save(disc_icon(32, (60, 170, 80), "check"), "gui/vote-ready.png", "vote ready")
     save(disc_icon(32, (200, 140, 40), "hourglass"), "gui/vote-waiting.png", "vote waiting")
     save(disc_icon(32, (110, 116, 130), "cross"), "gui/vote-ignore.png", "vote ignore")
@@ -1596,6 +1735,7 @@ def main():
     DATA = args.factorio
     if args.only == "missions":
         make_missions()
+        make_colossus()
         if args.preview:
             make_preview(args.preview)
         print("graphics written to", OUT)
@@ -1638,6 +1778,7 @@ def main():
     make_satellites()
     make_satellite_silos()
     make_titans()
+    make_colossus()
     make_repair_tower()
     make_roles()
     make_missions()

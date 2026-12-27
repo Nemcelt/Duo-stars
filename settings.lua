@@ -60,7 +60,7 @@ data:extend({
     type = "int-setting",
     name = "duo-stars-missions-wait-min",
     setting_type = "runtime-global",
-    default_value = 60,
+    default_value = 20,
     minimum_value = 15,
     maximum_value = 600,
     order = "m-b"
@@ -69,7 +69,7 @@ data:extend({
     type = "int-setting",
     name = "duo-stars-missions-wait-max",
     setting_type = "runtime-global",
-    default_value = 180,
+    default_value = 40,
     minimum_value = 15,
     maximum_value = 600,
     order = "m-c"

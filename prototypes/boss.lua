@@ -46,7 +46,7 @@ end
 
 local boss = table.deepcopy(data.raw.unit["behemoth-biter"])
 boss.name = NAME
-boss.icons = graphics.icon("duo-stars-titan-biter")
+boss.icons = graphics.icon(NAME)
 boss.icon = nil
 boss.order = "b-z"
 boss.factoriopedia_simulation = nil
