@@ -59,6 +59,8 @@ twin_turret.on_nth_tick = {
     if event.tick % 3600 == 120 or not storage.twin_turrets then rescan() end
     local turrets = storage.twin_turrets
     if not turrets then return end
+    -- swap() registers the new turret in this same table: swap after the loop.
+    local swaps = {}
     for unit_number, turret in pairs(turrets) do
       if not turret.valid then
         turrets[unit_number] = nil
@@ -66,10 +68,11 @@ twin_turret.on_nth_tick = {
         local want = both_near(turret) and BOOSTED or NORMAL
         if turret.name ~= want then
           turrets[unit_number] = nil
-          swap(turret, want)
+          table.insert(swaps, {turret = turret, want = want})
         end
       end
     end
+    for _, s in ipairs(swaps) do swap(s.turret, s.want) end
   end,
 }
 
