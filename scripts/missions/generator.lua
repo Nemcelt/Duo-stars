@@ -8,6 +8,7 @@
 local projects = require("lib.projects")
 local difficulty = require("lib.difficulty")
 local state = require("scripts.missions.state")
+local world_buildings = require("scripts.world-buildings")
 
 local generator = {}
 
@@ -40,11 +41,12 @@ function generator.readable(value)
   return math.max(MIN_TARGET, math.floor(value / step + 0.5) * step)
 end
 
--- Nauvis projects (lib/projects.lua) are built once: never a mission goal.
-local function excluded_item(name)
+-- Nauvis projects (lib/projects.lua) are built once: never a mission goal. Nor
+-- are the buildings of the planet add-ons, which have no use on Nauvis.
+function generator.excluded_item(name)
   local item = prototypes.item[name]
-  return not item or item.hidden or item.parameter or string.find(name, "%-barrel$") ~= nil
-    or projects.of_entity(name) ~= nil
+  if not item or item.hidden or item.parameter or string.find(name, "%-barrel$") or projects.of_entity(name) then return true end
+  return item.place_result ~= nil and world_buildings.is(item.place_result)
 end
 
 local function excluded_recipe(recipe)
@@ -64,7 +66,7 @@ function generator.candidates(force)
       local age = game.tick - (unlocked[name] or -math.huge)
       local weight = 1 + 3 * math.exp(-age / RECENT)
       for _, product in pairs(recipe.products) do
-        if product.type == "item" and not excluded_item(product.name) then
+        if product.type == "item" and not generator.excluded_item(product.name) then
           local entry = found[product.name] or {weight = 0, recipes = {}}
           entry.weight = math.max(entry.weight, weight)
           table.insert(entry.recipes, recipe)

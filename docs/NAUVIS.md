@@ -142,12 +142,12 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Usine de traitement du gaz (5×5, 500 kW) | 100 gaz naturel → 60 gaz sec + 30 LGN + 1 soufre (5 s) |
 | Usine de produits chimiques | 40 gaz sec → 30 gaz de pétrole (2 s) : 100 gaz naturel donnent 45 gaz de pétrole au lieu de 75 |
 | Vapocraqueur (3×5, 750 kW brûlés en gaz sec, 250 kJ par unité) | 30 LGN + 20 vapeur → 20 éthylène (2 s) |
-| Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 50 chlore + 40 soude (2 s) |
+| Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 100 chlore + 40 soude (2 s) |
 | Séparateur d'air (3×5, 1,5 MW) | rien → 40 oxygène + 60 azote (2 s), pression d'au moins 800 |
 | Four à arc (3×3, 2 MW) | 20 oxygène + 20 azote → 20 acide nitrique (2 s) |
 | Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 2 aciers (4 s ; au four : 5 plaques → 2 aciers, 16 s) |
 | Tour de refroidissement (3×3, 100 kW) | 100 glycol chaud + 20 eau → 95 glycol (1 s) |
-| Usine de produits chimiques | 1 silicium + 20 chlore → 10 silane ; 10 silane → 1 plaquette de silicium (3 s) |
+| Usine de produits chimiques | 1 silicium + 20 chlore → 20 silane ; 10 silane → 1 plaquette de silicium (3 s) |
 | Usine de produits chimiques | 20 éthylène + 10 chlore → 2 PVC ; 20 éthylène → 3 plastiques (le jeu : 20 gaz de pétrole + 1 charbon → 2) |
 | Usine de produits chimiques | 10 éthylène + 10 oxygène → 20 glycol |
 | Usine de produits chimiques | 5 minerai (fer, cuivre, plomb, étain) + 10 soude + 20 eau → 5 concentré ; au four, 2 concentrés → 3 plaques (6,4 s) |
@@ -198,7 +198,7 @@ Les niveaux 2 à 6 des locomotives, wagons, wagons-citernes et wagons d'artiller
 - **Vitesse des locomotives** : une recherche à 5 niveaux (`config.locomotive_speed`), +10 % de vitesse maximale chacun (+50 % au niveau 5), de la science verte à la science 6. Le jeu ne sait pas changer la vitesse d'une locomotive en cours de partie : chaque locomotive a dans son prototype la vitesse du niveau 5, et `scripts/train-speed.lua` retient les trains en marche à la vitesse que l'équipe a recherchée (vérifié toutes les 10 ticks, seulement les trains qui roulent, rien du tout quand les 5 niveaux sont faits). Choisi plutôt que des locomotives cachées par niveau échangées sur place : un échange détruit et recrée les locomotives (horaire, interruptions, groupe, attelage, carburant, nom, couleur à recopier, trajet interrompu), alors que ralentir un train ne gêne ni ses freinages ni ses réservations de cantons. Les carburants rapides gardent leur bonus. L'infobulle de la locomotive affiche la vitesse du niveau 5. Les wagons sont rendus au moins aussi rapides pour ne pas retenir un train.
 - **Ce que porte un wagon** (`scripts/train-cargo.lua`) : chaque wagon de marchandises et wagon-citerne prend la couleur de son chargement principal (l'objet qui occupe le plus d'emplacements, ou le fluide ; table `lib/cargo-colors.lua`, sinon la couleur sur la carte du minerai d'origine ou la couleur du fluide, sinon gris) et son icône est dessinée sur le toit, dans le monde et sur la carte. Mise à jour au départ d'une gare, à la fermeture de la fenêtre du wagon, et par un tour lent (20 wagons toutes les 6 ticks) : jamais tous les wagons à chaque tick. Un wagon repeint à la main ou qui copie la couleur des gares garde son choix ; deux réglages de carte coupent la couleur et l'icône.
 
-**Coût des packs** (`python tools\cost-report.py`, objets bruts par pack, Normal) : bleu 149,3 → 171,8 (+15 %), violet 335,6 → 385,6 (+15 %), jaune 379,2 → 419,2 (+11 %). Difficile et Extrême restent à ×1,50 et ×3,00. La hausse vient du chlore des plaquettes (la saumure compte par unité).
+**Coût des packs** (`python tools\cost-report.py`, objets bruts par pack, Normal) : bleu 149,3 → 171,8 (+15 %), violet 335,6 → 385,6 (+15 %), jaune 379,2 → 419,2 (+11 %). Difficile et Extrême restent à ×1,50 et ×3,00. La hausse vient du chlore des plaquettes (la saumure compte par unité). Décembre 2026 : la cellule donne 100 chlore au lieu de 50 (choix du propriétaire, la saumure s'épuisait trop vite en Extrême), et le silane 20 par cycle au lieu de 10 (son choix aussi) : un circuit avancé demande 10 saumure au lieu de 40 et moitié moins de silicium ; bleu 122,1, violet 259,8, jaune 328,5 (calculés).
 
 **Actes** (`python tools\nauvis-report.py`, Normal, Duo Stars seul, après la pétrochimie) :
 

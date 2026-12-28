@@ -245,7 +245,7 @@ recipe{name = "duo-stars-ethylene", category = CAT.cracking, time = 2, order = "
 -- Chlor-alkali cell (the hydrogen is burned on the spot).
 recipe{name = "duo-stars-brine-electrolysis", category = CAT.electrolysis, time = 2, order = "d",
   ingredients = {{"duo-stars-brine", 100, "fluid"}},
-  results = {{"duo-stars-chlorine", 50, "fluid"}, {"duo-stars-caustic-soda", 40, "fluid"}},
+  results = {{"duo-stars-chlorine", 100, "fluid"}, {"duo-stars-caustic-soda", 40, "fluid"}},
   icons = corner_icons("duo-stars-chlorine", icon_of("duo-stars-caustic-soda"))}
 
 -- Air separator: electricity only.
@@ -263,7 +263,7 @@ recipe{name = "duo-stars-nitric-acid", category = CAT.arc, time = 2, order = "f"
 -- Chemical plant.
 recipe{name = "duo-stars-silane", category = "chemistry", time = 2, order = "g",
   ingredients = {{"duo-stars-silicon", 1}, {"duo-stars-chlorine", 20, "fluid"}},
-  results = {{"duo-stars-silane", 10, "fluid"}}}
+  results = {{"duo-stars-silane", 20, "fluid"}}}
 recipe{name = "duo-stars-pvc", category = "chemistry", time = 2, order = "h",
   ingredients = {{"duo-stars-ethylene", 20, "fluid"}, {"duo-stars-chlorine", 10, "fluid"}},
   results = {{"duo-stars-pvc", 2}}}

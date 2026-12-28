@@ -140,6 +140,7 @@ Les règles :
 Pour chaque planète déclarée, Duo Stars crée une propriété de surface cachée `duo-stars-world-<nom>`, qui vaut 1 sur la planète et 0 ailleurs.
 
 - `local_only` ajoute la condition « au moins 1 » aux recettes et aux bâtiments : ils ne se fabriquent et ne se posent que là.
+- Les missions de Nauvis ne demandent jamais un bâtiment du mod qui a créé une planète déclarée, ses niveaux 2 à 6 compris (`scripts/world-buildings.lua`) : rien à déclarer.
 - `forbidden` ajoute la condition « au plus 0 » : la recette ne se fabrique pas là.
 
 Les satellites de Duo Stars gardent leur propre propriété (`duo-stars-satellite`, numérotée de 1 à 5).

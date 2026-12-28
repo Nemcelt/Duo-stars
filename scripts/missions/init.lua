@@ -297,6 +297,11 @@ function missions.options(minutes, level)
   return generator.options(minutes, level)
 end
 
+--- For tools/selftest: true when no mission may ask for this item.
+function missions.excluded_item(name)
+  return generator.excluded_item(name)
+end
+
 --- For tools/selftest: starts the announced mission without votes.
 function missions.force_start()
   if state.root().phase == "announced" then start() end

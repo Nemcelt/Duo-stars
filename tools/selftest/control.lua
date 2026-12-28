@@ -1261,6 +1261,15 @@ script.on_nth_tick(300, function()
   end
   report(#new_lines > 0, "items made from plates and gears are offered as new lines (" .. table.concat(new_lines, ", ") .. ")")
 
+  -- Only the buildings of planet add-ons are left out (their own self-tests check that they are).
+  local refused = {}
+  for _, name in pairs({"assembling-machine-1", "duo-stars-assembling-machine-6", "stone-furnace", "duo-stars-alloy-furnace",
+    "inserter", "big-mining-drill"}) do
+    if remote.call("duo-stars", "mission_excluded_item", name) then table.insert(refused, name) end
+  end
+  report(#refused == 0, "missions may ask for the buildings of the game and of Duo Stars"
+    .. (#refused > 0 and (": not " .. table.concat(refused, ", ")) or ""))
+
   -- Levels: the harder, the longer and the more it asks for. The gear line
   -- (one machine) is sized on what it can make, not on what it made lately.
   local asked, minutes = {}, {}

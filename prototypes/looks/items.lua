@@ -107,7 +107,6 @@ return {
   ["slowdown-capsule"] = "item-slowdown-capsule",
   ["small-lamp"] = "item-small-lamp",
   ["solar-panel-equipment"] = "item-solar-panel-equipment",
-  ["solid-fuel"] = "item-solid-fuel",
   ["space-science-pack"] = "item-space-science-pack",
   ["speed-module"] = "item-speed-module-1",
   ["speed-module-2"] = "item-speed-module-2",

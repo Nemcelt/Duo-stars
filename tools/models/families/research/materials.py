@@ -259,16 +259,6 @@ def rocket_fuel(m):
     rim(m, 60)
 
 
-@picture("item-solid-fuel", (20, 50))
-def solid_fuel(m):
-    """Dark fuel briquettes with a band of glowing embers."""
-    dark = mat("fuel_block", (0.12, 0.10, 0.09), 0.0, 0.7, noise=0.4)
-    ember = lit("ember", (1.0, 0.45, 0.1), 1.5)
-    for (x, y, z, r) in ((-0.2, 0.08, 0.12, 0.1), (0.22, 0.05, 0.12, -0.2), (0.0, -0.2, 0.12, 0.3), (0.02, 0.0, 0.35, 0.0)):
-        m.box((0.36, 0.3, 0.22), (x, y, z), dark, 0.05, rotation=(0, 0, r))
-        m.box((0.37, 0.31, 0.04), (x, y, z), ember, 0.01, rotation=(0, 0, r))
-
-
 @picture("item-explosives", (20, 45))
 def explosives(m):
     """A bundle of red charges strapped together, a lit fuse on top."""
@@ -300,8 +290,19 @@ def concrete_mat():
     return mat("concrete", (0.5, 0.49, 0.47), 0.0, 0.9, noise=0.4)
 
 
-def refined_mat():
-    return mat("refined_concrete", (0.36, 0.38, 0.42), 0.2, 0.55, noise=0.15)
+def reinforced(m, hazard=False):
+    """Refined concrete: a slab half poured over its steel mesh, so that it
+    never reads as plain concrete, even in a belt-sized icon."""
+    slab = mat("refined_concrete", (0.17, 0.19, 0.22), 0.05, 0.6, noise=0.25)
+    bars = mat("rebar", (0.60, 0.20, 0.06), 0.55, 0.5, noise=0.35)
+    m.box((0.98, 0.98, 0.1), (0, 0, 0.05), slab, 0.02)
+    m.box((0.98, 0.5, 0.3), (0, 0.24, 0.16), slab, 0.025)
+    for k in range(5):
+        u = (k - 2) * 0.184
+        m.rod((-0.47, u, 0.17), (0.47, u, 0.17), 0.032, bars, vertices=12)
+        m.rod((u, -0.47, 0.22), (u, 0.47, 0.22), 0.032, bars, vertices=12)
+    if hazard:
+        m.box((0.94, 0.46, 0.012), (0, 0.24, 0.312), P(m)["hazard"], 0)
 
 
 @picture("item-concrete", (10, 50))
@@ -309,9 +310,9 @@ def concrete(m):
     tiles(m, concrete_mat(), mat("joint", (0.25, 0.25, 0.25), 0, 0.9))
 
 
-@picture("item-refined-concrete", (10, 50))
+@picture("item-refined-concrete", (25, 45))
 def refined_concrete(m):
-    tiles(m, refined_mat(), P(m)["steel"])
+    reinforced(m)
 
 
 @picture("item-hazard-concrete", (10, 50))
@@ -319,9 +320,9 @@ def hazard_concrete(m):
     tiles(m, concrete_mat(), hazard=True)
 
 
-@picture("item-refined-hazard-concrete", (10, 50))
+@picture("item-refined-hazard-concrete", (25, 45))
 def refined_hazard_concrete(m):
-    tiles(m, refined_mat(), hazard=True)
+    reinforced(m, hazard=True)
 
 
 @picture("item-landfill", (15, 45))

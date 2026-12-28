@@ -1,10 +1,13 @@
-"""Boiler (3x2, 4 directions): a riveted firebox with a grated fire door on
-the front, and two upright steam drums side by side (the Duo twins) joined by
-a manifold that feeds the steam outlet at the back. The chimney stands on the
-back left corner.
+"""Boiler (3x2, 4 directions), after the base game's: a short riveted firebox
+with a grated fire door on the front, a thick water pipe coming out of each end
+(blue band, bolted flange), and two upright steam drums side by side (the Duo
+twins) joined by a manifold that feeds the steam outlet at the back. The
+chimney stands on its own footing at the back left, the feed pump at the back
+right. The body is short and low on purpose: in a column of boilers, each one
+hides the bottom of the one above, and the water joint must stay in sight.
 
 Tiers: 1 steel and amber; 2 bronze brackets, straps on the drums; 3 a sight
-port and blue lamps on the firebox; 4 titanium armour on the sides and fins
+port and blue lamps on the firebox; 4 titanium armour on the ends and fins
 on the chimney; 5 gold trim and violet conduits down the drums; 6 a cyan core
 between the drums and cryonite crystals on the manifold.
 
@@ -152,45 +155,70 @@ def flame(m, base, height, width, seed):
 
 # ---------------------------------------------------------------- the boiler
 
+def water_port(m, sx):
+    """The water connection on the end `sx` (model (+-1, -0.5), facing +-x): a
+    bare pipe thicker than the game's, a blue band and a bolted flange on the
+    tile edge, where it meets the neighbour's (`fit_free`)."""
+    from families import pipe
+    p = m.p
+    iron = kit().H["material"]("pipe_iron", (0.40, 0.41, 0.43), 0.9, 0.42, noise=0.4)  # as pipe.metal, tier 1
+    blue = kit().H["material"]("boiler_water", (0.03, 0.22, 0.62), 0.2, 0.4, noise=0.08)
+    r, z, fr, ft = pipe.R + 0.05, pipe.ZC + 0.05, pipe.FR + 0.05, 0.05
+    port = m.empty(f"water-{sx}")
+    with m.under(port):
+        m.rod((sx * 0.7, -0.5, z), (sx * 1.5, -0.5, z), r, iron, vertices=40)
+        m.cyl(fr, ft, (sx * (1.5 - ft / 2), -0.5, z), iron, axis="x", vertices=40, bevel=0.006)
+        m.cyl(r + 0.022, 0.13, (sx * 1.33, -0.5, z), blue, axis="x", vertices=40)
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5) / 8
+            m.cyl(0.02, 0.03, (sx * (1.49 - ft), -0.5 + math.cos(a) * (fr - 0.035), z + math.sin(a) * (fr - 0.035)),
+                  p["dark_steel"], axis="x", vertices=6, bevel=0.003)
+    for obj in objects(port):
+        obj["fit_free"] = True
+    m.box((0.34, 0.4, z - 0.05), (sx * 1.05, -0.5, (z - 0.05) / 2), p["dark_steel"], 0.02)  # sleeper
+    m.pipe_path([(sx * 1.06, -0.5, z + 0.05), (sx * 1.06, 0.12, z + 0.05), (sx * 0.8, 0.12, z + 0.05)], 0.075, p["bronze"])
+
+
 def build(m):
     p, t = m.p, m.tier
     m.plinth(2.9, 1.9)
     m.groups = {}
     # firebox: y from -0.85 (front) to 0.45, a group centred on it for the tier helpers
     box = m.empty("firebox", location=(0, -0.2, 0))
-    FW, FD, FH = 2.5, 1.3, 1.02  # the firebox is the main block, as the base game's
+    FW, FD, FH = 1.66, 1.3, 0.86
+    DW = 0.98  # fire door
     with m.under(box):
         fy = -FD / 2
         R = 0.26  # depth of the fire door recess
         m.box((FW, FD - R, FH - 0.14), (0, R / 2, 0.14 + (FH - 0.14) / 2), p["frame"], 0.04)
+        cheek = (FW - DW) / 2
         for sx in (-1, 1):  # front cheeks either side of the door
-            m.box((FW / 2 - 0.62, R + 0.02, FH - 0.14), (sx * (0.62 + (FW / 2 - 0.62) / 2), fy + R / 2, 0.14 + (FH - 0.14) / 2),
-                  p["frame"], 0.03)
-        m.box((1.26, R + 0.02, FH - 0.64), (0, fy + R / 2, 0.64 + (FH - 0.64) / 2), p["frame"], 0.02)  # lintel
-        m.box((1.26, R + 0.02, 0.08), (0, fy + R / 2, 0.18), p["dark_steel"], 0.01)  # sill
-        for sx in (-1, 1):  # painted side panels
-            m.box((0.04, FD - 0.36, FH - 0.4), (sx * (FW / 2 + 0.01), 0, 0.47), p["paint"], 0.012)
+            m.box((cheek, R + 0.02, FH - 0.14), (sx * (DW + cheek) / 2, fy + R / 2, 0.14 + (FH - 0.14) / 2), p["frame"], 0.03)
+        m.box((DW, R + 0.02, FH - 0.64), (0, fy + R / 2, 0.64 + (FH - 0.64) / 2), p["frame"], 0.02)  # lintel
+        m.box((DW, R + 0.02, 0.08), (0, fy + R / 2, 0.18), p["dark_steel"], 0.01)  # sill
+        for sx in (-1, 1):  # painted end caps
+            m.box((0.12, FD - 0.2, FH - 0.3), (sx * (FW / 2 + 0.05), 0, 0.14 + (FH - 0.3) / 2), p["paint"], 0.05)
         m.box((FW + 0.04, FD + 0.04, 0.07), (0, 0, FH), p["dark_steel"], 0.02)  # top plate
-        m.box((0.7, 0.5, 0.03), (0.75, 0.15, FH + 0.04), p["frame"], 0.01)  # access hatch
-        m.rivets((0.45, -0.07, FH + 0.055), (1.05, -0.07, FH + 0.055), 6, (0, 0, 1), p["steel"], r=0.02)
+        m.box((0.6, 0.36, 0.03), (0.42, -0.36, FH + 0.04), p["frame"], 0.01)  # access hatch
+        m.rivets((0.17, -0.5, FH + 0.055), (0.67, -0.5, FH + 0.055), 5, (0, 0, 1), p["steel"], r=0.02)
         # the fire: glowing back wall and coal bed in the recess, grate bars in front
-        m.box((1.2, 0.03, 0.4), (0, fy + R - 0.01, 0.43), p["fire"], 0.01)
-        m.box((1.18, R - 0.04, 0.06), (0, fy + R / 2, 0.24), p["fire"], 0.02)
-        for k in range(6):
-            m.box((0.025, 0.03, 0.4), (-0.5 + 0.2 * k, fy - 0.01, 0.43), p["dark_steel"], 0.005)
-        m.box((1.28, 0.05, 0.05), (0, fy - 0.02, 0.645), p["paint"], 0.01)
-        m.box((1.28, 0.05, 0.04), (0, fy - 0.02, 0.215), p["steel"], 0.01)
+        m.box((DW - 0.06, 0.03, 0.4), (0, fy + R - 0.01, 0.43), p["fire"], 0.01)
+        m.box((DW - 0.08, R - 0.04, 0.06), (0, fy + R / 2, 0.24), p["fire"], 0.02)
+        for k in range(5):
+            m.box((0.025, 0.03, 0.4), (-0.4 + 0.2 * k, fy - 0.01, 0.43), p["dark_steel"], 0.005)
+        m.box((DW + 0.02, 0.05, 0.05), (0, fy - 0.02, 0.645), p["paint"], 0.01)
+        m.box((DW + 0.02, 0.05, 0.04), (0, fy - 0.02, 0.215), p["steel"], 0.01)
         # ash pan handle and hazard band
         m.box((0.5, 0.05, 0.05), (0, fy - 0.06, 0.2), p["hazard"], 0.01)
         # rivet rows on the front
-        m.rivets((-FW / 2 + 0.12, fy - 0.005, 0.7), (FW / 2 - 0.12, fy - 0.005, 0.7), 11, (0, -1, 0), p["steel"])
-        m.status_lights([(0.85, fy - 0.01, 0.55), (-0.85, fy - 0.01, 0.55), (0.7, fy - 0.01, 0.55)])
-        m.sight_port((-0.82, fy - 0.01, 0.36), r=0.08)
+        m.rivets((-FW / 2 + 0.1, fy - 0.005, 0.74), (FW / 2 - 0.1, fy - 0.005, 0.74), 9, (0, -1, 0), p["steel"])
+        m.status_lights([(0.61, fy - 0.01, 0.56), (-0.61, fy - 0.01, 0.56), (0.73, fy - 0.01, 0.56)])
+        m.sight_port((-0.66, fy - 0.01, 0.36), r=0.08)
         m.corner_brackets(FW, FD, 0.15, FH)
         m.straps(FW, FD, (0.3,))
         if t >= 4:
             for sx in (-1, 1):
-                m.armour(0.7, 0.34, (sx * (FW / 2 + 0.01), 0.28, 0.47), facing=(sx, 0, 0))
+                m.armour(0.5, 0.3, (sx * (FW / 2 + 0.11), 0.3, 0.45), facing=(sx, 0, 0))
         m.gold_trim(FW, FD, FH - 0.04)
         # the flames, seen through the grate
         m.anim("fire", "glow", FIRE_FRAMES, location=(0, -0.2, 0))
@@ -198,17 +226,20 @@ def build(m):
         for f, g in enumerate(groups):
             with m.under(g):
                 rnd = random.Random(100 + f)
-                for k in range(7):
-                    x = -0.48 + 0.16 * k + rnd.uniform(-0.03, 0.03)
+                for k in range(6):
+                    x = -0.375 + 0.15 * k + rnd.uniform(-0.03, 0.03)
                     phase = math.sin(2 * math.pi * (f / FIRE_FRAMES) * 2 + k * 1.7)
                     flame(m, (x, fy + 0.14, 0.26), 0.24 + 0.08 * phase + rnd.uniform(0, 0.06), 0.075, f * 11 + k)
     m.groups["fire"] = groups
 
-    # twin steam drums
-    DZ0, DZ1 = FH, FH + 0.3
-    DR = 0.3
     for sx in (-1, 1):
-        x, y = sx * 0.55, 0.12
+        water_port(m, sx)
+
+    # twin steam drums
+    DX, DY, DR = 0.42, 0.12, 0.29
+    DZ0, DZ1 = FH, FH + 0.3
+    for sx in (-1, 1):
+        x, y = sx * DX, DY
         m.cyl(DR, DZ1 - DZ0, (x, y, (DZ0 + DZ1) / 2), p["paint"], vertices=40)
         m.sphere(DR, (x, y, DZ1), p["frame"], scale=(1, 1, 0.42))
         m.cyl(DR + 0.03, 0.06, (x, y, DZ0 + 0.04), p["dark_steel"], vertices=40)
@@ -226,34 +257,35 @@ def build(m):
             m.conduits([[(x - sx * 0.22, y - 0.21, DZ1 - 0.05), (x - sx * 0.22, y - 0.21, DZ0 + 0.05)]], r=0.024)
     # manifold and steam outlet (north, model (0, +0.5) -> edge y = 1)
     MZ = DZ1 + 0.2
-    m.rod((-0.55, 0.12, MZ), (0.55, 0.12, MZ), 0.08, p["pipe"])
-    m.cyl(0.12, 0.14, (0, 0.12, MZ), p["frame"], axis="x")
-    m.pipe_path([(0, 0.12, MZ), (0, 0.62, MZ), (0, 0.62, 0.4), (0, 0.96, 0.4)], 0.1, p["pipe"])
+    m.rod((-DX, DY, MZ), (DX, DY, MZ), 0.08, p["pipe"])
+    m.cyl(0.12, 0.14, (0, DY, MZ), p["frame"], axis="x")
+    m.pipe_path([(0, DY, MZ), (0, 0.62, MZ), (0, 0.62, 0.4), (0, 0.96, 0.4)], 0.1, p["pipe"])
     m.cyl(0.17, 0.06, (0, 0.92, 0.4), p["frame"], axis="y")
-    m.cyl(0.09, 0.1, (0.12, 0.12, MZ + 0.13), p["dark_steel"], vertices=20)  # pressure gauge
-    m.cyl(0.07, 0.02, (0.12, 0.06, MZ + 0.13), p["white"], axis="y", vertices=20)
-    # water inlets (model (+-1, -0.5), facing +-x)
-    for sx in (-1, 1):
-        m.rod((sx * 1.2, -0.5, 0.36), (sx * 1.47, -0.5, 0.36), 0.12, p["pipe"])
-        m.cyl(0.17, 0.06, (sx * 1.4, -0.5, 0.36), p["frame"], axis="x")
-    # chimney, back left
-    cx, cy = -1.1, 0.58
-    m.cyl(0.2, 0.12, (cx, cy, FH + 0.06), p["dark_steel"], vertices=24)
-    m.cyl(0.14, 1.5, (cx, cy, FH + 0.78), p["steel"], vertices=24)  # tall, as the base game's
-    m.cyl(0.18, 0.08, (cx, cy, FH + 1.53), p["dark_steel"], vertices=24)
-    m.cyl(0.12, 0.02, (cx, cy, FH + 1.575), p["black"], vertices=24)
+    m.cyl(0.09, 0.1, (0.12, DY, MZ + 0.13), p["dark_steel"], vertices=20)  # pressure gauge
+    m.cyl(0.07, 0.02, (0.12, DY - 0.06, MZ + 0.13), p["white"], axis="y", vertices=20)
+    # feed pump, back right
+    m.box((0.42, 0.42, 0.3), (1.12, 0.62, 0.29), p["frame"], 0.04)
+    m.cyl(0.14, 0.14, (1.12, 0.62, 0.5), p["paint"], vertices=28)
+    # chimney on its footing, back left
+    cx, cy, base, top = -1.12, 0.62, 0.64, 2.52
+    m.box((0.46, 0.46, base - 0.14), (cx, cy, (base + 0.14) / 2), p["frame"], 0.04)
+    m.box((0.3, 0.3, 0.2), (-0.86, cy - 0.12, 0.45), p["dark_steel"], 0.02)  # flue from the firebox
+    m.cyl(0.2, 0.12, (cx, cy, base + 0.06), p["dark_steel"], vertices=24)
+    m.cyl(0.14, top - base, (cx, cy, (top + base) / 2), p["steel"], vertices=24)  # tall, as the base game's
+    m.cyl(0.18, 0.08, (cx, cy, top + 0.03), p["dark_steel"], vertices=24)
+    m.cyl(0.12, 0.02, (cx, cy, top + 0.075), p["black"], vertices=24)
     if t >= 2:
-        m.torus(0.145, 0.02, (cx, cy, FH + 0.55), p["trim"])
+        m.torus(0.145, 0.02, (cx, cy, base + 0.85), p["trim"])
     if t >= 4:
         for k in range(4):
-            m.cyl(0.19, 0.025, (cx, cy, FH + 0.25 + 0.09 * k), p["frame"], vertices=24)
-    m.point("smoke", (cx, cy, FH + 1.65))
+            m.cyl(0.19, 0.025, (cx, cy, base + 0.3 + 0.09 * k), p["frame"], vertices=24)
+    m.point("smoke", (cx, cy, top + 0.15))
     if t >= 5:
-        m.torus(0.15, 0.02, (cx, cy, FH + 1.45), p["gold"])
+        m.torus(0.15, 0.02, (cx, cy, top - 0.05), p["gold"])
     if t >= 6:
-        m.core((0, 0.12, DZ1 + 0.05), r=0.12)
-        m.crystals((0.35, 0.12, MZ + 0.08), count=3, size=0.2, seed=3)
-        m.crystals((-0.35, 0.12, MZ + 0.08), count=3, size=0.2, seed=4)
+        m.core((0, DY, DZ1 + 0.05), r=0.12)
+        m.crystals((0.22, DY, MZ + 0.08), count=3, size=0.2, seed=3)
+        m.crystals((-0.22, DY, MZ + 0.08), count=3, size=0.2, seed=4)
 
 
 def render(stage, m):
