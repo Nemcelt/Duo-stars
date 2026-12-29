@@ -53,6 +53,8 @@ local function rock(spec)
     },
   }
   copy.autoplace = {probability_expression = params.probability or "0.002", order = "a[duo-stars]-a"}
+  -- Stands on dry land: the stromatolite copied for Muta only grows in water.
+  copy.collision_mask = nil
   copy.created_effect = nil
   copy.factoriopedia_simulation = nil
   if params.tint then graphics.tint_sprites(copy.pictures, params.tint) end

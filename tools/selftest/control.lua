@@ -518,6 +518,20 @@ script.on_init(function()
       .. (#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or ""))
   end
 
+  -- What a satellite's research asks to mine stands on that satellite.
+  for name in pairs(AUTONOMY) do
+    for technology_name, technology in pairs(prototypes.technology) do
+      local trigger = technology.research_trigger
+      if trigger and trigger.type == "mine-entity" and technology_name:sub(1, #name + 1) == name .. "-" then
+        local found = 0
+        for _, target in pairs(trigger.entities or {trigger.entity}) do
+          found = found + game.planets[name].surface.count_entities_filtered{name = type(target) == "string" and target or target.name}
+        end
+        report(found > 20, technology_name .. ": " .. found .. " to mine on " .. name)
+      end
+    end
+  end
+
   -- Exclusive items are too heavy for rockets.
   local exclusive = prototypes.mod_data["duo-stars-exclusive-items"].data
   local light = true
@@ -663,6 +677,14 @@ script.on_init(function()
   place("small-electric-pole", {57, 40})
   force.technologies["automation-science-pack"].researched = true
   force.add_research("automation")
+
+  -- The game keeps players out of the platforms until a research unlocks the
+  -- trip. Lumen comes before every planet: its discovery must be the one.
+  local lumen_tech = force.technologies["duo-stars-lumen-discovery"]
+  local lumen_was = lumen_tech.researched
+  lumen_tech.researched = true
+  report(force.unlock_travel_to_space_platforms, "discovering Lumen lets players travel to space platforms")
+  lumen_tech.researched = lumen_was
 
   report(not prototypes.recipe["long-handed-inserter"].hidden and force.recipes["long-handed-inserter"] ~= nil,
     "the long-handed inserter is in the game")

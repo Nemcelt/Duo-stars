@@ -33,6 +33,11 @@ satellite.create{
   surface_properties = {["day-night-cycle"] = 2 * minute, ["solar-power"] = 150, pressure = 300, gravity = 3},
 }
 
+-- The game keeps players out of the space platforms until a planet discovery
+-- unlocks the trip. All of those come after Lumen here: Lumen unlocks it.
+table.insert(data.raw.technology["duo-stars-lumen-discovery"].effects, 2,
+  {type = "unlock-travel-to-space-platforms", modifier = true})
+
 -- Lumen is the first trip: surveying it opens the way to the inner planets.
 for _, planet in pairs({"vulcanus", "fulgora", "gleba"}) do
   local discovery = data.raw.technology["planet-discovery-" .. planet]

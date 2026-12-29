@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.3
+Date: 2026-12-29
+  Bugfixes:
+    - Researching Lumen now lets you board your space platforms. Games already stuck there are fixed too.
+    - Muta has its mutant stromatolites, needed for its first research. They also appear on a Muta already visited.
+    - Leaving a moon by rocket drops its materials at the silo, as announced, instead of deleting them.
+    - Looking at another planet from a moon no longer risks deleting the materials you carry.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.2
 Date: 2026-12-29
   Changes:

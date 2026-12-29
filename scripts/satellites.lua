@@ -42,7 +42,7 @@ local function strip(player, character, here, drop)
       stack.clear()
     end
   end
-  check(player.cursor_stack)
+  check(player and player.cursor_stack)
   for _, inventory in pairs(carried(player, character)) do
     for i = 1, #inventory do check(inventory[i]) end
   end
@@ -70,26 +70,29 @@ satellites.events = {
   end,
 
   -- Leaving a satellite in a rocket: its materials stay at the silo.
-  [defines.events.on_cargo_pod_started_ascending] = function(event)
-    local pod = event.cargo_pod
+  -- (on_cargo_pod_started_ascending is not raised for a pod on a rocket.)
+  [defines.events.on_rocket_launch_ordered] = function(event)
+    local pod = event.rocket.valid and event.rocket.attached_cargo_pod
+    local passenger = pod and pod.valid and pod.get_passenger()
+    if not passenger then return end
     local player = event.player_index and game.get_player(event.player_index)
-    if not (player and pod and pod.valid) then return end
-    local surface = pod.surface
+    local surface = event.rocket_silo.surface
     local here = satellite_of(surface)
-    local position = pod.position
-    local taken = strip(player, pod.get_passenger(), nil, function(stack)
+    local position = event.rocket_silo.position
+    local taken = strip(player, passenger, nil, function(stack)
       if here and exclusives()[stack.name] == here then
         surface.spill_item_stack{position = position, stack = stack, enable_looted = true, allow_belts = false}
       end
     end)
-    if taken > 0 then player.print({"duo-stars.exclusive-left", {"space-location-name." .. (here or "nauvis")}}) end
+    if player and taken > 0 then player.print({"duo-stars.exclusive-left", {"space-location-name." .. (here or "nauvis")}}) end
   end,
 
   -- Any other way off a satellite: what does not belong here fades away.
+  -- The physical surface: looking at Nauvis from a satellite takes nothing.
   [defines.events.on_player_changed_surface] = function(event)
     local player = game.get_player(event.player_index)
     if not (player and player.character) then return end
-    local taken = strip(player, player.character, satellite_of(player.surface), function() end)
+    local taken = strip(player, player.character, satellite_of(player.physical_surface), function() end)
     if taken > 0 then player.print({"duo-stars.exclusive-faded"}) end
   end,
 }
