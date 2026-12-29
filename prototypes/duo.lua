@@ -67,7 +67,9 @@ for level = 1, #config.duo.link_research do
 end
 
 ---------------------------------------------------------------- hidden helpers
-local hidden_flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "placeable-off-grid", "not-upgradable", "not-in-kill-statistics", "hide-alt-info"}
+-- No automated transfer: a long-handed inserter picks up at the centre of a 3x3
+-- machine, right on the invisible beacon, and took its module out.
+local hidden_flags = {"no-automated-item-removal", "no-automated-item-insertion", "not-on-map", "not-blueprintable", "not-deconstructable", "placeable-off-grid", "not-upgradable", "not-in-kill-statistics", "hide-alt-info"}
 
 local function boost_module(name, speed)
   return {
@@ -112,8 +114,10 @@ local zone_speed = config.duo.valkyrie.machines
 data:extend({
   {type = "module-category", name = "duo-stars-boost", hidden = true},
   -- Role zones: Foreman, Researcher and Site manager share one speed (+25 %).
-  boost_module("duo-stars-boost-zone", zone_speed),
-  boost_module("duo-stars-boost-forge", config.duo.powers.forge.speed),
+  -- Renamed in 0.20.0 (duo-stars-boost-zone and -forge before): the game drops
+  -- the items it no longer knows, so the stolen ones are gone wherever they are.
+  boost_module("duo-stars-zone-module", zone_speed),
+  boost_module("duo-stars-forge-module", config.duo.powers.forge.speed),
   boost_beacon("duo-stars-zone-beacon"),
   boost_beacon("duo-stars-forge-beacon"),
   {

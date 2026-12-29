@@ -37,6 +37,20 @@ local function tier_checks()
       or character.drop_item_distance ~= reach then table.insert(uneven, name) end
   end
   report(#uneven == 0, "characters build, reach, mine and drop as far" .. (#uneven > 0 and (": " .. table.concat(uneven, ", ")) or ""))
+  -- Owner's rule: no belt, underground, splitter or loader takes a fluid.
+  local wet = {}
+  for name, recipe in pairs(prototypes.recipe) do
+    local product = recipe.main_product or recipe.products[1]
+    local item = product and product.type == "item" and prototypes.item[product.name]
+    local built = item and item.place_result
+    if built and (built.type == "transport-belt" or built.type == "underground-belt" or built.type == "splitter"
+      or built.type == "loader-1x1") then
+      for _, ingredient in pairs(recipe.ingredients) do
+        if ingredient.type == "fluid" then table.insert(wet, name) end
+      end
+    end
+  end
+  report(#wet == 0, "no belt takes a fluid" .. (#wet > 0 and (": " .. table.concat(wet, ", ")) or ""))
   report(#double == 0, "no research unlocks two tiers of a building (" .. count_techs .. " tier researches)"
     .. (#double > 0 and (": " .. table.concat(double, ", ")) or ""))
 end
@@ -129,6 +143,19 @@ local function duo_checks(test)
   machine("electric-energy-interface", 92, -3)
   machine("substation", 92, 5)
   machine("beacon", 92, 1).get_module_inventory().insert{name = "speed-module"}
+  -- A long-handed inserter against a machine in the zone picks up at its centre,
+  -- where the invisible beacon stands: it must take the products, not the module.
+  local robbed = machine("assembling-machine-2", 10, -10)
+  local at_robbed = robbed.position
+  machine("electric-energy-interface", 15, -11)
+  machine("substation", 15, -7)
+  test.duo_robbed = {
+    machine = robbed,
+    inserter = surface.create_entity{name = "long-handed-inserter", position = {at_robbed.x, at_robbed.y + 2},
+      direction = defines.direction.north, force = force},
+    chest = surface.create_entity{name = "steel-chest", position = {at_robbed.x, at_robbed.y + 4}, force = force},
+  }
+  robbed.get_output_inventory().insert{name = "iron-gear-wheel", count = 5}
   test.duo_lab = machine("lab", -4, 4)
   test.duo_through = machine("assembling-machine-2", 38, 4)
   test.duo_far = machine("assembling-machine-2", 80, 4)
@@ -253,6 +280,17 @@ local function duo_runtime(test)
   report(plain < 0.01 and test.duo_beaconed.speed_bonus > 0.01,
     string.format("a player's speed beacon still leaves the first machines alone (speed bonus %.2f, assembling machine 2 %.2f)",
       plain, test.duo_beaconed.speed_bonus))
+  local robbed = test.duo_robbed
+  local products = robbed.chest.get_item_count("iron-gear-wheel")
+  local stolen, held = 0, robbed.inserter.held_stack
+  for _, beacon in pairs({"zone", "forge"}) do
+    local module = "duo-stars-" .. beacon .. "-module"
+    stolen = stolen + robbed.chest.get_item_count(module)
+    if held.valid_for_read and held.name == module then stolen = stolen + 1 end
+  end
+  report(products > 0 and stolen == 0 and robbed.machine.speed_bonus >= 0.24,
+    string.format("a long-handed inserter takes the products of a machine in the zone, not the hidden module (%d products, %d modules, speed bonus %.2f)",
+      products, stolen, robbed.machine.speed_bonus))
   local running = remote.call("duo-stars", "duo_actor", "test-b").running
   report(running < 1, string.format("the sprint ends by itself (running modifier %+.2f)", running))
   local drill = test.duo_drill

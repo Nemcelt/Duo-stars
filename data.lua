@@ -35,6 +35,7 @@ require("prototypes.deep-mining")
 require("prototypes.quality-drain")
 require("prototypes.big-mining-drill")
 require("prototypes.maglev")
+require("prototypes.lamps")
 require("prototypes.looks.init").apply_singles()
 require("prototypes.roles")
 -- Role armors: vanilla armor icons and looks until the art gives them their own.

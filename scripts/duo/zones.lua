@@ -17,8 +17,8 @@ local roles = require("scripts.duo.roles")
 
 local zones = {}
 
-local ZONE_BEACON, ZONE_MODULE = "duo-stars-zone-beacon", "duo-stars-boost-zone"
-local FORGE_BEACON, FORGE_MODULE = "duo-stars-forge-beacon", "duo-stars-boost-forge"
+local ZONE_BEACON, ZONE_MODULE = "duo-stars-zone-beacon", "duo-stars-zone-module"
+local FORGE_BEACON, FORGE_MODULE = "duo-stars-forge-beacon", "duo-stars-forge-module"
 local PLANET_RESCAN = 600
 
 -- Bonus kind of each building type.

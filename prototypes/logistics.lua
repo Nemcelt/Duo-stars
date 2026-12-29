@@ -1,6 +1,6 @@
 -- Belt tiers follow the trip: each tier is made from what the last place
--- visited gives, and lubricant only belongs to tier 3.
---   1 iron, 2 bronze (Nauvis), 3 steel, plastic and lubricant (Nauvis oil),
+-- visited gives, and none of them takes a fluid (owner's rule: no lubricant).
+--   1 iron, 2 bronze (Nauvis), 3 steel and plastic (Nauvis oil),
 --   4 titanium and Titacier (Lumen), 5 Silferon and mutanium (Ion, Muta),
 --   6 Cryolite (Givre).
 -- Tiers 5 and 6 are generated (prototypes/tiers): their materials, and those
@@ -13,12 +13,14 @@ local function set_ingredients(name, ingredients, categories)
   if not recipe then return end
   recipe.ingredients = {}
   for _, ingredient in pairs(ingredients) do
-    local fluid = ingredient[1] == "lubricant"
-    table.insert(recipe.ingredients, {type = fluid and "fluid" or "item", name = ingredient[1], amount = ingredient[2]})
+    table.insert(recipe.ingredients, {type = "item", name = ingredient[1], amount = ingredient[2]})
   end
   if categories then recipe.categories = categories end
   recipe.surface_conditions = nil
 end
+
+-- Without fluid, belts are made by hand, in any assembling machine or in a foundry.
+local craft = {"crafting", "metallurgy"}
 
 ---------------------------------------------------------------- tier 2: bronze
 set_ingredients("fast-underground-belt", {{"underground-belt", 2}, {"duo-stars-bronze-gear-wheel", 20}})
@@ -26,15 +28,21 @@ set_ingredients("fast-splitter", {{"splitter", 1}, {"duo-stars-bronze-gear-wheel
 
 ---------------------------------------------------------------- tier 3: Nauvis oil
 set_ingredients("express-transport-belt",
-  {{"fast-transport-belt", 1}, {"steel-plate", 2}, {"plastic-bar", 2}, {"lubricant", 20}})
+  {{"fast-transport-belt", 1}, {"steel-plate", 2}, {"plastic-bar", 2}}, craft)
 set_ingredients("express-underground-belt",
-  {{"fast-underground-belt", 2}, {"steel-plate", 20}, {"plastic-bar", 10}, {"lubricant", 40}})
+  {{"fast-underground-belt", 2}, {"steel-plate", 20}, {"plastic-bar", 10}}, craft)
 set_ingredients("express-splitter",
-  {{"fast-splitter", 1}, {"steel-plate", 5}, {"advanced-circuit", 10}, {"lubricant", 80}})
+  {{"fast-splitter", 1}, {"steel-plate", 5}, {"advanced-circuit", 10}}, craft)
+
+local express = data.raw.technology["logistics-3"]
+if express then
+  for i = #express.prerequisites, 1, -1 do
+    if express.prerequisites[i] == "lubricant" then table.remove(express.prerequisites, i) end
+  end
+end
 
 ---------------------------------------------------------------- tier 4: Lumen
--- Crafted anywhere, without fluid: titanium instead of Vulcanus' tungsten.
-local craft = {"crafting", "metallurgy"}
+-- Crafted anywhere: titanium instead of Vulcanus' tungsten.
 set_ingredients("turbo-transport-belt",
   {{"express-transport-belt", 1}, {"duo-stars-titanium-gear-wheel", 2}, {"duo-stars-titacier", 1}}, craft)
 set_ingredients("turbo-underground-belt",

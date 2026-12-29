@@ -30,3 +30,15 @@ require("lib.recipes").change(changes)
 for _, name in pairs({"steel-plate", "casting-steel"}) do
   data.raw.recipe[name].results = {{type = "item", name = "steel-plate", amount = 2}}
 end
+
+-- Red circuits a little faster: 5 s instead of 6 (owner's request).
+data.raw.recipe["advanced-circuit"].energy_required = 5
+
+-- Flying robot frames a little faster and cheaper: 17 s instead of 20, 1
+-- battery instead of 2 and 2 green circuits instead of 3 (owner's request).
+local frame = data.raw.recipe["flying-robot-frame"]
+frame.energy_required = 17
+for _, ingredient in pairs(frame.ingredients) do
+  if ingredient.name == "battery" then ingredient.amount = 1 end
+  if ingredient.name == "electronic-circuit" then ingredient.amount = 2 end
+end

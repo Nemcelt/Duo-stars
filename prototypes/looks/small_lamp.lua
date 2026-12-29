@@ -7,17 +7,23 @@
 
 local power = require("prototypes.looks.boiler").power
 
+-- Shared with the large lamp and the street lamp, whose parts are the same.
+local function pictures(proto, tier, sheet, key)
+  proto.picture_off = {layers = {
+    power.frame(key, tier, sheet, "off", nil, 0, {priority = "high"}),
+    power.frame(key, tier, sheet, "shadow", "shadow", 0, {priority = "high"}),
+  }}
+  proto.picture_on = {layers = {
+    power.frame(key, tier, sheet, "on", nil, 0, {priority = "high"}),
+    power.frame(key, tier, sheet, "glow", "glow", 0, {priority = "high"}),
+  }}
+end
+
 return {
   entity = {type = "lamp", name = "small-lamp"},
+  pictures = pictures,
   apply = function(proto, tier, sheet, key)
-    proto.picture_off = {layers = {
-      power.frame(key, tier, sheet, "off", nil, 0, {priority = "high"}),
-      power.frame(key, tier, sheet, "shadow", "shadow", 0, {priority = "high"}),
-    }}
-    proto.picture_on = {layers = {
-      power.frame(key, tier, sheet, "on", nil, 0, {priority = "high"}),
-      power.frame(key, tier, sheet, "glow", "glow", 0, {priority = "high"}),
-    }}
+    pictures(proto, tier, sheet, key)
     local light = proto.light or {intensity = 0.9, size = 40}
     light.color = {0.82, 0.9, 1}
     proto.light = light

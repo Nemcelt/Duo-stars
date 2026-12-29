@@ -68,11 +68,24 @@ config.belt_materials = {
   loader = {
     [1] = {{"transport-belt", 4}, {"iron-gear-wheel", 4}},
     [2] = {{"duo-stars-bronze-gear-wheel", 5}, {"electronic-circuit", 5}},
-    [3] = {{"steel-plate", 3}, {"advanced-circuit", 5}, {"lubricant", 40, "fluid"}},
+    [3] = {{"steel-plate", 3}, {"advanced-circuit", 5}},
     [4] = {{"duo-stars-titanium-gear-wheel", 3}, {"duo-stars-titacier", 3}, {"processing-unit", 1}},
     [5] = {{"duo-stars-argenfer", 8}, {"duo-stars-mutanium-rod", 6}, {"processing-unit", 1}},
     [6] = {{"duo-stars-cryolithe", 5}, {"processing-unit", 1}},
   },
+}
+
+-- Lamps (prototypes/lamps.lua), in the order of their research; the base
+-- game's small lamp (size 40, 5 kW) comes first.
+--   size: of the light, as in the base game; energy: while lit;
+--   research: the science it takes, the science pack that opens it last.
+config.lamps = {
+  {name = "duo-stars-large-lamp", size = 80, energy = "20kW", health = 150,
+    ingredients = {{"small-lamp", 2}, {"duo-stars-glass", 2}, {"iron-plate", 4}},
+    research = {count = 50, time = 15, packs = {"automation-science-pack", "logistic-science-pack"}}},
+  {name = "duo-stars-street-lamp", size = 160, energy = "60kW", health = 200,
+    ingredients = {{"duo-stars-large-lamp", 2}, {"steel-plate", 5}, {"advanced-circuit", 1}, {"stone-brick", 5}},
+    research = {count = 100, time = 30, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}}},
 }
 
 -- Walls, tiers 2 to 6 (tier 1 stays the base game's): concrete instead of the

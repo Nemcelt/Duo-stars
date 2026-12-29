@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.0
+Date: 2026-12-29
+  Features:
+    - Large lamp (green science) and street lamp (blue science), which light up much more of the base.
+  Changes:
+    - Belts, undergrounds, splitters and loaders no longer need lubricant.
+    - Red circuits and flying robot frames are a little faster to make; flying robot frames also cost less.
+  Bugfixes:
+    - Long-handed inserters no longer take hidden speed modules out of machines boosted by a role. The stolen modules are removed from saves.
+---------------------------------------------------------------------------------------------------
 Version: 0.19.1
 Date: 2026-12-28
   Changes:
