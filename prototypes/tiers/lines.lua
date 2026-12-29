@@ -50,6 +50,13 @@ local function inner_planet_science(tier)
   return ({1, 5, 5, 5, 5, 6})[tier]
 end
 
+-- Battery of a robot, and what it spends to fly (config.robots).
+local function robot_energy(proto, base, tier)
+  proto.max_energy = energy.scale(base.max_energy, config.robots.battery[tier])
+  proto.energy_per_move = energy.scale(base.energy_per_move, config.robots.usage[tier])
+  proto.energy_per_tick = energy.scale(base.energy_per_tick, config.robots.usage[tier])
+end
+
 -- Accumulator: fixed storage and flow per tier, the vanilla one included.
 local function accumulator(proto, tier)
   local source = proto.energy_source
@@ -438,7 +445,7 @@ local lines = {
     chain = {"construction-robot"},
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]
-      proto.max_energy = energy.scale(base.max_energy, m[tier])
+      robot_energy(proto, base, tier)
     end,
   },
   {
@@ -447,7 +454,7 @@ local lines = {
     stats = function(proto, base, tier)
       proto.speed = base.speed * m[tier]
       proto.max_payload_size = (base.max_payload_size or 1) + (tier - 1)
-      proto.max_energy = energy.scale(base.max_energy, m[tier])
+      robot_energy(proto, base, tier)
     end,
   },
 

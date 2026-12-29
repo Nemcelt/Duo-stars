@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.1
+Date: 2026-12-29
+  Changes:
+    - Robots use far less energy at each tier, and almost none at tier 6.
+    - Robot speed researches also enlarge their battery.
+  Bugfixes:
+    - Opening a Nauvis project no longer crashes the game.
+    - Gates on rails are drawn over the whole track.
+    - The Nauvis projects have their own name again, no longer "Assembling machine 2".
+---------------------------------------------------------------------------------------------------
 Version: 0.20.0
 Date: 2026-12-29
   Features:

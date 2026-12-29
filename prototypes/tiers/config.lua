@@ -307,6 +307,16 @@ config.duo = {
 -- Generic stat multiplier relative to the line's vanilla tier 1.
 config.multiplier = {1, 1.5, 2, 2.5, 3, 3.75}
 
+-- Energy of construction and logistic robots, by tier, times the base robot:
+-- size of the battery, and energy spent to fly. Tier 6 hardly ever charges
+-- (owner's request, 2026-12-29). A robot goes back in without charging above
+-- 95 % of its battery. The researches of robot speed also enlarge it
+-- (prototypes/robot-battery.lua).
+config.robots = {
+  battery = {1, 2, 4, 6, 8, 10},
+  usage   = {1, 0.7, 0.45, 0.25, 0.1, 0.02},
+}
+
 -- Lines that started at half speed in the base game and stayed behind the
 -- others: their own speeds, by tier. `power`: energy of each tier, relative to
 -- tier 1, about 40 % more each time and always less per item made.

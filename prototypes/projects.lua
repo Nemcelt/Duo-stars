@@ -87,6 +87,7 @@ for index, name in pairs(projects.ORDER) do
   machine.name = entity_name
   machine.icon = nil
   machine.icons = graphics.icon(entity_name)
+  machine.localised_name = {"entity-name." .. entity_name}  -- not the copied machine's
   machine.localised_description = {"entity-description.duo-stars-project", {"entity-description." .. entity_name}, tostring(stage_count)}
   machine.minable = {mining_time = 2, result = entity_name}
   machine.placeable_by = nil

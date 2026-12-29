@@ -50,6 +50,41 @@ local function tier_checks()
       end
     end
   end
+  -- Robots fly much farther at each tier, on far less energy (config.robots).
+  for _, line in pairs({"construction-robot", "logistic-robot"}) do
+    local ranges, grows, last = {}, true, 0
+    for tier = 1, 6 do
+      local robot = prototypes.entity[tier == 1 and line or ("duo-stars-" .. line .. "-" .. tier)]
+      local range = robot.get_max_energy() / robot.energy_per_move
+      grows = grows and range > 1.9 * last
+      last = range
+      table.insert(ranges, string.format("%.0f", range))
+    end
+    report(grows, line .. ": tiles on one battery " .. table.concat(ranges, ", "))
+  end
+  local unequal, faster = {}, 0
+  for name, technology in pairs(prototypes.technology) do
+    local speed, battery = 0, 0
+    for _, effect in pairs(technology.effects) do
+      if effect.type == "worker-robot-speed" then speed = speed + effect.modifier end
+      if effect.type == "worker-robot-battery" then battery = battery + effect.modifier end
+    end
+    if speed > 0 then faster = faster + 1 end
+    if math.abs(speed - battery) > 1e-6 then table.insert(unequal, name) end
+  end
+  report(faster >= 7 and #unequal == 0, "researches of robot speed enlarge the battery as much (" .. faster .. ")"
+    .. (#unequal > 0 and (": " .. table.concat(unequal, ", ")) or ""))
+  -- A building made from a copy must not keep the tier name of its model.
+  local named, twins = {}, {}
+  for name, entity in pairs(prototypes.entity) do
+    local label = entity.localised_name
+    if type(label) == "table" and label[1] == "duo-stars.tier-name" and entity.items_to_place_this then
+      local key = helpers.table_to_json(label)
+      if named[key] then table.insert(twins, name .. " = " .. named[key]) end
+      named[key] = name
+    end
+  end
+  report(#twins == 0, "every building has its own tier name" .. (#twins > 0 and (": " .. table.concat(twins, ", ")) or ""))
   report(#wet == 0, "no belt takes a fluid" .. (#wet > 0 and (": " .. table.concat(wet, ", ")) or ""))
   report(#double == 0, "no research unlocks two tiers of a building (" .. count_techs .. " tier researches)"
     .. (#double > 0 and (": " .. table.concat(double, ", ")) or ""))
