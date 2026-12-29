@@ -25,8 +25,10 @@ resources.ore{name = "duo-stars-quartz", tint = tints.quartz, map_color = {0.90,
   starting = true, starting_size = 0.8, richer_far = true}
 resources.fluid_well{name = "duo-stars-natural-gas-well", fluid = "duo-stars-natural-gas", tint = tints.gas, map_color = {0.55, 0.80, 0.35},
   spots_per_km2 = 2.5}
+-- Ten times the flow of crude oil: every silicon wafer goes through chlorine,
+-- and brine ran short in Extreme (owner's request).
 resources.fluid_well{name = "duo-stars-brine-well", fluid = "duo-stars-brine", tint = tints.brine, map_color = {0.70, 0.85, 0.95},
-  spots_per_km2 = 3.5}
+  spots_per_km2 = 3.5, per_cycle = 100}
 
 -- Deep deposits (docs/NAUVIS.md, part D): the same ores, very rich, none
 -- within 450 tiles of the spawn, mined only by tier 3+ electric mining drills

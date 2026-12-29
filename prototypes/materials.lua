@@ -55,13 +55,14 @@ data:extend({
 
   recipe{name = "duo-stars-lead-shielding", time = 2, ingredients = {{"duo-stars-lead-plate", 4}, {"steel-plate", 1}}},
 
-  -- Building tier components.
+  -- Building tier components: none takes the one of the tier below (owner's
+  -- rule), the building itself already does.
   recipe{name = "duo-stars-frame-2", time = 2,
     ingredients = {{"steel-plate", 1}, {"duo-stars-bronze-gear-wheel", 2}, {"duo-stars-bronze-pipe", 1}}},
   recipe{name = "duo-stars-board-2", time = 2,
     ingredients = {{"electronic-circuit", 2}, {"duo-stars-solder", 2}, {"duo-stars-tin-wire", 3}}},
   recipe{name = "duo-stars-frame-3", time = 3,
-    ingredients = {{"duo-stars-frame-2", 1}, {"plastic-bar", 2}, {"duo-stars-glass", 2}, {"duo-stars-bronze-gear-wheel", 2}}},
+    ingredients = {{"plastic-bar", 2}, {"duo-stars-glass", 2}, {"duo-stars-bronze-gear-wheel", 2}}},
   recipe{name = "duo-stars-board-3", time = 3,
     ingredients = {{"advanced-circuit", 2}, {"duo-stars-silicon-wafer", 1}, {"duo-stars-solder", 2}}},
 })
@@ -156,6 +157,6 @@ recipes.technology{name = ALLOYING, count = 75, time = 15, packs = {auto, logist
 recipes.technology{name = "duo-stars-tier-2-components", count = 100, time = 15, packs = {auto, logistic},
   recipes = {"duo-stars-frame-2", "duo-stars-board-2"}}
 recipes.technology{name = "duo-stars-tier-3-components", count = 200, time = 15, packs = {auto, logistic, chemical},
-  recipes = {"duo-stars-frame-3", "duo-stars-board-3"}}
+  prerequisites = {"duo-stars-tier-2-components"}, recipes = {"duo-stars-frame-3", "duo-stars-board-3"}}
 
 recipes.unlock("nuclear-power", {"duo-stars-lead-shielding"})

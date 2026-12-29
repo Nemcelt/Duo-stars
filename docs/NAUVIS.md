@@ -91,7 +91,7 @@ Trois sources (gaz naturel, saumure, air), qui se croisent. Les bâtiments du je
 | Chlore | Saumure (cellule chlore-soude) | PVC, silane |
 | Soude | Saumure (cellule chlore-soude) | Lavage des minerais |
 | Oxygène | Air (séparateur d'air) | Acier à l'oxygène, glycol, acide nitrique |
-| Azote | Air (séparateur d'air) | Acide nitrique, soudure sous azote (cartes 3 et 4) |
+| Azote | Air (séparateur d'air) | Acide nitrique, soudure sous azote (carte 3) |
 | Acide nitrique | Oxygène + azote (four à arc) | Explosifs, munitions perforantes, carburant de fusée |
 | Silane | Silicium + chlore (usine chimique) | Silicium pur, donc les plaquettes de silicium |
 | Glycol / glycol chaud | Éthylène + oxygène + eau (usine chimique) ; refroidi dans la tour de refroidissement | Refroidissement des recettes de niveau 4 et plus (boucle fermée) |
@@ -142,7 +142,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Usine de traitement du gaz (5×5, 500 kW) | 100 gaz naturel → 60 gaz sec + 30 LGN + 1 soufre (5 s) |
 | Usine de produits chimiques | 40 gaz sec → 30 gaz de pétrole (2 s) : 100 gaz naturel donnent 45 gaz de pétrole au lieu de 75 |
 | Vapocraqueur (3×5, 750 kW brûlés en gaz sec, 250 kJ par unité) | 30 LGN + 20 vapeur → 20 éthylène (2 s) |
-| Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 100 chlore + 40 soude (2 s) |
+| Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 100 chlore + 40 soude (2 s) ; un gisement de saumure donne 100 par cycle, dix fois le pétrole (0.20.2) |
 | Séparateur d'air (3×5, 1,5 MW) | rien → 40 oxygène + 60 azote (2 s), pression d'au moins 800 |
 | Four à arc (3×3, 2 MW) | 20 oxygène + 20 azote → 20 acide nitrique (2 s) |
 | Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 2 aciers (4 s ; au four : 5 plaques → 2 aciers, 16 s) |

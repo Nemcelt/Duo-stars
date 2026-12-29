@@ -102,7 +102,7 @@ Les verrous se posent sur des étapes nommées, que Duo Stars traduit en recherc
 
 Une clé est un objet fabriqué sur la planète et exporté, qui entre dans une recette de Duo Stars. Elle crée une demande durable : il faut garder la planète en activité, comme les satellites.
 
-- Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche une bonne partie du niveau N sans modifier chaque bâtiment (châssis : machines, fluides, chaleur ; carte : électricité, défense ; et chacun entre dans celui du niveau d'après), ou un pack scientifique.
+- Cibles conseillées : les **châssis** et **cartes de commande** de niveau N (`duo-stars-frame-N`, `duo-stars-board-N`), ce qui touche une bonne partie du niveau N sans modifier chaque bâtiment (châssis : machines, fluides, chaleur ; carte : électricité, défense ; aucun n'entre dans celui du niveau d'après), ou un pack scientifique.
 - Une clé ne vise jamais un niveau débloqué avant que la planète soit accessible.
 
 ## Les niveaux des bâtiments de la planète

@@ -182,8 +182,6 @@ PAL = {
     "silicon":   [(0, (10, 12, 20)), (0.5, (54, 62, 86)), (0.8, (116, 132, 170)), (1, (205, 220, 250))],
     "salt":      [(0, (70, 62, 66)), (0.4, (186, 178, 180)), (0.8, (240, 236, 236)), (1, (255, 255, 255))],
     "solder":    [(0, (34, 36, 40)), (0.4, (120, 124, 130)), (0.8, (200, 204, 208)), (1, (250, 250, 250))],
-    "gas":       [(0, (24, 34, 10)), (0.45, (110, 150, 50)), (0.8, (190, 220, 110)), (1, (245, 255, 210))],
-    "brine":     [(0, (8, 32, 34)), (0.45, (40, 126, 120)), (0.8, (130, 206, 190)), (1, (236, 255, 250))],
     "regolith":  [(0, (22, 20, 28)), (0.45, (92, 86, 104)), (0.8, (164, 156, 176)), (1, (226, 220, 236))],
     "slag":      [(0, (18, 10, 8)), (0.45, (78, 52, 44)), (0.8, (140, 100, 84)), (1, (200, 160, 140))],
     "ember":     [(0, (30, 8, 4)), (0.4, (120, 40, 12)), (0.75, (240, 120, 40)), (1, (255, 230, 170))],
@@ -194,19 +192,6 @@ PAL = {
     "moraine":   [(0, (20, 26, 34)), (0.45, (88, 102, 120)), (0.8, (156, 172, 192)), (1, (220, 232, 246))],
     "methane":   [(0, (20, 34, 46)), (0.4, (100, 150, 190)), (0.75, (190, 230, 250)), (1, (250, 255, 255))],
     "light":     [(0, (40, 30, 30)), (0.4, (170, 140, 120)), (0.75, (246, 222, 170)), (1, (255, 252, 240))],
-    # Nauvis petrochemistry (prototypes/petrochemistry): one colour per fluid.
-    "drygas":    [(0, (20, 24, 32)), (0.45, (110, 122, 140)), (0.8, (186, 196, 212)), (1, (240, 244, 250))],
-    "ngl":       [(0, (40, 18, 6)), (0.45, (170, 90, 40)), (0.8, (240, 168, 100)), (1, (255, 236, 210))],
-    "ethylene":  [(0, (30, 14, 36)), (0.45, (150, 90, 160)), (0.8, (222, 170, 226)), (1, (252, 236, 252))],
-    "chlorine":  [(0, (40, 36, 2)), (0.45, (196, 184, 30)), (0.8, (244, 236, 110)), (1, (255, 255, 220))],
-    "soda":      [(0, (46, 40, 56)), (0.45, (170, 160, 190)), (0.8, (226, 220, 240)), (1, (255, 255, 255))],
-    "oxygen":    [(0, (6, 24, 50)), (0.45, (50, 130, 220)), (0.8, (140, 200, 255)), (1, (236, 248, 255))],
-    "nitrogen":  [(0, (12, 8, 40)), (0.45, (80, 70, 200)), (0.8, (160, 150, 245)), (1, (236, 234, 255))],
-    "nitric":    [(0, (40, 14, 2)), (0.45, (200, 100, 20)), (0.8, (250, 170, 70)), (1, (255, 240, 200))],
-    "silane":    [(0, (14, 30, 34)), (0.45, (100, 160, 170)), (0.8, (180, 226, 230)), (1, (244, 255, 255))],
-    "glycol":    [(0, (4, 30, 6)), (0.45, (50, 190, 60)), (0.8, (140, 240, 130)), (1, (235, 255, 230))],
-    "hotglycol": [(0, (40, 6, 2)), (0.45, (200, 60, 30)), (0.8, (250, 140, 80)), (1, (255, 230, 200))],
-    "pvc":       [(0, (30, 32, 36)), (0.45, (130, 136, 146)), (0.8, (200, 206, 214)), (1, (248, 250, 252))],
     # Deep deposits (docs/NAUVIS.md, part D): the shallow ore's colours, darker,
     # with a violet sheen on the highlights (teal for lead).
     "deepiron":   [(0, (6, 6, 16)), (0.45, (40, 48, 82)), (0.8, (92, 102, 160)), (0.93, (150, 120, 220)), (1, (214, 196, 255))],
@@ -290,23 +275,9 @@ MAPPED_ICONS = {
     "duo-stars-solder": ("solder", "base/graphics/icons/copper-cable.png", 1.0),
     "duo-stars-silicon": ("silicon", "space-age/graphics/icons/carbon.png", 1.3),
     "duo-stars-salt": ("salt", "space-age/graphics/icons/calcite.png", 0.8),
-    "duo-stars-natural-gas": ("gas", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-brine": ("brine", "base/graphics/icons/fluid/water.png", 1.0),
     "duo-stars-titanium-plate": ("titanium", "space-age/graphics/icons/tungsten-plate.png", 1.0),
     "duo-stars-cryonite-crystal": ("cryonite", "base/graphics/icons/uranium-235.png", 0.9),
-    # Nauvis petrochemistry: gases from the petroleum gas icon, liquids from water.
-    "duo-stars-dry-gas": ("drygas", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-ngl": ("ngl", "base/graphics/icons/fluid/light-oil.png", 1.0),
-    "duo-stars-ethylene": ("ethylene", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-chlorine": ("chlorine", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-caustic-soda": ("soda", "base/graphics/icons/fluid/water.png", 0.9),
-    "duo-stars-oxygen": ("oxygen", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-nitrogen": ("nitrogen", "base/graphics/icons/fluid/petroleum-gas.png", 1.0),
-    "duo-stars-nitric-acid": ("nitric", "base/graphics/icons/fluid/sulfuric-acid.png", 1.0),
-    "duo-stars-silane": ("silane", "base/graphics/icons/fluid/petroleum-gas.png", 1.1),
-    "duo-stars-glycol": ("glycol", "base/graphics/icons/fluid/water.png", 1.0),
-    "duo-stars-hot-glycol": ("hotglycol", "base/graphics/icons/fluid/water.png", 1.0),
-    "duo-stars-pvc": ("pvc", "base/graphics/icons/plastic-bar.png", 1.0),
+    # The petrochemistry fluids and PVC are 3D models: tools/models/fluids.py.
 }
 
 

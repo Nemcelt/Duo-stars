@@ -143,6 +143,13 @@ if ($missing) {
 }
 Write-Host "OK: every mod file exists" -ForegroundColor Green
 
+# A recipe shows the same pictures of its items as the items themselves.
+python (Join-Path $repo "tools\check-recipe-icons.py") $dumpPath
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "FAILED: recipes with a picture their items no longer show" -ForegroundColor Red
+  exit 1
+}
+
 $map = Join-Path $testRoot "test-map.zip"
 $selftestReport = Join-Path $writeDir "script-output\duo-stars-selftest.txt"
 Remove-Item $selftestReport -ErrorAction SilentlyContinue

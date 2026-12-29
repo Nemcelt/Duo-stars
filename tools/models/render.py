@@ -1537,6 +1537,10 @@ import trade_parts  # noqa: E402 - trade parts of building tiers, in their own f
 
 trade_parts.register(globals())
 
+import fluids  # noqa: E402 - the petrochemistry fluids and PVC, in their own file
+
+fluids.register(globals())
+
 import probe  # noqa: E402 - survey probes, in their own file
 
 probe.register(globals())

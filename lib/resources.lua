@@ -160,6 +160,8 @@ end
 
 --- A fluid well (tinted crude oil) producing `params.fluid`.
 ---   additional_richness (optional), deep (optional: see resources.deep_well)
+---   per_cycle (optional): fluid per pumping cycle at 100 % (10, like crude oil);
+---     wells already on a map follow it at once
 function resources.fluid_well(params)
   local name = params.name
   local planet = params.planet or "nauvis"
@@ -173,7 +175,7 @@ function resources.fluid_well(params)
   well.icons = {{icon = "__base__/graphics/icons/crude-oil-resource.png", icon_size = 64, tint = params.tint}}
   well.map_color = params.map_color
   well.factoriopedia_simulation = nil
-  well.minable.results = {{type = "fluid", name = params.fluid, amount = 10}}
+  well.minable.results = {{type = "fluid", name = params.fluid, amount = params.per_cycle or 10}}
   graphics.tint_sprites(well.stages, params.tint)
   graphics.tint_sprites(well.stateless_visualisation, params.tint)
   well.autoplace = resource_autoplace.resource_autoplace_settings{

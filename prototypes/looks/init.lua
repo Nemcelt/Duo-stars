@@ -138,6 +138,21 @@ local function built_by(recipe)
   end
 end
 
+-- Game picture of an item -> the picture that replaces it.
+local swapped = {}
+
+--- Recipes with a picture of their own were drawn with the game's pictures of
+--- their product and ingredients: they take the ones the items show now.
+--- `swapped` holds what the base game's items showed before.
+local function follow_items()
+  for _, recipe in pairs(data.raw.recipe) do
+    if swapped[recipe.icon] then recipe.icon, recipe.icon_size = swapped[recipe.icon], 64 end
+    for _, layer in pairs(recipe.icons or {}) do
+      if swapped[layer.icon] then layer.icon, layer.icon_size = swapped[layer.icon], 64 end
+    end
+  end
+end
+
 --- Research pictures of the vanilla researches: a research that unlocks a
 --- remodelled building shows it (the first one it unlocks); the pictures
 --- listed in prototypes/looks/technologies.lua ({research = family key},
@@ -182,12 +197,15 @@ function looks.apply_technologies()
         if item then
           -- a single icon, not icons: the base game's barrel generator (base/data-updates.lua)
           -- reads the empty barrel's singular icon and makes no fluid barrel at all without it
+          local picture_path = graphics.path("icons/families/" .. key .. "-1.png")
+          if item.icon and (item.icon_size or 64) == 64 then swapped[item.icon] = picture_path end
           item.icons = nil
-          item.icon, item.icon_size = graphics.path("icons/families/" .. key .. "-1.png"), 64
+          item.icon, item.icon_size = picture_path, 64
         end
       end
     end
   end
+  follow_items()
 end
 
 return looks

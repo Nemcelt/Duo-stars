@@ -55,19 +55,20 @@ data:extend({
   recipe{name = "duo-stars-duo-alloy", category = ALLOYING, time = 16,
     ingredients = {{"duo-stars-titacier", 1}, {"duo-stars-argenfer", 1}, {"duo-stars-goldanium", 1}, {"duo-stars-cryolithe", 1}}},
 
-  -- Building tier components: each contains the one of the tier below.
+  -- Building tier components: none takes the one of the tier below (owner's
+  -- rule), the building itself already does.
   recipe{name = "duo-stars-frame-4", time = 4,
-    ingredients = {{"duo-stars-frame-3", 1}, {"duo-stars-titacier", 2}, {"duo-stars-titanium-gear-wheel", 2}, {"duo-stars-titanium-pipe", 1}}},
+    ingredients = {{"duo-stars-titacier", 2}, {"duo-stars-titanium-gear-wheel", 2}, {"duo-stars-titanium-pipe", 1}}},
   recipe{name = "duo-stars-board-4", time = 4,
-    ingredients = {{"duo-stars-board-3", 1}, {"processing-unit", 1}, {"duo-stars-silicon-wafer", 2}}},
+    ingredients = {{"processing-unit", 1}, {"duo-stars-silicon-wafer", 2}}},
   recipe{name = "duo-stars-frame-5", time = 5,
-    ingredients = {{"duo-stars-frame-4", 1}, {"duo-stars-argenfer", 2}, {"duo-stars-goldanium", 1}, {"duo-stars-mutanium-rod", 2}}},
+    ingredients = {{"duo-stars-argenfer", 2}, {"duo-stars-goldanium", 1}, {"duo-stars-mutanium-rod", 2}}},
   recipe{name = "duo-stars-board-5", time = 5,
-    ingredients = {{"duo-stars-board-4", 1}, {"duo-stars-gold-wire", 4}, {"duo-stars-silver-paste", 2}}},
+    ingredients = {{"processing-unit", 1}, {"duo-stars-gold-wire", 4}, {"duo-stars-silver-paste", 2}}},
   recipe{name = "duo-stars-frame-6", time = 6,
-    ingredients = {{"duo-stars-frame-5", 1}, {"duo-stars-cryolithe", 2}, {"duo-stars-duo-alloy", 1}}},
+    ingredients = {{"duo-stars-cryolithe", 2}, {"duo-stars-duo-alloy", 1}}},
   recipe{name = "duo-stars-board-6", time = 6,
-    ingredients = {{"duo-stars-board-5", 1}, {"quantum-processor", 1}, {"duo-stars-cryonite-lens", 1}}},
+    ingredients = {{"quantum-processor", 1}, {"duo-stars-cryonite-lens", 1}}},
 })
 
 -- Each satellite's discovery unlocks its parts and its alloy.
@@ -84,12 +85,12 @@ recipes.technology{name = "duo-stars-duo-alloy", count = 500, time = 60, packs =
   recipes = {"duo-stars-duo-alloy"}}
 
 recipes.technology{name = "duo-stars-tier-4-components", count = 300, packs = {auto, logistic, chemical, space, "duo-stars-lumen-data"},
-  recipes = {"duo-stars-frame-4", "duo-stars-board-4"}}
+  prerequisites = {"duo-stars-tier-3-components"}, recipes = {"duo-stars-frame-4", "duo-stars-board-4"}}
 recipes.technology{name = "duo-stars-tier-5-components", count = 500, packs = {auto, logistic, chemical, production, utility, space,
-  metallurgic, electromagnetic, agricultural}, prerequisites = {metallurgic, electromagnetic, agricultural},
+  metallurgic, electromagnetic, agricultural}, prerequisites = {metallurgic, electromagnetic, agricultural, "duo-stars-tier-4-components"},
   recipes = {"duo-stars-frame-5", "duo-stars-board-5"}}
 recipes.technology{name = "duo-stars-tier-6-components", count = 750, time = 60, packs = {auto, logistic, chemical, production,
-  utility, space, metallurgic, electromagnetic, agricultural, cryogenic}, prerequisites = {cryogenic},
+  utility, space, metallurgic, electromagnetic, agricultural, cryogenic}, prerequisites = {cryogenic, "duo-stars-tier-5-components"},
   recipes = {"duo-stars-frame-6", "duo-stars-board-6"}}
 
 -- Planet science needs the neighbouring satellite.

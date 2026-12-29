@@ -50,6 +50,20 @@ local function tier_checks()
       end
     end
   end
+  -- Owner's rule: a tier part (frame, board, trade part) never takes the one of
+  -- the tier below.
+  local stacked, parts = {}, 0
+  for _, part in pairs({"frame", "board", "bearing", "valve-block", "stator", "refractory", "sight"}) do
+    for tier = 2, 6 do
+      local recipe = prototypes.recipe["duo-stars-" .. part .. "-" .. tier]
+      parts = parts + (recipe and 1 or 0)
+      for _, ingredient in pairs(recipe and recipe.ingredients or {}) do
+        if string.find(ingredient.name, "duo-stars-" .. part .. "-", 1, true) then table.insert(stacked, recipe.name) end
+      end
+    end
+  end
+  report(parts == 35 and #stacked == 0, "no tier part takes the one of the tier below (" .. parts .. " parts)"
+    .. (#stacked > 0 and (": " .. table.concat(stacked, ", ")) or ""))
   -- Robots fly much farther at each tier, on far less energy (config.robots).
   for _, line in pairs({"construction-robot", "logistic-robot"}) do
     local ranges, grows, last = {}, true, 0
@@ -343,6 +357,8 @@ script.on_init(function()
   for name, amount in pairs(count(nauvis, resources)) do
     report(amount > 0, "Nauvis has " .. name .. " (" .. amount .. " tiles)")
   end
+  local brine = prototypes.entity["duo-stars-brine-well"].mineable_properties.products[1]
+  report(brine.name == "duo-stars-brine" and brine.amount == 100, "a brine well gives 100 per cycle (" .. tostring(brine.amount) .. ")")
 
   -- Deep deposits: none within 450 tiles of the spawn, some further out
   -- (more chunks for them: they are rare), and only tier 3+ mines them.

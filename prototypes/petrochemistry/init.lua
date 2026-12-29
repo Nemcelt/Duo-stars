@@ -43,8 +43,8 @@ for _, category in pairs(CAT) do data:extend({{type = "recipe-category", name = 
 ---------------------------------------------------------------- fluids
 -- name: vanilla fluid copied (gas or liquid), colour, order; fuel = fuel value.
 local fluids = {
-  {"duo-stars-dry-gas", "petroleum-gas", {0.72, 0.78, 0.86}, "a", fuel = "250kJ"},
-  {"duo-stars-ngl", "light-oil", {0.95, 0.62, 0.42}, "b"},
+  {"duo-stars-dry-gas", "petroleum-gas", {0.05, 0.72, 0.62}, "a", fuel = "250kJ"},
+  {"duo-stars-ngl", "light-oil", {0.90, 0.25, 0.62}, "b"},
   {"duo-stars-ethylene", "petroleum-gas", {0.88, 0.62, 0.90}, "c"},
   {"duo-stars-chlorine", "petroleum-gas", {0.92, 0.88, 0.25}, "d"},
   {"duo-stars-caustic-soda", "water", {0.90, 0.86, 0.96}, "e"},

@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.2
+Date: 2026-12-29
+  Changes:
+    - New icons for the petrochemistry fluids and PVC: each fluid is its own molecule. NGLs are pink and dry gas is turquoise.
+    - Brine wells give 10 times more brine, those already on the map too.
+    - Frames and control boards no longer take the one of the tier below.
+  Bugfixes:
+    - Alternative recipes (explosives, plastic, steel, green circuits...) show the same icons as their products.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.1
 Date: 2026-12-29
   Changes:
