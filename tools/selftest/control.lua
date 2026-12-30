@@ -726,6 +726,23 @@ script.on_init(function()
     local biter_spot = nauvis.find_non_colliding_position("medium-biter", {spot.x, spot.y + 25}, 10, 0.5)
     test.biter = nauvis.create_entity{name = "medium-biter", position = biter_spot, force = "enemy"}
   end
+  -- Boosted twin turrets with nobody around: they all swap back in the same
+  -- update, checked in on_nth_tick. Swapping inside the loop over them broke it
+  -- ("invalid key to 'next'") now and then; this many made it fail every time.
+  test.twins = 1500
+  local range = game.create_surface("selftest-twin-turrets", {width = 200, height = 200, default_enable_all_autoplace_controls = false})
+  range.request_to_generate_chunks({0, 0}, 3)
+  range.force_generate_chunk_requests()
+  local floor = {}
+  for x = -65, 65 do
+    for y = -65, 65 do table.insert(floor, {name = "concrete", position = {x, y}}) end
+  end
+  range.set_tiles(floor)
+  for index = 0, test.twins - 1 do
+    local turret = range.create_entity{name = "duo-stars-twin-turret-boosted", force = force, raise_built = true,
+      position = {-60 + 3 * (index % 40), -60 + 3 * math.floor(index / 40)}}
+    if turret then turret.insert{name = "firearm-magazine", count = 10} end
+  end
   storage.selftest = test
 
   -- Nauvis projects: placed on Nauvis only, once; finishing every stage
@@ -797,6 +814,7 @@ script.on_init(function()
     local away = away_spot and lumen.create_entity{name = name, position = away_spot, force = force, raise_built = true}
     report(away_spot ~= nil and not (away and away.valid), name .. ": refused on " .. (lumen and lumen.name or "a satellite"))
     if placed then
+      local locked = building.recipe_locked
       local stages = 0
       for stage = 1, 10 do
         local now = remote.call("duo-stars", "project_state", force.name, key)
@@ -812,6 +830,13 @@ script.on_init(function()
       if key == "rail-network" then effect_ok = before == 0 and now == 6 end
       report(state.done and force.technologies[name .. "-bonus"].researched and effect_ok and building.get_recipe() == nil,
         name .. ": its " .. stages .. " stages give the bonus" .. (before and string.format(" (%.2f -> %.2f)", before, now) or ""))
+      -- The game does not open a locked machine without a recipe: finished means unlocked.
+      local unlocked = not building.recipe_locked
+      building.set_recipe(name .. "-stage-1")
+      remote.call("duo-stars", "project_update")
+      report(locked and unlocked and building.get_recipe() == nil
+        and remote.call("duo-stars", "project_state", force.name, key).done,
+        name .. ": can be opened once finished, and a recipe picked then is cleared")
     end
   end
   local lit_after = aura_apart()
@@ -1166,6 +1191,12 @@ script.on_nth_tick(300, function()
   lines = {}
 
   duo_runtime(test)
+  local range = game.surfaces["selftest-twin-turrets"]
+  local twins, twins_ammo = range.find_entities_filtered{name = "duo-stars-twin-turret"}, 0
+  for _, turret in pairs(twins) do twins_ammo = twins_ammo + turret.get_item_count("firearm-magazine") end
+  report(#twins == test.twins and twins_ammo == 10 * test.twins,
+    test.twins .. " boosted twin turrets swap back at once (" .. #twins .. " swapped, " .. twins_ammo .. " magazines left)")
+  game.delete_surface(range)
   local stopped, free = test.loaders[1].chest.get_item_count("iron-plate"), test.loaders[2].chest.get_item_count("iron-plate")
   report(stopped == 50 and free < 50, "the circuit condition stops a loader (stopped: " .. stopped .. " left, free: " .. free .. " left)")
   -- speeds of the lines of config.fast_lines, and what each quality spares
