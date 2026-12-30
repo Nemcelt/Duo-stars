@@ -1384,6 +1384,37 @@ LOADER_FRAME = 128  # 2x2 tiles around the 1x1 loader: room for height and shado
 LOADER_HEIGHT = 0.75  # a low hood: it covers little of the container behind it
 
 
+# The sleeve that joins the hood to the container: the loader stops at its
+# selection box and the chest is set back in its own, which left a gap (owner's
+# request, 2026-12-30). It reaches DOCK_REACH tiles into the container's tile,
+# under the container (the loader is drawn below it). Per direction (hood to the
+# north, east, south, west): the sleeve's width and its shift across, in model x;
+# seen from the side it stays low and forward, or it would show above the chest.
+DOCK_REACH = 0.16
+DOCK = {0: (0.80, 0.0), 1: (0.66, 0.09), 2: (0.80, 0.0), 3: (0.66, -0.09)}
+
+
+def loader_dock(p, tier):
+    """Returns the pose function of the sleeve: pose(direction index)."""
+    group = bpy.data.objects.new("dock", None)
+    bpy.context.scene.collection.objects.link(group)
+    group.parent = ROOT["root"]
+    body = p[LOADER_METALS[tier][0]]
+    paint = MATERIALS[f"loader_paint{tier}"]
+    end = 0.5 + DOCK_REACH
+    parts = [box((1, end - 0.40, 0.22), (0, (end + 0.40) / 2, 0.11), body, 0.01),
+             box((1.05, 0.045, 0.25), (0, 0.525, 0.125), paint, 0.01)]
+    for part in parts:
+        part["fit_free"] = 1  # crosses the selection box on purpose
+        part.parent = group
+
+    def pose(index):
+        width, shift = DOCK[index]
+        group.scale = (width, 1, 1)
+        group.location = (shift, 0, 0)
+    return pose
+
+
 def render_loader(tier):
     """Sheet frames of one loader tier: build/entity/loader/<tier>/<mode>-<i>-<pass>.png,
     i = 0..3 for north, east, south, west (the order of a Sprite4Way sheet)."""
@@ -1394,7 +1425,9 @@ def render_loader(tier):
         root = bpy.data.objects.new("root", None)
         bpy.context.scene.collection.objects.link(root)
         ROOT["root"] = root
-        model_loader(tier, mode)(palette())
+        p = palette()
+        model_loader(tier, mode)(p)
+        dock = loader_dock(p, tier)
         ROOT.clear()
         scene = bpy.context.scene
         stretch = bpy.data.objects.new("stretch", None)
@@ -1424,6 +1457,7 @@ def render_loader(tier):
         originals = {}
         for index in range(4):
             root.rotation_euler = (0, 0, -index * math.pi / 2)
+            dock(index)
             # inside the selection box (CLAUDE.md): see families/kit.py fit_meshes
             # A loader turns four ways, and any side can be the back: folding its
             # top into the box cut the hood, so the top may rise above it.

@@ -44,8 +44,11 @@ return {
     end
     local pictures = {}
     for name in pairs(sheet.pictures) do pictures[name] = picture(name) end
+    -- The game hangs the filling of a 2x2 block between its two upper walls, half a
+    -- tile above the centre of the block it is rendered at (seen in game).
+    local shift = parts.filling.shift
     pictures.filling = sprite("filling", nil, {variation_count = parts.filling.frame_count,
-      line_length = parts.filling.frame_count})
+      line_length = parts.filling.frame_count, shift = {shift[1], shift[2] + 0.5}})
     pictures.water_connection_patch = patch("water")
     pictures.gate_connection_patch = patch("gate")
     proto.pictures = pictures

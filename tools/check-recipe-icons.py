@@ -1,9 +1,12 @@
-"""Checks that recipes show their items as the items look now.
+"""Checks that recipes and belts show the items as the items look now.
 
 A recipe with a picture of its own (steel with oxygen: a steel plate and
 oxygen in the corner) keeps the game's old picture when only the item's icon
 is replaced by our 3D render (prototypes/looks/init.lua). Recycling recipes
 are left out: they show the recycled thing, whatever it looks like.
+
+On belts and on the ground, an item with `pictures` shows them instead of its
+icon: with an icon of ours, they must be ours too.
 
 Usage: python tools/check-recipe-icons.py [data-raw-dump.json]
 The dump is written by tools/test-load.ps1, which runs this check.
@@ -42,14 +45,28 @@ def stale(raw):
     return found
 
 
+def on_belts(raw):
+    """Every item with an icon of ours that belts show with the game's picture."""
+    return [name for prototypes in raw.values() if isinstance(prototypes, dict)
+            for name, item in prototypes.items()
+            if isinstance(item, dict) and item.get("stack_size") and item.get("pictures")
+            and any(icon.startswith("__duo-stars") for icon in layers(item))
+            and re.search(r"__(?:base|space-age|quality)__/", json.dumps(item["pictures"]))]
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, ".test", "data-raw-dump-normal.json")
     with open(path, encoding="utf-8") as file:
-        found = stale(json.load(file))
+        raw = json.load(file)
+    found, belts = stale(raw), on_belts(raw)
     for recipe, item in found:
         print(f"{recipe}: old picture of {item}")
-    print(f"{'FAILED' if found else 'OK'}: {len(found)} recipes with an old picture of an item")
-    sys.exit(1 if found else 0)
+    for item in belts:
+        print(f"{item}: old picture on belts")
+    failed = found or belts
+    print(f"{'FAILED' if failed else 'OK'}: {len(found)} recipes with an old picture of an item, "
+          f"{len(belts)} items with an old picture on belts")
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":

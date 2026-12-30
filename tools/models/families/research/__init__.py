@@ -20,24 +20,24 @@ from mathutils import Vector
 
 from families import kit
 
-CATALOG = {}  # key: (build function, (yaw, pitch))
+CATALOG = {}  # key: (build function, (yaw, pitch), tiers)
 
 AMBER = (0.80, 0.52, 0.10)
 DUO_BLUE = (0.16, 0.36, 0.95)
 
 
-def picture(key, view=(20, 50)):
+def picture(key, view=(20, 50), tiers=(1,)):
     """Registers the decorated function(m) as the builder of picture `key`."""
     def register(fn):
-        CATALOG[key] = (fn, view)
+        CATALOG[key] = (fn, view, list(tiers))
         return fn
     return register
 
 
 def family(key):
-    """FAMILY of an icon-only picture: tier 1 only, no entity sprites."""
-    fn, view = CATALOG[key]
-    return {"key": key, "build": fn, "tiers": [1], "render": lambda stage, m: None, "icon_view": view}
+    """FAMILY of an icon-only picture: no entity sprites, tier 1 only unless it says more."""
+    fn, view, tiers = CATALOG[key]
+    return {"key": key, "build": fn, "tiers": tiers, "render": lambda stage, m: None, "icon_view": view}
 
 
 # ---------------------------------------------------------------- materials
@@ -232,7 +232,7 @@ def spark(m, location, size, material, rays=8, seed=0):
 import importlib  # noqa: E402
 import os  # noqa: E402
 
-for _name in ("science", "materials", "circuits", "modules", "ammo", "combat", "equipment", "logistics",
+for _name in ("science", "materials", "circuits", "modules", "ammo", "combat", "equipment", "equipment_tiers", "logistics",
               "technologies",
               # Space Age
               "sa_science", "planets", "sa_materials", "gleba", "sa_combat", "sa_technologies"):

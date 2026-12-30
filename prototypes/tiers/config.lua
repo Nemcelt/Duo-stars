@@ -143,7 +143,7 @@ config.prerequisites = {
 
 -- Technology groups: one technology per group and tier. Each line is its own
 -- group (its "group" in lines.lua is its id) except these shared ones.
-config.groups = {"logistics", "equipment", "steam-power", "green-power", "nuclear-power",
+config.groups = {"logistics", "steam-power", "green-power", "nuclear-power",
   "oil-processing", "fluid-handling", "gas-processing", "petrochemistry", "artillery"}
 
 -- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
@@ -227,9 +227,11 @@ config.role_armor = {
     ["light-armor"] = 1, ["heavy-armor"] = 1, ["modular-armor"] = 2, ["power-armor"] = 3,
     ["power-armor-mk2"] = 4, ["mech-armor"] = 5, ["duo-stars-armor-5"] = 5, ["duo-stars-armor-6"] = 6,
   },
+  -- (the equipment researches of old saves are renamed by migrations/0.20.6.json)
   legacy_technologies = {
     ["heavy-armor"] = 1, ["modular-armor"] = 2, ["power-armor"] = 3, ["power-armor-mk2"] = 4,
-    ["mech-armor"] = 5, ["duo-stars-tier-5-equipment"] = 5, ["duo-stars-tier-6-equipment"] = 6,
+    ["mech-armor"] = 5, ["duo-stars-tier-5-exoskeleton-equipment"] = 5,
+    ["duo-stars-tier-6-exoskeleton-equipment"] = 6,
   },
 }
 

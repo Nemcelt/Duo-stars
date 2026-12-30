@@ -199,6 +199,8 @@ function generator.generate(lines)
         local icons
         if line.icons then
           icons = line.icons(tier)
+        elseif line.pictured then
+          icons = looks.pictured_icons(line.id, tier)
         elseif line.paint == "tint" then
           icons = graphics.tint_icons(icon_source, tier)
         else
@@ -287,7 +289,7 @@ function generator.generate(lines)
   end
 
   -- A group made of a single line is named after the line; shared groups
-  -- (belts and loaders, equipment, steam power, green power) have their own name.
+  -- (belts and loaders, steam power, green power) have their own name.
   local labels = {}
   for _, line in pairs(lines) do labels[line.id] = line_label(line) end
   local function group_label(group)
@@ -299,6 +301,7 @@ function generator.generate(lines)
   local function technology_icons(line, tier, fallback_item)
     local remodelled = looks.technology_icons(line.id, tier)
     if remodelled then return remodelled end
+    if line.pictured then return looks.pictured_technology(line.id, tier) end
     local candidates = {line.technology_icon}
     for i = #line.chain, 1, -1 do table.insert(candidates, unlocked_by[line.chain[i]]) end
     for _, candidate in ipairs(candidates) do

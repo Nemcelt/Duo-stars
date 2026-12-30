@@ -128,6 +128,28 @@ local function picture(key, tier)
   return icons
 end
 
+-- An entry of prototypes/looks/items.lua or technologies.lua: picture, tier.
+local function listed_picture(entry)
+  if type(entry) == "table" then return entry[1], entry[2] end
+  return entry, 1
+end
+
+--- Icon of a tier of a line drawn by icon-only pictures named after it
+--- (`pictured` in prototypes/tiers/lines.lua: the personal equipment).
+function looks.pictured_icons(line_id, tier)
+  local icons = {{icon = graphics.path("icons/families/" .. line_id .. "-" .. tier .. ".png"), icon_size = 64}}
+  if tier >= 2 then graphics.tier_badge(icons, tier, 64) end
+  return icons
+end
+
+--- Research picture of a tier of such a line, with the game's equipment mark.
+function looks.pictured_technology(line_id, tier)
+  local icons = picture(line_id, tier)
+  table.insert(icons, {icon = "__core__/graphics/icons/technology/constants/constant-equipment.png",
+    icon_size = 128, scale = 0.5, shift = {50, 50}, floating = true})
+  return icons
+end
+
 -- The entity a recipe builds, or nil.
 local function built_by(recipe)
   local result = recipe and recipe.results and recipe.results[1]
@@ -153,6 +175,29 @@ local function follow_items()
   end
 end
 
+-- True when a picture has a layer drawn as light.
+local function glows(node)
+  if type(node) ~= "table" then return false end
+  if node.draw_as_light then return true end
+  for _, value in pairs(node) do if glows(value) then return true end end
+  return false
+end
+
+--- On belts and on the ground, the game draws `pictures` when an item has some
+--- (uranium 235, eggs, seeds...): they kept its old picture beside our icon.
+--- Without them it draws the icon; what glowed in the dark still does.
+local function belt_pictures(item, picture_path)
+  if not item.pictures then return end
+  local lit = glows(item.pictures)
+  item.pictures = nil
+  if not lit then return end
+  item.pictures = {layers = {
+    {filename = picture_path, size = 64, scale = 0.5, mipmap_count = 4},
+    {filename = picture_path, size = 64, scale = 0.5, mipmap_count = 4, blend_mode = "additive", draw_as_light = true,
+      tint = {0.3, 0.3, 0.3, 0.3}},
+  }}
+end
+
 --- Research pictures of the vanilla researches: a research that unlocks a
 --- remodelled building shows it (the first one it unlocks); the pictures
 --- listed in prototypes/looks/technologies.lua ({research = family key},
@@ -167,7 +212,7 @@ function looks.apply_technologies()
     if string.find(icon, "^__base__") or string.find(icon, "^__space%-age__") or string.find(icon, "^__quality__") then
       local icons
       if listed[name] then
-        icons = picture(listed[name], 1)
+        icons = picture(listed_picture(listed[name]))
       else
         for _, effect in ipairs(technology.effects or {}) do
           local entity = effect.type == "unlock-recipe" and built_by(data.raw.recipe[effect.recipe])
@@ -189,7 +234,8 @@ function looks.apply_technologies()
   end
   local ok_items, items = pcall(require, "prototypes.looks.items")
   if ok_items and type(items) == "table" then
-    for item_name, key in pairs(items) do
+    for item_name, entry in pairs(items) do
+      local key, tier = listed_picture(entry)
       for _, item_type in pairs({"item", "tool", "ammo", "capsule", "module", "armor", "gun", "repair-tool",
           "item-with-entity-data", "rail-planner", "spidertron-remote",
           "space-platform-starter-pack"}) do
@@ -197,10 +243,12 @@ function looks.apply_technologies()
         if item then
           -- a single icon, not icons: the base game's barrel generator (base/data-updates.lua)
           -- reads the empty barrel's singular icon and makes no fluid barrel at all without it
-          local picture_path = graphics.path("icons/families/" .. key .. "-1.png")
+          local picture_path = graphics.path("icons/families/" .. key .. "-" .. tier .. ".png")
           if item.icon and (item.icon_size or 64) == 64 then swapped[item.icon] = picture_path end
           item.icons = nil
           item.icon, item.icon_size = picture_path, 64
+          belt_pictures(item, picture_path)
+          if tier >= 2 then item.icon, item.icons = nil, looks.pictured_icons(key, tier) end
         end
       end
     end

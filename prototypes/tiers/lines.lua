@@ -482,21 +482,21 @@ local lines = {
 
   ---------------------------------------------------------------- equipment
   {
-    id = "battery-equipment", group = "equipment", size = "small", type = "battery-equipment", kind = "equipment",
+    id = "battery-equipment", group = "battery-equipment", size = "small", type = "battery-equipment", kind = "equipment", pictured = true,
     chain = {"battery-equipment", "battery-mk2-equipment", "battery-mk3-equipment"},
     stats = function(proto, base, tier, source)
       proto.energy_source.buffer_capacity = energy.scale(source.energy_source.buffer_capacity, from_last(3, tier))
     end,
   },
   {
-    id = "energy-shield-equipment", group = "equipment", size = "small", type = "energy-shield-equipment", kind = "equipment",
+    id = "energy-shield-equipment", group = "energy-shield-equipment", size = "small", type = "energy-shield-equipment", kind = "equipment", pictured = true,
     chain = {"energy-shield-equipment", "energy-shield-mk2-equipment"},
     stats = function(proto, base, tier, source)
       proto.max_shield_value = source.max_shield_value * from_last(2, tier)
     end,
   },
   {
-    id = "exoskeleton-equipment", group = "equipment", size = "small", type = "movement-bonus-equipment", kind = "equipment",
+    id = "exoskeleton-equipment", group = "exoskeleton-equipment", size = "small", type = "movement-bonus-equipment", kind = "equipment", pictured = true,
     chain = {"exoskeleton-equipment"},
     stats = function(proto, base, tier)
       proto.movement_bonus = base.movement_bonus * m[tier]
@@ -504,7 +504,7 @@ local lines = {
     end,
   },
   {
-    id = "personal-laser-defense-equipment", group = "equipment", size = "small", type = "active-defense-equipment", kind = "equipment",
+    id = "personal-laser-defense-equipment", group = "personal-laser-defense-equipment", size = "small", type = "active-defense-equipment", kind = "equipment", pictured = true,
     chain = {"personal-laser-defense-equipment"},
     stats = function(proto, base, tier)
       proto.attack_parameters.damage_modifier = (base.attack_parameters.damage_modifier or 1) * m[tier]
@@ -512,7 +512,7 @@ local lines = {
     end,
   },
   {
-    id = "personal-roboport-equipment", group = "equipment", size = "small", type = "roboport-equipment", kind = "equipment",
+    id = "personal-roboport-equipment", group = "personal-roboport-equipment", size = "small", type = "roboport-equipment", kind = "equipment", pictured = true,
     chain = {"personal-roboport-equipment", "personal-roboport-mk2-equipment"},
     stats = function(proto, base, tier, source)
       proto.construction_radius = source.construction_radius + 5 * (tier - 2)
@@ -521,12 +521,12 @@ local lines = {
     end,
   },
   {
-    id = "solar-panel-equipment", group = "equipment", size = "small", type = "solar-panel-equipment", kind = "equipment",
+    id = "solar-panel-equipment", group = "solar-panel-equipment", size = "small", type = "solar-panel-equipment", kind = "equipment", pictured = true,
     chain = {"solar-panel-equipment"},
     stats = function(proto, base, tier) proto.power = energy.scale(base.power, m[tier]) end,
   },
   {
-    id = "reactor-equipment", group = "equipment", size = "small", type = "generator-equipment", kind = "equipment",
+    id = "reactor-equipment", group = "reactor-equipment", size = "small", type = "generator-equipment", kind = "equipment", pictured = true,
     chain = {"fission-reactor-equipment", "fusion-reactor-equipment"},
     stats = function(proto, base, tier, source) proto.power = energy.scale(source.power, from_last(2, tier)) end,
   },

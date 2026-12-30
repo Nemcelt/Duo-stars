@@ -17,8 +17,9 @@ end
 -- Buildings and equipment only (the stages of a project share their research).
 local function tier_checks()
   local double, count_techs = {}, 0
+  local mixed = {} -- researches of several pieces of equipment
   for name, technology in pairs(prototypes.technology) do
-    local seen = {}
+    local seen, pieces = {}, 0
     for _, effect in pairs(technology.effects) do
       local family, tier = nil, nil
       if effect.type == "unlock-recipe" then family, tier = string.match(effect.recipe, "^duo%-stars%-(.+)%-(%d)$") end
@@ -26,8 +27,10 @@ local function tier_checks()
       if item and (item.place_result or item.place_as_equipment_result) then
         if seen[family] and seen[family] ~= tier then table.insert(double, name) end
         seen[family] = tier
+        if item.place_as_equipment_result then pieces = pieces + 1 end
       end
     end
+    if pieces > 1 then table.insert(mixed, name) end
     if string.find(name, "^duo%-stars%-tier%-%d%-") then count_techs = count_techs + 1 end
   end
   local uneven = {}
@@ -102,6 +105,8 @@ local function tier_checks()
   report(#wet == 0, "no belt takes a fluid" .. (#wet > 0 and (": " .. table.concat(wet, ", ")) or ""))
   report(#double == 0, "no research unlocks two tiers of a building (" .. count_techs .. " tier researches)"
     .. (#double > 0 and (": " .. table.concat(double, ", ")) or ""))
+  report(#mixed == 0, "every piece of equipment has its own research per tier"
+    .. (#mixed > 0 and (": " .. table.concat(mixed, ", ")) or ""))
 end
 
 -- The Duo (docs/DUO.md), with test actors: characters that play a role like a
@@ -691,6 +696,25 @@ script.on_init(function()
   report(not prototypes.recipe["long-handed-inserter"].hidden and force.recipes["long-handed-inserter"] ~= nil,
     "the long-handed inserter is in the game")
 
+  -- Pipe sockets go with the fluid boxes: an assembling machine must have none
+  -- without a recipe, or with a recipe that needs no fluid (owner's rule).
+  local dry_wrong = {}
+  for _, name in pairs({"assembling-machine-2", "assembling-machine-3", "duo-stars-assembling-machine-4",
+      "duo-stars-assembling-machine-5", "duo-stars-assembling-machine-6"}) do
+    local machine = place(name, {40, 60})
+    local idle = machine.fluids_count
+    machine.set_recipe("iron-gear-wheel")
+    local dry = machine.fluids_count
+    machine.set_recipe("electric-engine-unit")
+    local wet = machine.fluids_count
+    if idle ~= 0 or dry ~= 0 or wet == 0 then
+      table.insert(dry_wrong, name .. " " .. idle .. "/" .. dry .. "/" .. wet)
+    end
+    machine.destroy()
+  end
+  report(#dry_wrong == 0, "assembling machines have a pipe socket only for a recipe with a fluid"
+    .. (#dry_wrong > 0 and (": " .. table.concat(dry_wrong, ", ")) or ""))
+
   tier_checks()
   local duo_ok, duo_error = pcall(duo_checks, test)
   report(duo_ok, "the Duo checks run" .. (duo_ok and "" or (": " .. tostring(duo_error))))
@@ -760,6 +784,11 @@ script.on_init(function()
       and trigger.type == "scripted" and prototypes.recipe[name .. "-stage-1"]) then
       table.insert(project_errors, name .. " prototypes")
     end
+    local told = false  -- the research tells the bonus before the project is built
+    for _, effect in pairs(prototypes.technology[name] and prototypes.technology[name].effects or {}) do
+      if effect.type == "nothing" then told = true end
+    end
+    if not told then table.insert(project_errors, name .. " does not show its bonus") end
     for planet_name, planet in pairs(game.planets) do
       if (planet_name == "nauvis") ~= allowed_on(proto and proto.surface_conditions, planet) then
         table.insert(project_errors, name .. (planet_name == "nauvis" and " not on Nauvis" or (" on " .. planet_name)))
@@ -768,7 +797,7 @@ script.on_init(function()
   end
   report(prototypes.technology["duo-stars-planetary-rampart"].prerequisites["artillery"] ~= nil,
     "the Planetary rampart comes after the artillery, whose range is its bonus")
-  report(#project_errors == 0, "each project is placed on Nauvis only"
+  report(#project_errors == 0, "each project is placed on Nauvis only, and its research shows its bonus"
     .. (#project_errors > 0 and (": " .. table.concat(project_errors, ", ")) or ""))
 
   local function effect_now(key)
@@ -1385,6 +1414,17 @@ script.on_nth_tick(300, function()
       end
       report(not in_water, "the Colossus does not walk into water")
       report(pumps > 0 and placed == pumps, "every offshore pump can be placed on a shore (" .. placed .. " / " .. pumps .. ")")
+      -- a player close by becomes its prey, then it goes back to the base
+      local near = surface.find_non_colliding_position("character", {boss.position.x - 15, boss.position.y}, 20, 1)
+      local character = near and surface.create_entity{name = "character", position = near, force = "player"}
+      mission = remote.call("duo-stars", "mission_update")
+      local order = boss.commandable.command
+      report(character and order and order.type == defines.command.attack and order.target == character,
+        "the Colossus attacks a player who comes close")
+      if character then character.destroy() end
+      mission = remote.call("duo-stars", "mission_update")
+      order = boss.commandable.command
+      report(order and order.type == defines.command.attack_area, "without a player around, it marches on the base")
       local escorts = #mission.escort
       boss.health = boss.max_health * 0.5
       mission = remote.call("duo-stars", "mission_update")

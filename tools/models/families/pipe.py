@@ -9,6 +9,12 @@ flange with a domed cap. The pipe covers (fluid_box.pipe_covers of every
 building that uses the vanilla ones) are short stubs with the same blind
 flange.
 
+The sockets (iron only) join the buildings to the pipes: pipes stop at the
+tile edge and buildings before it, so every fluid box draws a socket at pipe
+size over the gap (fluid_box.pipe_picture, prototypes/looks/pipe.lua), closed
+by its own cover when nothing is connected. Look A, the sleeve, chosen by the
+owner on tmp/maquette-prises.html.
+
 Tiers are the metals of Duo Stars' pipes (prototypes/pipes.lua), not the
 usual tier line: 1 iron (the vanilla pipe, Duo amber paint), 2 bronze (red
 paint), 3 titanium (blue paint).
@@ -273,6 +279,25 @@ def cover(m, d):
     blind(m, d, -0.31)
 
 
+def socket(m, d):
+    """The socket of a building, from inside it to the tile edge (at -0.5
+    along d, like the covers). The building hides its root, except to the
+    south, where it is drawn over the front and ends on a wall flange."""
+    mat, ax = metal(m), axis_of(d)
+
+    def ring(s, r, width, material):
+        m.cyl(r, width, along(d, s), material, axis=ax, vertices=40, bevel=0.006)
+
+    root = -0.84 if d == S else -1.0
+    m.rod(along(d, root), along(d, -0.5), R, mat, vertices=40)
+    if d == S:
+        ring(root, R + 0.075, 0.05, m.p["dark_steel"])
+    ring(-0.5 - FT / 2, FR, FT, mat)
+    bolts(m, d, -0.5 - FT - 0.008, FR - 0.03)
+    ring(-0.77, R + 0.04, 0.1, m.p["dark_steel"])  # the sleeve
+    ring(-0.70, R + 0.022, 0.04, m.p["steel"])
+
+
 def ghost(m, d):
     """The neighbour's arm beyond the edge of arm d (shadow pass only)."""
     m.rod(along(d, 0.5), along(d, 1.6), R, metal(m), vertices=24)
@@ -413,11 +438,11 @@ def frame_around(objects, shadows=(), margin=4):
     return k.fit(bounds, margin)
 
 
-def shoot_frost(stage, path, frame, visible, samples=32):
+def shoot_frost(stage, path, frame, visible, samples=32, holdout=()):
     layer = bpy.context.view_layer
     layer.material_override = frost_material()
     try:
-        stage.shoot(path, frame, "color", visible, samples=samples)
+        stage.shoot(path, frame, "color", visible, holdout=holdout, samples=samples)
     finally:
         layer.material_override = None
 
@@ -491,7 +516,38 @@ def render(stage, m):
     meta["parts"]["cover-shadows"] = part(shades, shadow_frame, ("shadow",), line=4)
     meta["parts"]["cover-frost"] = part(frost, cover_frame, line=4)
     meta["covers"] = [name for name, _ in COVERS]
+    if m.tier == 1:
+        render_sockets(stage, m, meta)
     return meta
+
+
+def render_sockets(stage, m, meta):
+    """The sockets of the buildings and their covers, one frame per direction."""
+    k = kit()
+    sockets, covers = [], []
+    for name, d in COVERS:
+        g = m.empty(f"socket-{name}")
+        with m.under(g):
+            socket(m, d)
+        sockets.append(k.descendants(g))
+        g = m.empty(f"socket-cover-{name}")
+        with m.under(g):
+            blind(m, d, -0.475)
+        covers.append(k.descendants(g))
+    for name, groups in (("socket", sockets), ("socket-cover", covers)):
+        every = [o for g in groups for o in g]
+        frame = frame_around(every)
+        shadow_frame = k.fit(k.extent(k.shadow_point(v) for v in k.vertices(every)), 8)
+        for i, objects in enumerate(groups):
+            # the north cover stands behind its socket, whichever the game draws first
+            hidden = sockets[i] if name == "socket-cover" and COVERS[i][1] == N else ()
+            stage.shoot(f"{name}-{i}-color", frame, "color", objects, holdout=hidden, samples=64)
+            stage.shoot(f"{name}-shade-{i}-shadow", shadow_frame, "shadow", objects, samples=24)
+            shoot_frost(stage, f"{name}-frost-{i}-color", frame, objects, holdout=hidden)
+        files = range(len(groups))
+        meta["parts"][name + "s"] = part([f"{name}-{i}" for i in files], frame, line=4)
+        meta["parts"][name + "-shadows"] = part([f"{name}-shade-{i}" for i in files], shadow_frame, ("shadow",), line=4)
+        meta["parts"][name + "-frost"] = part([f"{name}-frost-{i}" for i in files], frame, line=4)
 
 
 FAMILY = {"key": "pipe", "build": build, "render": render, "tiers": TIERS, "icon_view": (-25, 50)}

@@ -10,10 +10,6 @@ from . import ammo, combat, equipment
 TESLA = (0.45, 0.7, 1.0)
 
 
-def holmium_mat():
-    return mat("holmium", (0.85, 0.45, 0.6), 1.0, 0.25, noise=0.1)
-
-
 # ---------------------------------------------------------------- ammunition
 
 @picture("item-tesla-ammo", (15, 35))
@@ -137,41 +133,6 @@ def mech_armor(m):
         m.box((0.22, 0.2, 0.05), (s * 0.42, 0, 1.02), p["gold"], 0.01, rotation=(0, s * 0.45, 0))
     m.torus(0.42, 0.018, (0, 0, 0.06), core)
     rim(m, 60, color=(0.7, 0.9, 1.0))
-
-
-@picture("item-battery-mk3-equipment", (0, 50))
-def battery_mk3_equipment(m):
-    """Four cells banded in holmium on the gold-cornered grid module."""
-    p = P(m)
-    top = equipment.tile(m, mk2=True)
-    holmium = holmium_mat()
-    charge = lit("eq_charge3", (0.4, 0.8, 1.0), 1.6)
-    w = 0.7 / 4
-    for k in range(4):
-        x = -0.35 + w * (k + 0.5)
-        m.cyl(w * 0.4, 0.66, (x, 0, top + w * 0.4), p["titanium"], axis="y", vertices=32)
-        m.cyl(w * 0.41, 0.4, (x, 0, top + w * 0.4), holmium, axis="y", vertices=32)
-        m.cyl(w * 0.2, 0.68, (x, 0, top + w * 0.4), p["gold"], axis="y", vertices=20)
-        m.box((w * 0.3, 0.1, 0.02), (x, -0.1, top + w * 0.8 + 0.005), charge, 0.004)
-    rim(m, 40)
-
-
-@picture("item-fusion-reactor-equipment", (0, 50))
-def fusion_reactor_equipment(m):
-    """A small tokamak on the grid module: a pink plasma ring in titanium coils."""
-    p = P(m)
-    top = equipment.tile(m, mk2=True)
-    plasma = lit("plasma", (1.0, 0.5, 0.9), 1.3)
-    m.cyl(0.36, 0.06, (0, 0, top + 0.03), p["dark_steel"], vertices=48)
-    m.torus(0.24, 0.07, (0, 0, top + 0.12), p["clear"])
-    m.torus(0.24, 0.045, (0, 0, top + 0.12), plasma)
-    for k in range(10):
-        a = 2 * math.pi * k / 10
-        m.torus(0.085, 0.022, (0.24 * math.cos(a), 0.24 * math.sin(a), top + 0.12), p["titanium"],
-                rotation=(math.pi / 2, 0, a + math.pi / 2))
-    m.cyl(0.08, 0.16, (0, 0, top + 0.1), p["gold"], vertices=24)
-    glow_light(m, (0, -0.25, top + 0.45), (1.0, 0.5, 0.9), 14)
-    rim(m, 40)
 
 
 @picture("item-toolbelt-equipment", (0, 50))

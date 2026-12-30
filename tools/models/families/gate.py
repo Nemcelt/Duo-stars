@@ -107,8 +107,8 @@ def render(stage, m):
             posts(m, vertical, pads_only=True)
         sheet(orientation + "-rail-base", [group])
     group = m.empty("wall-patch")
-    with m.under(group):  # from the south post to the centre of the wall below
-        for profile, mat in wall.layers(m):
+    with m.under(group):  # from the south post to the centre of the wall below, of any tier: no colour
+        for profile, mat in wall.layers(m, band=False):
             wall.extrude(profile, "y", -1.0, -POST + 0.04, mat)
     sheet("wall-patch", [group])
     return {"parts": parts, "frames": FRAMES}

@@ -11,6 +11,9 @@
 --   building  what the building itself costs (the empty site)
 --   bonus     effects of the bonus research; "nothing" lines describe what
 --             a script does (scripts/duo)
+--   preview   picture (graphics/icons/families) of the bonus, shown among the
+--             effects of the unlocking research, with the text
+--             duo-stars-project.bonus-<project>
 
 local maglev = require("lib.maglev")
 
@@ -23,6 +26,7 @@ projects.ORDER = {"rail-network", "planetary-rampart", "orbital-springboard", "c
 projects.LIST = {
   -- Act II: the Maglev train (lib/maglev.lua), three times faster than a standard one.
   ["rail-network"] = {
+    preview = "maglev-locomotive-1",
     unlock = {prerequisites = {"automated-rail-transportation", "concrete", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, BLUE}, count = 300, time = 30},
     building = {{"concrete", 200}, {"steel-plate", 100}, {"advanced-circuit", 20}, {"rail", 50}},
@@ -44,6 +48,7 @@ projects.LIST = {
 
   -- Act IV: after the artillery (Vulcanus), whose range is its bonus.
   ["planetary-rampart"] = {
+    preview = "artillery-turret-1",
     unlock = {prerequisites = {"artillery", "gate", "laser-turret", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, "military-science-pack", BLUE}, count = 400, time = 30},
     building = {{"stone-wall", 100}, {"concrete", 100}, {"steel-plate", 100}, {"advanced-circuit", 20}},
@@ -61,6 +66,7 @@ projects.LIST = {
   -- Act II bis, while the other player is on Lumen: cheaper Nauvis rockets, a
   -- second cargo landing pad on every planet (the game allows one).
   ["orbital-springboard"] = {
+    preview = "item-rocket-part-1",
     unlock = {prerequisites = {"duo-stars-lumen-discovery", "rocket-silo"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 500, time = 60},
     building = {{"refined-concrete", 200}, {"steel-plate", 200}, {"processing-unit", 20}, {"low-density-structure", 20}},
@@ -80,6 +86,7 @@ projects.LIST = {
   -- beacons that transmit more (the engine multiplies their efficiency, that of
   -- the hidden beacons of the role zones and the Forge included).
   ["computing-center"] = {
+    preview = "lab-1",
     unlock = {prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey",
       "duo-stars-tier-4-components"}, packs = {RED, GREEN, BLUE, SPACE}, count = 1000, time = 60},
     building = {{"refined-concrete", 200}, {"processing-unit", 50}, {"duo-stars-titanium-plate", 50}, {"lab", 4}},
@@ -97,6 +104,7 @@ projects.LIST = {
 
   -- Act V, after Givre: faster abilities, the Duo aura between two planets.
   ["duo-lighthouse"] = {
+    preview = "tech-duo-link-1",
     unlock = {prerequisites = {"duo-stars-givre-survey", "duo-stars-goldanium", "duo-stars-duo-alloy", "duo-stars-link-3"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 1500, time = 60},
     building = {{"refined-concrete", 200}, {"duo-stars-titacier", 50}, {"processing-unit", 50}},

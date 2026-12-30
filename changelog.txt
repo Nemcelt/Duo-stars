@@ -1,4 +1,20 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.6
+Date: 2026-12-30
+  Graphics:
+    - Green, red and blue circuits look like the base game's again, and no longer like the control boards.
+    - Walls two rows thick or more are level again: their middle stood too high.
+    - Walls show the colour of their tier much better: a wider band and a coloured edge.
+    - Pipes now join every building properly, with a clean socket up to the edge of the tile.
+    - New icons for personal equipment: one clear shape per piece, in the colour of its tier.
+    - Loaders touch the chest or the machine they serve, on every side.
+    - Uranium-235, nuclear fuel, eggs, seeds, fruits, bacteria and uranium ammo look the same on belts as in the inventory.
+  Changes:
+    - Each piece of personal equipment has its own research at every tier. Tiers already researched are kept.
+    - The research and the building of each Nauvis project now tell what it gives once finished (the Rail network unlocks the Maglev train).
+    - The Colossus now attacks the players who come close, before the turrets.
+    - Binary turret: 3,000 health instead of 15,000. It held the Colossus alone.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.5
 Date: 2026-12-30
   Changes:

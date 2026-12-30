@@ -13,6 +13,9 @@
 -- pipe.covers(tier[, frozen]), and pipe.replace_covers(), to call from
 -- data-final-fixes.lua, which puts them on every fluid box still drawn with
 -- the vanilla pipe covers.
+--
+-- And the sockets joining the buildings to the pipes: pipe.add_sockets(), to
+-- call after it.
 
 local graphics = require("lib.graphics")
 local power = require("prototypes.looks.boiler").power
@@ -135,10 +138,61 @@ local function retint(covers, tint)
   return covers
 end
 
+-- Buildings whose model has ports at pipe size already.
+local OWN_PORTS = {["boiler"] = true, ["storage-tank"] = true}
+-- Pieces that are pipes themselves, or reach the tile edge.
+local NO_SOCKET = {["pipe"] = true, ["pipe-to-ground"] = true, ["infinity-pipe"] = true, ["valve"] = true}
+
+local function four_way(name, shade)
+  local pictures = {}
+  for i, direction in ipairs(sheets[1].covers) do
+    local picture = frame(1, sheets[1], name, nil, i - 1)
+    pictures[direction] = shade
+      and {layers = {picture, frame(1, sheets[1], shade, "shadow", i - 1)}} or picture
+  end
+  return pictures
+end
+
+--- Draws the socket on a fluid box. As its `pipe_picture`, it goes with the
+--- fluid box: an assembling machine whose recipe needs no fluid shows none.
+local function add_socket(box)
+  if type(box) ~= "table" or not box.pipe_connections then return end
+  for _, connection in pairs(box.pipe_connections) do
+    local category = connection.connection_category
+    if (connection.connection_type or "normal") ~= "normal"
+        or (category and category ~= "default" and not (type(category) == "table" and category[1] == "default")) then
+      return  -- underground, or plasma between fusion buildings
+    end
+  end
+  box.pipe_picture = four_way("sockets", "socket-shadows")
+  box.pipe_picture_frozen = four_way("socket-frost")
+  box.mirrored_pipe_picture, box.mirrored_pipe_picture_frozen = nil, nil
+  box.pipe_covers = four_way("socket-covers", "socket-cover-shadows")
+  box.pipe_covers_frozen = four_way("socket-cover-frost")
+  box.always_draw_covers = false  -- only where no pipe is connected
+  -- it comes out from under the building, and stands before its front
+  box.secondary_draw_orders = {north = -1, east = -1, south = 1, west = -1}
+end
+
 local function fix(box)
   if type(box) ~= "table" then return end
   if vanilla(box.pipe_covers) then box.pipe_covers = retint(pipe.covers(1), tint_of(box.pipe_covers)) end
   if vanilla(box.pipe_covers_frozen) then box.pipe_covers_frozen = pipe.covers(1, true) end
+end
+
+--- Calls `visit` on every fluid box of a prototype.
+local function each_box(proto, visit)
+  for field, value in pairs(proto) do
+    if type(field) == "string" and type(value) == "table" then
+      if field == "fluid_boxes" then
+        for _, box in pairs(value) do visit(box) end
+      elseif string.find(field, "fluid_box", 1, true) then
+        visit(value)
+      elseif field == "energy_source" then
+        visit(value.fluid_box)
+      end
+    end
+  end
 end
 
 --- Replaces the vanilla pipe covers (and frozen covers) of every fluid box of
@@ -146,17 +200,19 @@ end
 function pipe.replace_covers()
   if not sheets[1] then return end
   for _, prototypes in pairs(data.raw) do
-    for _, proto in pairs(prototypes) do
-      for field, value in pairs(proto) do
-        if type(field) == "string" and type(value) == "table" then
-          if field == "fluid_boxes" then
-            for _, box in pairs(value) do fix(box) end
-          elseif string.find(field, "fluid_box", 1, true) then
-            fix(value)
-          elseif field == "energy_source" then
-            fix(value.fluid_box)
-          end
-        end
+    for _, proto in pairs(prototypes) do each_box(proto, fix) end
+  end
+end
+
+--- Gives every building with fluid boxes its sockets, add-ons included. Call
+--- it from data-final-fixes.lua.
+function pipe.add_sockets()
+  if not (sheets[1] and sheets[1].parts.sockets) then return end
+  for type_name, prototypes in pairs(data.raw) do
+    if not NO_SOCKET[type_name] then
+      for name, proto in pairs(prototypes) do
+        local family = string.gsub(string.gsub(name, "^duo%-stars%-", ""), "%-%d+$", "")
+        if proto.collision_box and not OWN_PORTS[family] then each_box(proto, add_socket) end
       end
     end
   end

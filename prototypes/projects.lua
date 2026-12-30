@@ -8,7 +8,8 @@
 --       its own crafting category, no modules, no beacons
 --   recipes duo-stars-<p>-stage-<k>            one per stage; each craft makes
 --       a hidden work item that the script takes (crafts per stage in the table)
---   research duo-stars-<p>                     unlocks the building and its stages
+--   research duo-stars-<p>                     unlocks the building and its stages;
+--       tells the bonus beforehand (description, and a line among its effects)
 --   research duo-stars-<p>-bonus               "scripted": completed by the script
 --       when the last stage is done; its effects are the project's bonus
 --   sprites duo-stars-<p>-stage-<k>            what the building looks like at
@@ -88,7 +89,8 @@ for index, name in pairs(projects.ORDER) do
   machine.icon = nil
   machine.icons = graphics.icon(entity_name)
   machine.localised_name = {"entity-name." .. entity_name}  -- not the copied machine's
-  machine.localised_description = {"entity-description.duo-stars-project", {"entity-description." .. entity_name}, tostring(stage_count)}
+  local bonus_text = {"duo-stars-project.bonus-" .. name}
+  machine.localised_description = {"entity-description.duo-stars-project", {"entity-description." .. entity_name}, tostring(stage_count), bonus_text}
   machine.minable = {mining_time = 2, result = entity_name}
   machine.placeable_by = nil
   machine.fast_replaceable_group = nil
@@ -117,7 +119,13 @@ for index, name in pairs(projects.ORDER) do
   machine.icon_draw_specification = {scale = 2}
   machine.flags = {"placeable-player", "player-creation", "not-upgradable"}
 
-  local unlock_effects = {{type = "unlock-recipe", recipe = entity_name}}
+  local unlock_effects = {
+    {type = "unlock-recipe", recipe = entity_name},
+    -- Does nothing by itself: shows what the finished project will give.
+    {type = "nothing", use_icon_overlay_constant = false,
+      icons = {{icon = graphics.path("icons/families/" .. project.preview .. ".png"), icon_size = 64}},
+      effect_description = {"duo-stars-effect.project-preview", bonus_text}},
+  }
   local prototypes_out = {
     machine,
     {type = "recipe-category", name = category},
@@ -125,6 +133,7 @@ for index, name in pairs(projects.ORDER) do
       type = "item",
       name = entity_name,
       icons = graphics.icon(entity_name),
+      localised_description = table.deepcopy(machine.localised_description),
       subgroup = "duo-stars-projects",
       order = string.format("a-%02d", index),
       place_result = entity_name,
@@ -176,7 +185,7 @@ for index, name in pairs(projects.ORDER) do
     type = "technology",
     name = projects.unlock(name),
     localised_name = {"technology-name.duo-stars-project", {"entity-name." .. entity_name}},
-    localised_description = {"technology-description.duo-stars-project", {"entity-description." .. entity_name}, tostring(stage_count)},
+    localised_description = {"technology-description.duo-stars-project", {"entity-description." .. entity_name}, tostring(stage_count), bonus_text},
     icons = picture,
     prerequisites = project.unlock.prerequisites,
     unit = {count = project.unlock.count, time = project.unlock.time, ingredients = unit_ingredients},

@@ -2,8 +2,8 @@
     "duo-stars-buildings":  {
                                 "title":  "Duo Stars - Buildings",
                                 "description":  "3D models of the six building tiers of Duo Stars. Required by Duo Stars and installed with it.",
-                                "version":  "1.5.5",
-                                "hash":  "85257cc8894f5ed94888f65894968ae3f7a6e348df341e8e2f4e7de2251cb3aa"
+                                "version":  "1.5.6",
+                                "hash":  "1df62c08ba05470007351595671decf33e1417e50a4cdfa0b1efa598374b6caa"
                             },
     "duo-stars-vehicles":  {
                                "title":  "Duo Stars - Vehicles",

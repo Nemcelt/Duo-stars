@@ -147,7 +147,9 @@ local turret = {
   icon_size = 64,
   flags = {"placeable-player", "player-creation"},
   minable = {mining_time = 1, result = NAME},
-  max_health = 15000,
+  -- 5 times this against most damage (resistances below); 15000 held the
+  -- Colossus alone from start to end (owner's request, 2026-12-30)
+  max_health = 3000,
   resistances = resistances(80, 10),
   corpse = "laser-turret-remnants",
   dying_explosion = "massive-explosion",

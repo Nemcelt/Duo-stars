@@ -143,10 +143,10 @@ if ($missing) {
 }
 Write-Host "OK: every mod file exists" -ForegroundColor Green
 
-# A recipe shows the same pictures of its items as the items themselves.
+# Recipes and belts show the same pictures of the items as their icons.
 python (Join-Path $repo "tools\check-recipe-icons.py") $dumpPath
 if ($LASTEXITCODE -ne 0) {
-  Write-Host "FAILED: recipes with a picture their items no longer show" -ForegroundColor Red
+  Write-Host "FAILED: recipes or belts with a picture their items no longer show" -ForegroundColor Red
   exit 1
 }
 

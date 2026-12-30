@@ -27,7 +27,7 @@ local EFFECT_ICONS = {
   zone = {{icon = graphics.path("icons/families/beacon-1.png"), icon_size = 64}},
   speed = {{icon = "__core__/graphics/icons/entity/character.png", icon_size = 64}},
   regen = {{icon = "__base__/graphics/icons/fish.png", icon_size = 64}},
-  shield = {{icon = graphics.path("icons/families/item-energy-shield-equipment-1.png"), icon_size = 64}},
+  shield = {{icon = graphics.path("icons/families/energy-shield-equipment-1.png"), icon_size = 64}},
 }
 
 local function percent(value) return tostring(math.floor(value * 100 + 0.5)) end

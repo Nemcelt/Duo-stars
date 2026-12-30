@@ -1,5 +1,7 @@
 """Stone wall (1x1): a precast concrete barrier with sloped faces, a dark
-steel cap along the top and a band of tier paint on the slope. The wall has
+steel cap along the top, and the tier's colour in a wide band on the slope and
+an edge around the cap (the tier must read at a glance, whatever way the wall
+runs: owner's request, look B of tmp/maquette-murs-bande.html). The wall has
 one section everywhere (no posts): each picture of the prototype is the core
 of the tile with the arms toward its connected neighbours (left, right, down:
 the wall above draws its own arm down, to the centre of this tile).
@@ -8,7 +10,7 @@ The game draws the wall below a north-south run over the end of its arm, so
 the top of the wall is one uniform surface, and whatever stands above it sits
 outside the core of the tile below. Variations change the stains and chips.
 
-Tiers: 1 concrete, steel cap and the tier band; 2 bronze clamps over the
+Tiers: 1 concrete and steel cap; 2 bronze clamps over the
 joints; 3 reflectors glowing on the slope; 4 titanium kick plates at the foot;
 5 a gold edge under the cap; 6 cryonite crystals over the joints.
 
@@ -43,6 +45,11 @@ PICTURES = {
     "ending_left": (("W",), 2),
 }
 FILLING = 2
+# The tier's colour, brighter than TIER_PAINT: the front turns its back to the
+# sun. Tier 6 keeps its obsidian band and takes a silver edge.
+BRIGHT = {1: (0.95, 0.52, 0.02), 2: (0.75, 0.03, 0.02), 3: (0.03, 0.17, 0.85), 4: (0.03, 0.50, 0.08),
+          5: (0.45, 0.05, 0.75), 6: (0.80, 0.82, 0.86)}
+EDGE = 0.05  # width of the coloured edge on the cap
 DIRS4 = ("N", "E", "S", "W")
 ARM = {"N": (0, 1), "E": (1, 0), "S": (0, -1), "W": (-1, 0)}
 
@@ -57,6 +64,10 @@ def half(z):
 def materials(m):
     p, material = m.p, kit.H["material"]
     p["precast"] = material("fam_wall_precast", (0.58, 0.57, 0.54), 0.0, 0.9, noise=0.18)
+    # a little light of their own keeps the hue in the shade
+    colour = BRIGHT[m.tier]
+    p["band"] = material("fam_wall_band", colour, 0.0, 0.45, emit=(colour, 0.35)) if m.tier < 6 else p["paint"]
+    p["edge"] = material("fam_wall_edge", colour, 0.0, 0.45, emit=(colour, 0.15))
     p["precast_dark"] = material("fam_wall_precast_dark", (0.36, 0.35, 0.33), 0.0, 0.95, noise=0.3)
     p["diode_green"] = material("fam_diode_green", (0.05, 0.2, 0.05), 0.0, 0.3, glow=(0.3, 1.0, 0.35),
                                 cold=(0.05, 0.15, 0.05))
@@ -77,15 +88,16 @@ def world_noise():
                 links.new(geo.outputs["Position"], node.inputs["Vector"])
 
 
-def layers(m):
+def layers(m, band=True):
     """The section: [(profile, material)], a profile being [(half width, z)]
-    from the foot up."""
+    from the foot up; without the tier's `band` for a part of no tier."""
     p = m.p
     layers = [
         ([(0.27, 0.0), (0.25, 0.1), (half(TOP), TOP)], p["precast"]),
-        ([(half(0.31) + 0.005, 0.31), (half(0.39) + 0.005, 0.39)], p["paint"]),
         ([(half(TOP) + 0.012, TOP - 0.01), (half(TOP) + 0.012, TOP + 0.03)], p["dark_steel"]),
     ]
+    if band:
+        layers.append(([(half(0.2) + 0.006, 0.2), (half(0.42) + 0.006, 0.42)], p["band"]))
     if m.tier >= 4:  # titanium kick plates at the foot
         layers.append(([(0.275, 0.015), (0.255, 0.1)], p["titanium"]))
     if m.tier >= 5:  # a gold edge under the cap
@@ -165,6 +177,30 @@ def section(m, arms, core=True, reach=None):
         for side in arms:
             axis, a, b = arm_span(side, reach)
             extrude(profile, axis, a, b, mat)
+    edge(m, arms, core, reach)
+
+
+def edge(m, arms, core=True, reach=None):
+    """The tier's colour along the front and the sides of the cap: a coloured
+    plate, and the dark steel over all but its border. None at the back, where
+    the wall above would cut it into rungs."""
+    outer = half(TOP) + 0.02
+    inner, z = outer - EDGE, TOP + 0.03
+
+    def plate(x0, x1, y0, y1, up, mat):
+        m.box((x1 - x0, y1 - y0, 0.012), ((x0 + x1) / 2, (y0 + y1) / 2, z + up), mat, 0)
+
+    spans = [(None, 0, 0)] if core else []
+    spans += [(side, *arm_span(side, reach)[1:]) for side in arms]
+    for side, a, b in spans:
+        if side is None:
+            coloured, dark = (-outer, outer, -outer, outer), (-inner, inner, -inner, outer)
+        elif side in "WE":
+            coloured, dark = (a, b, -outer, outer), (a, b, -inner, outer)
+        else:
+            coloured, dark = (-outer, outer, a, b), (-inner, inner, a, b)
+        plate(*coloured, 0.0, m.p["edge"])
+        plate(*dark, 0.004, m.p["dark_steel"])
 
 
 # ---------------------------------------------------------------- pieces
@@ -274,7 +310,7 @@ def render(stage, m):
     for v in range(FILLING):
         group = m.empty(f"filling-{v}")
         with m.under(group):
-            for profile, mat in layers(m):
+            for profile, mat in layers(m, band=False):
                 loft([(0.5, z) for _, z in profile], mat)
         groups.append(group)
     sheet("filling", groups, [f"filling-{v}" for v in range(FILLING)], FILLING, shade=False, glow=False)

@@ -403,7 +403,9 @@ types.defense = {
 -- an escort. Won when it dies before the timer ends; it sinks back into the
 -- ground otherwise. Under 2/3 of its health it calls more enemies, under 1/3
 -- it rages (faster), and every few seconds its stomp hurts what stands
--- around it. It flattens trees, rocks and cliffs on its way.
+-- around it. It flattens trees, rocks and cliffs on its way. A player who comes
+-- close becomes its prey, before any turret (owner's request, 2026-12-30: it
+-- used to stop at the first turret and never look at the players).
 
 local BOSS = "duo-stars-boss"
 local BOSS_MINUTES = 20
@@ -413,6 +415,10 @@ local BOSS_WAKE = 90                -- ticks between the ground bursting open an
 local BOSS_ESCORT = 8
 local BOSS_CALL = 10                -- enemies called under 2/3 of its health
 local BOSS_STOMP = {every = 5, radius = 6, damage = 250}  -- every 5 updates (seconds)
+local BOSS_SIGHT = 45               -- tiles: a player this close becomes its prey
+local BOSS_LOSE = 60                -- tiles: beyond, it gives up and goes back to the base
+local BOSS_STUCK = 5                -- updates without moving, far from its prey, before it gives up
+local BOSS_IGNORE = 10              -- updates spent on the base after giving up
 -- Quality by aggression level (index in QUALITIES), one step up with two planets discovered.
 local BOSS_QUALITY = {low = 1, medium = 2, high = 3, relentless = 4}
 local QUALITIES = {"normal", "uncommon", "rare", "epic", "legendary"}
@@ -497,6 +503,71 @@ local function stomp(boss)
   end
 end
 
+-- ------- The prey: a player on foot, or the car, tank or spidertron they are in.
+
+local function distance_between(a, b)
+  local dx, dy = a.position.x - b.position.x, a.position.y - b.position.y
+  return math.sqrt(dx * dx + dy * dy)
+end
+
+local function is_prey(entity)
+  if entity.type == "character" then return entity.vehicle == nil end
+  return (entity.get_driver() or entity.get_passenger()) ~= nil
+end
+
+-- It keeps its prey until it loses it, unless another player comes twice as
+-- close: a player can draw it away from the other one.
+local function choose_prey(mission, boss)
+  local nearest, best
+  for _, entity in pairs(boss.surface.find_entities_filtered{position = boss.position, radius = BOSS_SIGHT,
+    type = {"character", "car", "spider-vehicle"}, force = state.force()}) do
+    if is_prey(entity) then
+      local distance = distance_between(boss, entity)
+      if not best or distance < best then nearest, best = entity, distance end
+    end
+  end
+  local current = mission.prey
+  if current and current.valid and current.surface == boss.surface and is_prey(current) then
+    local distance = distance_between(boss, current)
+    if distance <= BOSS_LOSE and not (best and best < distance / 2) then return current end
+  end
+  return nearest
+end
+
+-- True once it has stood still too long without reaching its prey (walls, water).
+local function stuck(mission, boss, prey)
+  local last = mission.last_position
+  local position = boss.position
+  local moved = not last or math.abs(position.x - last.x) + math.abs(position.y - last.y) > 1
+  mission.last_position = {x = position.x, y = position.y}
+  mission.still = (moved or distance_between(boss, prey) < 8) and 0 or (mission.still or 0) + 1
+  return mission.still >= BOSS_STUCK
+end
+
+-- An order done or impossible: the game then lets the unit wander for good.
+local function idle(commandable)
+  local command = commandable.has_command and commandable.command
+  return not command or command.type == defines.command.wander
+end
+
+-- One order per change only: a new order restarts its path.
+local function hunt(mission, boss)
+  local ignoring = mission.updates < (mission.ignore_until or 0)
+  local prey = not ignoring and choose_prey(mission, boss) or nil
+  local commandable = boss.commandable
+  if prey and prey ~= mission.prey then
+    mission.prey, mission.still, mission.last_position = prey, 0, nil
+    commandable.set_command{type = defines.command.attack, target = prey, distraction = defines.distraction.none}
+  elseif prey and (idle(commandable) or stuck(mission, boss, prey)) then
+    -- out of reach: it goes on with the base, breaking what stands in its way
+    mission.prey, mission.ignore_until = nil, mission.updates + BOSS_IGNORE
+    attack_base(mission, boss)
+  elseif not prey and (mission.prey or idle(commandable)) then
+    mission.prey = nil
+    attack_base(mission, boss)
+  end
+end
+
 types.boss = {
   minutes = BOSS_MINUTES,
   rewards = {binary = true, turret = true},
@@ -543,7 +614,7 @@ types.boss = {
     if not boss.valid then return end
     mission.updates = mission.updates + 1
     if mission.updates % BOSS_STOMP.every == 0 then stomp(boss) end
-    if not boss.commandable.has_command then attack_base(mission, boss) end
+    hunt(mission, boss)
     local share = boss.health / boss.max_health
     if share < 2 / 3 and not mission.called then
       mission.called = true
