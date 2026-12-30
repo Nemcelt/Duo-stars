@@ -667,6 +667,30 @@ script.on_init(function()
   end
   report(math.abs(rocket_bonus - 1) < 0.001, "rocket cost levels give +100 % productivity (" .. rocket_bonus .. ")")
 
+  -- Ore washing: five levels of +10 % take one ore from 1.5 to 2.25 plates;
+  -- soda also comes alone, without the chlorine of the cell.
+  local wash_force = game.forces.player
+  local wash_ok, wash_yields = true, {}
+  for _, ore in ipairs({"iron", "copper", "lead", "tin"}) do
+    local wash = wash_force.recipes["duo-stars-" .. ore .. "-concentrate"]
+    local before = wash.productivity_bonus
+    for level = 1, 5 do wash_force.technologies["duo-stars-ore-washing-yield-" .. level].researched = true end
+    local smelting = prototypes.recipe["duo-stars-" .. ore .. "-concentrate-smelting"]
+    local plates = (1 + wash.productivity_bonus) * smelting.products[1].amount / smelting.ingredients[1].amount
+    for level = 5, 1, -1 do wash_force.technologies["duo-stars-ore-washing-yield-" .. level].researched = false end
+    wash_ok = wash_ok and math.abs(before) < 1e-6 and math.abs(plates - 2.25) < 1e-6 and math.abs(wash.productivity_bonus) < 1e-6
+    table.insert(wash_yields, string.format("%s %.2f", ore, plates))
+  end
+  report(wash_ok and prototypes.technology["duo-stars-ore-washing-yield-6"] == nil,
+    "five levels of washing yield give 2.25 plates (" .. table.concat(wash_yields, ", ") .. ")")
+  local soda = prototypes.recipe["duo-stars-stone-soda"]
+  local soda_unlocked = false
+  for _, effect in pairs(prototypes.technology["duo-stars-ore-washing"].effects) do
+    soda_unlocked = soda_unlocked or effect.recipe == "duo-stars-stone-soda"
+  end
+  report(#soda.products == 1 and soda.products[1].name == "duo-stars-caustic-soda" and soda_unlocked,
+    "brine and stone give soda alone, with the washing research")
+
   -- Buildings and Duo checks, run directly through the remote interface (no
   -- players on a test map). Effects that need a few ticks are checked in on_nth_tick.
   local force = game.forces.player

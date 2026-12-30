@@ -2,7 +2,8 @@
 --   * natural gas -> gas plant -> dry gas (petroleum gas, cracker fuel), NGL
 --     and sulfur; NGL -> steam cracker -> ethylene (PVC, plastic, glycol);
 --   * brine -> chlor-alkali cell -> chlorine (PVC, silane) and caustic soda
---     (ore washing); the hydrogen is burned in the cell;
+--     (ore washing); the hydrogen is burned in the cell; brine and stone give
+--     the soda alone, for those who wash a lot and have no use for chlorine;
 --   * air -> air separator -> oxygen (steel converter, glycol, nitric acid)
 --     and nitrogen (nitric acid, soldering of tier 3 boards); oxygen and
 --     nitrogen -> arc furnace -> nitric acid (explosives, piercing rounds,
@@ -14,6 +15,7 @@
 local graphics = require("lib.graphics")
 local recipes = require("lib.recipes")
 local looks = require("prototypes.petrochemistry.looks")
+local config = require("prototypes.tiers.config")
 
 local auto, logistic, chemical, space =
   "automation-science-pack", "logistic-science-pack", "chemical-science-pack", "space-science-pack"
@@ -248,6 +250,13 @@ recipe{name = "duo-stars-brine-electrolysis", category = CAT.electrolysis, time 
   results = {{"duo-stars-chlorine", 100, "fluid"}, {"duo-stars-caustic-soda", 40, "fluid"}},
   icons = corner_icons("duo-stars-chlorine", icon_of("duo-stars-caustic-soda"))}
 
+-- Soda without chlorine, as with lime: washing no longer stops when the
+-- chlorine has nowhere to go. Same yield of soda as the cell.
+recipe{name = "duo-stars-stone-soda", category = "chemistry", time = 2, order = "da",
+  ingredients = {{"duo-stars-brine", 100, "fluid"}, {"stone", 2}},
+  results = {{"duo-stars-caustic-soda", 40, "fluid"}},
+  icons = corner_icons("duo-stars-caustic-soda", data.raw.item["stone"])}
+
 -- Air separator: electricity only.
 recipe{name = "duo-stars-air-separation", category = CAT.air, time = 2, order = "e", productivity = false,
   ingredients = {},
@@ -338,7 +347,7 @@ local function technology(params)
   recipes.require_ingredients(params.name)
 end
 
-local concentrates = {}
+local concentrates = {"duo-stars-stone-soda"}
 for _, entry in pairs(ores) do
   table.insert(concentrates, entry.concentrate)
   table.insert(concentrates, entry.concentrate .. "-smelting")
@@ -354,6 +363,25 @@ technology{name = "duo-stars-brine-electrolysis", icon = "oil-processing", fluid
 technology{name = "duo-stars-ore-washing", icon = "oil-processing", fluid = "duo-stars-caustic-soda",
   prerequisites = {"duo-stars-brine-electrolysis"}, count = 150, packs = {auto, logistic},
   recipes = concentrates}
+-- Its yield, one research per level (config.ore_washing_yield).
+for level, definition in ipairs(config.ore_washing_yield) do
+  local name = "duo-stars-ore-washing-yield-"
+  local previous = config.ore_washing_yield[level - 1]
+  local prerequisites = {level == 1 and "duo-stars-ore-washing" or name .. (level - 1)}
+  -- The pack a level is the first to ask for.
+  local newest = definition.packs[#definition.packs]
+  if not previous or previous.packs[#previous.packs] ~= newest then table.insert(prerequisites, newest) end
+  local ingredients, effects = {}, {}
+  for _, pack in ipairs(definition.packs) do table.insert(ingredients, {pack, 1}) end
+  for _, entry in ipairs(ores) do
+    table.insert(effects, {type = "change-recipe-productivity", recipe = entry.concentrate, change = definition.bonus})
+  end
+  data:extend({{
+    type = "technology", name = name .. level, icons = tech_icons("oil-processing", "duo-stars-caustic-soda"),
+    prerequisites = prerequisites, effects = effects, upgrade = true,
+    unit = {count = definition.count, time = 30, ingredients = ingredients},
+  }})
+end
 -- Silicon wafers need chlorine before blue science: advanced circuits use them.
 recipes.unlock("duo-stars-silicon-wafer", {"duo-stars-silane"})
 

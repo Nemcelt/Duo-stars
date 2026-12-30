@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.7
+Date: 2026-12-30
+  Changes:
+    - Ore washing: five new researches, +10 % concentrated ore each. At level 5, one ore makes 2.25 plates instead of 1.5.
+    - Brine and stone make caustic soda alone, without chlorine.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.6
 Date: 2026-12-30
   Graphics:

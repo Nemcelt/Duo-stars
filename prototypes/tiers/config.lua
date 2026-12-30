@@ -175,6 +175,21 @@ config.locomotive_speed = {
   {bonus = 0.1, science = 6, count = 1000},
 }
 
+-- Ore washing yield (prototypes/petrochemistry/init.lua): each level adds
+-- `bonus` to the concentrate of the four washing recipes. With the five levels
+-- one ore gives 2.25 plates instead of 1.5, as much as a foundry without
+-- modules (owner's choice).
+config.ore_washing_yield = {
+  {bonus = 0.1, count = 200, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {bonus = 0.1, count = 400, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {bonus = 0.1, count = 600, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
+    "space-science-pack"}},
+  {bonus = 0.1, count = 800, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
+    "space-science-pack"}},
+  {bonus = 0.1, count = 1000, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
+    "space-science-pack", "production-science-pack"}},
+}
+
 -- Role armor (prototypes/role-armor.lua, scripts/role-armor.lua): each role
 -- wears its own armor, never crafted, upgraded for the whole force by the
 -- "Role armor" research. Read in the control stage too: plain data only.

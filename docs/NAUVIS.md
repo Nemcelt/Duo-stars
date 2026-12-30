@@ -89,7 +89,7 @@ Trois sources (gaz naturel, saumure, air), qui se croisent. Les bâtiments du je
 | LGN | Gaz naturel (usine de traitement du gaz) | Éthylène |
 | Éthylène | LGN (vapocraqueur) | PVC, glycol, plastique (recette plus rentable que celle du jeu) |
 | Chlore | Saumure (cellule chlore-soude) | PVC, silane |
-| Soude | Saumure (cellule chlore-soude) | Lavage des minerais |
+| Soude | Saumure (cellule chlore-soude) ; saumure + pierre, sans chlore (usine chimique) | Lavage des minerais. D'autres recettes sont prévues plus tard, quand le mod sera enrichi (propriétaire, 2026-12-30) |
 | Oxygène | Air (séparateur d'air) | Acier à l'oxygène, glycol, acide nitrique |
 | Azote | Air (séparateur d'air) | Acide nitrique, soudure sous azote (carte 3) |
 | Acide nitrique | Oxygène + azote (four à arc) | Explosifs, munitions perforantes, carburant de fusée |
@@ -114,7 +114,7 @@ Tous ont leurs niveaux 2 à 6 (famille « pétrochimie », pièce métier « flu
 
 ### Chaînes
 
-- **Lavage des minerais** (usine chimique) : minerai de fer, cuivre, plomb ou étain + soude + eau → minerai concentré, qui donne 50 % de plaques en plus. Facultatif au début, indispensable pour une très grande base.
+- **Lavage des minerais** (usine chimique) : minerai de fer, cuivre, plomb ou étain + soude + eau → minerai concentré, qui donne 50 % de plaques en plus. Facultatif au début, indispensable pour une très grande base. *Depuis 0.20.7 : cinq recherches « Rendement du lavage » à +10 % (`config.ore_washing_yield`), 2,25 plaques par minerai au bout, autant que la fonderie sans modules (choix du propriétaire ; doubler le gain de base a été refusé).*
 - **Silicium pur** : la plaquette de silicium passe par le silane. La carte de niveau 3 demande donc chlore et quartz.
 - **PVC** : éthylène + chlore. Il entre dans les joints des blocs de vannes et les gaines des stators (partie C).
 - **Glycol** : les recettes de niveau 4 et plus qui chauffent (alliages des satellites, Alliage Duo, cartes 4 à 6) prennent du glycol et rendent du glycol chaud, à ramener à une tour de refroidissement. Le four à alliage reçoit des entrées de fluide. *Contrainte technique : Factorio ne sait pas faire consommer un fluide à un bâtiment quelle que soit sa recette ; le refroidissement passe donc par les recettes, pas par les bâtiments.*
@@ -143,6 +143,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Usine de produits chimiques | 40 gaz sec → 30 gaz de pétrole (2 s) : 100 gaz naturel donnent 45 gaz de pétrole au lieu de 75 |
 | Vapocraqueur (3×5, 750 kW brûlés en gaz sec, 250 kJ par unité) | 30 LGN + 20 vapeur → 20 éthylène (2 s) |
 | Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 100 chlore + 40 soude (2 s) ; un gisement de saumure donne 100 par cycle, dix fois le pétrole (0.20.2) |
+| Usine de produits chimiques | 100 saumure + 2 pierres → 40 soude (2 s), sans chlore (0.20.7) |
 | Séparateur d'air (3×5, 1,5 MW) | rien → 40 oxygène + 60 azote (2 s), pression d'au moins 800 |
 | Four à arc (3×3, 2 MW) | 20 oxygène + 20 azote → 20 acide nitrique (2 s) |
 | Convertisseur à oxygène (3×3, 600 kW) | 4 plaques de fer + 1 charbon + 20 oxygène → 2 aciers (4 s ; au four : 5 plaques → 2 aciers, 16 s) |
@@ -162,7 +163,8 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | --- | --- | --- |
 | Verte | Traitement du gaz (`duo-stars-natural-gas`, nom gardé) | usine de traitement du gaz, traitement, gaz sec → gaz de pétrole |
 | Verte | Électrolyse de la saumure (`duo-stars-brine-electrolysis`) | cellule chlore-soude |
-| Verte | Lavage des minerais (`duo-stars-ore-washing`) | lavage et fonte des quatre concentrés |
+| Verte | Lavage des minerais (`duo-stars-ore-washing`) | lavage et fonte des quatre concentrés, soude seule |
+| Bleue, spatiale, violette | Rendement du lavage 1 à 5 (`duo-stars-ore-washing-yield-N`) | +10 % de concentré par niveau |
 | Verte | Plaquettes de silicium (existante) | silane, plaquette ; demande l'électrolyse |
 | Bleue | Vapocraqueur et PVC (`duo-stars-steam-cracking`) | vapocraqueur, éthylène, PVC, plastique à l'éthylène |
 | Bleue | Séparation de l'air (`duo-stars-air-separation`) | séparateur d'air |
