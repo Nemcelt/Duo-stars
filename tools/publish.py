@@ -83,7 +83,7 @@ def mods():
             "source_url": DUO_GITHUB,
             "homepage": DUO_GITHUB,
             "images": (ROOT / "docs" / "portal" / "images",
-                       ["duo", "tiers", "petrochemistry", "moons", "trains", "enemies", "reactors", "defense", "projects"]),
+                       ["duo", "tiers", "icons", "petrochemistry", "moons", "turrets", "enemies", "trains", "projects", "qol"]),
         },
         {
             "name": "wax-o",
