@@ -359,6 +359,8 @@ script.on_init(function()
   end
   local brine = prototypes.entity["duo-stars-brine-well"].mineable_properties.products[1]
   report(brine.name == "duo-stars-brine" and brine.amount == 100, "a brine well gives 100 per cycle (" .. tostring(brine.amount) .. ")")
+  local gas = prototypes.entity["duo-stars-natural-gas-well"].mineable_properties.products[1]
+  report(gas.name == "duo-stars-natural-gas" and gas.amount == 30, "a natural gas well gives 30 per cycle (" .. tostring(gas.amount) .. ")")
 
   -- Deep deposits: none within 450 tiles of the spawn, some further out
   -- (more chunks for them: they are rare), and only tier 3+ mines them.

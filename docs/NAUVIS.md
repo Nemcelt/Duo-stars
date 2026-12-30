@@ -139,7 +139,7 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 
 | Bâtiment | Recette |
 | --- | --- |
-| Usine de traitement du gaz (5×5, 500 kW) | 100 gaz naturel → 60 gaz sec + 30 LGN + 1 soufre (5 s) |
+| Usine de traitement du gaz (5×5, 500 kW) | 100 gaz naturel → 60 gaz sec + 30 LGN + 1 soufre (5 s) ; un gisement de gaz donne 30 par cycle, trois fois le pétrole (0.20.5) |
 | Usine de produits chimiques | 40 gaz sec → 30 gaz de pétrole (2 s) : 100 gaz naturel donnent 45 gaz de pétrole au lieu de 75 |
 | Vapocraqueur (3×5, 750 kW brûlés en gaz sec, 250 kJ par unité) | 30 LGN + 20 vapeur → 20 éthylène (2 s) |
 | Cellule chlore-soude (3×3, 1 MW) | 100 saumure → 100 chlore + 40 soude (2 s) ; un gisement de saumure donne 100 par cycle, dix fois le pétrole (0.20.2) |

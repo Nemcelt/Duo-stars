@@ -23,8 +23,10 @@ resources.ore{name = "duo-stars-tin-ore", tint = tints.tin, map_color = {0.80, 0
   starting_size = 0.8, richer_far = true}
 resources.ore{name = "duo-stars-quartz", tint = tints.quartz, map_color = {0.90, 0.70, 0.85}, base_density = 4, spots_per_km2 = 2,
   starting = true, starting_size = 0.8, richer_far = true}
+-- Three times the flow of crude oil: gas gives less plastic than oil per unit,
+-- and has no deep deposit (reported by a player, owner's choice).
 resources.fluid_well{name = "duo-stars-natural-gas-well", fluid = "duo-stars-natural-gas", tint = tints.gas, map_color = {0.55, 0.80, 0.35},
-  spots_per_km2 = 2.5}
+  spots_per_km2 = 2.5, per_cycle = 30}
 -- Ten times the flow of crude oil: every silicon wafer goes through chlorine,
 -- and brine ran short in Extreme (owner's request).
 resources.fluid_well{name = "duo-stars-brine-well", fluid = "duo-stars-brine", tint = tints.brine, map_color = {0.70, 0.85, 0.95},
