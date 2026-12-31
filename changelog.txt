@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.21.1
+Date: 2026-12-31
+  Bugfixes:
+    - Gates open faster: the Maglev no longer rams them when it leaves a station or drives slowly.
+---------------------------------------------------------------------------------------------------
 Version: 0.21.0
 Date: 2026-12-31
   Major Features:

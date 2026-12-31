@@ -1068,6 +1068,31 @@ script.on_init(function()
     test.maglev_runner = runner
     test.maglev_victim = nauvis.create_entity{name = "character", position = {-150, -349}, force = force}
 
+    -- Gates open in time (prototypes/gates.lua): the worst case is a lone
+    -- legendary locomotive leaving close to one, with every Braking force research
+    -- (checked at tick 300). A force of its own keeps the bonus out of the rest.
+    test.gates = {}
+    local guard = game.create_force("duo-stars-selftest-gates")
+    guard.train_braking_force_bonus = 1
+    for index, distance in pairs({1.5, 12.5, 40.5}) do
+      local y = -390 - 20 * index
+      track(y)
+      for _, rail in pairs(nauvis.find_entities_filtered{name = "straight-rail", area = {{-299, y}, {299, y + 2}}}) do rail.force = guard end
+      local record = {distance = distance, gates = {}}
+      for _, gate_y in pairs({y + 0.5, y + 1.5}) do
+        table.insert(record.gates, nauvis.create_entity{name = "gate", position = {0.5, gate_y}, direction = defines.direction.north, force = guard})
+      end
+      record.locomotive = nauvis.create_entity{name = "duo-stars-maglev-locomotive", position = {-3 - distance, y + 1},
+        direction = defines.direction.east, force = guard, quality = "legendary"}
+      battery(record.locomotive, 100e6)
+      local stop = nauvis.create_entity{name = "train-stop", position = {281, y + 3}, direction = defines.direction.east, force = guard}
+      stop.backer_name = "duo-stars-selftest-gate-" .. index
+      local train = record.locomotive.train
+      train.schedule = {current = 1, records = {{station = stop.backer_name}}}
+      train.manual_mode = false
+      table.insert(test.gates, record)
+    end
+
     -- Parked: one battery almost empty in use, an empty one aboard.
     local parked = maglev_train(-330, 0)
     battery(parked, 1e6)
@@ -1769,6 +1794,14 @@ script.on_nth_tick(300, function()
   for name, locomotive in pairs(test.bridge or {}) do
     report(locomotive.valid and locomotive.position.x > -18, name .. " crosses a bridge of elevated rails ("
       .. (locomotive.valid and string.format("x = %.0f", locomotive.position.x) or "destroyed") .. ")")
+  end
+
+  for _, record in pairs(test.gates or {}) do
+    local intact = #record.gates == 2
+    for _, gate in pairs(record.gates) do intact = intact and gate.valid and gate.health == gate.max_health end
+    local x = record.locomotive.valid and record.locomotive.position.x or -999
+    report(intact and x > 10, string.format("a gate opens in time for a Maglev leaving %.1f tiles before it (gate %s, train at x = %.0f)",
+      record.distance, intact and "intact" or "hit", x))
   end
 
   -- The Maglev: half way through its charge (10 MW: 50 MJ in 300 ticks), the

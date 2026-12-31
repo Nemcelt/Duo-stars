@@ -46,6 +46,11 @@ maglev.charger = {power = 10, reach = 3}
 -- share of their health: it comes too fast to be seen.
 maglev.safety = {throw = 3, health_share = 0.25}
 
+-- Ticks a gate takes to open (prototypes/gates.lua): measured on some 100
+-- departures and speeds, 68 rammed the gate at 15 ticks (the base game's), 6 at
+-- 10, none at 6; legendary locomotives still did at 5, never at 4 and below.
+maglev.gate_ticks = 3
+
 -- Nauvis materials of act II.
 maglev.recipes = {
   [maglev.LOCOMOTIVE] = {time = 10, ingredients = {{"duo-stars-stator-3", 10}, {"electric-engine-unit", 20},

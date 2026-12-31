@@ -15,6 +15,8 @@ require("prototypes.stack-size")
 require("prototypes.reach")
 -- Locomotives get the top speed of the last Locomotive speed level (scripts/train-speed.lua caps it).
 require("prototypes.train-speed").raise_top_speeds()
+-- Gates open before the Maglev reaches them.
+require("prototypes.gates")
 require("prototypes.enemies")
 require("prototypes.boss-collision")
 require("prototypes.barrels")
