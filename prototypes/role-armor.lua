@@ -8,6 +8,7 @@
 -- script moves it; their recipes are hidden and their researches retired.
 
 local config = require("prototypes.tiers.config")
+local graphics = require("lib.graphics")
 
 local role_armor = {}
 
@@ -41,6 +42,23 @@ local function grid(level, role)
   return name
 end
 
+-- Pictures made by tools/models/role_armor.py, one look every two levels as on
+-- the characters (prototypes/looks/character.lua).
+local function look_of(level) return math.ceil(level / 2) end
+
+-- Research: the Valkyrie and the Pilot in the armor of the level.
+local function technology_icon(level)
+  return graphics.path("technology/duo-stars-role-armor-" .. look_of(level) .. ".png")
+end
+
+-- Item: the bust of the role, with the level in the corner from level 2.
+local function item_icons(level, role)
+  local icons = {{icon = graphics.path("icons/duo-stars-role-armor-" .. role .. "-" .. look_of(level) .. ".png"),
+    icon_size = 64}}
+  if level >= 2 then graphics.tier_badge(icons, level, 64) end
+  return icons
+end
+
 local function armor_item(level, role)
   local entry = settings.levels[level]
   local base = data.raw.armor[entry.base]
@@ -50,6 +68,7 @@ local function armor_item(level, role)
   item.localised_name = {"duo-stars.tier-name", {"duo-stars-role-armor." .. role}, tostring(level)}
   item.localised_description = {"", {"item-description.duo-stars-role-armor"}, "\n",
     {"duo-stars-role-armor-flavour." .. role}}
+  item.icon, item.icon_size, item.icons = nil, nil, item_icons(level, role)
   item.hidden = nil
   item.hidden_in_factoriopedia = nil
   item.equipment_grid = grid(level, role)
@@ -109,10 +128,6 @@ local function legacy_tier_armor(tier)
   }})
 end
 
--- Research icon of each level: the old armor research it replaces.
-local TECHNOLOGY_ICON = {[2] = "modular-armor", [3] = "power-armor", [4] = "power-armor-mk2",
-  [5] = "mech-armor", [6] = "mech-armor"}
-
 local function technology(level)
   local cost = settings.research[level]
   local prerequisites = {}
@@ -120,7 +135,6 @@ local function technology(level)
   for _, name in pairs(cost.prerequisites) do table.insert(prerequisites, name) end
   local ingredients = {}
   for _, pack in pairs(cost.packs) do table.insert(ingredients, {pack, 1}) end
-  local icon_source = data.raw.technology[TECHNOLOGY_ICON[level]]
   local effects = {{type = "nothing", effect_description = {"duo-stars-effect.role-armor", tostring(level)}}}
   -- Levels that raise the role stage (config.duo.stages) say so.
   local stages = config.duo.stages
@@ -130,8 +144,8 @@ local function technology(level)
   return {
     type = "technology",
     name = "duo-stars-role-armor-" .. level,
-    icons = icon_source.icons and table.deepcopy(icon_source.icons)
-      or {{icon = icon_source.icon, icon_size = icon_source.icon_size or 256}},
+    icon = technology_icon(level),
+    icon_size = 256,
     upgrade = true,
     effects = effects,
     prerequisites = prerequisites,

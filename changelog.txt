@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.11
+Date: 2026-12-31
+  Graphics:
+    - Role armors and their researches show the Valkyrie and the Pilot instead of the base game armors.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.10
 Date: 2026-12-31
   Graphics:
