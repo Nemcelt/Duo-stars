@@ -16,7 +16,7 @@ import random
 
 from mathutils import Vector
 
-from families import kit
+from families import duo_lights, kit
 
 FRAMES = 16
 NOZZLE_Z = 0.3  # height of a nozzle's axis: vanilla pipes meet it there
@@ -51,10 +51,8 @@ def build(m):
     piping, the chimney at the centre, the four pipe stubs. The plant turns
     four ways, so any side can be the back: every point keeps (its distance
     from the centre along an axis) + (its height) within the box's half depth,
-    hence the steep domes and the central chimney. The Duo pair rings the
-    tanks; their sight glasses show the product (liquid)."""
-    from families.duo import DUO_AMBER, DUO_BLUE
-    from families.research import paint
+    hence the steep domes and the central chimney. The Duo pair runs along the
+    footing; their sight glasses show the product (liquid)."""
     p, t = m.p, m.tier
     m.plinth(2.62, 2.62, h=0.1)
     m.box((2.5, 2.5, 0.04), (0, 0, 0.12), p["frame"], 0.01)
@@ -66,8 +64,8 @@ def build(m):
     m.cyl(R, Z1 - 0.14, (0, 0, 0.14 + (Z1 - 0.14) / 2), p["paint"], vertices=56)
     m.sphere(R, (0, 0, Z1), p["paint"], scale=(1, 1, 0.62))
     m.torus(R + 0.005, 0.025, (0, 0, Z1), p["gold"] if t >= 5 else p["dark_steel"])
-    for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
-        m.cyl(R + 0.01, 0.03, (0, 0, 0.21 + k * 0.045), color, vertices=56)
+    # the Duo pair on the footing, lit at work: on the four sides, the plant turns four ways
+    duo_lights.footing(m.box, duo_lights.pair(kit.H["material"]), 1.19, 0.16, [(k * math.pi / 2, 0, 1.1) for k in range(4)])
     for a in range(8):  # rivet seams on the dome
         ang = 2 * math.pi * a / 8
         m.rod((R * 0.98 * math.cos(ang), R * 0.98 * math.sin(ang), Z1 + 0.02),

@@ -472,8 +472,17 @@ def make_build(kind):
             make_base(m, kind)
         wrist = m.empty("icon_wrist", arm, location=(0, BASE_ELBOW - BASE_SHOULDER, 0))
         wrist.rotation_euler = (math.radians(-95), 0, 0)
-        with m.under(m.empty("icon_hand", wrist, location=(0, -HAND_ELBOW, 0))):
-            make_hand(m, kind, kind != "stack")  # the stack inserter shows its clamped stack
+        size = 1.35 if kind == "bulk" else 1
+        hand_group = m.empty("icon_hand", wrist, location=(0, -HAND_ELBOW * size, 0))
+        hand_group.scale = (size,) * 3
+        with m.under(hand_group):
+            # the stack inserter shows its clamped stack, the bulk inserter a crate
+            make_hand(m, kind, kind not in ("stack", "bulk"))
+            if kind == "bulk":
+                wood = kit.H["material"]("inserter_crate", (0.52, 0.33, 0.16), 0.0, 0.75, noise=0.3)
+                m.box((0.5, 0.34, 0.34), (0, 0.60, 0), wood, 0.02)
+                for s in (-1, 1):
+                    m.box((0.06, 0.36, 0.36), (s * 0.2, 0.60, 0), m.p["dark_steel"], 0.01)
     return build
 
 

@@ -1,5 +1,7 @@
-"""Gate (1x1, no tiers): the stone wall's barrier (families/stone_wall.py)
-in hazard stripes, between two dark steel posts with lamps, on a steel sill.
+"""Gate (1x1, 6 tiers): the stone wall's barrier (families/stone_wall.py) in
+hazard stripes, between two dark steel posts with lamps, on a steel sill. The
+posts carry the band and the cap of the walls of their tier (look B of
+tmp/maquette-retouches.html, owner's choice, 2026-12-31).
 Opening, the barrier sinks into the sill (16 frames).
 
 Renders, per orientation (horizontal: the wall runs east-west):
@@ -52,7 +54,11 @@ def posts(m, vertical, pads_only=False):
             continue
         size = (0.42, 0.1, wall.TOP + 0.06) if vertical else (0.1, 0.42, wall.TOP + 0.06)
         m.box(size, (x, y, (wall.TOP + 0.06) / 2), p["dark_steel"], 0.01)
-        m.cyl(0.035, 0.03, (x, y, wall.TOP + 0.075), p["light"], vertices=12)
+        band = (0.43, 0.11, 0.16) if vertical else (0.11, 0.43, 0.16)
+        m.box(band, (x, y, 0.36), p["band"], 0.01)
+        cap = (0.43, 0.11, 0.03) if vertical else (0.11, 0.43, 0.03)
+        m.box(cap, (x, y, wall.TOP + 0.07), p["edge"], 0.01)
+        m.cyl(0.035, 0.03, (x, y, wall.TOP + 0.09), p["light"], vertices=12)
 
 
 def gate(m, name, vertical, f, rail=False):
@@ -114,4 +120,4 @@ def render(stage, m):
     return {"parts": parts, "frames": FRAMES}
 
 
-FAMILY = {"key": "gate", "build": build, "render": render, "tiers": (1,), "icon_view": (0, 50)}
+FAMILY = {"key": "gate", "build": build, "render": render, "icon_view": (0, 50)}

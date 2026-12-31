@@ -16,7 +16,7 @@ crystals on the gearbox and a cyan core on the magnet.
 import math
 import random
 
-from families import kit
+from families import duo_lights, kit
 from families.foundry import planet
 
 FRAMES = 16
@@ -41,6 +41,9 @@ def base(m, q):
         for k in range(16):
             m.cyl(0.05, 0.05, (sx * 0.63, -0.72 + k * 0.095, DECK + 0.05), p["copper"] if k % 2 else p["dark_steel"], axis="y",
                   vertices=14)
+    # the Duo pair along both sides, lit at work
+    duo_lights.footing(m.box, duo_lights.pair(kit.H["material"]), 0.665, 0.25,
+                       ((duo_lights.EAST, 0, WY - 0.6), (duo_lights.WEST, 0, WY - 0.6)), width=0.05, gap=0.07)
     if t >= 2:
         m.box((WX, WY, 0.03), (0, 0, 0.115), p["trim"], 0.01)
     fy = -WY / 2 + 0.05

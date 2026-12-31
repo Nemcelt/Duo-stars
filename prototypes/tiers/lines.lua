@@ -40,6 +40,15 @@ local function pole(id)
   end
 end
 
+-- Health and resistances of a wall or a gate (config.wall).
+local function wall_stats(proto, base, tier)
+  proto.max_health = config.wall.health[tier]
+  for _, resistance in pairs(proto.resistances) do
+    local own = config.wall.resistances[tier][resistance.type]
+    if own then resistance.decrease, resistance.percent = own[1], own[2] end
+  end
+end
+
 -- Belt of each tier, which loaders run on.
 local loader_belts = {"transport-belt", "fast-transport-belt", "express-transport-belt", "turbo-transport-belt",
   "duo-stars-transport-belt-5", "duo-stars-transport-belt-6"}
@@ -364,14 +373,12 @@ local lines = {
   {
     -- Concrete recipes, health and resistances: config.wall.
     id = "stone-wall", group = "stone-wall", size = "small", type = "wall",
-    chain = {"stone-wall"}, materials = config.wall.materials,
-    stats = function(proto, base, tier)
-      proto.max_health = config.wall.health[tier]
-      for _, resistance in pairs(proto.resistances) do
-        local own = config.wall.resistances[tier][resistance.type]
-        if own then resistance.decrease, resistance.percent = own[1], own[2] end
-      end
-    end,
+    chain = {"stone-wall"}, materials = config.wall.materials, stats = wall_stats,
+  },
+  {
+    -- As strong as the wall of its tier, and unlocked with it.
+    id = "gate", group = "stone-wall", size = "small", type = "gate",
+    chain = {"gate"}, materials = config.wall.materials, stats = wall_stats,
   },
   {
     id = "radar", group = "radar", trade = "defense", size = "medium", type = "radar",

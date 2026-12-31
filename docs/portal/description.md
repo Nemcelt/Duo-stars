@@ -60,7 +60,7 @@ Lead, tin, quartz, natural gas and brine on Nauvis, six alloys, and a full petro
 
 ![Wagons take the colour of their cargo](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/trains.jpg)
 
-Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders. Wagons show their cargo and take its colour. The **Maglev**, three times faster than the other trains, runs on a battery you swap or charge.
+Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders. Wagons show their cargo and take its colour. The **Maglev**, two and a half times faster than the other trains, runs on a battery you swap or charge.
 
 ## Great projects
 

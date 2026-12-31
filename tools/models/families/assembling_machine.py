@@ -18,6 +18,7 @@ front corners and a cyan core in the head.
 
 import math
 
+from families import duo_lights, kit
 from families.research import group, mat, paint
 
 ARMS = {1: 2, 2: 3, 3: 3, 4: 4, 5: 4, 6: 4}
@@ -73,7 +74,7 @@ def tub(m):
         x, y, z = slope_point(-0.8 + k * 0.4, "s", FOOT + 0.04)
         m.box((0.12, 0.03, 0.06), (x, y - 0.012, z), p["hazard"], 0.003, rotation=(-tilt_side, 0.6, 0))
     # the Duo pair across the front slope: an amber and a blue stripe
-    amber, blue = paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE)
+    amber, blue = duo_lights.pair(kit.H["material"])
     tilt = math.atan2(1.4 - TOP, WALL)
     for k, (z, color) in enumerate(((FOOT + 0.12, amber), (FOOT + 0.2, blue))):
         x, y, _ = slope_point(0, "s", z)

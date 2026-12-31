@@ -142,9 +142,10 @@ MATERIALS = {}
 
 
 def material(name, color, metallic=0.0, roughness=0.5, glow=None, transmission=0.0, noise=0.0, cold=None,
-             emit=None, film=0.0, coat=None, veins=None):
+             emit=None, film=0.0, coat=None, veins=None, even=None):
     """`glow`: emission colour of glowing parts of buildings. They are drawn
-    cold (`cold` colour) in the colour pass and lit in the glow pass.
+    cold (`cold` colour) in the colour pass and lit in the glow pass;
+    `even`: lit evenly at that strength, without the crust of molten metal.
     `emit`: (colour, strength) of a part that always glows (icons).
     `noise` adds grime; `film` is a thin film thickness in nm (iridescence);
     `coat`: tint of a clear coat (a metal with a sheen of another colour);
@@ -214,8 +215,8 @@ def material(name, color, metallic=0.0, roughness=0.5, glow=None, transmission=0
         level = nodes.new("ShaderNodeMapRange")
         level.inputs[1].default_value = 0.35
         level.inputs[2].default_value = 0.7
-        level.inputs[3].default_value = 0.25
-        level.inputs[4].default_value = 0.9
+        level.inputs[3].default_value = even or 0.25
+        level.inputs[4].default_value = even or 0.9
         links.new(crust.outputs["Fac"], level.inputs[0])
         links.new(level.outputs[0], lit.inputs["Strength"])
     mix = nodes.new("ShaderNodeMixShader")
@@ -615,6 +616,8 @@ def model_alloy_furnace(p):
         torus(0.2, 0.03, (0, 0.75, z), p["steel"])
     cylinder(0.26, 0.1, (0, 0.75, 2.87), p["steel"])
     cylinder(0.17, 0.02, (0, 0.75, 2.92), p["black"])
+    # the Duo stripes lit at work, along the front edge
+    duo_lights.footing(box, duo_lights.pair(material, dull=True), 1.405, 0.235, ((0, 0, 2.3),), width=0.05, gap=0.07)
     # crucibles on legs, glowing metal inside, spouts towards the furnace
     for side, mat in ((-1, p["copper"]), (1, p["tin"])):
         x = side * 0.98
@@ -891,6 +894,9 @@ def sat_base(p):
     prism(inner, 0, 0.24, 0.34, (0, 0, 0), p["sat_body"], bevel=0.02)
     box((0.9, 0.12, 0.42), (0, -1.2, 0.5), p["dark_steel"], 0.03)
     box((0.6, 0.04, 0.2), (0, -1.27, 0.5), p["sat_glow"], 0.01)
+    # the Duo stripes lit at work, on the two slanted sides of the front
+    duo_lights.footing(box, duo_lights.pair(material, dull=True), 1.255, 0.25,
+                       ((math.pi / 4, 0, 0.8), (-math.pi / 4, 0, 0.8)), gap=0.085)
 
 
 def model_ash_crucible(p):
@@ -1591,10 +1597,11 @@ import glob  # noqa: E402
 import importlib  # noqa: E402
 
 from families import kit as family_kit  # noqa: E402 - the remodelled vanilla families
+from families import duo_lights  # noqa: E402 - the stripes lit at work
 
 FAMILY_MODULES = [importlib.import_module("families." + os.path.basename(f)[:-3])
                   for f in sorted(glob.glob(os.path.join(HERE, "families", "*.py")))
-                  if os.path.basename(f) not in ("__init__.py", "kit.py", "art.py")]
+                  if os.path.basename(f) not in ("__init__.py", "kit.py", "art.py", "duo_lights.py")]
 family_kit.register(globals(), FAMILY_MODULES)
 
 
@@ -1614,7 +1621,9 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = expand(argv) if argv else [n for n in MODELS if not n.startswith("fam.")]
     for name in names:
+        duo_lights.ICON["on"] = True
         render_icon(name)
+        duo_lights.ICON["on"] = False
         if family_kit.parse(name):
             family_kit.render_entity(name)
         if name.replace("duo-stars-", "") in BUILDINGS:

@@ -143,6 +143,13 @@ if ($missing) {
 }
 Write-Host "OK: every mod file exists" -ForegroundColor Green
 
+# The dump runs without graphics: a sheet of another size would only stop the real game.
+python (Join-Path $repo "tools\check-sprite-sizes.py") $dumpPath
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "FAILED: sprites larger than their picture" -ForegroundColor Red
+  exit 1
+}
+
 # Recipes and belts show the same pictures of the items as their icons.
 python (Join-Path $repo "tools\check-recipe-icons.py") $dumpPath
 if ($LASTEXITCODE -ne 0) {

@@ -52,7 +52,6 @@ def extras(p, tier):
     p["silicon"] = m("silicon", (0.20, 0.22, 0.30), 0.8, 0.25)
     p["quartz"] = m("quartz", (0.88, 0.86, 0.80), 0.0, 0.3, transmission=0.3)
     p["firebrick"] = m("firebrick", (0.80, 0.62, 0.44), 0.0, 0.85, noise=0.4)
-    p["grease"] = m("grease", (0.55, 0.38, 0.06), 0.0, 0.12)
     p["pcb"] = m("trade_pcb", (0.03, 0.30, 0.08), 0.0, 0.5)
     return p
 
@@ -73,8 +72,6 @@ def model_bearing(p, tier):
     for k in range(10):
         a = 2 * math.pi * k / 10
         H["sphere"](0.062, (0.29 * math.cos(a), 0.29 * math.sin(a), 0), p["silver"] if tier < 6 else metal)
-    if tier == 3:  # packed with lubricant
-        ring(0.34, 0.24, 0.025, 0.045, (0, 0, 0), p["grease"])
     if tier >= 4:  # a shaft through the inner race
         H["cylinder"](0.1, 0.36, (0, 0, 0.05), p["dark_steel"])
 

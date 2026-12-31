@@ -1,8 +1,8 @@
 -- Gate (tools/models/families/gate.py): the wall's barrier in hazard
 -- stripes, sinking into its sill as it opens (16 frames), in both
 -- orientations; on rails the same without the sill, over the posts' pads; and
--- the wall from a vertical gate down to the wall below. No tiers: the vanilla
--- gate gets this look (looks.apply_singles).
+-- the wall from a vertical gate down to the wall below. The posts
+-- carry the band and the cap of the walls of their tier.
 -- A track is two tiles wide: the game draws "left" for the gate on its first
 -- tile, "right" for the one on its second, and the rail base once, centred
 -- between them.
@@ -10,7 +10,7 @@
 local looks = require("prototypes.looks.kit")
 
 return {
-  entity = {type = "gate", name = "gate"},
+  line = "gate",
   apply = function(proto, tier, sheet, key)
     local frames = sheet.frames
     -- the frames of a part (colour, glow if lit) and its shadow; a single

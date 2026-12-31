@@ -24,7 +24,7 @@ local RED, GREEN, BLUE, SPACE = "automation-science-pack", "logistic-science-pac
 projects.ORDER = {"rail-network", "planetary-rampart", "orbital-springboard", "computing-center", "duo-lighthouse"}
 
 projects.LIST = {
-  -- Act II: the Maglev train (lib/maglev.lua), three times faster than a standard one.
+  -- Act II: the Maglev train (lib/maglev.lua), two and a half times faster than a standard one.
   ["rail-network"] = {
     preview = "maglev-locomotive-1",
     unlock = {prerequisites = {"automated-rail-transportation", "concrete", "duo-stars-tier-3-components"},

@@ -270,12 +270,9 @@ def make_ores(names=None):
 
 MAPPED_ICONS = {
     # file: (palette, vanilla icon, gamma)
-    "duo-stars-lead-plate": ("lead", "base/graphics/icons/iron-plate.png", 1.0),
-    "duo-stars-tin-plate": ("tin", "space-age/graphics/icons/holmium-plate.png", 1.0),
     "duo-stars-solder": ("solder", "base/graphics/icons/copper-cable.png", 1.0),
     "duo-stars-silicon": ("silicon", "space-age/graphics/icons/carbon.png", 1.3),
     "duo-stars-salt": ("salt", "space-age/graphics/icons/calcite.png", 0.8),
-    "duo-stars-titanium-plate": ("titanium", "space-age/graphics/icons/tungsten-plate.png", 1.0),
     "duo-stars-cryonite-crystal": ("cryonite", "base/graphics/icons/uranium-235.png", 0.9),
     # The petrochemistry fluids and PVC are 3D models: tools/models/fluids.py.
 }

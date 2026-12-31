@@ -68,6 +68,7 @@ SAMPLES = {"color": 96, "shadow": 32, "glow": 32, "anim-glow": 24, "anim-color":
 MARGIN = 6  # px around the fitted frames
 GLOW_MARGIN = 12  # px around glowing animated parts (make.py adds a halo)
 QUICK = bool(os.environ.get("PETRO_QUICK"))  # test renders: few samples
+KEEP_ANIMS = bool(os.environ.get("DUO_KEEP_ANIMS"))  # see families/kit.py
 
 
 def register(namespace):
@@ -296,6 +297,15 @@ def column(m, x, y, r, h, bands=(), dome=True):
 
 # ---------------------------------------------------------------- gas plant (5x5)
 
+def duo_stripes(m, half, bars, **look):
+    """The Duo pair on the kerb of the slab, lit at work (families/duo_lights.py)."""
+    from families import duo_lights
+    duo_lights.footing(box, duo_lights.pair(H["material"], dull=True), half, 0.205, bars, **look)
+
+
+FRONT, EAST, BACK, WEST = 0.0, math.pi / 2, math.pi, -math.pi / 2
+
+
 def model_gas_plant(m):
     """Gas plant: two amine absorber columns at the back left, a flare stack
     with its flame at the back right, sulfur hoppers at the front left, the
@@ -303,6 +313,8 @@ def model_gas_plant(m):
     p = m.p
     base(m, 5, 5)
     nozzles(m)
+    duo_stripes(m, 2.24, ((FRONT, 0, 1.4), (EAST, 0, 3.6), (WEST, 0, 3.6), (BACK, -1, 1.3), (BACK, 1, 1.3)),
+                width=0.07, gap=0.12)
     # absorber columns with platforms and ladders
     for x, y, r, h in ((-1.55, 1.25, 0.5, 3.2), (-0.45, 1.45, 0.4, 2.6)):
         column(m, x, y, r, h, bands=(h * 0.55,))
@@ -403,6 +415,8 @@ def model_steam_cracker(m):
     p = m.p
     base(m, 3, 5)
     nozzles(m)
+    duo_stripes(m, (1.26, 1.26, 2.26, 2.26, 1.26, 1.26), ((EAST, -1.75, 0.7), (WEST, 1.75, 0.7),
+                (FRONT, -0.72, 0.8), (FRONT, 0.72, 0.8), (EAST, 1.8, 0.7), (WEST, -1.9, 0.5)))
     # radiant firebox: steel casing over refractory, stiffener ribs
     fy0, fy1, fh = -1.9, 0.55, 1.2  # low: the game draws height above the footprint
     cy = (fy0 + fy1) / 2
@@ -467,6 +481,7 @@ def model_chlor_alkali_cell(m):
     p = m.p
     base(m, 3, 3)
     nozzles(m)
+    duo_stripes(m, 1.26, ((FRONT, 0, 1.4), (BACK, 0, 1.4), (EAST, 0, 1.6), (WEST, 0, 1.6)))
     x0, x1, zt = -0.5, 1.2, 0.8
     # press frame: end plates and tie rods
     for x in (x0 - 0.12, x1):
@@ -521,6 +536,7 @@ def model_air_separator(m):
     p = m.p
     base(m, 3, 5)
     nozzles(m)
+    duo_stripes(m, (2.26, 2.26, 1.26, 1.26), ((FRONT, -0.72, 0.8), (FRONT, 0.72, 0.8), (EAST, 0.9, 1.6), (WEST, 0, 3.4)))
     # cold box: frosted panels, steel seams, a blue light strip and windows
     cx, cy, w, d, h = 0.86, -0.85, 1.0, 1.7, 1.55
     box((w, d, h), (cx, cy, 0.2 + h / 2), p["frost"], 0.05)
@@ -991,6 +1007,8 @@ def render_entity(name):
         # animated parts, the static body hiding what it covers
         for n, spec in model.anims.items():
             for f in range(spec["frames"]):
+                if KEEP_ANIMS and os.path.exists(os.path.join(out, f"anim-{n}-{direction}-{f}.png")):
+                    continue
                 spec["set"](f)
                 glow = spec["kind"] == "glow"
                 shoot(f"anim-{n}-{direction}-{f}", frames[n], "glow" if glow else "color", set(spec["members"](f)),

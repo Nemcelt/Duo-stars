@@ -27,7 +27,7 @@ import bpy
 from mathutils import Vector
 
 from families import chemical_plant as plant
-from families import kit
+from families import duo_lights, kit
 
 FRAMES = 24
 FLUID = plant.FLUID
@@ -222,6 +222,8 @@ def build(m):
     m.cyl(GR + 0.16, 0.08, (VX, VY, D + 0.04), p["dark_steel"], vertices=48)
     m.lathe([(GR + 0.12, D + 0.06), (GR + 0.12, G0 - 0.04), (GR + 0.06, G0 + 0.02)], (VX, VY, 0), p["paint"], n=48)
     m.cyl(GR + 0.02, 0.03, (VX, VY, G0 + 0.01), p["dark_steel"], vertices=48)
+    for k, mat in enumerate(duo_lights.pair(kit.H["material"])):  # the Duo pair round the vat's foot, lit at work
+        m.cyl(GR + 0.135, 0.035, (VX, VY, D + 0.09 + k * 0.055), mat, vertices=48)
     m.torus(GR + 0.02, 0.045, (VX, VY, G1), p["paint"])  # the dome's seat
     m.torus(GR + 0.05, 0.02, (VX, VY, G1 - 0.05), p["frame"])
     m.cyl(0.13, 0.12, (VX, VY, G1 + 0.55), p["dark_steel"], vertices=24)  # feed head on the apex

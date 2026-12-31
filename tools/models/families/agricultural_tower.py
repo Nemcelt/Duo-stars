@@ -21,7 +21,7 @@ import math
 import random
 
 from families import biochamber as organic
-from families import kit
+from families import duo_lights, kit
 
 FRAMES = 16
 SKIRT = 0.22
@@ -70,6 +70,8 @@ def build(m):
                   rotation=(0.35, 0, a))
         m.cyl(0.04, 0.03, (0, 0, 0.01), p["trim"], vertices=12)
     m.box((0.5, 0.04, 0.04), (fx, fy - 0.27, SKIRT + 0.05), p["hazard"], 0.004)
+    # the Duo pair on the skirt's front edge, lit at work
+    duo_lights.footing(m.box, duo_lights.pair(kit.H["material"]), 1.115, SKIRT + 0.02, ((0, -0.72, 0.66),), gap=0.08)
     m.status_lights([(fx - 0.15, fy - 0.27, SKIRT + 0.2), (fx + 0.15, fy - 0.27, SKIRT + 0.2),
                      (fx, fy - 0.27, SKIRT + 0.2)], r=0.03)
     # nutrient tanks on the left, hoses into the bed

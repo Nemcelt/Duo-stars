@@ -17,9 +17,8 @@ Tiers: 2 bronze bands on the pipes; 3 blue lamps on the front corners;
 
 import math
 
-from families import kit
-from families.duo import DUO_AMBER, DUO_BLUE, on_its_tiles
-from families.research import paint
+from families import duo_lights, kit
+from families.duo import on_its_tiles
 
 FRAMES = 16
 FRONT, BACK = -1.36, 0.62  # the block's front and back faces (model y)
@@ -72,7 +71,7 @@ def build(m):
         m.box((1.1, 0.06, 0.32), (0, FRONT - 0.05, mz), p["rubber"], 0.04)
         for k in range(6):
             m.cyl(0.03, 0.3, (-0.42 + k * 0.17, FRONT - 0.07, mz), p["steel"], vertices=10)
-        for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
+        for k, color in enumerate(duo_lights.pair(kit.H["material"])):  # the Duo pair
             m.box((1.3 - 0.2 * k, 0.03, 0.04), (0, FRONT - 0.03, mz + 0.29 + k * 0.06), color, 0.006)
         for sx in (-1, 1):  # light strips on the front edges
             m.box((0.03, 0.03, H - 0.1), (sx * 1.27, FRONT - 0.03, Z0 + H / 2), p["light"], 0.004)

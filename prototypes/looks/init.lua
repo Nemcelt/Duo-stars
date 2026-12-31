@@ -165,13 +165,34 @@ local swapped = {}
 
 --- Recipes with a picture of their own were drawn with the game's pictures of
 --- their product and ingredients: they take the ones the items show now.
---- `swapped` holds what the base game's items showed before.
+--- `swapped` holds what the items showed before. So do the researches drawn
+--- with the icon of an item.
 local function follow_items()
+  for _, technology in pairs(data.raw.technology) do
+    for _, layer in pairs(technology.icons or {}) do
+      if swapped[layer.icon] then layer.icon, layer.icon_size = swapped[layer.icon], 64 end
+    end
+  end
   for _, recipe in pairs(data.raw.recipe) do
     if swapped[recipe.icon] then recipe.icon, recipe.icon_size = swapped[recipe.icon], 64 end
     for _, layer in pairs(recipe.icons or {}) do
       if swapped[layer.icon] then layer.icon, layer.icon_size = swapped[layer.icon], 64 end
     end
+  end
+end
+
+--- Recipes whose single game picture shows things we redrew (prototypes/looks/recipes.lua).
+local function compose_recipes()
+  for recipe_name, layers in pairs(require("prototypes.looks.recipes")) do
+    local recipe = data.raw.recipe[recipe_name]
+    local icons = {}
+    for _, layer in ipairs(layers) do
+      local item = data.raw.item[layer[1]]
+      if not (recipe and item and item.icon) then icons = nil break end
+      table.insert(icons, {icon = item.icon, icon_size = item.icon_size or 64, scale = layer[2] * 64 / (item.icon_size or 64),
+        shift = layer[3]})
+    end
+    if icons then recipe.icon, recipe.icon_size, recipe.icons = nil, nil, icons end
   end
 end
 
@@ -244,7 +265,8 @@ function looks.apply_technologies()
           -- a single icon, not icons: the base game's barrel generator (base/data-updates.lua)
           -- reads the empty barrel's singular icon and makes no fluid barrel at all without it
           local picture_path = graphics.path("icons/families/" .. key .. "-" .. tier .. ".png")
-          if item.icon and (item.icon_size or 64) == 64 then swapped[item.icon] = picture_path end
+          local old = item.icon and item or (item.icons and #item.icons == 1 and item.icons[1]) or {}
+          if old.icon and (old.icon_size or 64) == 64 then swapped[old.icon] = picture_path end
           item.icons = nil
           item.icon, item.icon_size = picture_path, 64
           belt_pictures(item, picture_path)
@@ -254,6 +276,7 @@ function looks.apply_technologies()
     end
   end
   follow_items()
+  compose_recipes()
 end
 
 return looks

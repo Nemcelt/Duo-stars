@@ -9,7 +9,7 @@ Its walls stay low and lean in, so neither view sticks out of the box.
 
 import math
 
-from families import cargo_bay
+from families import cargo_bay, duo_lights, kit
 
 FRAMES = 16
 TEETH = 10  # stud rows round a roller: the rollers turn one row in FRAMES frames
@@ -54,6 +54,8 @@ def build(m):
     m.box((1.0, 0.05, 0.2), (0, y0 - 0.17, 0.3), p["paint"], 0.02)
     m.box((0.5, 0.05, 0.12), (0, y0 - 0.2, 0.2), p["black"], 0.01)  # output slot
     m.box((0.6, 0.05, 0.05), (0, y0 - 0.2, 0.29), p["hazard"], 0.01)
+    for k, mat in enumerate(duo_lights.pair(kit.H["material"])):  # the Duo pair on the lintel, lit at work
+        m.box((0.9 - 0.1 * k, 0.05, 0.03), (0, y0 - 0.11 + 0.09 * k, 0.42), mat, 0.006)
     m.status_lights([(-0.45, y0 - 0.17, 0.36), (0.45, y0 - 0.17, 0.36)], r=0.035)
     for sx in (-1, 1):
         m.cyl(0.11, 0.2, (sx * 0.63, y0 - 0.04, 0.15), p["dark_steel"], vertices=20)  # corner posts

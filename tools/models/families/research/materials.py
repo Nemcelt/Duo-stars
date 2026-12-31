@@ -6,6 +6,12 @@ import random
 from . import (P, mat, lit, picture, group, prism, polygon, rounded_rect, slab, lathe, tube, helix, star,
                glow_light, light, rim, spark)
 from families import kit
+from families.transport_belt import obj_from_bmesh
+
+try:
+    import bmesh
+except ImportError:  # read outside Blender
+    bmesh = None
 
 
 def plates(m, material, stamp=None, count=3):
@@ -17,33 +23,105 @@ def plates(m, material, stamp=None, count=3):
                 star(0.1, 0.012, (0.28, -0.14, 0.075), stamp)
 
 
+# The plates (look A of tmp/maquette-plaques.html, owner's choice, 2026-12-31):
+# one shape and one colour per metal, told apart at the size of a belt.
+
 @picture("item-iron-plate", (10, 55))
 def iron_plate(m):
-    p = P(m)
-    plates(m, p["iron"], mat("iron_stamp", (0.4, 0.42, 0.46), 0.9, 0.5))
-    rim(m, 60)
+    plates(m, mat("iron_sheet", (0.62, 0.63, 0.64), 0.55, 0.38, noise=0.1), mat("iron_stamp", (0.20, 0.21, 0.22), 0.3, 0.45))
+    rim(m, 50)
 
 
 @picture("item-copper-plate", (10, 55))
 def copper_plate(m):
-    p = P(m)
-    plates(m, p["copper"], mat("copper_stamp", (0.6, 0.28, 0.15), 1.0, 0.45))
+    plates(m, mat("copper_sheet", (0.90, 0.33, 0.10), 0.55, 0.32, noise=0.1), mat("copper_stamp", (0.36, 0.09, 0.02), 0.3, 0.45))
+    rim(m, 50)
+
+
+@picture("item-steel-plate", (28, 28))
+def steel_plate(m):
+    """Three I-beams."""
+    steel = mat("beam_steel", (0.12, 0.145, 0.19), 0.55, 0.35, noise=0.1)
+    cut = mat("beam_cut", (0.5, 0.55, 0.62), 0.7, 0.3)
+    for x, z in ((-0.2, 0), (0.2, 0), (0, 0.37)):
+        with group(m, (x, 0, z)):
+            for flange in (0.03, 0.31):
+                m.box((0.34, 1.15, 0.06), (0, 0, flange), steel, 0.012)
+            m.box((0.07, 1.15, 0.26), (0, 0, 0.17), steel, 0.006)
+            for zc, w, h in ((0.03, 0.34, 0.06), (0.31, 0.34, 0.06), (0.17, 0.07, 0.24)):  # sawn ends
+                m.box((w - 0.02, 0.02, h - 0.015), (0, -0.575, zc), cut, 0.004)
     rim(m, 60)
 
 
-@picture("item-steel-plate", (10, 55))
-def steel_plate(m):
-    """Thicker, darker blued plates with a bevelled border."""
-    p = P(m)
-    blue_steel = mat("blued_steel", (0.30, 0.33, 0.40), 0.95, 0.3, noise=0.15)
-    face = mat("steel_face", (0.42, 0.45, 0.52), 0.95, 0.22)
+def spiral_roll(material, r, length, location, turns=3.2, thickness=0.028, steps=70):
+    """A sheet rolled up along x, its spiral showing at both ends."""
+    x, y, z = location
+    bm = bmesh.new()
+    sides = []
+    for s in (-1, 1):
+        outer, inner = [], []
+        for i in range(steps + 1):
+            a, q = 2 * math.pi * turns * i / steps, 0.07 + (r - 0.07) * i / steps
+            k = 1 - thickness / max(0.08, q)
+            u, v = q * math.cos(a), q * math.sin(a)
+            outer.append(bm.verts.new((x + s * length / 2, y + u, z + v)))
+            inner.append(bm.verts.new((x + s * length / 2, y + u * k, z + v * k)))
+        sides.append((outer, inner))
+    (a, b), (c, d) = sides
+    for i in range(steps):
+        for face in ((a[i], a[i + 1], c[i + 1], c[i]), (b[i + 1], b[i], d[i], d[i + 1]),
+                     (a[i + 1], a[i], b[i], b[i + 1]), (c[i], c[i + 1], d[i + 1], d[i])):
+            bm.faces.new(face)
+    for i in (0, steps):
+        bm.faces.new((a[i], c[i], d[i], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return obj_from_bmesh(bm, "roll", material, 0)
+
+
+@picture("item-lead-plate", (10, 42))
+def lead_plate(m):
+    """A roll of roofing lead, held by two wires."""
+    lead = mat("lead_sheet", (0.20, 0.14, 0.33), 0.25, 0.5, noise=0.3)
+    wire = mat("lead_wire", (0.42, 0.30, 0.10), 0.3, 0.45)
+    with group(m, (0, 0, 0), (0, 0, -0.55)):
+        spiral_roll(lead, 0.30, 1.05, (0, 0.14, 0.30))
+        m.box((1.05, 0.62, 0.03), (0, -0.32, 0.015), lead, 0.006)
+        for x in (-0.3, 0.3):
+            m.torus(0.305, 0.014, (x, 0.14, 0.30), wire, rotation=(0, math.pi / 2, 0))
+    rim(m, 50)
+
+
+@picture("item-tin-plate", (0, 50))
+def tin_plate(m):
+    """Two pressed tin tiles, four bosses in a dark frame."""
+    tin = mat("tin_sheet", (0.86, 0.74, 0.50), 0.5, 0.36, noise=0.1)
+    groove = mat("tin_groove", (0.34, 0.22, 0.07), 0.4, 0.45)
     for k in range(2):
-        with group(m, (0.02 * k, -0.03 * k, 0.13 * k), (0, 0, 0.16 * k - 0.08)):
-            slab(m, 0.95, 0.66, 0.11, (0, 0, 0), blue_steel, r=0.03, bevel=0.03)
-            slab(m, 0.75, 0.46, 0.02, (0, 0, 0.105), face, r=0.02)
+        with group(m, (0.02 * k, -0.03 * k, 0.12 * k), (0, 0, math.pi / 4 + 0.12 * k)):
+            slab(m, 0.86, 0.86, 0.09, (0, 0, 0), tin, r=0.03, bevel=0.02)
             if k == 1:
-                star(0.09, 0.014, (0.25, -0.12, 0.128), p["amber"])
-    rim(m, 70)
+                slab(m, 0.70, 0.70, 0.008, (0, 0, 0.09), groove, r=0.02, bevel=0.002)
+                slab(m, 0.62, 0.62, 0.035, (0, 0, 0.09), tin, r=0.02, bevel=0.015)
+                for x in (-0.155, 0.155):
+                    for y in (-0.155, 0.155):
+                        m.sphere(0.11, (x, y, 0.125), tin, scale=(1, 1, 0.45))
+    rim(m, 50)
+
+
+@picture("item-titanium-plate", (28, 34))
+def titanium_plate(m):
+    """Two blue U-shaped profiles with bright edges."""
+    blue = mat("titanium_profile", (0.06, 0.24, 0.52), 0.6, 0.24, noise=0.05)
+    edge = mat("titanium_edge", (0.45, 0.72, 0.95), 0.5, 0.3, noise=0.05)
+    for x in (-0.24, 0.24):
+        with group(m, (x, 0, 0)):
+            m.box((0.42, 1.15, 0.07), (0, 0, 0.035), blue, 0.012)
+            m.box((0.40, 0.02, 0.05), (0, -0.575, 0.035), edge, 0.004)
+            for s in (-1, 1):
+                m.box((0.07, 1.15, 0.30), (s * 0.175, 0, 0.17), blue, 0.012)
+                m.box((0.072, 1.15, 0.02), (s * 0.175, 0, 0.325), edge, 0.004)
+                m.box((0.05, 0.02, 0.28), (s * 0.175, -0.575, 0.17), edge, 0.004)
+    rim(m, 55)
 
 
 @picture("item-stone-brick", (15, 50))
@@ -421,15 +499,39 @@ def nuclear_fuel(m):
 
 
 @picture("item-barrel", (15, 35))
-def barrel(m):
-    """An empty steel barrel: ribs, an amber band, a bung on top."""
+def barrel(m, painted=None):
+    """An empty steel barrel: ribs, an amber band, a bung on top. With
+    `painted` ("side" or "top"), only that part shows, in white: the mask the
+    game tints in the colour of the fluid (prototypes/barrels.lua)."""
     p = P(m)
-    lathe(m, [(0.3, 0), (0.33, 0.1), (0.34, 0.45), (0.33, 0.8), (0.3, 0.9)], (0, 0, 0), p["steel"])
-    for z in (0.3, 0.6):
-        m.torus(0.343, 0.022, (0, 0, z), p["dark_steel"])
-    m.cyl(0.345, 0.12, (0, 0, 0.45), p["amber"])
-    m.torus(0.29, 0.025, (0, 0, 0.9), p["steel"])
-    m.cyl(0.05, 0.03, (0.15, 0.05, 0.91), p["dark_steel"], vertices=16)
+    parts = [
+        lathe(m, [(0.3, 0), (0.33, 0.1), (0.34, 0.45), (0.33, 0.8), (0.3, 0.9)], (0, 0, 0), p["steel"]),
+        *(m.torus(0.343, 0.022, (0, 0, z), p["dark_steel"]) for z in (0.3, 0.6)),
+        m.cyl(0.345, 0.12, (0, 0, 0.45), p["amber"]),
+        m.torus(0.29, 0.025, (0, 0, 0.9), p["steel"]),
+        m.cyl(0.05, 0.03, (0.15, 0.05, 0.91), p["dark_steel"], vertices=16),
+    ]
+    if painted:
+        white = mat("barrel_mask", (0.95, 0.95, 0.95), 0.1, 0.5)
+        for part in parts:  # they still hide what they cover
+            part.is_holdout = True
+        if painted == "side":
+            lathe(m, [(0.334, 0.11), (0.342, 0.45), (0.334, 0.79)], (0, 0, 0), white, cap_top=False)
+        else:
+            m.cyl(0.275, 0.012, (0, 0, 0.9), white, vertices=40)
+
+
+def tipped_barrel(m, painted=None):
+    """The barrel being emptied: lying, its lid towards the lower right."""
+    with group(m, (0, 0, 0), (0, 1.95, -0.55)):
+        barrel(m, painted)
+
+
+picture("item-barrel-side-mask", (15, 35))(lambda m: barrel(m, "side"))
+picture("item-barrel-top-mask", (15, 35))(lambda m: barrel(m, "top"))
+picture("item-barrel-tipped", (15, 35))(tipped_barrel)
+picture("item-barrel-tipped-side-mask", (15, 35))(lambda m: tipped_barrel(m, "side"))
+picture("item-barrel-tipped-top-mask", (15, 35))(lambda m: tipped_barrel(m, "top"))
 
 
 @picture("item-rocket-part", (25, 40))

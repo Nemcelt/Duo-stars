@@ -53,6 +53,7 @@ SQ2 = math.sqrt(2)
 DIRECTIONS = ("north", "east", "south", "west")
 QUICK = bool(os.environ.get("FAMILY_QUICK"))  # test renders: few samples
 KEEP_SHADOWS = bool(os.environ.get("DUO_KEEP_SHADOWS"))  # after a colour change: reuse the shadows already rendered
+KEEP_ANIMS = bool(os.environ.get("DUO_KEEP_ANIMS"))  # after a change of the still parts only: reuse the animated ones
 SAMPLES = {"color": 96, "shadow": 32, "glow": 32, "anim-glow": 24, "anim-color": 48}
 MARGIN = 6
 GLOW_MARGIN = 12
@@ -670,6 +671,8 @@ def render_building(stage, m, directions):
         for n, spec in m.anims.items():
             glow = spec["kind"] == "glow"
             for f in range(spec["frames"]):
+                if KEEP_ANIMS and os.path.exists(os.path.join(stage.out, f"anim-{n}-{direction}-{f}.png")):
+                    continue
                 spec["set"](f)
                 # glowing parts behind the body are hidden by it; colour parts too
                 # (except behind the glass listed in spec["through"])

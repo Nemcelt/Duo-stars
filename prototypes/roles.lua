@@ -44,6 +44,9 @@ variants("roboport-equipment", "duo-stars-swift-", function(variant, equipment)
   local roboport = pilot_settings.roboport
   variant.construction_radius = equipment.construction_radius * roboport.radius
   variant.charging_energy = energy.scale(equipment.charging_energy, roboport.charging)
+  -- the armour must feed the chargers as fast: the first roboport was already at its limit
+  local source = variant.energy_source
+  if source.input_flow_limit then source.input_flow_limit = energy.scale(source.input_flow_limit, roboport.charging) end
   if equipment.robot_limit then variant.robot_limit = math.floor(equipment.robot_limit * roboport.robots + 0.5) end
 end)
 

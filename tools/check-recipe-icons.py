@@ -54,6 +54,13 @@ def on_belts(raw):
             and re.search(r"__(?:base|space-age|quality)__/", json.dumps(item["pictures"]))]
 
 
+def redrawn(raw):
+    """Every barrel and uranium recipe still drawn with the game's own picture."""
+    own = re.compile(r"/barreling/|/(?:uranium-processing|kovarex-enrichment-process|nuclear-fuel-reprocessing)\.png$")
+    return [name for kind in ("item", "recipe") for name, prototype in raw[kind].items()
+            if any(own.search(icon) for icon in layers(prototype)) and not name.endswith("-recycling")]
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, ".test", "data-raw-dump-normal.json")
     with open(path, encoding="utf-8") as file:
@@ -63,7 +70,10 @@ def main():
         print(f"{recipe}: old picture of {item}")
     for item in belts:
         print(f"{item}: old picture on belts")
-    failed = found or belts
+    old = redrawn(raw)
+    for name in old:
+        print(f"{name}: the game's own picture")
+    failed = found or belts or old
     print(f"{'FAILED' if failed else 'OK'}: {len(found)} recipes with an old picture of an item, "
           f"{len(belts)} items with an old picture on belts")
     sys.exit(1 if failed else 0)

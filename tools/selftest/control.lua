@@ -155,6 +155,29 @@ local function duo_checks(test)
     and prototypes.equipment["duo-stars-charged-energy-shield-equipment"] ~= nil
     and prototypes.equipment["duo-stars-charged-energy-shield-equipment"].get_shield() >= 74,
     "pilot equipment variants exist (Swift robots, Charged shields)")
+  do
+    local plain = prototypes.equipment["personal-roboport-equipment"].logistic_parameters
+    local swift = prototypes.equipment["duo-stars-swift-personal-roboport-equipment"].logistic_parameters
+    report(swift.construction_radius == 3 * plain.construction_radius and swift.charging_energy == 3 * plain.charging_energy,
+      string.format("Swift robots: construction radius %d -> %d, charging x%.1f", plain.construction_radius,
+        swift.construction_radius, swift.charging_energy / plain.charging_energy))
+  end
+  do  -- a wall research also gives the gate of its tier, as strong as the wall
+    local missing = {}
+    for tier = 2, 6 do
+      local wall, gate = prototypes.entity["duo-stars-stone-wall-" .. tier], prototypes.entity["duo-stars-gate-" .. tier]
+      local unlocked = false
+      for _, effect in pairs(prototypes.technology["duo-stars-tier-" .. tier .. "-stone-wall"].effects) do
+        unlocked = unlocked or effect.recipe == "duo-stars-gate-" .. tier
+      end
+      local below = prototypes.entity[tier == 2 and "gate" or ("duo-stars-gate-" .. (tier - 1))]
+      if not (gate and unlocked and gate.get_max_health() == wall.get_max_health() and below.next_upgrade == gate) then
+        table.insert(missing, tier)
+      end
+    end
+    report(#missing == 0, "gates 2 to 6 come with the walls, as strong, and upgrade in place"
+      .. (#missing > 0 and (" (wrong: " .. table.concat(missing, ", ") .. ")") or ""))
+  end
 
   -- Lien radius, from the research.
   local radii = {}
@@ -1039,7 +1062,7 @@ script.on_init(function()
     local top = running.max_forward_speed
     running.speed = top
     remote.call("duo-stars", "train_speed_cap")
-    report(#running.carriages == 3 and math.abs(top - 5.4) < 1e-6 and math.abs(running.speed - top) < 1e-6,
+    report(#running.carriages == 3 and math.abs(top - 4.5) < 1e-6 and math.abs(running.speed - top) < 1e-6,
       string.format("a Maglev with its two wagons runs at %.0f km/h, whatever the research (%.0f km/h allowed)",
         running.speed * 216, top * 216))
     test.maglev_runner = runner

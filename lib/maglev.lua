@@ -23,17 +23,17 @@ maglev.VEHICLES = {maglev.LOCOMOTIVE, maglev.CARGO_WAGON, maglev.FLUID_WAGON}
 maglev.IS_VEHICLE = {}
 for _, name in ipairs(maglev.VEHICLES) do maglev.IS_VEHICLE[name] = true end
 
--- Tiles per tick: 1,166 km/h, three times a standard train with every
+-- Tiles per tick: 972 km/h, two and a half times a standard train with every
 -- Locomotive speed research (389 km/h). Neither the research nor the quality
--- changes it (engine trials: tested up to this speed).
-maglev.speed = 5.4
-maglev.power = 12       -- MW: top speed after some 420 tiles with four wagons
+-- changes it. It was 5.4 until 0.20.7 (owner's request to slow it down).
+maglev.speed = 4.5
+maglev.power = 12       -- MW: top speed after some 290 tiles with four wagons
 maglev.weight = 2000
 maglev.braking = {locomotive = 60, wagon = 20}
 maglev.friction = 0.1
 maglev.air_resistance = 0.001
 
-maglev.battery = 100    -- MJ: about 5,900 tiles with four wagons
+maglev.battery = 100    -- MJ: about 5,900 tiles with four wagons, measured at the former speed of 5.4
 -- `power` (MW) charges a battery in the post, and as much again a train beside
 -- it; `reach` tiles from the post's centre: right beside the track, or one
 -- tile further (room for inserters).

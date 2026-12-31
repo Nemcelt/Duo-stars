@@ -1,4 +1,4 @@
--- Wall tooltips: health, bites a new wall withstands and resistances (the game
+-- Tooltips of walls and gates: health, bites a new one withstands and resistances (the game
 -- hides those of walls), with the gain on the tier below in green. Runs in
 -- data-final-fixes and reads the finished prototypes, so the figures are
 -- always the real ones. The Factoriopedia lists health and resistances by
@@ -7,8 +7,10 @@
 local BITER = "behemoth-biter"
 local TIERS = 6
 
-local function wall(tier)
-  return data.raw.wall[tier == 1 and "stone-wall" or ("duo-stars-stone-wall-" .. tier)]
+local LINES = {wall = "stone-wall", gate = "gate"}  -- prototype type -> line
+
+local function find(kind, tier)
+  return data.raw[kind][tier == 1 and LINES[kind] or ("duo-stars-" .. LINES[kind] .. "-" .. tier)]
 end
 
 -- Damage of one bite, {amount, type}; nil if another mod changed the attack.
@@ -69,8 +71,8 @@ end
 
 local damage = bite()
 
-for tier = 1, TIERS do
-  local proto, previous = wall(tier), tier > 1 and wall(tier - 1) or nil
+for kind in pairs(LINES) do for tier = 1, TIERS do
+  local proto, previous = find(kind, tier), tier > 1 and find(kind, tier - 1) or nil
   if proto then
     local fields = {}
     local function add(name, value, quality_values)
@@ -98,4 +100,4 @@ for tier = 1, TIERS do
     end
     proto.custom_tooltip_fields = fields
   end
-end
+end end

@@ -9,6 +9,12 @@ from . import (P, mat, lit, picture, group, prism, polygon, rounded_rect, slab, 
                glow_light, rim, spark)
 from . import circuits, materials
 from families import kit
+from families.transport_belt import obj_from_bmesh
+
+try:
+    import bmesh
+except ImportError:  # read outside Blender
+    bmesh = None
 
 
 def tungsten_mat():
@@ -69,14 +75,28 @@ def tungsten_carbide(m):
 
 @picture("item-holmium-plate", (10, 55))
 def holmium_plate(m):
-    """Pink holmium plates with a brushed face."""
-    holmium = holmium_mat()
-    plates(m, holmium, mat("holmium_stamp", (0.6, 0.3, 0.42), 1.0, 0.4))
-    rim(m, 60, color=(1.0, 0.8, 0.9))
+    """Two sheets of bright pink corrugated holmium."""
+    holmium = mat("holmium_sheet", (0.72, 0.10, 0.34), 0.5, 0.3, noise=0.08)
+    for k in range(2):
+        with group(m, (0.03 * k, -0.05 * k, 0.16 * k), (0, 0, 0.14 * k - 0.07)):
+            corrugated(holmium)
+    rim(m, 50, color=(1.0, 0.8, 0.9))
 
 
-def plates(m, material, stamp):
-    materials.plates(m, material, stamp)
+def corrugated(material, waves=4, steps=48):
+    bm = bmesh.new()
+    rows = []
+    for i in range(steps + 1):
+        x = i / steps - 0.5
+        z = 0.06 + 0.045 * math.sin(2 * math.pi * waves * x)
+        rows.append([bm.verts.new((x, y, z + h)) for y, h in ((-0.33, 0), (0.33, 0), (0.33, 0.05), (-0.33, 0.05))])
+    for p, q in zip(rows, rows[1:]):
+        for j in range(4):
+            bm.faces.new((p[j], p[(j + 1) % 4], q[(j + 1) % 4], q[j]))
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return obj_from_bmesh(bm, "corrugated", material, 0.004)
 
 
 @picture("item-superconductor", (20, 45))
@@ -142,11 +162,16 @@ def lithium(m):
     rim(m, 70, color=(0.85, 0.9, 1.0))
 
 
-@picture("item-lithium-plate", (10, 55))
+@picture("item-lithium-plate", (15, 42))
 def lithium_plate(m):
-    """Thin, bright lithium plates with a blue sheen."""
-    plates(m, lithium_mat(), mat("lithium_stamp", (0.5, 0.55, 0.62), 0.9, 0.35))
-    rim(m, 60, color=(0.8, 0.9, 1.0))
+    """Three soft grey-green blocks on a dark oxide base."""
+    lithium = mat("lithium_block", (0.44, 0.60, 0.48), 0.35, 0.38, noise=0.12)
+    oxide = mat("lithium_oxide", (0.13, 0.21, 0.16), 0.3, 0.6, noise=0.12)
+    for x, y, z, turn in ((-0.25, 0.14, 0, 0.1), (0.27, 0.05, 0, -0.15), (-0.02, -0.02, 0.29, 0.3)):
+        with group(m, (x, y, z), (0, 0, turn)):
+            m.box((0.46, 0.46, 0.12), (0, 0, 0.06), oxide, 0.015)
+            m.box((0.46, 0.46, 0.16), (0, 0, 0.19), lithium, 0.03)
+    rim(m, 45)
 
 
 def ice_mat():

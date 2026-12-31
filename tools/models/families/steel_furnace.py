@@ -7,6 +7,7 @@ forward and low, so its back stays inside its box (CLAUDE.md).
 
 import math
 
+from families import duo_lights, kit
 from families.oil_refinery import flame
 
 FRAMES = 16
@@ -40,6 +41,8 @@ def build(m):
     for k in range(4):
         m.box((0.02, 0.03, 0.26), (MX - 0.225 + k * 0.15, y - 0.045, 0.31), p["dark_steel"], 0.004)
     m.box((0.8, 0.06, 0.04), (MX, y - 0.03, 0.1), p["hazard"], 0.005)
+    for k, mat in enumerate(duo_lights.pair(kit.H["material"])):  # the Duo pair on the lintel, lit at work
+        m.box((0.74 - 0.08 * k, 0.03, 0.035), (MX, y - 0.065, 0.45 + 0.05 * k), mat, 0.005)
     m.point("light", (MX, y - 0.05, 0.32))
     # the chimney on the right: a bulb, a neck, a flared stack
     cx, sy = 0.45, -0.46

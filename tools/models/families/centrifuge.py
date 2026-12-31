@@ -18,9 +18,8 @@ caps on the coils; 5 gold rims and violet conduits along the cables;
 
 import math
 
-from families import kit
-from families.duo import DUO_AMBER, DUO_BLUE, on_its_tiles
-from families.research import paint
+from families import duo_lights, kit
+from families.duo import on_its_tiles
 
 FRAMES = 16
 # x, y, shell radius, shell height, coil height, crane height
@@ -48,7 +47,7 @@ def drum(m, x, y, r, h, ch, front):
     if t >= 2:
         m.cyl(r + 0.015, 0.05, (x, y, PAD + 0.12), p["bronze"], vertices=40)
     if front:  # the Duo pair round the front drums' feet
-        for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):
+        for k, color in enumerate(duo_lights.pair(kit.H["material"])):
             m.cyl(r + 0.012, 0.035, (x, y, PAD + 0.2 + k * 0.05), color, vertices=40)
     m.cyl(r * 0.78, 0.04, (x, y, top + 0.01), p["dark_steel"], vertices=36)  # the lid round the coils
     return top

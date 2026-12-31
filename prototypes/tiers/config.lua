@@ -88,9 +88,9 @@ config.lamps = {
     research = {count = 100, time = 30, packs = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}}},
 }
 
--- Walls, tiers 2 to 6 (tier 1 stays the base game's): concrete instead of the
+-- Walls and gates, tiers 2 to 6 (tier 1 stays the base game's): concrete instead of the
 -- frame, board and trade part, as walls are laid by the hundred.
---   materials: added to one wall of the tier below; from tier 4, the alloy of
+--   materials: added to one wall (or gate) of the tier below; from tier 4, the alloy of
 --     the tier on top of refined concrete.
 --   resistances: {decrease, percent} by damage type; the types not listed keep
 --     the base game's values. The tooltip shows them with the gain on the tier
@@ -296,7 +296,7 @@ config.duo = {
   pilot = {
     drills = 0.25,         -- Site manager: zone speed of mining drills
     vehicle_speed = 0.3,   -- Pedal to the metal: car and tank
-    roboport = {radius = 1.5, charging = 2, robots = 1.5},  -- Swift robots
+    roboport = {radius = 3, charging = 3, robots = 1.5},  -- Swift robots (owner's choice, 2026-12-30)
     vehicle_damage = 0.4,  -- Armour plating: damage taken by the driven vehicle
     vehicle_repair = 0.01, -- Mechanic: share of health repaired per second
     shields = 0.5,         -- Charged shields

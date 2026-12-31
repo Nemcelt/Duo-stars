@@ -1,7 +1,7 @@
 -- Belt tiers follow the trip: each tier is made from what the last place
 -- visited gives, and none of them takes a fluid (owner's rule: no lubricant).
 --   1 iron, 2 bronze (Nauvis), 3 steel and plastic (Nauvis oil),
---   4 titanium and Titacier (Lumen), 5 Silferon and mutanium (Ion, Muta),
+--   4 titanium and Titacier (Lumen), 5 Silveron and mutanium (Ion, Muta),
 --   6 Cryolite (Givre).
 -- Tiers 5 and 6 are generated (prototypes/tiers): their materials, and those
 -- of the loaders, are in config.belt_materials.

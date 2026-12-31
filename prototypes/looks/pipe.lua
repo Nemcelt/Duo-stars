@@ -204,6 +204,19 @@ function pipe.replace_covers()
   end
 end
 
+-- Height of the pipe axis above the ground, in tiles (ZC in tools/models/families/pipe.py).
+local AXIS = 0.25
+
+--- The blue arrows of the fluid ports lie on the ground in the base game, below
+--- our raised pipes: they are lifted to the axis of the pipe.
+function pipe.lift_arrows()
+  for _, sprites in pairs(data.raw["utility-sprites"]) do
+    for _, name in pairs({"fluid_indication_arrow", "fluid_indication_arrow_both_ways"}) do
+      if sprites[name] then sprites[name].shift = {0, -AXIS} end
+    end
+  end
+end
+
 --- Gives every building with fluid boxes its sockets, add-ons included. Call
 --- it from data-final-fixes.lua.
 function pipe.add_sockets()

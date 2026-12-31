@@ -23,8 +23,8 @@ local DIRECTIONS = {"north", "east", "south", "west"}
 local SHEETS = {
   ["gas-plant"] = {
     directions = {"north", "east", "south", "west"},
-    body = {width = 336, height = 572, shift = {north = {0, -1.921875}, east = {0, -1.421875}, south = {0, -0.375}, west = {0, -1.921875}}},
-    shadow = {width = 712, height = 408, shift = {north = {2.84375, 0.09375}, east = {2.84375, 0.46875}, south = {2.15625, 0.46875}, west = {1.296875, 0.375}}},
+    body = {width = 336, height = 568, shift = {north = {0, -1.953125}, east = {0, -1.46875}, south = {0, -0.421875}, west = {0, -1.96875}}},
+    shadow = {width = 708, height = 408, shift = {north = {2.90625, 0.109375}, east = {2.90625, 0.515625}, south = {2.203125, 0.46875}, west = {1.34375, 0.421875}}},
     anims = {
       flame = {kind = "glow", frames = 16, line_length = 8, width = 52, height = 76,
         shift = {north = {1.5625, -6.328125}, east = {1.546875, -3.203125}, south = {-1.5625, -3.203125}, west = {-1.546875, -6.328125}}},

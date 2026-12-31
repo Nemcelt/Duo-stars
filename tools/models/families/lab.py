@@ -18,7 +18,7 @@ to the column; 6 cryonite crystals on the racks and a cyan core on top.
 
 import math
 
-from families import kit
+from families import duo_lights, kit
 
 FRAMES = 48
 DECK = 0.55  # top of the drum
@@ -59,14 +59,13 @@ def build(m):
     a little forward so it stays inside its 4x4 box by design."""
     from families.duo import Tub, on_its_tiles, tier_marks
     p, t = m.p, m.tier
-    from families.duo import DUO_AMBER, DUO_BLUE
-    from families.research import paint, prism
+    from families.research import prism
     with on_its_tiles(m, 4):
         # the octagonal base the dome stands on, in the tier paint
         m.plinth(3.9, 3.9, h=0.08)
         prism(octagon(1.8), 0.08, 0.26, (0, 0, 0), p["paint"], bevel=0.03)
         prism(octagon(1.84), 0.24, 0.3, (0, 0, 0), p["gold"] if t >= 5 else p["dark_steel"], bevel=0.015)
-        for k, color in enumerate((paint("duo_amber", DUO_AMBER), paint("duo_blue", DUO_BLUE))):  # the Duo pair
+        for k, color in enumerate(duo_lights.pair(kit.H["material"])):  # the Duo pair
             m.box((1.2 - 0.2 * k, 0.03, 0.035), (0, -1.81, 0.13 + k * 0.05), color, 0.005)
         for k in range(8):  # light strips on the octagon's corners
             a = math.pi / 8 + 2 * math.pi * k / 8

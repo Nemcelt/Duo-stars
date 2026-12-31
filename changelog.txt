@@ -1,4 +1,17 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.8
+Date: 2026-12-31
+  Graphics:
+    - Every metal plate has a shape and a colour of its own: iron, copper, steel, lead, tin, titanium, holmium and lithium are told apart at a glance.
+    - Machines light an amber and a blue stripe while they work.
+    - The bulk inserter icon carries a crate, no longer mistaken for the plain inserter.
+    - Barrels and uranium recipes show the current pictures.
+    - The arrows of the fluid ports sit on the pipes.
+  Changes:
+    - Gates have six tiers, unlocked with the walls of the same tier.
+    - Swift robots of the Pilot: personal roboport zone and charging speed x3.
+    - The Maglev runs at 972 km/h instead of 1,166.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.7
 Date: 2026-12-30
   Changes:

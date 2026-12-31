@@ -55,7 +55,7 @@ Items, fluids, buildings: nearly everything in your inventory has a new icon. Ea
 ![The petrochemistry buildings and the alloy furnace](docs/portal/images/petrochemistry.jpg)
 
 - **Nauvis**: lead, tin, quartz, natural gas, brine, and the air itself. **Deep deposits**, about nine times richer, at least 450 tiles from the start, for tier 3+ drills and pumpjacks, once Deep mining is researched (yellow science).
-- **Alloy furnace**: bronze (copper + tin), silicon (quartz + coal), Titasteel, Silferon, Goldanium, Cryolite and the Duo alloy.
+- **Alloy furnace**: bronze (copper + tin), silicon (quartz + coal), Titasteel, Silveron, Goldanium, Cryolite and the Duo alloy.
 - **Petrochemistry** on Nauvis: gas processing, steam cracking, chlor-alkali, air separation, electric arc furnace. PVC, ethylene, silane, nitric acid, oxygen steel... From tier 4, hot recipes need glycol, cooled again in a cooling tower. Seven new buildings, each with its own animated 3D model.
 
 ## Logistics
@@ -65,7 +65,7 @@ Items, fluids, buildings: nearly everything in your inventory has a new icon. Ea
 - Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
 - Iron, bronze and titanium pipes; stacks of 2000 (setting).
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
-- **Maglev**: a train three times faster than the others (1,166 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
+- **Maglev**: a train two and a half times faster than the others (972 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 
 ## A moon near each planet
 
@@ -99,7 +99,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
 Five huge 7x7 buildings on Nauvis, placed once and fed step by step like a silo, with no timer. Each one gives both players a lasting bonus on every planet:
 
-- **Rail network**: the Maglev, a train three times faster than the others, on a battery.
+- **Rail network**: the Maglev, a train two and a half times faster than the others, on a battery.
 - **Planetary rampart**: artillery range +30%.
 - **Orbital springboard**: cheaper rockets, a second cargo landing pad per planet.
 - **Computing centre**: research productivity, more efficient beacons.

@@ -18,7 +18,7 @@ Also the home of the flame shared with the burner furnaces.
 import math
 import random
 
-from families import kit
+from families import duo_lights, kit
 from families.chemical_plant import NOZZLE_Z, nozzle
 
 FRAMES = 16
@@ -99,6 +99,10 @@ def build(m):
     for k in range(-6, 7):  # expansion joints
         m.box((0.02, W - 0.3, 0.01), (k * 0.36, 0, D), p["dark_steel"], 0.002)
 
+    # the Duo pair along the footing, lit at work: on the four sides, the refinery turns four ways
+    duo_lights.footing(m.box, duo_lights.pair(kit.H["material"]), 2.31, D + 0.02,
+                       ((duo_lights.FRONT, 0, 1.4), (duo_lights.EAST, 0, 3.6), (duo_lights.WEST, 0, 3.6),
+                        (duo_lights.BACK, -1, 1.3), (duo_lights.BACK, 1, 1.3)), width=0.07, gap=0.12)
     ins = [nozzle(m, tile, side) for tile, side in FLUID if side == "south"]
     outs = [nozzle(m, tile, side) for tile, side in FLUID if side == "north"]
 

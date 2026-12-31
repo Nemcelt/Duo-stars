@@ -19,6 +19,7 @@ After a building changes, re-run python tools/make-graphics.py --only tiers
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -70,9 +71,9 @@ TECHNOLOGIES.update(probe.TECHNOLOGIES)
 TECHNOLOGIES.update(projects.TECHNOLOGIES)
 
 
-def fit_square(img, margin=0.04):
-    """Crops to the visible pixels and centres them in a square."""
-    alpha = np.asarray(img)[..., 3]
+def fit_square(img, margin=0.04, like=None):
+    """Crops to the visible pixels (those of `like`, if given) and centres them in a square."""
+    alpha = np.asarray(like or img)[..., 3]
     ys, xs = np.nonzero(alpha > 4)
     box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
     crop = img.crop(box)
@@ -311,8 +312,13 @@ def main():
             continue
         if model.startswith("fam."):
             key, tier = model[4:].rsplit(".", 1)
-            square = fit_square(Image.open(os.path.join(BUILD, "icons", file)).convert("RGBA"))
+            # a mask lies on its picture: cropped like it (render both)
+            whole = re.sub(r"-(side|top)-mask$", "", key)
+            like = None if whole == key else Image.open(os.path.join(BUILD, "icons", f"fam.{whole}.{tier}.png")).convert("RGBA")
+            square = fit_square(Image.open(os.path.join(BUILD, "icons", file)).convert("RGBA"), like=like)
             save(icon_strip(square), f"icons/families/{key}-{tier}.png")
+            if like:
+                continue
             save(shrink(square, 256), f"technology/families/{key}-{tier}.png")
             if os.path.exists(os.path.join(BUILD, "families", key, tier, "frames.json")):
                 family_sheets.setdefault(key, {})[int(tier)] = family_art.files(key, int(tier), save)
