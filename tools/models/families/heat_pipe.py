@@ -1,18 +1,24 @@
-"""Heat pipe (1x1, every connection variant): a glowing heat tube laid in an
-open steel trough, held by painted clamps; junctions, corners and tees meet
-in a square junction box, endings close on a finned cap.
+"""Heat pipe (1x1, every connection variant), after the base game's: two thin
+copper tubes side by side, lying low, glowing with the heat; corners cut at 45
+degrees, slim clamps, a small bolted plate where lines meet, a finned stop at
+the ends. Look A of tmp/maquette-chaleur.html, chosen by the owner
+(2026-12-31): the trough of before was too wide and too high.
 
-Tiers: 1 steel and amber clamps; 2 bronze bolts on the clamps and boxes;
-3 a blue lamp on the boxes and clamps; 4 titanium cooling fins on the trough;
-5 gold rims on the trough and violet conduits along its sides; 6 cryonite
-crystals on the boxes.
+Tiers: 1 steel and amber clamps; 2 bronze bolts; 3 a blue lamp on the plates;
+4 titanium edges on the clamps; 5 gold ones; 6 a cryonite crystal on the
+plates. The tubes themselves never change.
 
 Every variant is one frame of three sheets: pipes (colour), heat (glow of the
-tube only, the rest a holdout) and pipe-shadows. Frames have fixed sizes, the
-art reaching exactly the tile edges so neighbouring pipes join.
+tubes only, the rest a holdout) and pipe-shadows. Frames have fixed sizes, the
+art reaching exactly the tile edges so neighbouring pipes join. The reactor,
+the heating tower and the heat exchanger draw their heat lines with `run`,
+`clamp`, `junction` and `stop`: render them again after a change here.
 """
 
+import math
+
 from families import boiler as parts
+from families import shapes
 
 N, E, S, W = (0, 1), (1, 0), (0, -1), (-1, 0)
 # (connection_sprites key, arms, variation count), in sheet order; the first is the icon
@@ -34,8 +40,8 @@ KINDS = [
     ("ending_left", (W,), 1),
     ("single", (), 1),
 ]
-TZ, TR = 0.17, 0.1  # tube axis height and radius
-WALL, WALL_H = 0.17, 0.19  # trough half width and wall height
+TZ, TR, GAP = 0.085, 0.066, 0.068  # height and radius of the tubes, distance to the centre line
+BEND = 0.2  # where a corner is cut
 FRAME = {"frame": [64, 96], "shift": [0, -0.1875]}
 SHADOW_FRAME = {"frame": [96, 80], "shift": [0.25, -0.0625]}
 
@@ -45,114 +51,122 @@ def variants():
     return [(kind, v) for kind, _, count in KINDS for v in range(count)]
 
 
-def along(d, a, b, w, h, z):
-    """Box size and centre for a run from a to b (distances from the centre) in direction d."""
-    c = (a + b) / 2
-    size = (b - a, w, h) if d[0] else (w, b - a, h)
-    return size, (d[0] * c, d[1] * c, z)
+def at(d, s):
+    return (d[0] * s, d[1] * s)
+
+
+def turn_of(d):
+    return math.atan2(d[1], d[0])
+
+
+def beside(points, offset):
+    """The line `offset` to the left of a line in the plane, mitred."""
+    out = []
+    for i, (x, y) in enumerate(points):
+        ways = []
+        for a, b in ((i - 1, i), (i, i + 1)):
+            if a >= 0 and b < len(points):
+                dx, dy = points[b][0] - points[a][0], points[b][1] - points[a][1]
+                length = math.hypot(dx, dy)
+                ways.append((-dy / length, dx / length))
+        nx, ny = sum(w[0] for w in ways), sum(w[1] for w in ways)
+        length = math.hypot(nx, ny)
+        nx, ny = nx / length, ny / length
+        k = offset / max(0.3, nx * ways[0][0] + ny * ways[0][1])
+        out.append((x + nx * k, y + ny * k))
+    return out
+
+
+def tubes(m, points, hot):
+    """The two tubes along a line in the plane."""
+    with m.under(hot):
+        for side in (-GAP, GAP):
+            tube = shapes.sweep([(x, y, TZ) for x, y in beside(points, side)], TR, parts.hot_material(m), joined=True)
+            tube["fit_free"] = True  # it meets the next piece on the tile edge
 
 
 def run(m, d, a, b, hot):
-    """Trough and tube from distance a to b along d."""
+    """The tubes from distance a to b along d."""
+    tubes(m, [at(d, a), at(d, b)], hot)
+
+
+def bar(m, centre, angle, width, length, height, mat, bevel=0.008):
+    """A bar across a line going at `angle`, standing on the ground."""
+    m.box((length, width, height), (centre[0], centre[1], height / 2), mat, bevel, rotation=(0, 0, angle))
+
+
+def clamp_at(m, centre, angle):
     p = m.p
-    size, centre = along(d, a, b, 2 * WALL, 0.03, 0.035)
-    m.box(size, centre, p["dark_steel"], 0.0)
-    for side in (-1, 1):
-        off = (-d[1] * side * (WALL - 0.015), d[0] * side * (WALL - 0.015))
-        size, centre = along(d, a, b, 0.03, WALL_H, WALL_H / 2)
-        m.box(size, (centre[0] + off[0], centre[1] + off[1], centre[2]), p["frame"], 0.0)
-        if m.tier >= 5:
-            size, centre = along(d, a, b, 0.036, 0.02, WALL_H)
-            m.box(size, (centre[0] + off[0], centre[1] + off[1], centre[2]), p["gold"], 0.0)
-            off2 = (-d[1] * side * (WALL + 0.012), d[0] * side * (WALL + 0.012))
-            size, centre = along(d, a, b, 0.024, 0.024, 0.06)
-            m.box(size, (centre[0] + off2[0], centre[1] + off2[1], centre[2]), p["conduit"], 0.0)
-        if m.tier >= 4:
-            for k in range(int((b - a) / 0.09)):
-                t = a + 0.045 + 0.09 * k
-                fin = (d[0] * t - d[1] * side * (WALL + 0.035), d[1] * t + d[0] * side * (WALL + 0.035))
-                m.box((0.02, 0.06, 0.14) if d[0] else (0.06, 0.02, 0.14), (fin[0], fin[1], 0.09), p["titanium"], 0.0)
-    p0 = (d[0] * a, d[1] * a, TZ)
-    p1 = (d[0] * b, d[1] * b, TZ)
-    with m.under(hot):
-        m.rod(p0, p1, TR, parts.hot_material(m), vertices=20)
-        m.rod((p0[0], p0[1], TZ + TR * 0.55), (p1[0], p1[1], TZ + TR * 0.55), TR * 0.45, parts.hot_material(m),
-              vertices=12)
+    bar(m, centre, angle, 0.31, 0.1, 0.165, p["dark_steel"])
+    if m.tier >= 4:
+        edge = p["gold"] if m.tier >= 5 else p["titanium"]
+        bar(m, centre, angle, 0.22, 0.076, 0.174, edge, 0.004)
+    bar(m, centre, angle, 0.2, 0.05, 0.18, p["paint"], 0.004)
+    for s in (-1, 1):
+        m.cyl(0.02, 0.03, (centre[0] - math.sin(angle) * s * 0.128, centre[1] + math.cos(angle) * s * 0.128, 0.17),
+              p["trim"], vertices=8)
 
 
 def clamp(m, d, t):
-    """A painted clamp band across the trough at distance t along d."""
-    p = m.p
-    c = (d[0] * t, d[1] * t)
-    w = 2 * WALL + 0.06
-    size = (0.07, w, 0.06) if d[0] else (w, 0.07, 0.06)
-    m.box(size, (c[0], c[1], TZ + TR + 0.01), p["paint"], 0.01)
-    for side in (-1, 1):
-        o = (-d[1] * side * (WALL + 0.02), d[0] * side * (WALL + 0.02))
-        m.box((0.07, 0.04, TZ + TR) if d[0] else (0.04, 0.07, TZ + TR), (c[0] + o[0], c[1] + o[1], (TZ + TR) / 2),
-              p["paint"], 0.008)
-        if m.tier >= 2:
-            m.cyl(0.016, 0.02, (c[0] + o[0] * 0.8, c[1] + o[1] * 0.8, TZ + TR + 0.045), p["trim"], vertices=8)
-    if m.tier >= 3:
-        m.cyl(0.018, 0.015, (c[0], c[1], TZ + TR + 0.045), p["light"], vertices=10)
+    """A slim painted clamp across the tubes at distance t along d."""
+    clamp_at(m, at(d, t), turn_of(d))
 
 
-def junction(m, variation, size=0.44):
+def junction(m, variation, size=0.33):
+    """The bolted plate where lines meet."""
     p = m.p
-    h = TZ + TR + 0.05
-    m.box((size, size, h), (0, 0, h / 2), p["frame"], 0.02)
-    m.box((size - 0.1, size - 0.1, 0.03), (0, 0, h + 0.01), p["paint"], 0.008)
+    half = size / 2 - 0.037
+    m.box((size, size, 0.17), (0, 0, 0.085), p["dark_steel"], 0.03)
+    if m.tier >= 4:
+        m.box((size - 0.1, size - 0.1, 0.012), (0, 0, 0.172), p["gold"] if m.tier >= 5 else p["titanium"], 0.004)
+    m.box((size - 0.13, size - 0.13, 0.02), (0, 0, 0.176), p["paint"], 0.006)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            m.cyl(0.02, 0.025, (sx * (size / 2 - 0.035), sy * (size / 2 - 0.035), h + 0.005),
-                  p["trim"] if m.tier >= 2 else p["steel"], vertices=8)
-    if variation == 1:  # a hazard plate on the second variant
-        m.box((size - 0.22, 0.06, 0.012), (0, 0, h + 0.03), p["hazard"], 0.0)
+            m.cyl(0.022, 0.03, (sx * half, sy * half, 0.175), p["trim"], vertices=8)
     if m.tier >= 3:
-        m.cyl(0.03, 0.03, (0.07, -0.07, h + 0.035), p["light"], vertices=12)
-    if m.tier >= 6:
-        m.crystals((-0.06, 0.06, h + 0.02), count=3, size=0.2, seed=11 + variation)
+        m.cyl(0.026, 0.02, (0.05, -0.05, 0.19), p["light"], vertices=12)
+    m.crystals((-0.03, 0.03, 0.18), count=2, size=0.15, seed=11 + variation)
 
 
-def cap(m, d):
-    """Finned end cap at the centre of an ending, facing away from the arm d."""
+def cap(m, d, t=0.05):
+    """The finned stop of an end, at distance t along d (away from its arm)."""
     p = m.p
-    h = TZ + TR + 0.04
-    m.box((0.36, 0.36, h), (0, 0, h / 2), p["frame"], 0.02)
-    for k in range(4):
-        o = -0.12 + 0.08 * k
-        m.box((0.03, 0.4, h + 0.04) if d[1] else (0.4, 0.03, h + 0.04), (o, 0, (h + 0.04) / 2) if d[1] else
-              (0, o, (h + 0.04) / 2), p["dark_steel"], 0.004)
-    m.box((0.2, 0.2, 0.03), (0, 0, h + 0.04), p["paint"], 0.006)
-    if m.tier >= 3:
-        m.cyl(0.025, 0.02, (0, 0, h + 0.06), p["light"], vertices=10)
+    angle = turn_of(d)
+    bar(m, at(d, t), angle, 0.22, 0.2, 0.15, p["frame"])
+    for k in range(3):
+        bar(m, at(d, t + 0.075 * k - 0.05), angle, 0.31 - 0.02 * k, 0.045, 0.18, p["dark_steel"])
+
+
+def stop(m, outward, t=0.17):
+    """The low painted stop of a closed heat connection, at distance t."""
+    bar(m, at(outward, t), turn_of(outward), 0.36, 0.12, 0.2, m.p["dark_steel"], 0.02)
+    bar(m, at(outward, t), turn_of(outward), 0.24, 0.05, 0.212, m.p["paint"], 0.004)
 
 
 def variant(m, kind, arms, variation, hot):
     if kind == "single":
-        for d in (N, S):
-            run(m, d, 0.0, 0.2, hot)
-            with m.under(m.empty("cap", location=(0, 0.25 * d[1], 0))):
-                cap(m, d)
+        tubes(m, [(0, 0.3), (0, -0.3)], hot)
         clamp(m, N, 0.0)
-        return
-    straight = len(arms) == 2 and arms[0][0] == -arms[1][0] and arms[0][1] == -arms[1][1]
-    start = 0.0 if straight else 0.2
-    for d in arms:
-        run(m, d, start, 0.5, hot)
-    if straight:
-        d = arms[0]
-        spots = {0: [0.0], 1: [-0.26, 0.26], 2: [0.18]}[variation]
-        for t in spots:
-            clamp(m, d, t)
-        if variation == 2:  # a ground support under the trough
-            m.box((0.5, 0.12, 0.04) if d[1] else (0.12, 0.5, 0.04), (d[0] * -0.2, d[1] * -0.2, 0.02),
-                  m.p["concrete"], 0.01)
+        for d in (N, S):
+            cap(m, d, 0.24)
     elif len(arms) == 1:
-        cap(m, arms[0])
-        clamp(m, arms[0], 0.36)
-    else:
+        d = (-arms[0][0], -arms[0][1])
+        tubes(m, [at(arms[0], 0.5), (0, 0)], hot)
+        cap(m, d)
+    elif len(arms) > 2:
+        for d in arms:
+            run(m, d, 0.1, 0.5, hot)
         junction(m, variation)
+    elif arms[0][0] == -arms[1][0] and arms[0][1] == -arms[1][1]:
+        tubes(m, [at(arms[0], 0.5), at(arms[1], 0.5)], hot)
+        if variation < 2:
+            clamp(m, arms[0], 0.0)
+    else:
+        a, b = arms
+        tubes(m, [at(a, 0.5), at(a, BEND), at(b, BEND), at(b, 0.5)], hot)
+        q = ((b[0] - a[0]) / math.sqrt(2), (b[1] - a[1]) / math.sqrt(2))
+        clamp_at(m, at(a, BEND), math.atan2(q[1] - a[1], q[0] - a[0]))
+        clamp_at(m, at(b, BEND), math.atan2(q[1] + b[1], q[0] + b[0]))
 
 
 def build(m):

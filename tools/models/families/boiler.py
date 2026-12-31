@@ -137,9 +137,28 @@ def building_parts(stage, body, directions, extra=None, casting=None):
 
 
 def hot_material(m):
-    """Heat-carrying metal: copper-dark in colour, glowing orange in the glow pass."""
-    return kit().H["material"]("pw_hot", (0.45, 0.25, 0.16), 0.85, 0.4, glow=(1.0, 0.36, 0.08),
-                               cold=(0.42, 0.24, 0.16))
+    """Heat-carrying copper: glowing orange in the glow pass, brighter where the
+    sun strikes, so that a hot tube stays round (an even glow drew it flat)."""
+    materials = kit().H["MATERIALS"]
+    if "pw_hot" in materials:
+        return materials["pw_hot"]
+    copper = (0.50, 0.23, 0.13)
+    mat = kit().H["material"]("pw_hot", copper, 0.9, 0.36, noise=0.3, glow=(0.5, 0.1, 0.014), cold=copper, even=1.0)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    strength = next(n for n in nodes if n.type == "EMISSION" and n.inputs["Strength"].is_linked).inputs["Strength"]
+    level = strength.links[0].from_socket
+    geometry, facing = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeVectorMath")
+    facing.operation = "DOT_PRODUCT"
+    facing.inputs[1].default_value = (-0.69, 0.25, 0.69)  # towards the sun (render.py)
+    shade, lit = nodes.new("ShaderNodeMapRange"), nodes.new("ShaderNodeMath")
+    shade.inputs[3].default_value, shade.inputs[4].default_value = 0.4, 1.5
+    lit.operation = "MULTIPLY"
+    links.new(geometry.outputs["Normal"], facing.inputs[0])
+    links.new(facing.outputs["Value"], shade.inputs[0])
+    links.new(level, lit.inputs[0])
+    links.new(shade.outputs[0], lit.inputs[1])
+    links.new(lit.outputs[0], strength)
+    return mat
 
 
 def flame(m, base, height, width, seed):

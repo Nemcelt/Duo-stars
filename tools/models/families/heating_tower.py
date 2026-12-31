@@ -137,32 +137,21 @@ def build_body(m, hot):
     # hot pipes to the four sides (meeting the patch at the tile centre)
     for (x, y), d in CONNECTIONS:
         o = OUTWARD[d]
-        start = (o[0] * (DRUM - 0.05), o[1] * (DRUM - 0.05))
         box = (0.3, 0.3, 0.32)
         m.box(box, (o[0] * (DRUM + 0.02), o[1] * (DRUM + 0.02), 0.16 + 0.16), p["frame"], 0.02)
-        with m.under(hot):
-            m.rod((start[0], start[1], heat_pipe.TZ), (o[0] * 1.0, o[1] * 1.0, heat_pipe.TZ), heat_pipe.TR, hotm,
-                  vertices=20)
+        heat_pipe.run(m, o, DRUM - 0.05, 1.0, hot)
 
     m.point("light", (SX, SY, TOP))
 
 
 def build_patch(m, connected, outward, hot):
     """A patch at the connection tile: the outer half of the tile."""
-    p = m.p
-    hotm = parts.hot_material(m)
     if connected:
         heat_pipe.run(m, outward, 0.0, 0.5, hot)
         heat_pipe.clamp(m, outward, 0.3)
     else:
         heat_pipe.run(m, outward, 0.0, 0.12, hot)
-        o = (outward[0] * 0.2, outward[1] * 0.2)
-        size = (0.18, 0.42, 0.34) if outward[0] else (0.42, 0.18, 0.34)
-        m.box(size, (o[0], o[1], 0.17), p["frame"], 0.025)
-        size = (0.04, 0.3, 0.2) if outward[0] else (0.3, 0.04, 0.2)
-        m.box(size, (o[0] + outward[0] * 0.09, o[1] + outward[1] * 0.09, 0.17), p["hazard"], 0.006)
-        with m.under(hot):
-            m.cyl(0.07, 0.04, (o[0], o[1], 0.35), hotm, vertices=16)
+        heat_pipe.stop(m, outward)
 
 
 def build(m):

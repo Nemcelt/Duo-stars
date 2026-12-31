@@ -33,7 +33,7 @@ function power.heat(key, tier, sheet, name, index)
   local base = power.frame(key, tier, sheet, name, "glow", index)
   base.draw_as_glow, base.blend_mode = nil, nil
   local picture = table.deepcopy(base)
-  picture.tint = {0.5, 0.4, 0.3, 0.5}
+  picture.tint = {0.75, 0.65, 0.5, 0.6}  -- brighter than the base game's: a hot line must read by day
   local light = table.deepcopy(base)
   light.draw_as_light = true
   light.tint = {1, 1, 1, 1}

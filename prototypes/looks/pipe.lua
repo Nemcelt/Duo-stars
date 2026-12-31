@@ -139,7 +139,7 @@ local function retint(covers, tint)
 end
 
 -- Buildings whose model has ports at pipe size already.
-local OWN_PORTS = {["boiler"] = true, ["storage-tank"] = true}
+local OWN_PORTS = {["boiler"] = true, ["storage-tank"] = true, ["heat-exchanger"] = true, ["steam-turbine"] = true}
 -- Pieces that are pipes themselves, or reach the tile edge.
 local NO_SOCKET = {["pipe"] = true, ["pipe-to-ground"] = true, ["infinity-pipe"] = true, ["valve"] = true}
 

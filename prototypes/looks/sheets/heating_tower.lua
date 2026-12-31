@@ -18,7 +18,7 @@ return {
         height = 304,
         line_length = 1,
         passes = {"glow"},
-        shift = {0, -1.234375},
+        shift = {0, -1.203125},
         width = 152,
       },
       fire = {

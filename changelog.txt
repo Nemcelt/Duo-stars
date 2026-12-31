@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.9
+Date: 2026-12-31
+  Graphics:
+    - Heat exchangers, heat pipes and steam turbines have a new look.
+    - Heat exchangers show that they work from every side, and the steam of the turbines leaves by their two stacks.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.8
 Date: 2026-12-31
   Graphics:

@@ -40,8 +40,8 @@ def octagon(r):
     return [(r * math.cos(math.pi / 8 + k * math.pi / 4), r * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
 
 
-def build_lower(m, hot):
-    """The foundation: a concrete slab and the square heat channel at half size 2."""
+def build_lower(m):
+    """The foundation: a concrete slab and the square heat line at half size 2."""
     p = m.p
     slab = parts.kit().H["material"]("pw_slab", (0.27, 0.27, 0.26), 0.1, 0.85, noise=0.3)
     m.box((4.92, 4.92, 0.03), (0, 0, 0.015), slab, 0.01)
@@ -51,19 +51,22 @@ def build_lower(m, hot):
     for sx in (-1, 1):
         m.box((4.92, 0.06, 0.04), (0, sx * 2.43, 0.02), p["dark_steel"], 0.005)
         m.box((0.06, 4.92, 0.04), (sx * 2.43, 0, 0.02), p["dark_steel"], 0.005)
-    for side, d in ((2, heat_pipe.E), (-2, heat_pipe.E)):
-        with m.under(m.empty("ring", location=(0, side, 0))):
-            heat_pipe.run(m, d, -1.78, 1.78, hot)
+    # the ring: a bolted plate on each connection tile, the tubes between them
+    spots = (-2, 0, 2)
+    for x in spots:
+        for y in spots:
+            if x or y:
+                with m.under(m.empty("plate", m.lower, location=(x, y, 0))):
+                    heat_pipe.junction(m, 0)
     for side in (2, -2):
-        with m.under(m.empty("ring", location=(side, 0, 0))):
-            heat_pipe.run(m, heat_pipe.N, -1.78, 1.78, hot)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            with m.under(m.empty("corner", location=(2 * sx, 2 * sy, 0))):
-                heat_pipe.junction(m, 0, size=0.46)
-    for x, y in ((0, 2), (0, -2), (2, 0), (-2, 0)):
-        with m.under(m.empty("mid", location=(x, y, 0))):
-            heat_pipe.clamp(m, heat_pipe.N if x else heat_pipe.E, 0.0)
+        for a in (-2, 0):
+            for x, y, d in ((a, side, heat_pipe.E), (side, a, heat_pipe.N)):
+                line = m.empty("line", m.lower, location=(x, y, 0))
+                hot = m.empty("line-hot", line)
+                m.lower_hot.append(hot)
+                with m.under(line):
+                    heat_pipe.run(m, d, 0.1, 1.9, hot)
+                    heat_pipe.clamp(m, d, 1.0)
 
 
 def build_body(m, hot):
@@ -144,19 +147,11 @@ def build_body(m, hot):
 
 def build_patch(m, connected, outward, hot):
     """A patch at the origin (the connection tile): the outer half of the tile."""
-    p = m.p
     if connected:
-        heat_pipe.run(m, outward, 0.0, 0.5, hot)
-        heat_pipe.clamp(m, outward, 0.3)
+        heat_pipe.run(m, outward, 0.15, 0.5, hot)
+        heat_pipe.clamp(m, outward, 0.34)
     else:
-        heat_pipe.run(m, outward, 0.0, 0.12, hot)
-        o = (outward[0] * 0.2, outward[1] * 0.2)
-        size = (0.18, 0.42, 0.34) if outward[0] else (0.42, 0.18, 0.34)
-        m.box(size, (o[0], o[1], 0.17), p["frame"], 0.025)
-        size = (0.04, 0.3, 0.2) if outward[0] else (0.3, 0.04, 0.2)
-        m.box(size, (o[0] + outward[0] * 0.09, o[1] + outward[1] * 0.09, 0.17), p["hazard"], 0.006)
-        with m.under(hot):
-            m.cyl(0.07, 0.04, (o[0], o[1], 0.35), parts.hot_material(m), vertices=16)
+        heat_pipe.stop(m, outward, 0.24)
 
 
 def build(m):
@@ -167,9 +162,9 @@ def build(m):
     with m.under(m.body):
         build_body(m, m.body_hot)
     m.lower = m.empty("lower")
-    m.lower_hot = m.empty("lower-hot", m.lower)
+    m.lower_hot = []
     with m.under(m.lower):
-        build_lower(m, m.lower_hot)
+        build_lower(m)
     # the patches: one frame each (hidden in the icon)
     m.anim("patches", "color", 2 * len(CONNECTIONS) + 1)
     groups = m.frame_groups("patches")  # frame 0 empty: the icon shows no patch
@@ -189,7 +184,7 @@ def render(stage, m):
     body_hot = parts.objects(m.body_hot)
     hot_set = set(body_hot)
     lower = parts.objects(m.lower)
-    lower_hot = set(parts.objects(m.lower_hot))
+    lower_hot = set(parts.objects(*m.lower_hot))
     parts.turn(stage, 0)
 
     def patch_offset(i):

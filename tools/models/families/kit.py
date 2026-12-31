@@ -553,6 +553,8 @@ class Stage:
         self.fit_turn = None  # the object whose turn gives the direction (default: the root)
         self.top_free = False  # a machine that turns four ways: its top may rise above the box
         self.fit_offset = 0  # quarter turns between that object at rest and the game's north
+        self.still = False  # nothing moves out of the box between two shots: one fit per direction is enough
+        self.fitted = None
         self.originals = {}
         self.scene = scene
         self.root = root
@@ -598,6 +600,9 @@ class Stage:
         part near the back leans forward (those are reworked by hand).
         Applied before every shot, from the untouched vertices."""
         turn = self.fit_turn or self.root
+        if self.still and self.fitted == turn.rotation_euler.z:
+            return
+        self.fitted = turn.rotation_euler.z
         quarters = -turn.rotation_euler.z / (math.pi / 2) + self.fit_offset
         if self.fit_turn and self.size and abs(quarters - round(quarters)) > 0.1:
             # a base on a diagonal: the box turned with it, by its outer bounds

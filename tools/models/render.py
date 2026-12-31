@@ -1601,7 +1601,7 @@ from families import duo_lights  # noqa: E402 - the stripes lit at work
 
 FAMILY_MODULES = [importlib.import_module("families." + os.path.basename(f)[:-3])
                   for f in sorted(glob.glob(os.path.join(HERE, "families", "*.py")))
-                  if os.path.basename(f) not in ("__init__.py", "kit.py", "art.py", "duo_lights.py")]
+                  if os.path.basename(f) not in ("__init__.py", "kit.py", "art.py", "duo_lights.py", "shapes.py")]
 family_kit.register(globals(), FAMILY_MODULES)
 
 
