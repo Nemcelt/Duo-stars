@@ -3,13 +3,13 @@ return {
   attack = {
     color = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/attack.png"},
-      lines_per_file = 28,
+      lines_per_file = 27,
       line_length = 22,
       frame_count = 22,
       direction_count = 16,
       width = 240,
-      height = 284,
-      shift = {0, -0.7812},
+      height = 296,
+      shift = {0, -0.875},
       scale = 0.5
     },
     shadow = {
@@ -18,20 +18,20 @@ return {
       line_length = 22,
       frame_count = 22,
       direction_count = 16,
-      width = 142,
+      width = 176,
       height = 128,
-      shift = {0.7812, 0.3438},
+      shift = {1.2812, 0.3438},
       scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/attack-glow.png"},
-      lines_per_file = 28,
+      lines_per_file = 27,
       line_length = 22,
       frame_count = 22,
       direction_count = 16,
       width = 240,
-      height = 284,
-      shift = {0, -0.7812},
+      height = 296,
+      shift = {0, -0.875},
       scale = 0.5
     },
     mouth = {{0, {-0.0171, -2.3767}}, {0.0625, {0.5804, -2.2647}}, {0.125, {1.0895, -1.9325}}, {0.1875, {1.4328, -1.4308}}, {0.25, {1.5579, -0.8359}}, {0.3125, {1.4459, -0.2384}}, {0.375, {1.1137, 0.2707}}, {0.4375, {0.612, 0.614}}, {0.5, {0.0171, 0.7391}}, {0.5625, {-0.5804, 0.627}}, {0.625, {-1.0895, 0.2949}}, {0.6875, {-1.4328, -0.2069}}, {0.75, {-1.5579, -0.8017}}, {0.8125, {-1.4459, -1.3992}}, {0.875, {-1.1137, -1.9084}}, {0.9375, {-0.612, -2.2516}}}
@@ -39,35 +39,35 @@ return {
   die = {
     color = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/die.png"},
-      lines_per_file = 27,
+      lines_per_file = 25,
       line_length = 17,
       frame_count = 17,
       direction_count = 16,
       width = 258,
-      height = 298,
-      shift = {0, -0.6875},
+      height = 316,
+      shift = {0, -0.8438},
       scale = 0.5
     },
     shadow = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/die-shadow.png"},
-      lines_per_file = 62,
+      lines_per_file = 60,
       line_length = 17,
       frame_count = 17,
       direction_count = 16,
-      width = 146,
-      height = 132,
-      shift = {0.7188, 0.1875},
+      width = 182,
+      height = 136,
+      shift = {1.3125, 0.25},
       scale = 1
     },
     glow = {
       filenames = {"__duo-stars__/graphics/entity/worm-monster/die-glow.png"},
-      lines_per_file = 27,
+      lines_per_file = 25,
       line_length = 17,
       frame_count = 17,
       direction_count = 16,
       width = 258,
-      height = 298,
-      shift = {0, -0.6875},
+      height = 316,
+      shift = {0, -0.8438},
       scale = 0.5
     }
   },
@@ -78,9 +78,9 @@ return {
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 222,
-      height = 276,
-      shift = {0, -0.8438},
+      width = 204,
+      height = 282,
+      shift = {0, -0.75},
       scale = 0.5
     },
     shadow = {
@@ -89,9 +89,9 @@ return {
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 138,
+      width = 170,
       height = 116,
-      shift = {0.8438, 0.4375},
+      shift = {1.1719, 0.2969},
       scale = 1
     },
     glow = {
@@ -100,9 +100,9 @@ return {
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 222,
-      height = 276,
-      shift = {0, -0.8438},
+      width = 204,
+      height = 282,
+      shift = {0, -0.75},
       scale = 0.5
     }
   }

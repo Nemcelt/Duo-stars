@@ -181,10 +181,8 @@
     "model": "model/Emaristen.fbx",
     "downscale": {"shadow": 2},
     "length": 2.97,
-    "frame": [
-      384,
-      384
-    ],
+    "shadow_frame": [640, 384],
+    "frame": [384, 512],
     "yaw_offset": 180,
     "look": {
       "albedo": "textures/Emaristen.tga.png",
@@ -283,6 +281,7 @@
   "beetle-golem": {
     "length": 5.0,
     "downscale": {"color": 2, "glow": 4, "shadow": 4},
+    "shadow_frame": [1536, 1024],
     "frame": [
       768,
       1024
@@ -389,6 +388,24 @@
         "frames": 24,
         "mode": "once"
       }
+    }
+  },
+  "titan-biter-nest": {
+    "nest": true,
+    "frame": [768, 640],
+    "downscale": {"shadow": 2},
+    "animations": {
+      "idle": {"frames": 8, "variations": 2},
+      "die": {"frames": 12, "variations": 1}
+    }
+  },
+  "titan-spitter-nest": {
+    "nest": true,
+    "frame": [768, 640],
+    "downscale": {"shadow": 2},
+    "animations": {
+      "idle": {"frames": 8, "variations": 2},
+      "die": {"frames": 12, "variations": 1}
     }
   }
 }

@@ -86,7 +86,7 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 ![Titans and a Colossus](docs/portal/images/enemies.jpg)
 
 - Plasma and twin turrets; six tiers of gun, laser, Tesla, plasma and rocket turrets.
-- **Titans** (biter, spitter, worm) above behemoths, and enemies of quality.
+- **Titans** (biter, spitter, worm) above behemoths, with nests of their own, and enemies of quality.
 - Nauvis defends itself: attack waves that grow with your base and its pollution, even while you are away, and Titan raids on isolated outposts.
 - **Missions** every 20 to 40 minutes, sized on your base, timed only once everyone is ready, with no penalty on failure. The better the reward, the harder the mission: more reach, inventory slots or health for good, doubled production, free power, a Binary turret... Boss missions: a Colossus marches on your base.
 - Infinite research: productivity per recipe, plasma damage, fire rate, labs, robots, inserters, character.

@@ -39,7 +39,7 @@ return {
       if proto.circuit_connector then shift_connector(proto.circuit_connector, 0.5, 0.5) end
     end
     proto.icons_positioning = {
-      {inventory_index = 3, shift = {0, 1.35}},  -- modules
+      {inventory_index = 3, shift = {0, 1.08}, scale = 0.4},  -- modules, above the stripes
       {inventory_index = 2, shift = {0, 0}, max_icons_per_row = 6, separation_multiplier = 1},  -- science packs
     }
 

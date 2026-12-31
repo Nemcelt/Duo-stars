@@ -11,7 +11,7 @@ rendered by tools/models/make.py):
 
 Needs Factorio installed (vanilla sprites are read from its data folder) and
 Pillow + numpy:  python -m pip install pillow numpy
-Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons|ores|roles]
+Usage:  python tools/make-graphics.py [--factorio <data folder>] [--preview out.png] [--only missions|tiers|satellites|icons|ores|roles|nests]
 The output is deterministic; re-run after changing a palette.
 """
 
@@ -999,6 +999,28 @@ def make_colossus():
     save(halo.resize((64, 64), Image.LANCZOS), "icons/duo-stars-boss.png", "colossus")
 
 
+# The Titan nests, cut out of their own sheets (tools/creatures/nests.py), lights on.
+
+NEST_SHEET = (8, 2)              # frames, variations of idle.png
+
+
+def make_nests():
+    for name in ("titan-biter-nest", "titan-spitter-nest"):
+        folder = os.path.join(OUT, "entity", name)
+        body = Image.open(os.path.join(folder, "idle.png")).convert("RGBA")
+        frame = (0, 0, body.width // NEST_SHEET[0], body.height // NEST_SHEET[1])
+        glow = np.asarray(Image.open(os.path.join(folder, "idle-glow.png")).convert("RGB").crop(frame)).astype(float)
+        pixels = np.asarray(body.crop(frame)).astype(float)
+        pixels[..., :3] = np.clip(pixels[..., :3] * 1.2 + glow, 0, 255)
+        pixels[..., 3] = np.clip((pixels[..., 3] - 90) * 1.6, 0, 255)  # without the scorched ground
+        icon = Image.fromarray(pixels.astype("uint8"), "RGBA")
+        icon = icon.crop(icon.getchannel("A").point(lambda a: 255 if a > 200 else 0).getbbox())
+        side = max(icon.size) + 4
+        canvas = Image.new("RGBA", (side, side))
+        canvas.alpha_composite(icon, ((side - icon.width) // 2, (side - icon.height) // 2))
+        save(canvas.resize((64, 64), Image.LANCZOS), f"icons/duo-stars-{name}.png", name)
+
+
 # --------------------------------------------------------------- repair tower
 # A lattice tower on a concrete pad, a green repair emitter on top and a sign
 # with a wrench beside it, drawn from a small wire model: x right, y towards
@@ -1697,8 +1719,8 @@ def main():
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
     ap.add_argument("--tier-preview", help="draw a few families at tiers 1 to 6 as the game does")
-    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores", "roles"],
-                    help="build one group only (missions needs no Factorio data)")
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores", "roles", "nests"],
+                    help="build one group only (missions and nests need no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
     if args.only == "missions":
@@ -1706,6 +1728,10 @@ def main():
         make_colossus()
         if args.preview:
             make_preview(args.preview)
+        print("graphics written to", OUT)
+        return
+    if args.only == "nests":
+        make_nests()
         print("graphics written to", OUT)
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
@@ -1747,6 +1773,7 @@ def main():
     make_satellite_silos()
     make_titans()
     make_colossus()
+    make_nests()
     make_repair_tower()
     make_roles()
     make_missions()

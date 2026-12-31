@@ -18,9 +18,9 @@ return {
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 138,
+      width = 192,
       height = 140,
-      shift = {1.6875, 1.0156},
+      shift = {3.4375, 1.0156},
       scale = 2
     },
     glow = {
@@ -53,9 +53,9 @@ return {
       line_length = 24,
       frame_count = 24,
       direction_count = 16,
-      width = 164,
+      width = 236,
       height = 166,
-      shift = {0.875, 0.7969},
+      shift = {3.1406, 0.7969},
       scale = 2
     },
     glow = {
@@ -88,9 +88,9 @@ return {
       line_length = 16,
       frame_count = 16,
       direction_count = 16,
-      width = 126,
+      width = 184,
       height = 96,
-      shift = {2.0625, 0.6875},
+      shift = {3.7812, 0.6875},
       scale = 2
     },
     glow = {

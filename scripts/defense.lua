@@ -6,10 +6,10 @@
 -- the nests nearest to the base send a wave at it. Its size grows with the
 -- number of buildings on Nauvis and with the pollution there; a small base
 -- gets nothing. Units are picked like the nests pick them (their spawn
--- table at the current evolution), so titans come late, as set by the
--- difficulty (lib/aggression.lua).
--- Titan raids: once titans spawn on Nauvis (evolution), a few titans and an
--- escort leave the nest nearest to an isolated outpost (a train stop, or a
+-- table at the current evolution). Titans join only from a Titan nest near
+-- enough, late in the game, as set by the difficulty (lib/aggression.lua).
+-- Titan raids: once titans live on Nauvis (evolution), a few titans and an
+-- escort leave the Titan nest nearest to an isolated outpost (a train stop, or a
 -- drill or pumpjack on a deep deposit, far from the base) and attack it.
 --
 -- Off with the map settings, in peaceful mode, without enemy nests, and for
@@ -18,6 +18,7 @@
 -- storage.defense: next_wave, next_raid (ticks), rng, last = {kind, units, target}
 
 local aggression = require("lib.aggression")
+local titans = require("lib.titans")
 local deep_mining = require("scripts.deep-mining")
 
 local defense = {}
@@ -35,13 +36,17 @@ local WAVE = {
 }
 local RAID = {
   isolation = 250,           -- an outpost is this far from the base, at least
-  nest_radius = 600,         -- the raid leaves a nest this close to the outpost
+  nest_radius = 600,         -- the raid leaves a Titan nest this close to the outpost
   titans = 2,                -- titans per raid at strength 1 (grows with evolution)
   max_titans = 5,
   escort = 6,                -- escort units per raid at strength 1
   first_minutes = 60,
 }
-local TITANS = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}
+local TITANS = titans.UNITS
+local IS_TITAN = {}
+for _, name in pairs(TITANS) do IS_TITAN[name] = true end
+local TITAN_NESTS = {}
+for _, name in pairs(titans.NESTS) do table.insert(TITAN_NESTS, name) end
 
 local function root()
   storage.defense = storage.defense or {}
@@ -94,8 +99,9 @@ local function distance2(a, b)
   return dx * dx + dy * dy
 end
 
-local function nearest_nest(s, position, radius)
-  local nests = s.find_entities_filtered{type = "unit-spawner", force = "enemy", position = position, radius = radius}
+--- The nest nearest to `position`; `names`: among these nests only.
+local function nearest_nest(s, position, radius, names)
+  local nests = s.find_entities_filtered{type = "unit-spawner", name = names, force = "enemy", position = position, radius = radius}
   if #nests == 0 then return nil end
   return s.get_closest(position, nests)
 end
@@ -174,15 +180,26 @@ function defense.wave(min_units)
   local nest = nearest_nest(s, center, WAVE.nest_radius)
   if not nest then return {} end
   local evolution = game.forces.enemy.get_evolution_factor(s)
-  local names = {}
+  -- Titans: their share of the wave, from the nearest Titan nest if there is one.
+  local titan_nest = nearest_nest(s, center, WAVE.nest_radius, TITAN_NESTS)
+  local level = aggression.get()
+  local share = titan_nest and level.titan.wave * titans.progress(level, evolution) or 0
+  local names, titan_names = {}, {}
   for _ = 1, size do
-    local name = pick_unit(nest, evolution)
-    if name then table.insert(names, name) end
+    if rng()() < share then
+      table.insert(titan_names, TITANS[rng()(1, #TITANS)])
+    else
+      local name = pick_unit(nest, evolution, IS_TITAN)
+      if name then table.insert(names, name) end
+    end
   end
   -- The nearest of our military targets, else the base centre.
   local target = s.find_nearest_enemy{position = nest.position, max_distance = WAVE.nest_radius, force = "enemy"}
   local destination = target and target.position or center
   local units = send(s, names, nest.position, destination, 40)
+  if titan_nest then
+    for _, unit in pairs(send(s, titan_names, titan_nest.position, destination, 40)) do table.insert(units, unit) end
+  end
   root().last = {kind = "wave", units = #units, target = destination}
   return units
 end
@@ -207,15 +224,7 @@ local function outposts(s)
   return list
 end
 
-local function titan_names()
-  local names = {}
-  for _, name in pairs(TITANS) do
-    if prototypes.entity[name] then table.insert(names, name) end
-  end
-  return names
-end
-
---- True when titans spawn on `s` at its current evolution.
+--- True when titans live on `s` at its current evolution.
 local function titans_awake(s)
   return game.forces.enemy.get_evolution_factor(s) >= aggression.get().titan.start
 end
@@ -226,13 +235,11 @@ function defense.raid(forced)
   local s = surface()
   if not enemies_active(s) then return {} end
   if not (forced or titans_awake(s)) then return {} end
-  local titans = titan_names()
-  if #titans == 0 then return {} end
   local candidates = outposts(s)
-  -- Only outposts a nest can reach.
+  -- Only outposts a Titan nest can reach.
   local choices = {}
   for _, outpost in pairs(candidates) do
-    local nest = nearest_nest(s, outpost.position, RAID.nest_radius)
+    local nest = nearest_nest(s, outpost.position, RAID.nest_radius, TITAN_NESTS)
     if nest then table.insert(choices, {outpost, nest}) end
   end
   if #choices == 0 then return {} end
@@ -243,11 +250,9 @@ function defense.raid(forced)
   local count = math.floor(strength() * RAID.titans * (1 + math.max(0, evolution - start) * 10) + 0.5)
   count = math.max(1, math.min(RAID.max_titans, count))
   local names = {}
-  for i = 1, count do table.insert(names, titans[(i - 1) % #titans + 1]) end
-  local no_titans = {}
-  for _, name in pairs(titans) do no_titans[name] = true end
+  for i = 1, count do table.insert(names, TITANS[(i - 1) % #TITANS + 1]) end
   for _ = 1, math.max(1, math.floor(strength() * RAID.escort + 0.5)) do
-    local name = pick_unit(nest, math.max(evolution, 0.6), no_titans)
+    local name = pick_unit(nest, evolution, IS_TITAN)
     if name then table.insert(names, name) end
   end
   local units = send(s, names, nest.position, outpost.position, 20)

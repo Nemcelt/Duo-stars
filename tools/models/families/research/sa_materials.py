@@ -395,6 +395,8 @@ def space_platform_starter_pack(m):
 
 
 # ---------------------------------------------------------------- asteroid chunks
+# The chunks keep the base game's icons (owner's choice, 2026-12-31): these
+# models only serve the research pictures of sa_technologies.py.
 
 def rock(m, radius, location, material, seed, rough=0.3, scale=(1, 1, 1), subdivisions=2):
     """A faceted rock: an icosphere pushed in and out by noise, flat shaded."""
@@ -431,7 +433,6 @@ def chunk(m, stone, seed, inserts=None, insert_count=0, size=0.42):
         inserts(m, location, rnd)
 
 
-@picture("item-metallic-asteroid-chunk", (15, 30))
 def metallic_chunk(m):
     rock = mat("ast_metal_rock", (0.3, 0.27, 0.25), 0.4, 0.7, noise=0.5, veins=(0.6, 0.6, 0.62))
     grain = mat("ast_grain", (0.75, 0.75, 0.78), 1.0, 0.25)
@@ -443,7 +444,6 @@ def metallic_chunk(m):
     rim(m, 90)
 
 
-@picture("item-carbonic-asteroid-chunk", (15, 30))
 def carbonic_chunk(m):
     rock = mat("ast_carbon_rock", (0.05, 0.05, 0.055), 0.1, 0.85, noise=0.5)
     soot = mat("ast_soot", (0.12, 0.1, 0.09), 0.0, 0.95, noise=0.6)
@@ -455,7 +455,6 @@ def carbonic_chunk(m):
     rim(m, 110)
 
 
-@picture("item-oxide-asteroid-chunk", (15, 30))
 def oxide_chunk(m):
     rock = mat("ast_oxide_rock", (0.42, 0.5, 0.58), 0.1, 0.6, noise=0.4)
     crystal = mat("ast_ice", (0.7, 0.88, 1.0), 0.0, 0.08, transmission=0.7)
@@ -465,17 +464,3 @@ def oxide_chunk(m):
                rotation=(rnd.uniform(-1.2, 1.2), rnd.uniform(-1.2, 1.2), 0), vertices=6)
     chunk(m, rock, 3, shard, 10)
     rim(m, 90, color=(0.75, 0.9, 1.0))
-
-
-@picture("item-promethium-asteroid-chunk", (15, 30))
-def promethium_chunk(m):
-    rock = mat("ast_prom_rock", (0.04, 0.04, 0.07), 0.3, 0.6, noise=0.4)
-    glow = lit("prom_seam", (0.3, 0.45, 1.0), 1.3)
-
-    def seam(m, location, rnd):
-        a = rnd.uniform(0, math.pi)
-        m.box((0.18, 0.025, 0.025), location, glow, 0.008, rotation=(rnd.random(), rnd.random(), a))
-        m.sphere(0.03, location, glow)
-    chunk(m, rock, 4, seam, 9)
-    glow_light(m, (0, -0.7, 0.4), (0.3, 0.45, 1.0), 15)
-    rim(m, 90, color=(0.6, 0.65, 1.0))

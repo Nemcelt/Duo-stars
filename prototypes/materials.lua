@@ -98,6 +98,7 @@ furnace.fluid_boxes = nil
 furnace.fluid_boxes_off_when_no_fluid_recipe = nil
 furnace.circuit_connector = nil
 furnace.circuit_wire_max_distance = nil
+require("prototypes.looks.kit").module_icons(furnace, 0.32, 0.35)  -- above the stripes
 furnace.energy_source.emissions_per_minute = {pollution = 4}
 
 local function sprite(file, extra)

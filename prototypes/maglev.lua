@@ -83,6 +83,7 @@ post.module_slots = 0
 post.allowed_effects = {}
 post.effect_receiver = {uses_module_effects = false, uses_beacon_effects = false, uses_surface_effects = false}
 post.icons_positioning = nil
+post.icon_draw_specification = {shift = {0, -0.1}}
 sounds.charger(post)
 
 -- What the trains draw from the network: a buffer of one second that the

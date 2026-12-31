@@ -11,5 +11,6 @@ return {
       light = {point = "light", color = {r = 1, g = 0.85, b = 0.6}, size = 6, intensity = 0.35},
     })
     proto.graphics_set_flipped = nil
+    looks.module_icons(proto, 0.38)  -- between the recipe and the stripes
   end,
 }

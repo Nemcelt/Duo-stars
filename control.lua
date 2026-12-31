@@ -10,6 +10,7 @@ local missions = require("scripts.missions.init")
 local enemy_quality = require("scripts.enemy-quality")
 local projects = require("scripts.projects")
 local defense = require("scripts.defense")
+local titan_nests = require("scripts.titan-nests")
 local deep_mining = require("scripts.deep-mining")
 local train_cargo = require("scripts.train-cargo")
 local train_speed = require("scripts.train-speed")
@@ -42,6 +43,7 @@ events.register({
   missions,
   projects,
   defense,
+  titan_nests,
   deep_mining,
   train_cargo,
   train_speed,
@@ -128,6 +130,11 @@ remote.add_interface("duo-stars", {
   --- Enemy quality: game progress (0 to 1) on `surface`, and a quality rolled at `progress`.
   enemy_progress = enemy_quality.progress,
   enemy_quality_roll = enemy_quality.roll,
+  --- Titan nests: the lot of a place (0 to 1), the share of Titan nests on `surface`
+  --- now; turns the nests of `area` whose lot is under `share` (returns how many).
+  titan_nest_lot = titan_nests.lot,
+  titan_nest_share = titan_nests.share,
+  titan_nest_check = titan_nests.check,
   --- Nauvis projects: may `name`'s building stand on `surface`; run the stage
   --- collection now; {stage, crafts, done, buildings} of a project for a force.
   project_allowed = function(name, surface)

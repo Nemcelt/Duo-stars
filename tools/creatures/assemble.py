@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PX_PER_TILE = 64
 MAX_SHEET = 8192
+SHADOW_FLOOR = 16  # of 255
 PASSES = {"color": "", "shadow": "-shadow", "glow": "-glow"}
 
 
@@ -96,6 +97,21 @@ def lua(value, indent=""):
     return str(value)
 
 
+def glow_layer(folder):
+    """What the lights of a nest add to its colour pass (see nests.py), on black: {(direction, frame): image}"""
+    layer = {}
+    full, cold = frames(os.path.join(folder, "full")), frames(os.path.join(folder, "color"))
+    for key, path in full.items():
+        lit, dark = (np.asarray(Image.open(p).convert("RGBA")).astype(float) for p in (path, cold[key]))
+        added = lit[..., :3] * lit[..., 3:] / 255 - dark[..., :3] * dark[..., 3:] / 255
+        # A channel already full by day may go higher: without it the lava turns green at night.
+        share = (added / np.maximum(lit[..., :3], 1)).max(axis=2, keepdims=True)
+        added = np.where(lit[..., :3] >= 250, np.maximum(added, share * lit[..., :3]), added)
+        added[added.max(axis=2) < 8] = 0  # render noise
+        layer[key] = Image.fromarray(np.clip(added, 0, 255).astype("uint8"), "RGB").convert("RGBA")
+    return layer
+
+
 def assemble(name, preview=None):
     build = os.path.join(HERE, "build", name)
     out_dir = os.path.join(REPO, "graphics", "entity", name)
@@ -114,17 +130,19 @@ def assemble(name, preview=None):
         color_box = None
         for render_pass, suffix in PASSES.items():
             found = frames(os.path.join(build, animation, render_pass))
+            lights = glow_layer(os.path.join(build, animation)) if render_pass == "glow" and not found else None
+            found = found or lights
             if not found:
                 continue
             directions = sorted({d for d, _ in found})
             count = max(f for _, f in found) + 1
-            images = {key: Image.open(path).convert("RGBA") for key, path in found.items()}
+            images = lights or {key: Image.open(path).convert("RGBA") for key, path in found.items()}
             size = next(iter(images.values())).size
             factor = downscale.get(render_pass, 1)
             if render_pass == "glow":
                 box = color_box
             else:
-                box = union_box(images.values(), 4 if render_pass == "color" else 16)
+                box = union_box(images.values(), 4 if render_pass == "color" else SHADOW_FLOOR)
                 if render_pass == "color":
                     box = fit(box, max(factor, downscale.get("glow", 1)))
                     color_box = box
@@ -146,7 +164,8 @@ def assemble(name, preview=None):
                 part = "" if len(directions) <= per_file else f"-{start // per_file + 1}"
                 file = f"{animation}{suffix}{part}.png"
                 if render_pass == "shadow":  # only the alpha matters
-                    alpha = sheet.getchannel("A")
+                    # The faint veil under SHADOW_FLOOR goes, or the edge of the box shows as a rectangle.
+                    alpha = sheet.getchannel("A").point(lambda a: max(0, a - SHADOW_FLOOR) * 255 // (255 - SHADOW_FLOOR))
                     sheet = Image.new("RGBA", sheet.size, (0, 0, 0, 0))
                     sheet.putalpha(alpha)
                 elif render_pass == "glow":  # additive on black: no alpha needed

@@ -106,4 +106,14 @@ function looks.crafting_graphics(key, tier, sheet, look)
   return {animation = animation, working_visualisations = visualisations}
 end
 
+--- Where Alt mode draws the modules of a crafting machine: `y` tiles below its
+--- centre, smaller than the game's (0.7 and 0.5). Their dark halo reaches 0.25
+--- tile around them and hid the Duo stripes, which tell a machine at work
+--- (tools/models/families/duo_lights.py).
+function looks.module_icons(proto, y, scale)
+  proto.icons_positioning = {
+    {inventory_index = defines.inventory.crafter_modules, shift = {0, y}, scale = scale or 0.4},
+  }
+end
+
 return looks

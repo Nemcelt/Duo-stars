@@ -33,7 +33,10 @@ maglev.braking = {locomotive = 60, wagon = 20}
 maglev.friction = 0.1
 maglev.air_resistance = 0.001
 
-maglev.battery = 100    -- MJ: about 5,900 tiles with four wagons, measured at the former speed of 5.4
+-- MJ. Measured with four wagons: a start up to top speed takes some 28 MJ, then
+-- 1,000 tiles about 1 MJ, so the stops empty a battery, not the distance. It
+-- was 100 until 0.20.11 (owner's request).
+maglev.battery = 150
 -- `power` (MW) charges a battery in the post, and as much again a train beside
 -- it; `reach` tiles from the post's centre: right beside the track, or one
 -- tile further (room for inserters).

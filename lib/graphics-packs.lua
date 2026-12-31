@@ -35,4 +35,6 @@ return {
   ["entity/beetle-golem"] = "duo-stars-characters",
   ["entity/rhino-beetle"] = "duo-stars-characters",
   ["entity/worm-monster"] = "duo-stars-characters",
+  ["entity/titan-biter-nest"] = "duo-stars-characters",
+  ["entity/titan-spitter-nest"] = "duo-stars-characters",
 }

@@ -20,6 +20,10 @@ Direction 0 faces north (up the screen), then clockwise in 16 steps.
 first frame of each animation to build/<creature>/probe/, to check facing,
 size and palette before a full render. --quick renders 4 directions only.
 --resume keeps the frames already rendered (after an interrupted render).
+--pass renders one pass only (color, shadow or glow).
+--gpu renders on the graphics card (OptiX), several times faster.
+"shadow_frame" in creatures.json: a wider picture for the shadow pass, which
+reaches further than the body (a shadow cut at the edge shows in game).
 """
 
 import json
@@ -44,7 +48,8 @@ def arguments():
     if not argv:
         sys.exit("usage: blender -b -P render.py -- <creature> [--probe] [--quick]")
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
-    return argv[0], "--probe" in argv, "--quick" in argv, only, "--resume" in argv
+    single = argv[argv.index("--pass") + 1] if "--pass" in argv else None
+    return argv[0], "--probe" in argv, "--quick" in argv, only, "--resume" in argv, single
 
 
 # -------------------------------------------------------------------- scene
@@ -54,6 +59,15 @@ def reset_scene():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
+    if "--gpu" in sys.argv:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "OPTIX"
+        prefs.get_devices()
+        for device in prefs.devices:
+            device.use = device.type == "OPTIX"
+        scene.cycles.device = "GPU"
+        scene.cycles.denoiser = "OPTIX"  # the default one runs on the processor, 5 s a frame
+        scene.render.use_persistent_data = True
     scene.cycles.use_denoising = True
     scene.render.film_transparent = True
     scene.render.image_settings.file_format = "PNG"
@@ -350,6 +364,9 @@ class Rig:
         self.sun.hide_render = glow
         self.background.inputs[1].default_value = 0.0 if glow else self.config.get("ambient", 0.35)
         scene.render.film_transparent = not glow
+        width, height = self.config.get("shadow_frame", self.config["frame"]) if shadow else self.config["frame"]
+        self.camera.data.ortho_scale = max(width, height) / PX_PER_TILE
+        scene.render.resolution_x, scene.render.resolution_y = width, height
         scene.cycles.samples = self.config.get("samples", {}).get(name, {"color": 48, "shadow": 16, "glow": 16}[name])
 
     def face(self, direction):
@@ -360,9 +377,8 @@ class Rig:
         """Where the tail of `bone` is drawn, in tiles from the ground centre."""
         point = rig_object.matrix_world @ rig_object.pose.bones[bone].tail
         view = world_to_camera_view(self.scene, self.camera, point)
-        width, height = self.config["frame"]
-        size = max(width, height)
-        return [round((view.x - 0.5) * size / PX_PER_TILE, 4), round((0.5 - view.y) * size / PX_PER_TILE, 4)]
+        width, height = self.scene.render.resolution_x, self.scene.render.resolution_y
+        return [round((view.x - 0.5) * width / PX_PER_TILE, 4), round((0.5 - view.y) * height / PX_PER_TILE, 4)]
 
     def set_roll(self, degrees):
         self.roll.rotation_euler = (0, math.radians(degrees), 0)
@@ -374,7 +390,7 @@ class Rig:
 
 
 def main():
-    name, probe, quick, only, resume = arguments()
+    name, probe, quick, only, resume, single = arguments()
     with open(os.path.join(HERE, "creatures.json"), encoding="utf-8") as f:
         config = json.load(f)[name]
     config["name"] = name
@@ -385,7 +401,7 @@ def main():
     out = os.path.join(HERE, "build", name)
 
     directions = [0] if probe else ([0, 4, 8, 12] if quick else range(DIRECTIONS))
-    passes = ["color"] if probe else ["color", "shadow", "glow"]
+    passes = ["color"] if probe else [single] if single else ["color", "shadow", "glow"]
     for animation, spec in config["animations"].items():
         if only and animation != only:
             continue

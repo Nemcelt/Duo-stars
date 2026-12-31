@@ -1,13 +1,14 @@
 -- Titans: a fifth enemy tier above the behemoths (biter, spitter, worm).
 -- They reuse the vanilla animations at a larger scale, with an obsidian body,
 -- molten accents and a glowing copy of the accent mask, so every frame (run,
--- attack, death) stays animated. They spawn from the vanilla nests once
+-- attack, death) stays animated. They come out of nests of their own once
 -- evolution passes the threshold of the aggression level (lib/aggression.lua).
 -- The animation helpers (biterrunanimation, worm_*_animation...) are globals
 -- defined by the base mod.
 
 local graphics = require("lib.graphics")
 local level = require("lib.aggression").get()
+local titans = require("lib.titans")
 local enemy_autoplace = require("__base__.prototypes.entity.enemy-autoplace-utils")
 
 local BITER, SPITTER, WORM = "duo-stars-titan-biter", "duo-stars-titan-spitter", "duo-stars-titan-worm"
@@ -140,6 +141,7 @@ biter.movement_speed = 0.26
 biter.distance_per_frame = 0.48
 biter.vision_distance = 35
 biter.absorptions_to_join_attack = {pollution = 1000}
+-- Not their own nests, or expansions would push the share of Titan nests up.
 biter.buildable_entities = {"biter-spawner", "spitter-spawner", "behemoth-worm-turret", WORM}
 biter.corpse = BITER .. "-corpse"
 
@@ -224,15 +226,60 @@ end
 
 data:extend{biter, spitter, worm, biter_corpse, spitter_corpse}
 
--- ------------------------------------------------------------------ spawning
--- Vanilla units weigh 0.8 in total at evolution 1 in both nests.
+-- ------------------------------------------------------------------- nests
+-- Look A "the Carcass", chosen by the owner (2026-12-31): the silhouette of the
+-- base nests in obsidian, rendered by tools/creatures/nests.py. The map never
+-- places them: nests of the base game turn into them (scripts/titan-nests.lua).
 
-local function spawn(spawner, unit)
-  local nest = data.raw["unit-spawner"][spawner]
-  if nest then
-    table.insert(nest.result_units, {unit, {{level.titan.start, 0}, {1, level.titan.weight}}})
+local NEST_VARIATIONS = 2
+
+--- One variation (a row of the sheets) of a nest's animation.
+local function nest_animation(name, animation, row, extra)
+  local result = graphics.creature_animation(graphics.creature(name), animation, extra)
+  for _, layer in pairs(result.layers) do
+    layer.filename = layer.filenames[1]
+    layer.filenames, layer.lines_per_file, layer.direction_count = nil, nil, nil
+    layer.y = (row - 1) * layer.height
   end
+  return result
 end
 
-spawn("biter-spawner", BITER)
-spawn("spitter-spawner", SPITTER)
+local function titan_nest(base, sprites, titan, companions)
+  local name = titans.NESTS[base]
+  local nest = table.deepcopy(data.raw["unit-spawner"][base])
+  nest.name = name
+  nest.icons = graphics.icon(name)
+  nest.icon = nil
+  nest.order = nest.order .. "-e"
+  nest.factoriopedia_simulation = nil
+  nest.autoplace = nil
+  nest.captured_spawner_entity = nil
+  nest.max_health = 1000 -- base nests: 350; both grow with evolution
+  nest.healing_per_tick = 0.06
+  nest.resistances = resistances{physical = {6, 20}, explosion = {8, 20}, fire = {5, 80}, laser = {0, 15}}
+  nest.corpse = name .. "-corpse"
+  -- Measured with the shares of lib/aggression.lua: a titan takes long to hatch.
+  nest.spawning_cooldown = {223, 93}
+  nest.result_units = {{titan, {{0, 0.6}, {1, 0.6}}}}
+  for unit, weight in pairs(companions) do
+    table.insert(nest.result_units, {unit, {{0, weight}, {1, weight}}})
+  end
+  local idle = {}
+  for row = 1, NEST_VARIATIONS do
+    idle[row] = nest_animation(sprites, "idle", row, {run_mode = "forward-then-backward", animation_speed = 0.12})
+  end
+  nest.graphics_set = {animations = idle}
+
+  local dead = table.deepcopy(data.raw.corpse[base .. "-corpse"])
+  dead.name = name .. "-corpse"
+  dead.icons = graphics.icon(name)
+  dead.icon = nil
+  dead.order = dead.order .. "-e"
+  dead.animation = {nest_animation(sprites, "die", 1)} -- its last frame is the remains
+  dead.decay_animation = nil
+  dead.decay_frame_transition_duration = nil
+  data:extend{nest, dead}
+end
+
+titan_nest("biter-spawner", "titan-biter-nest", BITER, {["behemoth-biter"] = 0.25, ["big-biter"] = 0.15})
+titan_nest("spitter-spawner", "titan-spitter-nest", SPITTER, {["behemoth-spitter"] = 0.25, ["big-spitter"] = 0.15})

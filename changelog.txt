@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.21.0
+Date: 2026-12-31
+  Major Features:
+    - Titans have nests of their own: late in the game, some nests far from the players turn into Titan nests. Titans, and their raids, only come out of them.
+  Graphics:
+    - Asteroid chunks have the base game's icons again.
+    - Module icons no longer hide the working lights of the machines.
+    - The Titan spitter is no longer cut when it faces north, nor the shadow of the Colossus.
+  Changes:
+    - Maglev batteries hold 150 MJ instead of 100.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.11
 Date: 2026-12-31
   Graphics:

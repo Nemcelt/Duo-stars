@@ -53,7 +53,7 @@ Lead, tin, quartz, natural gas and brine on Nauvis, six alloys, and a full petro
 
 ![Laser, Tesla, rocket, plasma, twin and Binary turrets](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/turrets.jpg)
 
-- **Titans** above behemoths, enemies of quality, and attack waves that grow with your base, even while you are away.
+- **Titans** above behemoths, with nests of their own, enemies of quality, and attack waves that grow with your base, even while you are away.
 - **Missions** every 20 to 40 minutes, with no penalty on failure: the better the reward, the harder the mission. In boss missions, a Colossus marches on your base.
 
 ## Logistics

@@ -95,6 +95,7 @@ return {
       light = {point = "light", color = {r = 0.9, g = 0.95, b = 1}, size = 5, intensity = 0.3},
     })
     proto.graphics_set_flipped = nil
+    looks.module_icons(proto, 0.6)  -- above the front stripes
     bare_fluid_boxes(proto)
   end,
 }

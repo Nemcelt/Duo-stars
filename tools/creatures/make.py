@@ -7,11 +7,13 @@ Usage:
 --quick   4 directions, to check the look before the full 16-direction render
 --only    re-renders one animation (run, attack, die...) and keeps the others
 --resume  continues an interrupted render, keeping the frames already made
+The nests ("nest" in creatures.json) are modelled by nests.py: --probe and --only only.
 The model goes in art-sources/<creature>/ (any depth) (.glb, .gltf, .fbx or
 .blend), its settings in tools/creatures/creatures.json.
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -42,7 +44,9 @@ elif not args.probe and os.path.isdir(build):
             shutil.rmtree(os.path.join(build, entry))
 
 flags = [f for f in ("--probe", "--quick", "--resume") if getattr(args, f[2:])]
-command = [args.blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, "render.py"), "--",
+with open(os.path.join(HERE, "creatures.json"), encoding="utf-8") as f:
+    script = "nests.py" if json.load(f)[args.creature].get("nest") else "render.py"
+command = [args.blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python", os.path.join(HERE, script), "--",
            args.creature] + flags + (["--only", args.only] if args.only else [])
 if subprocess.call(command) != 0:
     sys.exit("Blender failed")

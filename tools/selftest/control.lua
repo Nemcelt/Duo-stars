@@ -1386,6 +1386,12 @@ script.on_nth_tick(300, function()
   mission = remote.call("duo-stars", "mission_announce", "clear")
   if mission then
     remote.call("duo-stars", "mission_start")
+    -- A nest that turns into a Titan nest must not count as destroyed.
+    for _, nest in pairs(mission.targets) do
+      local p = nest.position
+      remote.call("duo-stars", "titan_nest_check", nauvis, {{p.x - 1, p.y - 1}, {p.x + 1, p.y + 1}}, 2)
+    end
+    report(remote.call("duo-stars", "mission_progress") == 0, "the nests of a mission never turn into Titan nests")
     for _, nest in pairs(mission.targets) do if nest.valid then nest.die() end end
     report(remote.call("duo-stars", "mission_progress") == mission.target, "destroyed nests count (" .. mission.target .. ")")
     remote.call("duo-stars", "mission_fail")
@@ -1578,14 +1584,53 @@ script.on_nth_tick(300, function()
     report(remote.call("duo-stars", "mission_binaries") == 0, "a destroyed Binary turret frees its place")
   end
 
-  -- Titans: spawned by both nests late in the game, and placeable.
-  for spawner, unit in pairs({["biter-spawner"] = "duo-stars-titan-biter", ["spitter-spawner"] = "duo-stars-titan-spitter"}) do
-    local listed = false
-    for _, entry in pairs(prototypes.entity[spawner].result_units) do
-      if entry.unit == unit then listed = true end
+  -- Titans: out of their own nests only, which some nests of the base game turn into.
+  for _, pair in pairs({{"biter-spawner", "duo-stars-titan-biter-nest", "duo-stars-titan-biter"},
+    {"spitter-spawner", "duo-stars-titan-spitter-nest", "duo-stars-titan-spitter"}}) do
+    local function hatches(spawner)
+      for _, entry in pairs(prototypes.entity[spawner].result_units) do
+        if entry.unit == pair[3] then return true end
+      end
+      return false
     end
-    report(listed, spawner .. " can spawn " .. unit)
+    report(not hatches(pair[1]) and hatches(pair[2]), pair[3] .. " hatches from " .. pair[2] .. " and no longer from " .. pair[1])
   end
+  local lab = game.create_surface("titan-nests", {width = 600, height = 200, default_enable_all_autoplace_controls = false})
+  lab.generate_with_lab_tiles = true
+  lab.request_to_generate_chunks({0, 0}, 11)
+  lab.force_generate_chunk_requests()
+  local everywhere = {{-300, -100}, {300, 100}}
+  for _, e in pairs(lab.find_entities_filtered{type = {"unit", "unit-spawner", "turret"}}) do e.destroy() end
+  local places, low, high = {}, 1, 0
+  for x = -280, 280, 14 do
+    for y = -80, 80, 20 do
+      local quality = #places % 2 == 0 and "rare" or "normal"
+      lab.create_entity{name = #places % 3 == 0 and "spitter-spawner" or "biter-spawner", position = {x, y}, force = "enemy", quality = quality}
+      table.insert(places, {x = x, y = y})
+      local lot = remote.call("duo-stars", "titan_nest_lot", lab, {x = x, y = y})
+      low, high = math.min(low, lot), math.max(high, lot)
+    end
+  end
+  report(low >= 0 and high < 1 and high - low > 0.8, string.format("the lots of the nests go from 0 to 1 (%.2f to %.2f)", low, high))
+  local wall = lab.create_entity{name = "steel-chest", position = {293, 0}, force = force}
+  local rare_nests = lab.count_entities_filtered{type = "unit-spawner", quality = "rare"}
+  local turned = remote.call("duo-stars", "titan_nest_check", lab, everywhere, 0.25)
+  local again_turned = remote.call("duo-stars", "titan_nest_check", lab, everywhere, 0.25)
+  local titan_nests = lab.find_entities_filtered{name = {"duo-stars-titan-biter-nest", "duo-stars-titan-spitter-nest"}}
+  report(turned == #titan_nests and again_turned == 0 and turned > 0.12 * #places and turned < 0.3 * #places,
+    "about a quarter of the nests turn into Titan nests, and no more later (" .. turned .. " / " .. #places .. ")")
+  report(lab.count_entities_filtered{type = "unit-spawner"} == #places
+    and lab.count_entities_filtered{type = "unit-spawner", quality = "rare"} == rare_nests, "no nest is lost and each keeps its quality")
+  remote.call("duo-stars", "titan_nest_check", lab, everywhere, 2)
+  local near = lab.count_entities_filtered{type = "unit-spawner", name = {"biter-spawner", "spitter-spawner"}}
+  local near_all = lab.count_entities_filtered{type = "unit-spawner", position = wall.position, radius = 95}
+  report(near >= near_all and near_all > 0 and near < #places / 2, "nests near a building of the players never turn (" .. near .. ")")
+  game.forces.enemy.set_evolution_factor(0.5, lab)
+  local asleep = remote.call("duo-stars", "titan_nest_share", lab)
+  game.forces.enemy.set_evolution_factor(1, lab)
+  local awake = remote.call("duo-stars", "titan_nest_share", lab)
+  report(asleep == 0 and awake > 0.1 and awake < 0.6, string.format("no Titan nest before titans appear, %.0f %% at full evolution", awake * 100))
+  game.delete_surface(lab)
   for i, name in pairs({"duo-stars-titan-biter", "duo-stars-titan-spitter", "duo-stars-titan-worm"}) do
     local position = nauvis.find_non_colliding_position(name, {x = 400 + 20 * i, y = 400}, 50, 1)
     local titan = position and nauvis.create_entity{name = name, position = position, force = "enemy"}
@@ -1612,6 +1657,21 @@ script.on_nth_tick(300, function()
   local size = remote.call("duo-stars", "defense_wave_size")
   local sent = remote.call("duo-stars", "defense_wave", 8)
   report(nest ~= nil and sent >= 8, "the defense scheduler sends a wave at the base (" .. sent .. " units; base-sized wave " .. size .. ")")
+  -- Titans join a wave only from a Titan nest, late in the game.
+  local evolution_before = game.forces.enemy.get_evolution_factor(nauvis)
+  local wave_titans = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}
+  game.forces.enemy.set_evolution_factor(1, nauvis)
+  local none_before = nauvis.count_entities_filtered{name = wave_titans}
+  remote.call("duo-stars", "defense_wave", 60)
+  local without = nauvis.count_entities_filtered{name = wave_titans} - none_before
+  local titan_spot = nauvis.find_non_colliding_position("duo-stars-titan-biter-nest", {spawn.x - 160, spawn.y + 160}, 100, 2)
+  local titan_nest = titan_spot and nauvis.create_entity{name = "duo-stars-titan-biter-nest", position = titan_spot, force = "enemy"}
+  local all = remote.call("duo-stars", "defense_wave", 60)
+  local with = nauvis.count_entities_filtered{name = wave_titans} - none_before - without
+  report(titan_nest ~= nil and without == 0 and with > 0 and with < all / 2,
+    "titans join a wave only when a Titan nest is near (" .. without .. ", then " .. with .. " / " .. all .. ")")
+  if titan_nest then titan_nest.destroy() end
+  game.forces.enemy.set_evolution_factor(evolution_before, nauvis)
   -- An outpost: a tier 3 drill on a deep deposit, far from the base, with a nest near it.
   local outpost_at = {x = math.floor(spawn.x) + 560, y = math.floor(spawn.y)}
   local ore = {}
@@ -1651,8 +1711,8 @@ script.on_nth_tick(300, function()
   if shallow then shallow.destroy() end
   if shallow_ore and shallow_ore.valid then shallow_ore.destroy() end
   deep_tech.researched = was_researched
-  local raid_nest_spot = nauvis.find_non_colliding_position("spitter-spawner", {outpost_at.x + 150, outpost_at.y}, 60, 2)
-  local raid_nest = raid_nest_spot and nauvis.create_entity{name = "spitter-spawner", position = raid_nest_spot, force = "enemy"}
+  local raid_nest_spot = nauvis.find_non_colliding_position("duo-stars-titan-spitter-nest", {outpost_at.x + 150, outpost_at.y}, 60, 2)
+  local raid_nest = raid_nest_spot and nauvis.create_entity{name = "duo-stars-titan-spitter-nest", position = raid_nest_spot, force = "enemy"}
   local titan_names = {"duo-stars-titan-biter", "duo-stars-titan-spitter"}
   local titans_before = nauvis.count_entities_filtered{name = titan_names}
   local raid = remote.call("duo-stars", "defense_raid", true)
