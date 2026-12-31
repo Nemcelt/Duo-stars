@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.20.10
+Date: 2026-12-31
+  Graphics:
+    - The green windows of the nuclear reactor light up while it burns.
+  Changes:
+    - Deep mining now also needs the space science.
+---------------------------------------------------------------------------------------------------
 Version: 0.20.9
 Date: 2026-12-31
   Graphics:

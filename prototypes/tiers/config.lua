@@ -149,13 +149,13 @@ config.groups = {"logistics", "steam-power", "green-power", "nuclear-power",
 -- Deep deposits (lib/resources.lua, docs/NAUVIS.md part D): from this tier,
 -- the lines below also mine these resource categories, once the Deep mining
 -- research is done (prototypes/deep-mining.lua, scripts/deep-mining.lua): with
--- the yellow science, at the end of Nauvis. Read in the control stage too:
+-- the yellow and space sciences (owner's choice). Read in the control stage too:
 -- plain data only.
 config.deep_mining = {
   min_tier = 3,
   technology = "duo-stars-deep-mining",
   research = {count = 500, time = 30, packs = {"automation-science-pack", "logistic-science-pack",
-    "chemical-science-pack", "utility-science-pack"}},
+    "chemical-science-pack", "utility-science-pack", "space-science-pack"}},
   lines = {
     ["electric-mining-drill"] = "duo-stars-deep",
     pumpjack = "duo-stars-deep-fluid",

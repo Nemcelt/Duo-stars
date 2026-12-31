@@ -19,6 +19,8 @@ patches-on / patches-off and their -heat (12 variations, one per connection).
 
 import math
 
+from mathutils import Vector
+
 from families import boiler as parts
 from families import heat_pipe
 
@@ -102,18 +104,17 @@ def build_body(m, hot):
         m.pipe_path(pts, 0.012, p["paint_dark"])
     m.cyl(0.32, 0.12, (0, 0, Z0 + 0.12 + R * SQ), p["dark_steel"], vertices=32)
     m.cyl(0.24, 0.06, (0, 0, Z0 + 0.2 + R * SQ), p["paint"], vertices=32)
-    # the green windows round the dome (they glow: the working light)
-    green = kit_.emitter("reactor_window", (0.3, 1.0, 0.35), 1.4)
-    windows = []
+    # the round windows of the dome: a collar and a bulging glass, dark green at
+    # rest, lit while it burns (the working light)
+    glass = H["material"]("reactor_window", (0.02, 0.12, 0.04), 0.1, 0.12, glow=(0.06, 0.6, 0.1),
+                          cold=(0.02, 0.12, 0.04), even=0.8)
     for k in range(6):
-        a = -math.pi / 2 + (k - 2.5) * 0.55
-        e = 0.42
-        c = (R * math.cos(e) * math.cos(a), R * math.cos(e) * math.sin(a), Z0 + 0.12 + R * SQ * math.sin(e))
-        nrm = (math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e) / SQ)
-        rim = m.sphere(0.17, c, p["dark_steel"], scale=(1, 1, 0.75))
-        win = m.sphere(0.13, (c[0] + 0.03 * nrm[0], c[1] + 0.03 * nrm[1], c[2] + 0.02), green, scale=(1, 1, 0.75))
-        windows.append(win)
-    m.lights_extra = windows
+        a, e = -math.pi / 2 + (k - 2.5) * 0.55, 0.42
+        c = Vector((R * math.cos(e) * math.cos(a), R * math.cos(e) * math.sin(a), Z0 + 0.12 + R * SQ * math.sin(e)))
+        out = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e) / SQ)).normalized()
+        facing = out.to_track_quat("Z", "Y").to_euler()
+        m.cyl(0.18, 0.12, tuple(c), p["dark_steel"], vertices=36, bevel=0.015).rotation_euler = facing
+        m.sphere(0.14, tuple(c + out * 0.05), glass, scale=(1, 1, 0.35)).rotation_euler = facing
     if t >= 3:
         for sx in (-1, 1):
             m.sphere(0.05, (sx * 0.9, -1.25, Z0 + 0.25), p["light"])

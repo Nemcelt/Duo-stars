@@ -1,6 +1,6 @@
 -- Deep mining research (config.deep_mining.research): deep deposits
--- (prototypes/nauvis-resources.lua) stay closed until it is done, at the end
--- of Nauvis, whatever the tier of the drill.
+-- (prototypes/nauvis-resources.lua) stay closed until it is done, after
+-- the space science, whatever the tier of the drill.
 --
 -- Factorio has no research effect that opens a resource category, so
 -- scripts/deep-mining.lua stops the drills placed on a deep deposit until then.
@@ -29,6 +29,6 @@ data:extend({{
   icons = icons,
   effects = {{type = "nothing", icons = graphics.icon("duo-stars-deep-iron-ore"),
     effect_description = {"duo-stars.deep-mining-effect"}}},
-  prerequisites = {"utility-science-pack", drill_technology},
+  prerequisites = {"utility-science-pack", "space-science-pack", drill_technology},
   unit = {count = research.count, time = research.time, ingredients = ingredients},
 }})

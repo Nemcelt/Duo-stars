@@ -1631,9 +1631,10 @@ script.on_nth_tick(300, function()
   local deep_tech = force.technologies["duo-stars-deep-mining"]
   local packs = {}
   for _, ingredient in pairs(deep_tech.research_unit_ingredients) do packs[ingredient.name] = true end
-  report(packs["utility-science-pack"] and not packs["space-science-pack"] and not packs["production-science-pack"]
+  report(packs["utility-science-pack"] and packs["space-science-pack"] and not packs["production-science-pack"]
+    and deep_tech.prerequisites["space-science-pack"] ~= nil
     and deep_tech.prerequisites["duo-stars-tier-3-electric-mining-drill"] ~= nil,
-    "Deep mining costs the yellow science and needs the tier 3 drill")
+    "Deep mining costs the yellow and space sciences and needs the tier 3 drill")
   local was_researched = deep_tech.researched
   deep_tech.researched = false
   local before = drill and drill.disabled_by_script and drill.custom_status ~= nil
