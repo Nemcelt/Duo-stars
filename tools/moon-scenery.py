@@ -27,7 +27,7 @@ art = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(art)
 
 # things: {model: (how many looks, tiles wide, tiles high, darkened by, light held back to[, pictures of its loop])}
-# A thing that moves has a row of pictures for each look, and one shadow a look.
+# A thing that moves has a row of pictures for each look, and one shadow a look. In STILL, only its light moves.
 # ores: {model: (dust around it, strength of the dust, darkened by, name of the item)}
 MOONS = {
     "cendre": dict(
@@ -47,15 +47,38 @@ MOONS = {
         icons={"boil-1-00-SE": "muta-boil", "maw-1-08-SE": "muta-maw", "eye-1-03-SE": "muta-eye", "tentacle-1-00-SE": "muta-tentacle", "rib-1-SE": "muta-ribs", "rock-1-SE": "muta-rock",
                "artery-h-01-SE": "muta-artery"},
         renders=["boil", "maw", "eye,tentacle", "rib,rock,oreicon", "ore,pipe", "artery-h,artery-v", "artery-ne,artery-nw", "artery-se,artery-sw"]),
+    "ion": dict(
+        things={"crater": (3, 8, 8, .92, .30), "tree": (3, 5, 5, .95, .20, 16), "arch": (2, 5, 5, .95, .30, 16), "orb": (2, 4, 4, .95, .30, 16),
+                "rock": (3, 4, 3, .92, .30), "pebble": (6, 1.5, 1.5, .92, .30), "splinter": (6, 1.5, 1.5, .95, .28)},
+        ores={"debris": ((58, 64, 88), .36, 1.0, "ion-debris"), "crystal": ((30, 62, 110), .44, .95, "ion-crystal"), "silver": ((64, 72, 100), .34, 1.0, "silver-ore")},
+        shining=("crystal",), pipe=("plasma-pipe", (6, 14, 30)), ground="sand",
+        icons={"crater-1-SE": "ion-crater", "tree-1-SE": "ion-tree", "arch-1-SE": "ion-arch", "orb-1-SE": "ion-orb", "rock-1-SE": "ion-rock"},
+        renders=["crater,rock", "tree", "arch,orb", "ore", "oreicon,pipe"]),
 }
+STILL = ("tree", "arch", "orb")
+FADED = {"crater": (2.45, 3.15)}  # melts into the ground between these two distances (tiles)
 
 
 def composed(name, target):
     """The daylight picture and the light of the thing itself, added: an icon."""
-    a, b = (Image.open(os.path.join(art.RAW, f"{name}-{g}.png")).convert("RGBA") for g in "SE")
+    path = lambda g: os.path.join(art.RAW, f"{name}-{g}.png")
+    light = path("E") if name.split("-")[0] not in STILL else path("01-E")
+    a, b = (Image.open(q).convert("RGBA") for q in (path("S"), light))
     a, b = np.asarray(a).astype(float), np.asarray(b).astype(float)
     a[..., :3] = np.clip(a[..., :3] + .8 * b[..., :3] * b[..., 3:] / 255, 0, 255)
+    a[..., 3] = np.maximum(a[..., 3], b[..., 3] * np.clip(b[..., :3].max(2) / 90, 0, 1))  # what only its light draws
     Image.fromarray(a.astype("uint8"), "RGBA").save(os.path.join(art.RAW, target + ".png"))
+
+
+def melted(picture, thing):
+    """A bowl dug in the ground has no edge: it fades into it."""
+    if thing not in FADED:
+        return picture
+    near, far = FADED[thing]
+    a = np.asarray(picture).astype(float)
+    y, x = (np.mgrid[0:a.shape[0], 0:a.shape[1]] + .5 - np.array(a.shape[:2])[:, None, None] / 2) / 64
+    a[..., 3] *= np.clip((far - np.hypot(x, y)) / (far - near), 0, 1)
+    return Image.fromarray(a.astype("uint8"), "RGBA")
 
 
 def artery(kind):
@@ -100,13 +123,14 @@ def make(moon, part):
     elif part.startswith("artery-"):
         artery(part.split("-")[1])
     else:
-        for thing in [t for t in ("rock", "pebble", "villi") if t in m["things"]] if part == "rock" else (part,):
+        for thing in [t for t in ("rock", "pebble", "villi", "splinter") if t in m["things"]] if part == "rock" else (part,):
             count, w, h, dim, gain, *loop = m["things"][thing]
             frames = loop[0] if loop else 0
             looks = [f"{thing}-{v + 1}" for v in range(count)]
             names = [f"{n}-{f:02d}" for n in looks for f in range(frames)] if frames else looks
-            art.save(art.sheet_of([art.body(n + "-S", w, h, dim, 1.15) for n in names], frames or count), "entity", moon, thing + ".png")
-            art.save(art.sheet_of([art.shadow(n + ("-00" if frames else "") + "-shadow", w, h) for n in looks], count), "entity", moon, thing + "-shadow.png")
+            whole = looks if thing in STILL else names
+            art.save(art.sheet_of([melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
+            art.save(art.sheet_of([art.shadow(n + ("-00" if frames and thing not in STILL else "") + "-shadow", w, h) for n in looks], count), "entity", moon, thing + "-shadow.png")
             art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
     for source, name in m["icons"].items():
         if source.startswith(part + "-"):
@@ -136,8 +160,9 @@ def sheet(moon):
             x, y, tall = 0, y + tall, 0
         for suffix in ("-shadow", "", "-glow"):
             picture = load("entity", moon, thing + suffix + ".png")
-            if loop and suffix != "-shadow":  # a picture of each look, at three moments of its loop
+            if loop and suffix != "-shadow" and (suffix or thing not in STILL):  # a picture of each look, at three moments of its loop
                 picture = np.concatenate([picture[int(v * h * 64):int((v + 1) * h * 64), (at := v * loop[0] // 3 * w * 64):at + w * 64] for v in range(count)], 1)
+            picture = picture[:, :W]
             put(picture, x, y, suffix == "-glow")
         x, tall = int(x + count * w * 64), int(max(tall, h * 64))
     rng = np.random.default_rng(3)

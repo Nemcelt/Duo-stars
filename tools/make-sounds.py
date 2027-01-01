@@ -207,6 +207,51 @@ def breath(seed):
 
 
 # name: (wave, loudness in dB RMS). The game's own train loops sit near -19 dB.
+
+# --- Ion: a far storm. Electric, but rounded: no snap stands out. ---------------
+
+
+def coil():
+    """The ion coil at work: a low hum that turns from one charge to the other, and arcs behind glass."""
+    t = clock(8)
+    return stereo(lambda side: 0.55 * hum(t, 75, 4, 1.5) * swell(t, 4, 0.35, side * 1.2)
+                  + 0.30 * noise(t, [(330, 0.5, 1), (900, 0.5, 0.25)], 500 + side) * swell(t, 6, 0.55, 2 * side)
+                  + 0.30 * crackle(t, 4, 504 + side, 0.010, 1100))
+
+
+def dynamo():
+    """The globe of the ion dynamo: a soft chord that breathes, and threads on its glass."""
+    t = clock(8)
+    return stereo(lambda side: pad(t, [(98.0, 0.5), (147.0, 0.25), (294.0, 0.08)], side, 0.25)
+                  + 0.30 * noise(t, [(260, 0.6, 1)], 510 + side) * swell(t, 5, 0.5, side)
+                  + 0.22 * crackle(t, 5, 514 + side, 0.008, 1300))
+
+
+def crackles(seed):
+    """An arc between two branches, heard from a few steps."""
+    t = clock(1.6)
+    return stereo(lambda side: bell(t, 0.18, 0.35) * (0.8 * crackle(t, 26, 520 + 4 * seed, 0.007, 1500 - 180 * seed)
+                                                      + 0.35 * noise(t, [(520, 0.6, 1)], 522 + 4 * seed + side)))
+
+
+def hover(seed):
+    """A ball of lightning that hums over its nest."""
+    t = clock(3.2)
+    hz = (110.0, 123.5)[seed]
+    return stereo(lambda side: bell(t, 1.0, 0.9) * (pad(t, [(hz, 0.5), (hz * 1.5, 0.22), (hz * 3, 0.06)], side, 0.5)
+                                                    + 0.25 * noise(t, [(420, 0.5, 1)], 540 + 4 * seed + side)))
+
+
+def thunder(seed):
+    """Thunder behind the horizon: three rolls that darken, no crack."""
+    t = clock(5)
+    rng = np.random.default_rng(550 + seed)
+    level = sum(rng.uniform(0.5, 1) * np.exp(-0.5 * ((t - at) / width) ** 2)
+                for at, width in zip((0.9, 1.7 + 0.5 * rng.random(), 2.8 + 0.5 * rng.random()), (0.35, 0.45, 0.6)))
+    return stereo(lambda side: bell(t, 0.7, 2.2) * level * noise(t, [(62, 0.6, 1), (140, 0.7, 0.45)], 560 + 4 * seed + side))
+
+
+# name: (wave, loudness in dB RMS). The game's own train loops sit near -19 dB.
 SOUNDS = {
     "drive": (drive, -22),
     "rush-1": (lambda: rush(0), -23),
@@ -221,6 +266,16 @@ SOUNDS = {
     "cendre/vent-1": (lambda: vent(0), -25),
     "cendre/vent-2": (lambda: vent(1), -25),
     "cendre/vent-3": (lambda: vent(2), -25),
+    "ion/coil": (coil, -25),
+    "ion/dynamo": (dynamo, -26),
+    "ion/crackle-1": (lambda: crackles(0), -28),
+    "ion/crackle-2": (lambda: crackles(1), -28),
+    "ion/crackle-3": (lambda: crackles(2), -28),
+    "ion/hover-1": (lambda: hover(0), -28),
+    "ion/hover-2": (lambda: hover(1), -28),
+    "ion/thunder-1": (lambda: thunder(0), -26),
+    "ion/thunder-2": (lambda: thunder(1), -26),
+    "ion/thunder-3": (lambda: thunder(2), -26),
     "muta/heart": (heart, -24),
     "muta/belch": (belch, -25),
     "muta/gurgle-1": (lambda: gurgle(0), -26),

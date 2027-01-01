@@ -11,7 +11,7 @@ local moon_looks = {}
 
 local FRAMES, COLUMNS = 16, 4
 local SPEED = { -- pictures of the sheet a tick
-  ["ash-crucible"] = 0.15, ["ember-hearth"] = 0.25, ["spore-burner"] = 0.25, ["ion-coil"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
+  ["ash-crucible"] = 0.15, ["ember-hearth"] = 0.25, ["spore-burner"] = 0.25, ["ion-coil"] = 0.25, ["ion-dynamo"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
   ["methane-brazier"] = 0.3, ["gas-brazier"] = 0.3,
 }
 

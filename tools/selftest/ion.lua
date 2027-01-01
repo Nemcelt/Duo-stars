@@ -1,6 +1,7 @@
 -- Ion, the holmium electrodes of Fulgora and the refining of silver on Nauvis:
 -- who keeps the old recipes, every new recipe made by a real machine, and cells
--- that come back empty (checked at tick 300).
+-- that come back empty (checked at tick 300). Lightning may fall into the
+-- craters, which spares the machines beside them.
 
 local moon_kit = require("moon_kit")
 local make = moon_kit.make
@@ -27,9 +28,22 @@ local function cells(list)
 end
 local REFINING = {["duo-stars-silver-anode"] = "duo-stars-oxygen-converter", ["duo-stars-silver-electrolysis"] = "duo-stars-chlor-alkali-cell"}
 
+-- A crater stands by the landing site, out of its way.
+local function check_storm(report, surface)
+  local near = math.huge
+  for _, crater in pairs(surface.find_entities_filtered{name = "duo-stars-ion-crater"}) do
+    near = math.min(near, math.sqrt(crater.position.x ^ 2 + crater.position.y ^ 2))
+  end
+  report(near > 9 and near < 30, "a glass crater waits by the landing site of Ion (" .. math.floor(near) .. " tiles)")
+  -- The game spares whatever counts as a rock; the order of its targets is not readable here.
+  report(not prototypes.entity["duo-stars-ion-crater"].count_as_rock_for_filtered_deconstruction, "lightning may fall into a crater")
+end
+
 function ion_test.setup(report, test)
   local ion, nauvis = game.planets[ION].surface, game.surfaces.nauvis
   for _, key in pairs({ION, ION .. "-2"}) do moon_kit.keeps_old_recipes(report, key, "duo-stars-ion-cell-charging") end
+  moon_kit.scenery(report, ION)
+  check_storm(report, ion)
   moon_kit.exports(report, "duo-stars-silver-core", "duo-stars-raw-silver", "electromagnetic-science-pack",
     "duo-stars-holmium-electrode", "duo-stars-silver-paste")
 

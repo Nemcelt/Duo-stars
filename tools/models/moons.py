@@ -41,6 +41,9 @@ steel2 = material("steel2", (.22, .25, .33), .95, .32)
 holmium = material("holmium", (.90, .33, .55), .9, .30, bump=.12, scale=14)
 plasma = material("plasma", (.35, .8, 1), 0, .3, (.04, .40, 1), 1.25, "W")
 arc = material("arc", (.7, .95, 1), 0, .3, (.35, .75, 1), 2.2, "W")
+goldplasma = material("goldplasma", (1, .75, .35), 0, .3, (1, .36, .03), 1.35, "W")  # the other charge
+goldarc = material("goldarc", (1, .92, .7), 0, .3, (1, .70, .25), 2.2, "W")
+CHARGE = {"+": (goldplasma, goldarc, (1, .45, .08)), "-": (plasma, arc, (.2, .65, 1))}
 copper = material("copper", (.85, .42, .22), 1, .28)
 mut = crystal_material("mut", (.48, .10, .95), "W", .10, .42, .9)
 mutmetal = material("mutmetal", (.36, .12, .62), .85, .32, bump=.3, scale=8)
@@ -291,8 +294,9 @@ def raw_silver():
         lump(70 + i, s, (x, y, z), silver)
 
 
-def cell(full, at=(0, 0, 0), s=1):
-    """A glass tube between two caps; the storm is inside."""
+def cell(charge=None, at=(0, 0, 0), s=1):
+    """A glass tube between two caps; the storm is inside. Positive is amber, negative
+    is blue, and each wears its sign, for who cannot tell the two colours apart."""
     x, y, z = at
     def P(v): return Vector(v) * s + Vector(at)
     for h in (.07, .93):
@@ -303,17 +307,33 @@ def cell(full, at=(0, 0, 0), s=1):
     for i in range(4):
         a = i * math.pi / 2 + .78
         between(P((.31 * math.cos(a), .31 * math.sin(a), .1)), P((.31 * math.cos(a), .31 * math.sin(a), .9)), .022 * s, steel)
-    if full:
+    if charge:
+        body, thread, light = CHARGE[charge]
         r = random.Random(5)
-        sphere(.15 * s, P((0, 0, .50)), plasma, (1, 1, 1.5))
+        sphere(.15 * s, P((0, 0, .50)), body, (1, 1, 1.5))
         for i in range(5):
             a = i * 1.26
-            wire([P((0, 0, .5)), P((.10 * math.cos(a), .10 * math.sin(a), .62 + .05 * (i % 2))), P((.14 * math.cos(a + .6), .14 * math.sin(a + .6), .72)), P((.05 * math.cos(a), .05 * math.sin(a), .85))], .014 * s, arc)
-            wire([P((0, 0, .5)), P((.12 * math.cos(a), .12 * math.sin(a), .40)), P((.13 * math.cos(a - .6), .13 * math.sin(a - .6), .28)), P((.05 * math.cos(a), .05 * math.sin(a), .15))], .014 * s, arc)
-        lamp(P((0, -.5, .5)), (.2, .65, 1), 5 * s, "W")
+            wire([P((0, 0, .5)), P((.10 * math.cos(a), .10 * math.sin(a), .62 + .05 * (i % 2))), P((.14 * math.cos(a + .6), .14 * math.sin(a + .6), .72)), P((.05 * math.cos(a), .05 * math.sin(a), .85))], .014 * s, thread)
+            wire([P((0, 0, .5)), P((.12 * math.cos(a), .12 * math.sin(a), .40)), P((.13 * math.cos(a - .6), .13 * math.sin(a - .6), .28)), P((.05 * math.cos(a), .05 * math.sin(a), .15))], .014 * s, thread)
+        lamp(P((0, -.5, .5)), light, 5 * s, "W")
+        for w, h in ((.30, .085), (.085, .30)) if charge == "+" else ((.30, .085),):
+            box((w * s + .05 * s, .03 * s, h * s + .05 * s), P((0, -.335, .5)), steel2, .01 * s)
+            box((w * s, .05 * s, h * s), P((0, -.345, .5)), thread, .01 * s)
     else:
         between(P((0, 0, .14)), P((0, 0, .34)), .035 * s, copper)
         between(P((0, 0, .66)), P((0, 0, .86)), .035 * s, copper)
+
+
+def storm_plasma():
+    """A drop of storm: threads of light in dark blue glass."""
+    melt_drop(crust("stormskin", (.012, .05, .20), (.10, .55, 1), 2.1, .16, 1.7, .12), (.2, .65, 1))
+    r = random.Random(9)
+    for a in (-2.5, -1.9, -1.1, -.5):
+        p = [Vector((0, -.42, .16))]
+        for k in range(4):
+            p.append(Vector(((.13 * (k + 1)) * math.cos(a) + r.uniform(-.05, .05), -.43 + .035 * k, .16 + (.13 * (k + 1)) * math.sin(a) * -1 * (1 if a < -1.5 else .8) + r.uniform(-.05, .05))))
+        wire(p, .020, arc, taper=.6)
+    sphere(.07, (0, -.42, .16), arc)
 
 
 def electrode():
@@ -667,11 +687,12 @@ def coil():
     octagon(.50, .26, .44, steel2, .04, -.04, .92)
     between((0, -.04, .44), (0, -.04, 1.16), .15, galena)
     wire([Vector((.24 * math.cos(a), -.04 + .24 * math.sin(a), .50 + .56 * i / 112)) for i in range(113) for a in (i * 2 * math.pi / 14,)], .030, copper)
-    ring(.30, .07, (0, -.04, 1.12), silver)
+    ring(.34, .08, (0, -.04, 1.06), silver)
     sphere(.17, TOP, plasma)
     for i, (x, y) in enumerate(CELLS):
-        cell(i not in EMPTIES, (x, y, .26), .62)
-    lamp((0, -.7, 1.3), (.2, .65, 1), 10, "W")
+        cell(None if i in EMPTIES else "+" if x < 0 else "-", (x, y, .26), .62)
+    lamp((-.6, -.8, 1.2), (1, .45, .08), 6, "W")
+    lamp((.6, -.8, 1.2), (.2, .65, 1), 6, "W")
 
 
 def coil_arcs(step):
@@ -687,7 +708,46 @@ def coil_arcs(step):
             t = i / 8
             loose = math.sin(math.pi * t)
             points.append(TOP.lerp(b, t) + Vector((r.uniform(-.11, .11), r.uniform(-.09, .09), r.uniform(-.10, .06))) * loose)
-        o = wire(points, r.uniform(.012, .022), arc)
+        o = wire(points, r.uniform(.012, .022), goldarc if b.x < 0 else arc)
+        o["arc"] = o["lit_only"] = True
+
+
+GLOBE = Vector((0, -.20, .64))
+
+
+def dynamo():
+    """2x2: a globe full of storm over a winding of copper."""
+    chamfered(.92, -.94, .58, .24, 0, .15, steel2)
+    chamfered(.80, -.82, .46, .20, .15, .23, ionbody)
+    lathe([(.50, .20), (.54, .24), (.52, .30), (.30, .33)], (0, -.20, 0), silver)
+    for i in range(6):
+        ring(.40 - .012 * i, .034, (0, -.20, .25 + .045 * i), copper)
+    sphere(.345, GLOBE, pane, (1, .86, .86))
+    cyl(.045, .24, GLOBE - Vector((0, 0, .18)), copper)
+    sphere(.085, GLOBE, plasma)
+    for s in (-1, 1):
+        for y in (-.62, .22):  # the pillars that hold it
+            wire([(s * .52, y, .20), (s * .54, y + .05, .48), (s * .40, y * .4 - .12, .66 + .08 * (y > 0))], .040, steel2, taper=.3)
+        for k in range(4):
+            box((.10, .05, .24), (s * .76, -.50 + .20 * k, .34), steel2, .012)
+            box((.11, .02, .05), (s * .76, -.53 + .20 * k, .40), duo[1], .004)
+        between((s * .76, -.56, .46), (s * .76, .16, .46), .030, copper)
+        box((.20, .05, .07), (s * .30, -.93, .09), duo[0 if s < 0 else 1], .01)
+    box((.28, .05, .07), (0, -.93, .09), plasma, .01)
+    lamp((0, -.7, 1.1), (.2, .65, 1), 5, "W")
+
+
+def dynamo_arcs(step):
+    """Threads that run from the heart of the globe to its glass."""
+    for o in models():
+        if o.get("arc"):
+            bpy.data.objects.remove(o)
+    r = random.Random(300 + step)
+    for i in range(5):
+        a, b = 2 * math.pi * (i / 5 + step / FRAMES * (1 if i % 2 else -1)) + r.uniform(-.2, .2), r.uniform(-.3, 1.1)
+        end = GLOBE + Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b) * .86, math.sin(b) * .86)) * .33
+        points = [GLOBE.lerp(end, k / 6) + Vector((r.uniform(-.05, .05), r.uniform(-.04, .04), r.uniform(-.05, .05))) * math.sin(math.pi * k / 6) for k in range(7)]
+        o = wire(points, r.uniform(.010, .018), arc)
         o["arc"] = o["lit_only"] = True
 
 
@@ -952,11 +1012,11 @@ CROWN.append((0, -.16, .64, .50, .15, True))
 LOGS = [(-.30, .02, .76, .44, .12, False), (.30, .02, .76, .42, .12, False), (0, .04, .76, .58, .16, False), (-.14, -.34, .76, .36, .10, False), (.18, -.32, .76, .38, .10, False)]
 
 
-BUILDINGS = {"ash-crucible": (crucible, None), "ember-hearth": (hearth, hearth_flames), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, beat), "spore-burner": (burner, burner_flames),
+BUILDINGS = {"ash-crucible": (crucible, None), "ember-hearth": (hearth, hearth_flames), "ion-coil": (coil, coil_arcs), "ion-dynamo": (dynamo, dynamo_arcs), "mutation-vat": (vat, beat), "spore-burner": (burner, burner_flames),
              "cryo-forge": (cryo_forge, forge_bubbles), "methane-brazier": (methane_brazier, burn(LOGS)), "gas-brazier": (gas_brazier, burn(CROWN))}
 
 
-SMALL = ("ember-hearth", "spore-burner")  # 2x2
+SMALL = ("ember-hearth", "ion-dynamo", "spore-burner")  # 2x2
 ALIVE = ("mutation-vat",)  # their body moves too
 BLACK = ("spore-burner",)  # flames with nothing behind them
 
@@ -1052,7 +1112,8 @@ ICONS = {
     "cendre": {"hot-gold": (hot_gold, 1.72, (0, -.28)), "white-gold": (white_gold, 1.72, (0, -.20)), "red-gold": (red_gold, 1.72, (0, -.20)),
                "magma": (magma, 1.9, (0, -.36)), "molten-slag": (molten_slag, 1.9, (0, -.36)), "raw-gold": (raw_gold, 1.72, (0, -.28)), "lava-flux": (lava_flux, 1.62, (0, -.24)),
                "gold-solution": (solution, 1.75, (0, 0)), "ember-core": (ember_core, 1.55, (0, -.28))},
-    "ion": {"raw-silver": (raw_silver, 1.72, (0, -.28)), "ion-cell": (lambda: cell(True), 1.35, (0, -.34)), "empty-ion-cell": (lambda: cell(False), 1.35, (0, -.34)),
+    "ion": {"raw-silver": (raw_silver, 1.72, (0, -.28)), "ion-cell": (lambda: cell("+"), 1.35, (0, -.34)), "negative-ion-cell": (lambda: cell("-"), 1.35, (0, -.34)),
+            "empty-ion-cell": (cell, 1.35, (0, -.34)), "storm-plasma": (storm_plasma, 1.9, (0, -.36)),
             "holmium-electrode": (electrode, 1.75, (0, -.24)), "silver-anode": (anode, 2.3, (0, -.30)), "silver-core": (silver_core, 1.50, (0, -.33))},
     "muta": {"living-mutanium": (shut_in, 1.50, (0, -.36)), "wild-mutanium": (wild, 1.75, (0, -.26)), "necrosis": (necrosis, 1.75, (0, -.16)), "bile": (bile_drop, 1.9, (0, -.36)), "mutant-enzyme": (enzyme_knot, 1.55, (0, -.32)), "mutanium-paste": (paste_tub, 1.50, (0, -.18)),
              "mutant-cortex": (cortex, 1.50, (0, -.28))},
@@ -1061,7 +1122,7 @@ ICONS = {
 }
 RESEARCH = {"cendre": ("gold-refining", gold_refining), "ion": ("silver-refining", silver_refining), "muta": ("mutanium-refining", mutanium_refining),
             "givre": ("cryonite-refining", cryonite_refining)}
-OF_MOON = {"cendre:building": "ash-crucible", "cendre:hearth": "ember-hearth", "muta:hearth": "spore-burner", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
+OF_MOON = {"cendre:building": "ash-crucible", "cendre:hearth": "ember-hearth", "muta:hearth": "spore-burner", "ion:building": "ion-coil", "ion:hearth": "ion-dynamo", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
            "givre:solid": "methane-brazier", "givre:gas": "gas-brazier"}
 
 for job in sorted(ONLY):  # cendre:icon, ion:building...

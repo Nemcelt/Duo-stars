@@ -5,7 +5,6 @@ the research pictures that show it.
   python tools/moons-art.py --skip-render            the sprites again from the last renders
   python tools/moons-art.py --only ion:icon          one part: <moon>:icon or <moon>:building, cendre:hearth,
                                                      givre:solid and givre:gas for the braziers
-  python tools/moons-art.py --drafts                 only the icons of DRAFTS, from the finished ones
   python tools/moons-art.py --sheet                  only the picture of it all: tmp/lunes-visuels.png
 
 Models: tools/models/moons.py (raw pictures in tools/models/build/moons/).
@@ -32,18 +31,14 @@ MOONS = {
     "cendre": dict(building="ash-crucible", dim=.80, gain=.55, core="ember-core", refining="gold-refining",
                    icons=["white-gold", "red-gold", "hot-gold", "raw-gold", "magma", "molten-slag", "lava-flux", "gold-solution", "ember-core"]),
     "ion": dict(building="ion-coil", dim=.72, gain=.50, core="silver-core", refining="silver-refining",
-                icons=["raw-silver", "ion-cell", "empty-ion-cell", "holmium-electrode", "silver-anode", "silver-core"]),
+                icons=["raw-silver", "ion-cell", "negative-ion-cell", "empty-ion-cell", "storm-plasma", "holmium-electrode", "silver-anode", "silver-core"]),
     "muta": dict(building="mutation-vat", dim=.74, gain=.42, core="mutant-cortex", refining="mutanium-refining",
                  icons=["living-mutanium", "wild-mutanium", "necrosis", "bile", "mutant-enzyme", "mutanium-paste", "mutant-cortex"]),
     "givre": dict(building="cryo-forge", dim=.74, gain=.50, core="frost-core", refining="cryonite-refining",
                   icons=["raw-cryonite", "lithium-seed", "cryonite-liquor", "cold-methane", "methane-vapour", "frost-core"]),
 }
-# Icons still without a model of their own: a finished one in another colour (hue 0-1, saturation, brightness).
-DRAFTS = {
-    "negative-ion-cell": ("ion-cell", .86, 1.1, 1.0), "storm-plasma": ("gold-solution", .56, .9, 1.3),
-}
 BRAZIERS = {"solid": "methane-brazier", "gas": "gas-brazier"}
-HEARTHS = {"cendre:hearth": "ember-hearth", "muta:hearth": "spore-burner"}  # the generator of a moon, 2x2
+HEARTHS = {"cendre:hearth": "ember-hearth", "ion:hearth": "ion-dynamo", "muta:hearth": "spore-burner"}  # the generator of a moon, 2x2
 JOBS = [f"{moon}:{part}" for moon in MOONS for part in ("icon", "building")] + [*HEARTHS] + ["givre:" + part for part in BRAZIERS]
 FRAMES, COLUMNS = 16, 4
 ALIVE = ("mutation-vat",)  # the body moves too: 16 pictures of it, as in moons.py and moon-looks.lua
@@ -59,16 +54,6 @@ def icon(moon):
         art.save_icon(f"icon-{name}-SW", name)
     technology(m["refining"], m["refining"])
     technology(m["core"], moon + "-rocket")
-
-
-def drafts():
-    for name, (source, hue, saturation, brightness) in DRAFTS.items():
-        q = np.asarray(Image.open(os.path.join(ROOT, "graphics", "icons", f"duo-stars-{source}.png")).convert("RGBA"))
-        hsv = np.asarray(Image.fromarray(q[..., :3]).convert("HSV")).astype(float)
-        hsv[..., 0] = hue * 255
-        hsv[..., 1:] = np.clip(hsv[..., 1:] * (saturation, brightness), 0, 255)
-        rgb = np.asarray(Image.fromarray(hsv.astype("uint8"), "HSV").convert("RGB"))
-        art.save(Image.fromarray(np.dstack([rgb, q[..., 3]]), "RGBA"), "icons", f"duo-stars-{name}.png")
 
 
 def building(moon):
@@ -155,11 +140,7 @@ def main():
     parser.add_argument("--only", default=",".join(JOBS))
     parser.add_argument("--skip-render", action="store_true")
     parser.add_argument("--sheet", action="store_true", help="only the picture of it all")
-    parser.add_argument("--drafts", action="store_true", help="only the icons of DRAFTS")
     options = parser.parse_args()
-    if options.drafts:
-        drafts()
-        return
     jobs = options.only.split(",")
     if not options.sheet:
         if not options.skip_render:
@@ -184,7 +165,6 @@ def main():
             moon, part = job.split(":")
             hearth(job) if job in HEARTHS else brazier(part) if part in BRAZIERS else {"icon": icon, "building": building}[part](moon)
             print("made", job)
-        drafts()
     sheet(os.path.join(ROOT, "tmp", "lunes-visuels.png"))
 
 

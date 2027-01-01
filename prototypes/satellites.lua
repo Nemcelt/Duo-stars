@@ -85,10 +85,12 @@ satellite.create{
   id = 3,
   parent = "fulgora",
   orientation = 0.85,
-  -- Fulgora's dunes and rock, without the oil sea.
-  tiles = {"fulgoran-dust", "fulgoran-dunes", "fulgoran-sand", "fulgoran-rock"},
-  decoratives = {"small-rock", "tiny-rock"},
-  entities = {"duo-stars-ion-rock"},
+  -- Blue sand, dust, slates and glass (prototypes/satellite-economy/ion-ground.lua), where
+  -- the lightning falls into craters (ion-storm.lua).
+  tiles = {"duo-stars-ion-sand", "duo-stars-ion-drift", "duo-stars-ion-slate", "duo-stars-ion-glass"},
+  decoratives = {"duo-stars-ion-pebbles", "duo-stars-ion-splinters", "duo-stars-ion-figure", "duo-stars-ion-scorch"},
+  entities = {"duo-stars-ion-crater", "duo-stars-ion-tree", "duo-stars-ion-arch", "duo-stars-ion-orb", "duo-stars-ion-rock"},
+  own_rocks = true,
   ore = {name = "duo-stars-silver-ore", tint = {r = 0.92, g = 0.94, b = 1.00, a = 1}, map_color = {0.80, 0.82, 0.90}},
   product = {name = "duo-stars-silver-plate"},
   pack_ingredients = {

@@ -22,10 +22,13 @@ local graphics = require("lib.graphics")
 local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local economy = require("lib.satellite-economy")
 local standard = require("prototypes.satellite-economy.standard")
+local look = require("prototypes.satellite-economy.ion-look")
+local kit = require("prototypes.satellite-economy.look-kit")
 
 local ION, RAW, ORE = "duo-stars-ion", "duo-stars-raw-silver", "duo-stars-silver-ore"
 local POSITIVE, NEGATIVE, EMPTY = "duo-stars-ion-cell", "duo-stars-negative-ion-cell", "duo-stars-empty-ion-cell"
 local CRYSTAL, PLASMA, CAPACITOR = "duo-stars-ion-crystal", "duo-stars-storm-plasma", "duo-stars-ion-capacitor"
+local PIPE = "duo-stars-plasma-pipe"
 local kg = 1000
 
 local spec = {
@@ -51,16 +54,23 @@ local spec = {
   fuel = POSITIVE,
   empty = EMPTY,
   building = {name = "duo-stars-ion-coil", fluid_boxes = economy.ports()},
-  generator = {name = "duo-stars-ion-dynamo"},
-  rock = {source = "fulgurite", name = "duo-stars-ion-rock", tint = {r = 0.6, g = 0.75, b = 1.0, a = 1}},
+  generator = {name = "duo-stars-ion-dynamo", look = moon_looks.generator("duo-stars-ion-dynamo")},
+  rock = {source = "fulgurite", name = "duo-stars-ion-rock", look = look.rock(),
+    others = {"duo-stars-ion-crater", "duo-stars-ion-tree", "duo-stars-ion-arch", "duo-stars-ion-orb"}},
   -- The vanilla lightning rod is made only where the magnetic field is 99: Fulgora and Ion.
-  unlocks = {power = {"lightning-rod"}, processors = {EMPTY, "duo-stars-plasma-release", "duo-stars-ion-cell-charging",
+  unlocks = {power = {"lightning-rod"}, processors = {EMPTY, PIPE, PIPE .. "-to-ground", "duo-stars-plasma-release", "duo-stars-ion-cell-charging",
     "duo-stars-ion-cell-to-negative", "duo-stars-ion-cell-to-positive", "duo-stars-silver-sorting"}},
   look = {key = "ion", body = {r = 0.32, g = 0.36, b = 0.48, a = 1}, rocket = {r = 0.62, g = 0.68, b = 0.82, a = 1},
     light = {r = 0.45, g = 0.85, b = 1.0, a = 1}, flame = {r = 0.6, g = 0.85, b = 1.0, a = 1},
     smoke = {r = 0.6, g = 0.7, b = 0.9, a = 0.8}},
 }
 standard.create(spec)
+require("prototypes.satellite-economy.ion-ground")
+require("prototypes.satellite-economy.ion-storm")
+for name in pairs(look.ORES) do kit.dress(data.raw.resource[name], look.ore(name)) end
+data.raw["assembling-machine"][spec.building.name].working_sound = look.at_work("coil")
+data.raw["burner-generator"][spec.generator.name].working_sound = look.at_work("dynamo")
+economy.glass_pipe{name = PIPE, satellite = ION, look = look.pipe(), underground = "duo-stars-plasma-underground"}
 
 ---------------------------------------------------------------- cells and silver
 local products = ION .. "-products"
@@ -76,6 +86,12 @@ economy.fluid(PLASMA, "ion]", {r = 0.45, g = 0.80, b = 1, a = 1}, 5000, {draw_as
 
 -- Made by hand too: nobody is ever stuck without a cell.
 economy.recipe{name = EMPTY, id = spec.id, time = 1, ingredients = {{"iron-plate", 2}, {"copper-plate", 1}}}
+-- Made by hand, like the buildings.
+local function pipe_recipe(name, ingredients)
+  economy.recipe{name = name, id = spec.id, time = 0.5, amount = 2, allow_productivity = false, ingredients = ingredients}
+end
+pipe_recipe(PIPE, {{"iron-plate", 1}, {CRYSTAL, 1}})
+pipe_recipe(PIPE .. "-to-ground", {{PIPE, 10}, {"iron-plate", 5}})
 local function recipe(name, params)
   params.name, params.id, params.category, params.subgroup = "duo-stars-" .. name, spec.id, spec.category, products
   economy.recipe(params)

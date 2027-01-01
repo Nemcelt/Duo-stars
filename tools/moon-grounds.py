@@ -9,7 +9,9 @@ square of 16 tiles that wraps around, and a second one for what shines in it
 picture in squares of 512 pixels (8 tiles) and draws one of them at random for
 each place: every square has the same edges, or the river shows straight seams.
 Muta is flesh that folds, coils of gut, rot where bile shines, skin with its
-pores and its vessels; veins and puddles of bile lie on it.
+pores and its vessels; veins and puddles of bile lie on it. Ion is blue sand in
+ripples, drifts of dust, slates, and sand that the lightning melted into glass;
+the figures that a bolt draws lie on it, and its flash runs in the glass of a crater.
 Lua: prototypes/satellite-economy/<moon>-look.lua, cendre-river.lua.
 """
 
@@ -343,10 +345,151 @@ def puddles():
         save(np.dstack([np.where(glow[..., None] > 0, colour(190, 215, 24), 0), glow]), "terrain", "muta", f"bile-{i + 1}-glow.png")
 
 
+# ---------------------------------------------------------------- Ion
+
+SPARK, AZURE = colour(150, 225, 255), colour(24, 118, 255)
+
+
+def sand():
+    """Blue sand in ripples; a hair of light in it now and then."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    wave = np.sin(2 * math.pi * (11 * y + 3 * x) + 4.5 * noise(721, 5, 3) + 1.2 * noise(722, 2, 3))
+    height = .050 * wave + .12 * noise(723, 3, 3) + .014 * noise(724, .22)
+    tone = colour(58, 70, 114) * (1 + .13 * noise(727, 3, 3)[..., None]) * (1 - .10 * np.clip(-wave, 0, 1))[..., None]
+    edge, _, _ = cells(7, 725, .6)
+    where = np.clip(noise(726, 2.6, 3) * 3 - 1.1, 0, 1)
+    line, halo = (np.exp(-(edge / .028) ** 2) * where)[..., None], (np.exp(-(edge / .22) ** 2) * where)[..., None]
+    light = line * colour(70, 165, 225) + halo ** 2 * colour(6, 30, 66)
+    return tone * relief(height) * (1 - .8 * line) + light, light
+
+
+def drift():
+    """Pale dust that the wind laid in long waves."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    wave = np.sin(2 * math.pi * (6 * y - 2 * x) + 3.8 * noise(731, 6, 3))
+    fine = np.sin(2 * math.pi * (34 * y + 5 * x) + 9 * noise(732, 4, 3) + 1.5 * noise(733, 1, 3))
+    height = .085 * wave + .010 * fine * np.clip(.6 + noise(734, 2.5, 3), 0, 1) + .09 * noise(735, 3.5, 3) + .007 * noise(736, .2)
+    return colour(82, 92, 132) * (1 + .09 * noise(737, 2.6, 4)[..., None]) * relief(height), None
+
+
+def slate():
+    """Broken plates of dark stone, each at its own slant, with sand in the joints."""
+    edge, cell, trait = cells(8, 741, .30, 5)
+    small, piece, own = cells(21, 742, .25, 4)
+    y, x = np.mgrid[0:SIZE, 0:SIZE] / SIZE * TILES
+    slant = .05 * (trait[cell][..., 0] * np.sin(x * 2 * math.pi / TILES) + trait[cell][..., 1] * np.cos(y * 2 * math.pi / TILES))
+    height = .16 * trait[cell][..., 2] * np.clip(edge * 5, 0, 1) + slant + .05 * own[piece][..., 0] * np.clip(small * 8, 0, 1) + .05 * noise(743, 1.2, 4) + .012 * noise(744, .2)
+    height = height - .12 * np.exp(-(edge / .07) ** 2) - .035 * np.exp(-(small / .03) ** 2)
+    joint = step(edge, .16, .04)[..., None]
+    tone = colour(44, 48, 70) * (1 + .12 * trait[cell][..., 3:4]) * (1 + .06 * own[piece][..., 1:2])
+    return (tone * (1 - joint) + colour(50, 60, 98) * joint) * relief(height) + wet(height, 26) * colour(26, 34, 54), None
+
+
+def glass():
+    """Sand that melted and set: a dark mirror in waves, crazed all over, and the charge still runs in its cracks."""
+    f = warped(751, 3.6, 3, 40)
+    edge, cell, trait = cells(9, 752, .55, 4)
+    fine, _, _ = cells(26, 753, .35, 4)
+    height = .26 * f + .035 * trait[cell][..., 0] * np.clip(edge * 6, 0, 1) + .012 * noise(754, .5, 3) - .03 * np.exp(-(edge / .03) ** 2)
+    deep = np.clip(.5 + .8 * noise(755, 2.2, 3), 0, 1)[..., None]
+    tone = colour(16, 26, 58) * (1 - deep) + colour(30, 56, 104) * deep
+    picture = tone * relief(height) + wet(height, 60) * colour(150, 190, 235) * .9 + wet(height, 8) * colour(10, 24, 50)
+    crazed = (np.exp(-(fine / .014) ** 2) * step(noise(756, 1.8, 3), -.1, .5))[..., None]
+    picture = picture + crazed * colour(38, 62, 96)
+    where = np.clip(noise(757, 3.2, 3) * 2.4 + .1, 0, 1)
+    line, halo = (np.exp(-(edge / .030) ** 2) * where)[..., None], (np.exp(-(edge / .26) ** 2) * where)[..., None]
+    light = line * colour(110, 205, 255) + halo ** 2 * colour(8, 46, 104)
+    return picture * (1 - .8 * line) + light, light
+
+
+def figure(rng, size, reach):
+    """What a bolt draws where it lands: it forks at each step, thinner and thinner. White on black."""
+    image = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(image)
+
+    def run(x, y, a, left, width):
+        while left > 0:
+            q = rng.uniform(14, 34)
+            a += rng.uniform(-.55, .55)
+            nx, ny = x + math.cos(a) * q, y + math.sin(a) * q
+            draw.line((x, y, nx, ny), fill=255, width=max(1, round(width)))
+            x, y, left, width = nx, ny, left - q, width * .94
+            if rng.random() < .46 and width > 1.3:
+                run(x, y, a + rng.choice((-1, 1)) * rng.uniform(.45, 1.1), left * rng.uniform(.35, .75), width * .62)
+    start, arms = rng.uniform(0, 6.28), rng.choice((4, 5, 6))
+    for k in range(arms):
+        run(size / 2, size / 2, start + k * 6.28 / arms + rng.uniform(-.35, .35), reach * rng.uniform(.55, 1), 9)
+    return image
+
+
+def figures():
+    """Six of them, ten tiles wide, burnt into the sand: dark glass, and a light that stays."""
+    for i in range(6):
+        image = figure(random.Random(750 + i), 1280, 560).resize((640, 640), Image.LANCZOS)
+        soft = lambda q: np.asarray(image.filter(ImageFilter.GaussianBlur(q))) / 255.
+        yy, xx = np.mgrid[0:640, 0:640]
+        far = np.hypot(xx - 320, yy - 320)
+        fade = np.clip((318 - far) / 110, 0, 1)
+        core, burnt = step(soft(1), .10, .55), step(soft(6) * 2.2, .05, .7)
+        middle = np.exp(-(far / 46) ** 2)
+        picture = colour(14, 20, 40) * (1 - core[..., None]) + colour(44, 84, 140) * core[..., None]
+        alpha = np.clip(np.maximum(core * .9, burnt * .62) + .5 * middle, 0, .92) * fade
+        save(np.dstack([picture, alpha * 255]), "terrain", "ion", f"figure-{i + 1}.png")
+        heat = np.clip(core * (.22 + .78 * np.exp(-far / 120)) + .30 * soft(5) + .55 * soft(18) + .25 * middle, 0, 1) * fade * 170
+        heat = np.where(heat < 3, 0, heat)
+        white = (core * np.exp(-far / 150))[..., None]
+        save(np.dstack([np.where(heat[..., None] > 0, AZURE * (1 - white) + SPARK * white, 0), heat]), "terrain", "ion", f"figure-{i + 1}-glow.png")
+
+
+def scorches():
+    """Four rounds of burnt sand, six tiles wide, with beads of glass."""
+    for i in range(4):
+        size, tiles = 384, 6
+        yy, xx = (np.mgrid[0:size, 0:size] + .5) / size * tiles - tiles / 2
+        around = np.arctan2(yy, xx)
+        rng = np.random.default_rng(770 + i)
+        rays = sum(math.pow(.7, k) * np.cos((5 + 4 * k) * around + rng.uniform(0, 6.28)) for k in range(4)) / 2.2
+        far = np.hypot(xx, yy * 1.15) * (1 - .22 * rays) + .22 * noise(780 + i, .9, 4, size, tiles)
+        burnt, pit = np.clip(1.15 * np.exp(-(far / 1.25) ** 2), 0, .86), 1 - step(far, .30, .62)
+        picture = colour(12, 14, 26) * (1 - pit[..., None]) + colour(16, 30, 62) * pit[..., None]
+        bead = np.zeros((size, size))
+        for _ in range(34):
+            a, d, q = rng.uniform(0, 6.28), 1.9 * math.sqrt(rng.uniform(.03, 1)), rng.uniform(.03, .09)
+            bead = np.maximum(bead, np.clip(1 - np.hypot(xx - d * math.cos(a), yy - d * math.sin(a)) / q, 0, 1) ** .6)
+        picture = picture * (1 - bead[..., None]) + colour(90, 150, 210) * bead[..., None]
+        save(np.dstack([picture, np.maximum(burnt, bead) * 255]), "terrain", "ion", f"scorch-{i + 1}.png")
+        glow = np.clip(bead * .8 + pit * .10 + .14 * np.exp(-(far / .9) ** 2), 0, 1) * 150
+        glow = np.where(glow < 3, 0, glow)
+        save(np.dstack([np.where(glow[..., None] > 0, AZURE * .6 + SPARK * .4, 0), glow]), "terrain", "ion", f"scorch-{i + 1}-glow.png")
+
+
+def strike():
+    """The flash in the glass of a crater, 24 pictures of 8 tiles: the cracks run from the
+    needle, burn white, then cool; a ring leaves over the ground."""
+    size, tiles = 256, 8
+    yy, xx = (np.mgrid[0:size, 0:size] + .5) / size * tiles - tiles / 2
+    far = np.hypot(xx, yy)
+    pool = 1 - step(np.hypot(xx, yy - .25) + .12 * noise(790, 1, 3, size, tiles), 1.45, 1.75)
+    image = Image.new("L", (size * 4, size * 4), 0)
+    for k in range(3):
+        image.paste(255, (0, 0), figure(random.Random(795 + k), size * 4, 300))
+    lines = np.asarray(image.filter(ImageFilter.GaussianBlur(1.5)).resize((size, size), Image.LANCZOS)) / 255.
+    halo = np.asarray(image.filter(ImageFilter.GaussianBlur(14)).resize((size, size), Image.LANCZOS)) / 255.
+    o = Image.new("RGB", (size * 6, size * 4))
+    for f in range(24):
+        t = f * 5 / 60
+        light = pool * step(t * 14 - far, 0, .6) * np.exp(-t * 1.5) * (1 if f < 23 else .4) * (1 - t / 2.05)
+        ring = np.exp(-((far - t * 5) / .18) ** 2) * math.exp(-t * 3.2) * (1 - step(far, 3.0, 3.9))
+        rgb = (lines * light)[..., None] * colour(.75, 1, 1.15) * 1.6 + ((.35 + halo) * light ** 1.5)[..., None] * colour(.10, .36, .95) * .9 + ring[..., None] * colour(.15, .5, 1)
+        o.paste(Image.fromarray((np.clip(rgb, 0, 1) ** (1 / 1.6) * 255).astype("uint8")), (f % 6 * size, f // 6 * size))
+    save(o, "entity", "ion", "crater-strike.png")
+
+
 # ---------------------------------------------------------------- shared
 
 GROUNDS = {"cendre": {"crust": lambda: basalt(False), "ember": lambda: basalt(True), "ropes": ropes, "ash": ash},
-           "muta": {"flesh": flesh, "gut": gut, "rot": rot, "skin": skin}}
+           "muta": {"flesh": flesh, "gut": gut, "rot": rot, "skin": skin},
+           "ion": {"sand": sand, "drift": drift, "slate": slate, "glass": glass}}
 
 
 def ground(moon, name):
@@ -370,6 +513,8 @@ SKIES = {  # day, dusk, night
                lambda c: tinted(c, .65, (.34, .22, .20), (.012, .003, .002), .85)),
     "muta": (lambda c: tinted(c, 1.05, (1.0, .92, .88)), lambda c: tinted(c, 1.05, (.80, .50, .58), (.012, 0, .010)),
              lambda c: tinted(c, .75, (.32, .17, .25), (.010, .001, .008), .85)),
+    "ion": (lambda c: tinted(c, .95, (.86, .94, 1.08)), lambda c: tinted(c, 1.0, (.62, .60, .92), (.006, .004, .020)),
+            lambda c: tinted(c, .70, (.19, .25, .42), (.002, .005, .016), .85)),
 }
 
 
@@ -383,7 +528,8 @@ def sky(moon):
 
 JOBS = {**{f"{moon}:{name}": (ground, moon, name) for moon, names in GROUNDS.items() for name in names},
         **{moon + ":sky": (sky, moon) for moon in SKIES},
-        "cendre:magma": (magma,), "cendre:fissures": (fissures,), "muta:veins": (veins,), "muta:puddles": (puddles,)}
+        "cendre:magma": (magma,), "cendre:fissures": (fissures,), "muta:veins": (veins,), "muta:puddles": (puddles,),
+        "ion:figures": (figures,), "ion:scorches": (scorches,), "ion:strike": (strike,)}
 
 
 def run(key):

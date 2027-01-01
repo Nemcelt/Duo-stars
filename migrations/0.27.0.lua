@@ -1,4 +1,4 @@
--- Cendre and Muta have a ground, rocks and scenery of their own (prototypes/
+-- Cendre, Ion and Muta have a ground, rocks and scenery of their own (prototypes/
 -- satellite-economy/<moon>-ground.lua): a moon already explored gets them too. The
 -- floors laid by players stay. On Cendre, gold is poured with magma: its rivers
 -- are laid around what stands there, so nothing built, no ore and nobody is ever
@@ -17,6 +17,12 @@ local MOONS = {
     grounds = {"duo-stars-muta-flesh", "duo-stars-muta-gut", "duo-stars-muta-rot", "duo-stars-muta-skin"},
     before = {"^midland%-", "^highland%-", "^lowland%-"},
     rocks = {"duo-stars-muta-rock", "iron-stromatolite", "copper-stromatolite", "big-rock", "huge-rock", "big-sand-rock"},
+  },
+  {
+    name = "duo-stars-ion",
+    grounds = {"duo-stars-ion-sand", "duo-stars-ion-drift", "duo-stars-ion-slate", "duo-stars-ion-glass"},
+    before = {"^fulgoran%-"},
+    rocks = {"duo-stars-ion-rock", "fulgurite", "fulgurite-small", "big-fulgora-rock", "big-rock", "huge-rock", "big-sand-rock"},
   },
 }
 
