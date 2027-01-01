@@ -1,8 +1,12 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.21.2
+Version: 0.22.0
 Date: 2027-01-01
+  Major Features:
+    - Four new ways to make common things, each with pros and cons: cable with nitrogen, etched circuits, glass with soda, sulfuric acid with oxygen. Your factories keep working as they are.
   Changes:
     - The Maximum stack size setting is now 0 by default (the game's normal stacks) instead of 2000: trains fill faster and machines hoard less. Games that already have the mod keep their value: set it to 0 in the startup settings to get the normal stacks.
+  Bugfixes:
+    - Recycled electronic circuits no longer give frozen methane.
 ---------------------------------------------------------------------------------------------------
 Version: 0.21.1
 Date: 2026-12-31

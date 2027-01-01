@@ -714,6 +714,45 @@ script.on_init(function()
   report(#soda.products == 1 and soda.products[1].name == "duo-stars-caustic-soda" and soda_unlocked,
     "brine and stone give soda alone, with the washing research")
 
+  -- Recycling follows the usual recipe, not a moon's nor another way.
+  local function recycled(name)
+    local names = {}
+    for _, product in pairs(prototypes.recipe[name .. "-recycling"].products) do names[#names + 1] = product.name end
+    table.sort(names)
+    return table.concat(names, " ")
+  end
+  report(recycled("electronic-circuit") == "copper-cable duo-stars-tin-wire iron-plate" and recycled("copper-cable") == "copper-plate"
+    and recycled("duo-stars-glass") == "duo-stars-quartz", "recycled circuits give " .. recycled("electronic-circuit"))
+
+  -- Other ways to make common things: each comes with its research, in a real
+  -- machine, and the usual recipe stays.
+  for name, other in pairs({
+    ["duo-stars-nitrogen-cable"] = {"copper-cable", "duo-stars-air-separation", "assembling-machine-2"},
+    ["duo-stars-etched-circuit"] = {"electronic-circuit", "duo-stars-nitric-acid", "assembling-machine-2"},
+    ["duo-stars-soda-glass"] = {"duo-stars-glass", "duo-stars-brine-electrolysis", "duo-stars-alloy-furnace"},
+    ["duo-stars-oxygen-acid"] = {"sulfuric-acid", "duo-stars-air-separation", "chemical-plant"},
+  }) do
+    local recipe, usual = prototypes.recipe[name], prototypes.recipe[other[1]]
+    local unlocked = false
+    for _, effect in pairs(prototypes.technology[other[2]].effects) do unlocked = unlocked or effect.recipe == name end
+    nauvis.set_tiles({{name = "concrete", position = {300, 300}}}, true)
+    local machine = nauvis.create_entity{name = other[3], position = {300, 300}, force = "player"}
+    local player_recipe = game.forces.player.recipes[name]
+    local was = player_recipe.enabled
+    player_recipe.enabled = true
+    machine.set_recipe(name)
+    for _, ingredient in pairs(recipe.ingredients) do
+      if ingredient.type == "fluid" then machine.insert_fluid{name = ingredient.name, amount = ingredient.amount}
+      else machine.insert{name = ingredient.name, count = ingredient.amount} end
+    end
+    local set = machine.get_recipe()
+    local filled = machine.get_fluid_count() > 0
+    machine.destroy()
+    player_recipe.enabled = was
+    report(unlocked and usual ~= nil and recipe.products[1].name == other[1] and set ~= nil and set.name == name and filled,
+      name .. ": another way to make " .. other[1] .. ", in " .. other[3] .. ", with " .. other[2])
+  end
+
   -- Buildings and Duo checks, run directly through the remote interface (no
   -- players on a test map). Effects that need a few ticks are checked in on_nth_tick.
   local force = game.forces.player

@@ -89,10 +89,10 @@ Trois sources (gaz naturel, saumure, air), qui se croisent. Les bâtiments du je
 | LGN | Gaz naturel (usine de traitement du gaz) | Éthylène |
 | Éthylène | LGN (vapocraqueur) | PVC, glycol, plastique (recette plus rentable que celle du jeu) |
 | Chlore | Saumure (cellule chlore-soude) | PVC, silane |
-| Soude | Saumure (cellule chlore-soude) ; saumure + pierre, sans chlore (usine chimique) | Lavage des minerais. D'autres recettes sont prévues plus tard, quand le mod sera enrichi (propriétaire, 2026-12-30) |
-| Oxygène | Air (séparateur d'air) | Acier à l'oxygène, glycol, acide nitrique |
-| Azote | Air (séparateur d'air) | Acide nitrique, soudure sous azote (carte 3) |
-| Acide nitrique | Oxygène + azote (four à arc) | Explosifs, munitions perforantes, carburant de fusée |
+| Soude | Saumure (cellule chlore-soude) ; saumure + pierre, sans chlore (usine chimique) | Lavage des minerais, verre à la soude. D'autres recettes sont prévues plus tard, quand le mod sera enrichi (propriétaire, 2026-12-30) |
+| Oxygène | Air (séparateur d'air) | Acier à l'oxygène, glycol, acide nitrique, acide sulfurique |
+| Azote | Air (séparateur d'air) | Acide nitrique, soudure sous azote (carte 3), câble recuit |
+| Acide nitrique | Oxygène + azote (four à arc) | Explosifs, munitions perforantes, carburant de fusée, circuits gravés |
 | Silane | Silicium + chlore (usine chimique) | Silicium pur, donc les plaquettes de silicium |
 | Glycol / glycol chaud | Éthylène + oxygène + eau (usine chimique) ; refroidi dans la tour de refroidissement | Refroidissement des recettes de niveau 4 et plus (boucle fermée) |
 
@@ -115,6 +115,7 @@ Tous ont leurs niveaux 2 à 6 (famille « pétrochimie », pièce métier « flu
 ### Chaînes
 
 - **Lavage des minerais** (usine chimique) : minerai de fer, cuivre, plomb ou étain + soude + eau → minerai concentré, qui donne 50 % de plaques en plus. Facultatif au début, indispensable pour une très grande base. *Depuis 0.20.7 : cinq recherches « Rendement du lavage » à +10 % (`config.ore_washing_yield`), 2,25 plaques par minerai au bout, autant que la fonderie sans modules (choix du propriétaire ; doubler le gain de base a été refusé).*
+- **Autres façons de faire** (0.22.0, choix du propriétaire après le retour d'un joueur) : câble recuit à l'azote (2 cuivre + 10 azote → 6), circuits gravés (4 fer, 4 cuivre, 4 fils d'étain, 10 acide nitrique → 4, sans câble), verre à la soude (2 quartz + 10 soude → 3, four à alliage), acide sulfurique à l'oxygène (5 soufre, 20 oxygène, 100 eau → 75, sans fer). Chacune s'ajoute à la recette habituelle, économise une matière et a un défaut (un fluide à amener, souvent bien plus de courant) ; elle vient avec la recherche de son fluide.
 - **Silicium pur** : la plaquette de silicium passe par le silane. La carte de niveau 3 demande donc chlore et quartz.
 - **PVC** : éthylène + chlore. Il entre dans les joints des blocs de vannes et les gaines des stators (partie C).
 - **Glycol** : les recettes de niveau 4 et plus qui chauffent (alliages des satellites, Alliage Duo, cartes 4 à 6) prennent du glycol et rendent du glycol chaud, à ramener à une tour de refroidissement. Le four à alliage reçoit des entrées de fluide. *Contrainte technique : Factorio ne sait pas faire consommer un fluide à un bâtiment quelle que soit sa recette ; le refroidissement passe donc par les recettes, pas par les bâtiments.*

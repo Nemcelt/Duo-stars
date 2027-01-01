@@ -2,12 +2,12 @@
 --   * natural gas -> gas plant -> dry gas (petroleum gas, cracker fuel), NGL
 --     and sulfur; NGL -> steam cracker -> ethylene (PVC, plastic, glycol);
 --   * brine -> chlor-alkali cell -> chlorine (PVC, silane) and caustic soda
---     (ore washing); the hydrogen is burned in the cell; brine and stone give
+--     (ore washing, glass); the hydrogen is burned in the cell; brine and stone give
 --     the soda alone, for those who wash a lot and have no use for chlorine;
---   * air -> air separator -> oxygen (steel converter, glycol, nitric acid)
---     and nitrogen (nitric acid, soldering of tier 3 boards); oxygen and
+--   * air -> air separator -> oxygen (steel converter, glycol, nitric acid,
+--     sulfuric acid) and nitrogen (nitric acid, soldering of tier 3 boards, cable); oxygen and
 --     nitrogen -> arc furnace -> nitric acid (explosives, piercing rounds,
---     rocket fuel);
+--     rocket fuel, etched circuits);
 --   * glycol cools the hot recipes from tier 4 up (alloys, boards 4 to 6),
 --     comes back hot and is cooled again in the cooling tower.
 -- The buildings' 3D looks and research pictures are in prototypes/petrochemistry/looks.lua.
@@ -311,6 +311,39 @@ recipe{name = "duo-stars-nitric-piercing-rounds", category = "crafting-with-flui
   results = {{"piercing-rounds-magazine", 3}},
   icons = corner_icons(data.raw.ammo["piercing-rounds-magazine"], icon_of("duo-stars-nitric-acid"))}
 
+-- Other ways to make common things, beside the usual recipe and never better at
+-- everything: each saves a material and asks for a fluid, and most of them for
+-- far more electricity. They come with the research of their fluid.
+--   * nitrogen, always left over by the air separator: half more cable;
+--   * etched circuits: no cable at all, a third less copper;
+--   * glass melted with soda: a third less quartz;
+--   * sulfuric acid made with oxygen: no iron, half more acid.
+recipe{name = "duo-stars-nitrogen-cable", category = "crafting-with-fluid", time = 1, order = "na",
+  ingredients = {{"copper-plate", 2}, {"duo-stars-nitrogen", 10, "fluid"}},
+  results = {{"copper-cable", 6}},
+  icons = corner_icons(data.raw.item["copper-cable"], icon_of("duo-stars-nitrogen"))}
+recipe{name = "duo-stars-etched-circuit", category = "crafting-with-fluid", time = 2, order = "nb",
+  ingredients = {{"iron-plate", 4}, {"copper-plate", 4}, {"duo-stars-tin-wire", 4}, {"duo-stars-nitric-acid", 10, "fluid"}},
+  results = {{"electronic-circuit", 4}},
+  icons = corner_icons(data.raw.item["electronic-circuit"], icon_of("duo-stars-nitric-acid"))}
+recipe{name = "duo-stars-soda-glass", category = "duo-stars-alloying", time = 6, order = "nc",
+  ingredients = {{"duo-stars-quartz", 2}, {"duo-stars-caustic-soda", 10, "fluid"}},
+  results = {{"duo-stars-glass", 3}},
+  icons = corner_icons(data.raw.item["duo-stars-glass"], icon_of("duo-stars-caustic-soda"))}
+recipe{name = "duo-stars-oxygen-acid", category = "chemistry", time = 1, order = "nd",
+  ingredients = {{"sulfur", 5}, {"duo-stars-oxygen", 20, "fluid"}, {"water", 100, "fluid"}},
+  results = {{"sulfuric-acid", 75, "fluid"}},
+  icons = corner_icons(data.raw.fluid["sulfuric-acid"], icon_of("duo-stars-oxygen"))}
+-- Recycling still follows the usual recipes.
+for _, name in pairs({"duo-stars-nitrogen-cable", "duo-stars-etched-circuit", "duo-stars-soda-glass"}) do
+  data.raw.recipe[name].auto_recycle = false
+end
+-- In the plants of Fulgora and Aquilo too, like the recipes they replace.
+for name, category in pairs({["duo-stars-nitrogen-cable"] = "electromagnetics", ["duo-stars-etched-circuit"] = "electromagnetics",
+    ["duo-stars-oxygen-acid"] = "cryogenics"}) do
+  table.insert(data.raw.recipe[name].categories, category)
+end
+
 -- Ore washing: +50 % plates from washed ore.
 for index, entry in pairs(ores) do
   recipe{name = entry.concentrate, category = "chemistry", time = 2, order = "o" .. index,
@@ -359,7 +392,7 @@ technology{name = "duo-stars-natural-gas", icon = "oil-processing", fluid = "duo
   recipes = {"duo-stars-gas-plant", "duo-stars-natural-gas-processing", "duo-stars-dry-gas-reforming"}}
 technology{name = "duo-stars-brine-electrolysis", icon = "oil-processing", fluid = "duo-stars-chlorine",
   prerequisites = {"oil-processing", "duo-stars-alloying"}, count = 100, packs = {auto, logistic},
-  recipes = {"duo-stars-chlor-alkali-cell", "duo-stars-brine-electrolysis"}}
+  recipes = {"duo-stars-chlor-alkali-cell", "duo-stars-brine-electrolysis", "duo-stars-soda-glass"}}
 technology{name = "duo-stars-ore-washing", icon = "oil-processing", fluid = "duo-stars-caustic-soda",
   prerequisites = {"duo-stars-brine-electrolysis"}, count = 150, packs = {auto, logistic},
   recipes = concentrates}
@@ -392,11 +425,12 @@ technology{name = "duo-stars-steam-cracking", icon = "advanced-oil-processing", 
   recipes = {"duo-stars-steam-cracker", "duo-stars-ethylene", "duo-stars-pvc", "duo-stars-ethylene-plastic"}}
 technology{name = "duo-stars-air-separation", icon = "advanced-oil-processing", fluid = "duo-stars-oxygen",
   prerequisites = {chemical, "engine"}, count = 200, packs = {auto, logistic, chemical},
-  recipes = {"duo-stars-air-separator", "duo-stars-air-separation"}}
+  recipes = {"duo-stars-air-separator", "duo-stars-air-separation", "duo-stars-nitrogen-cable", "duo-stars-oxygen-acid"}}
 technology{name = "duo-stars-nitric-acid", icon = "explosives", fluid = "duo-stars-nitric-acid",
   prerequisites = {"duo-stars-air-separation", "explosives", "military-2"}, count = 200,
   packs = {auto, logistic, chemical},
-  recipes = {"duo-stars-arc-furnace", "duo-stars-nitric-acid", "duo-stars-nitric-explosives", "duo-stars-nitric-piercing-rounds"}}
+  recipes = {"duo-stars-arc-furnace", "duo-stars-nitric-acid", "duo-stars-etched-circuit", "duo-stars-nitric-explosives",
+    "duo-stars-nitric-piercing-rounds"}}
 technology{name = "duo-stars-oxygen-steelmaking", icon = "steel-processing", fluid = "duo-stars-oxygen",
   prerequisites = {"duo-stars-air-separation", "steel-processing"}, count = 200, packs = {auto, logistic, chemical},
   recipes = {"duo-stars-oxygen-converter", "duo-stars-oxygen-steel"}}

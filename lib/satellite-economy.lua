@@ -79,6 +79,9 @@ function economy.recipe(params)
     subgroup = params.subgroup,
     order = params.order,
     hide_from_player_crafting = params.hidden_from_hand,
+    -- The game recycles an item by the last of its recipes: a common one
+    -- (circuits) gave frozen methane anywhere.
+    auto_recycle = results[1][1] == params.name,
   }
   data:extend({recipe})
   return recipe
