@@ -59,6 +59,7 @@ data:extend({
     ingredients = {{type = "item", name = SPONGE, amount = 5}},
     results = {{type = "item", name = PLATE, amount = 5}}},
 })
+recipes.made_by["duo-stars-raw-titanium"] = "duo-stars-titanium-sorting"
 recipes.made_by[PLATE] = "duo-stars-titanium-remelting"
 recipes.made_by["duo-stars-lumen-data"] = "duo-stars-lumen-survey-data"
 

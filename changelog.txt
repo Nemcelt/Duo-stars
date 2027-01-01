@@ -8,6 +8,8 @@ Date: 2027-01-01
     - Givre has a new look, like the other moons.
   Changes:
     - Cryolite, cryonite lenses, the Duo alloy and the Duo lighthouse now come after the cryogenic science pack.
+  Bugfixes:
+    - Researches no longer show as ready before their science packs can be made, which stopped the labs once queued. Titanium refining comes with raw titanium.
 ---------------------------------------------------------------------------------------------------
 Version: 0.24.0
 Date: 2027-01-01

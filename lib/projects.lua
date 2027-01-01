@@ -27,7 +27,7 @@ projects.LIST = {
   -- Act II: the Maglev train (lib/maglev.lua), two and a half times faster than a standard one.
   ["rail-network"] = {
     preview = "maglev-locomotive-1",
-    unlock = {prerequisites = {"automated-rail-transportation", "concrete", "duo-stars-tier-3-components"},
+    unlock = {prerequisites = {"automated-rail-transportation", "concrete", "duo-stars-tier-3-components", "electric-engine", "battery"},
       packs = {RED, GREEN, BLUE}, count = 300, time = 30},
     building = {{"concrete", 200}, {"steel-plate", 100}, {"advanced-circuit", 20}, {"rail", 50}},
     stages = {
@@ -49,7 +49,7 @@ projects.LIST = {
   -- Act IV: after the artillery (Vulcanus), whose range is its bonus.
   ["planetary-rampart"] = {
     preview = "artillery-turret-1",
-    unlock = {prerequisites = {"artillery", "gate", "laser-turret", "duo-stars-tier-3-components"},
+    unlock = {prerequisites = {"artillery", "gate", "gun-turret", "repair-pack", "laser-turret", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, "military-science-pack", BLUE}, count = 400, time = 30},
     building = {{"stone-wall", 100}, {"concrete", 100}, {"steel-plate", 100}, {"advanced-circuit", 20}},
     stages = {
@@ -67,7 +67,7 @@ projects.LIST = {
   -- second cargo landing pad on every planet (the game allows one).
   ["orbital-springboard"] = {
     preview = "item-rocket-part-1",
-    unlock = {prerequisites = {"duo-stars-lumen-discovery", "rocket-silo"},
+    unlock = {prerequisites = {"duo-stars-lumen-discovery", "rocket-silo", "duo-stars-tier-3-components"},
       packs = {RED, GREEN, BLUE, SPACE}, count = 500, time = 60},
     building = {{"refined-concrete", 200}, {"steel-plate", 200}, {"processing-unit", 20}, {"low-density-structure", 20}},
     stages = {

@@ -102,6 +102,30 @@ local function require_technology(technology, needed)
   table.insert(prototype.prerequisites, needed)
 end
 
+--- Makes every research of Duo Stars, or that costs one of its packs, require the
+--- research of each pack it costs. Without that it shows as ready too early, and
+--- stops the labs once queued. Parents first: what a parent requires is not repeated.
+function recipes.require_packs()
+  local unlocked_by, seen = recipes.unlocked_by(), {}
+  local function visit(name)
+    local technology = data.raw.technology[name]
+    if seen[name] or not technology then return end
+    seen[name] = true
+    for _, parent in pairs(table.deepcopy(technology.prerequisites or {})) do visit(parent) end
+    local packs = technology.unit and technology.unit.ingredients or {}
+    local ours = string.find(name, "^duo%-stars%-") ~= nil
+    for _, pack in pairs(packs) do ours = ours or string.find(pack[1], "^duo%-stars%-") ~= nil end
+    for _, pack in pairs(ours and packs or {}) do
+      local needed = unlocked_by[pack[1]]
+      if needed and not depends_on(needed, name) then require_technology(name, needed) end
+    end
+  end
+  local names = {}
+  for name in pairs(data.raw.technology) do table.insert(names, name) end
+  table.sort(names)
+  for _, name in ipairs(names) do visit(name) end
+end
+
 --- technology{name, recipes, packs, count, time, prerequisites}: research
 --- picture graphics/technology/<name>.png (256 px, from tools/models).
 function recipes.technology(params)

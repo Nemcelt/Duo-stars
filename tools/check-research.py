@@ -5,7 +5,9 @@ researches everything it can until nothing new comes. Fails on a visible
 research left out (loop, science pack or trigger never within reach), on one
 that unlocks a hidden or missing recipe, and on a recipe shown in the
 Factoriopedia that no research gives or whose ingredients never exist.
-It says nothing about the order of the journey: a planet counts as reached.
+Then checks the order: with only what comes before it in the tree, each
+research of Duo Stars must have its science packs, and the ingredients of the
+recipes it unlocks. A planet or a moon counts as reached.
 
 Usage: python tools/check-research.py [data-raw-dump.json]
 The dump is written by tools/test-load.ps1, which runs this check.
@@ -19,6 +21,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MINED = ("resource", "tree", "simple-entity", "plant", "fish", "asteroid-chunk", "unit-spawner",
          "lightning-attractor", "tile")
 # Made by machines without a recipe, or dropped by enemies.
+# Given before its ingredient on purpose: the cooling tower comes with the glycol, the steps that heat it later.
+EARLY = {"duo-stars-glycol-cooling"}
 GIVEN = {"steam", "fusion-plasma", "biter-egg", "pentapod-egg", "raw-fish", "wood"}
 
 
@@ -40,34 +44,85 @@ def start(raw):
     return have
 
 
+def items_of(raw):
+    return {n: p for group in raw.values() for n, p in group.items() if isinstance(p, dict) and p.get("stack_size")}
+
+
+def known_at_start(raw):
+    return {n for n, r in raw["recipe"].items() if r.get("enabled") is not False and not n.endswith("-recycling")}
+
+
+def unlocked(tech):
+    return {e["recipe"] for e in listed(tech.get("effects")) if e["type"] == "unlock-recipe"}
+
+
+def needs(tech):
+    """Science packs and the item or fluid of the trigger."""
+    needed = {i[0] for i in listed((tech.get("unit") or {}).get("ingredients"))}
+    trigger = tech.get("research_trigger") or {}
+    for key in ("item", "fluid"):
+        wanted = trigger.get(key)
+        if wanted:
+            needed.add(wanted["name"] if isinstance(wanted, dict) else wanted)
+    return needed
+
+
+def make(recipes, items, have, known):
+    """One round of everything that can be made from `have`."""
+    for name in known:
+        if all(i["name"] in have for i in listed(recipes[name].get("ingredients"))):
+            have.update(r["name"] for r in listed(recipes[name].get("results")))
+    for name in have & items.keys():
+        have.update(items[name][key] for key in ("spoil_result", "burnt_result") if items[name].get(key))
+        have.update(p["name"] for p in listed(items[name].get("rocket_launch_products")))
+
+
 def reach(raw):
-    recipes, techs = raw["recipe"], raw["technology"]
-    items = {n: p for group in raw.values() for n, p in group.items() if isinstance(p, dict) and p.get("stack_size")}
-    have, done = start(raw), set()
-    known = {n for n, r in recipes.items() if r.get("enabled") is not False and not n.endswith("-recycling")}
+    recipes, techs, items = raw["recipe"], raw["technology"], items_of(raw)
+    have, done, known = start(raw), set(), known_at_start(raw)
     size = None
     while size != (len(have), len(done)):
         size = (len(have), len(done))
-        for name in known:
-            if all(i["name"] in have for i in listed(recipes[name].get("ingredients"))):
-                have.update(r["name"] for r in listed(recipes[name].get("results")))
-        for name in have & items.keys():
-            have.update(items[name][key] for key in ("spoil_result", "burnt_result") if items[name].get(key))
-            have.update(p["name"] for p in listed(items[name].get("rocket_launch_products")))
+        make(recipes, items, have, known)
         for name, tech in techs.items():
             if name in done or tech.get("enabled") is False or set(listed(tech.get("prerequisites"))) - done:
                 continue
-            needed = {i[0] for i in listed((tech.get("unit") or {}).get("ingredients"))}
-            trigger = tech.get("research_trigger") or {}
-            for key in ("item", "fluid"):
-                wanted = trigger.get(key)
-                if wanted:
-                    needed.add(wanted["name"] if isinstance(wanted, dict) else wanted)
-            if needed <= have:
+            if needs(tech) <= have:
                 done.add(name)
-                known.update(e["recipe"] for e in listed(tech.get("effects"))
-                             if e["type"] == "unlock-recipe" and e["recipe"] in recipes)
+                known.update(unlocked(tech) & recipes.keys())
     return have, done, known
+
+
+def early(raw):
+    """Researches of Duo Stars that the tree offers before they are of use."""
+    recipes, techs, items = raw["recipe"], raw["technology"], items_of(raw)
+    first, basic, before = start(raw), known_at_start(raw), {}
+
+    def ancestors(name):
+        if name not in before:
+            parents = set(listed(techs[name].get("prerequisites")))
+            before[name] = parents.union(*(ancestors(parent) for parent in parents))
+        return before[name]
+
+    def made(researches):
+        known = basic.union(*(unlocked(techs[name]) for name in researches)) & recipes.keys()
+        have, size = set(first), None
+        while size != len(have):
+            size = len(have)
+            make(recipes, items, have, known)
+        return have
+
+    for name, tech in techs.items():
+        if not visible(tech) or not (name.startswith("duo-stars-") or any(n.startswith("duo-stars-") for n in needs(tech))):
+            continue
+        missing = needs(tech) - made(ancestors(name))
+        if missing:
+            yield f"research {name}: offered before {', '.join(sorted(missing))}"
+        have = made(ancestors(name) | {name})
+        for recipe in sorted(unlocked(tech) & recipes.keys() - EARLY):
+            missing = [i["name"] for i in listed(recipes[recipe].get("ingredients")) if i["name"] not in have]
+            if missing and not recipe.endswith(("-recycling", "-barrel")):
+                yield f"research {name}: gives {recipe} before {', '.join(missing)}"
 
 
 def problems(raw):
@@ -103,7 +158,7 @@ def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, ".test", "data-raw-dump-normal.json")
     with open(path, encoding="utf-8") as file:
         raw = json.load(file)
-    found = list(problems(raw))
+    found = list(problems(raw)) + list(early(raw))
     for line in found:
         print(line)
     print(f"{len(raw['technology'])} researches, {len(found)} problems")

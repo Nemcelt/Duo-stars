@@ -11,6 +11,8 @@ require("prototypes.turret-research")
 require("prototypes.looks.character").apply()
 require("prototypes.role-armor").finalize()
 require("lib.satellite").add_packs_to_labs()
+-- No research shows as ready before its packs.
+require("lib.recipes").require_packs()
 require("prototypes.stack-size")
 require("prototypes.reach")
 -- Locomotives get the top speed of the last Locomotive speed level (scripts/train-speed.lua caps it).

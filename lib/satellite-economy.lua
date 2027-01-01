@@ -291,7 +291,11 @@ function economy.silo(params)
     time = params.part_recipe.time or 3,
     ingredients = params.part_recipe.ingredients,
     results = {{"rocket-part", 1}},
-    icons = graphics.icon(icon),
+    -- A rocket part with the core it takes in the corner: with the silo's icon, it looked like the silo.
+    icons = {
+      {icon = graphics.path("icons/families/item-rocket-part-1.png"), icon_size = 64},
+      {icon = graphics.path("icons/" .. params.part_recipe.ingredients[1][1] .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}},
+    },
     hidden_from_hand = true,
     allow_productivity = true,
   }

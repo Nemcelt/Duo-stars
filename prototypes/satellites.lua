@@ -33,7 +33,8 @@ satellite.create{
   discovery_prerequisites = {"space-platform-thruster"},
   discovery_packs = {auto, logistic, chemical, space},
   connections = {{from = "nauvis", to = "duo-stars-lumen", length = 3000, asteroids = "nauvis-vulcanus"}},
-  surface_properties = {["day-night-cycle"] = 2 * minute, ["solar-power"] = 150, pressure = 300, gravity = 3},
+  -- Not 300: that is the pressure of Aquilo, whose science pack could be made on Lumen.
+  surface_properties = {["day-night-cycle"] = 2 * minute, ["solar-power"] = 150, pressure = 310, gravity = 3},
 }
 
 -- The game keeps players out of the space platforms until a planet discovery
