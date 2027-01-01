@@ -39,8 +39,9 @@ BUILDINGS = {
     "prism": {"frame": (352, 416), "shift": (0.5, -1.25)},
     "flux-lantern": {"frame": (224, 320), "shift": (0.4, -1.0)},
 }
-# Cendre, Ion, Muta, Givre: a building (3x3) and a generator (2x2) each.
-for _key in ("ash-crucible", "ion-coil", "mutation-vat", "cryo-forge"):
+# Cendre, Ion, Muta, Givre: a generator (2x2) each, and the building of Givre
+# (3x3); the other three buildings are in moons.py.
+for _key in ("cryo-forge",):
     BUILDINGS[_key] = {"frame": (352, 416), "shift": (0.5, -1.25)}
 for _key in ("ember-hearth", "ion-dynamo", "spore-burner", "methane-engine"):
     BUILDINGS[_key] = {"frame": (224, 320), "shift": (0.4, -1.0)}
@@ -899,55 +900,6 @@ def sat_base(p):
                        ((math.pi / 4, 0, 0.8), (-math.pi / 4, 0, 0.8)), gap=0.085)
 
 
-def model_ash_crucible(p):
-    """Cendre's ash crucible: a great bowl of embers on gold legs, a chimney."""
-    sat_palette(p, "cendre")
-    sat_base(p)
-    for k in range(3):
-        a = 2 * math.pi * k / 3 + 0.5
-        cylinder(0.07, 1.1, (0.7 * math.cos(a), 0.1 + 0.7 * math.sin(a), 0.85), p["gold"], vertices=16)
-    cone(0.45, 0.95, 0.75, (0, 0.1, 1.55), p["sat_body"])
-    torus(0.95, 0.07, (0, 0.1, 1.93), p["gold"])
-    cylinder(0.88, 0.04, (0, 0.1, 1.9), p["sat_glow"], bevel=0)
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        sphere(0.12, (0.45 * math.cos(a), 0.1 + 0.45 * math.sin(a), 1.95), p["sat_glow"], scale=(1, 1, 0.6))
-    cylinder(0.18, 2.3, (0.95, 0.9, 1.4), p["sat_body"])
-    torus(0.18, 0.03, (0.95, 0.9, 2.5), p["gold"])
-    cylinder(0.12, 0.02, (0.95, 0.9, 2.56), p["sat_glow"], bevel=0)
-
-
-def model_ion_coil(p):
-    """Ion's coil: a tall silver column of rings around a cyan sphere."""
-    sat_palette(p, "ion")
-    sat_base(p)
-    cylinder(0.25, 2.0, (0, 0.1, 1.3), p["sat_body"])
-    for k in range(7):
-        torus(0.42 - 0.03 * k, 0.05, (0, 0.1, 0.6 + 0.25 * k), p["silver"])
-    sphere(0.34, (0, 0.1, 2.55), p["sat_glow"])
-    torus(0.5, 0.04, (0, 0.1, 2.55), p["silver"], rotation=(math.pi / 2, 0, 0.4))
-    for x, y in ((-0.95, -0.8), (0.95, -0.8), (-0.95, 1.0), (0.95, 1.0)):
-        cylinder(0.12, 0.7, (x, y, 0.65), p["sat_body"], vertices=16)
-        for k in range(3):
-            torus(0.13, 0.03, (x, y, 0.5 + 0.15 * k), p["copper"])
-        sphere(0.09, (x, y, 1.05), p["sat_glow"])
-
-
-def model_mutation_vat(p):
-    """Muta's mutation vat: a glass dome over a glowing living brew."""
-    sat_palette(p, "muta")
-    sat_base(p)
-    cylinder(0.95, 0.5, (0, 0.1, 0.6), p["sat_body"])
-    cylinder(0.85, 0.5, (0, 0.1, 1.05), p["sat_glow"])
-    sphere(0.9, (0, 0.1, 1.3), p["glass"], scale=(1, 1, 0.9))
-    torus(0.92, 0.06, (0, 0.1, 0.85), p["mutanium"])
-    for k in range(5):
-        a = 2 * math.pi * k / 5 + 0.3
-        sphere(0.14, (0.45 * math.cos(a), 0.1 + 0.45 * math.sin(a), 1.4 + 0.1 * k), material("spore", (0.55, 1.0, 0.35), 0.0, 0.3, glow=(0.55, 1.0, 0.35), cold=(0.25, 0.5, 0.15)))
-    for side in (-1, 1):
-        cylinder(0.08, 1.4, (side * 1.1, 0.6, 0.9), material("bio_tube", (0.35, 0.6, 0.25), 0.2, 0.4), vertices=16)
-
-
 def model_cryo_forge(p):
     """Givre's cryo-forge: ice blocks around a glowing cryonite cluster."""
     sat_palette(p, "givre")
@@ -998,21 +950,17 @@ MODELS = {
     "duo-stars-photonic-processor": model_photonic_processor,
     "duo-stars-photonic-matrix": model_photonic_matrix,
 }
-MODELS["duo-stars-ash-crucible"] = model_ash_crucible
-MODELS["duo-stars-ion-coil"] = model_ion_coil
-MODELS["duo-stars-mutation-vat"] = model_mutation_vat
 MODELS["duo-stars-cryo-forge"] = model_cryo_forge
 MODELS["duo-stars-bioplastic"] = model_bioplastic
 for _key, _names in {
-    "cendre": ("duo-stars-gold-circuit", "duo-stars-ember-core", "duo-stars-ember-fuel", "duo-stars-ember-hearth"),
-    "ion": ("duo-stars-ion-capacitor", "duo-stars-silver-core", "duo-stars-ion-cell", "duo-stars-ion-dynamo"),
-    "muta": ("duo-stars-mutant-neuron", "duo-stars-mutant-cortex", "duo-stars-biofuel", "duo-stars-spore-burner"),
+    "cendre": ("duo-stars-gold-circuit", None, "duo-stars-ember-fuel", "duo-stars-ember-hearth"),
+    "ion": ("duo-stars-ion-capacitor", None, None, "duo-stars-ion-dynamo"),
+    "muta": ("duo-stars-mutant-neuron", None, "duo-stars-biofuel", "duo-stars-spore-burner"),
     "givre": ("duo-stars-cryo-chip", "duo-stars-frost-core", "duo-stars-liquid-methane", "duo-stars-methane-engine"),
 }.items():
-    MODELS[_names[0]] = model_sat_processor(_key)
-    MODELS[_names[1]] = model_sat_core(_key)
-    MODELS[_names[2]] = model_sat_fuel(_key)
-    MODELS[_names[3]] = model_sat_generator(_key)
+    for _name, _model in zip(_names, (model_sat_processor, model_sat_core, model_sat_fuel, model_sat_generator)):
+        if _name:  # None: drawn by moons.py
+            MODELS[_name] = _model(_key)
 for _k in range(1, 5):
     MODELS[f"duo-stars-light-crystal-cluster-{_k}"] = model_crystal_cluster(100 + _k)
     MODELS[f"duo-stars-light-crystal-shards-{_k}"] = model_crystal_cluster(200 + _k, small=True)
@@ -1273,9 +1221,6 @@ ICON_VIEW = {
     "duo-stars-ion-capacitor": (-20, 55),
     "duo-stars-mutant-neuron": (-20, 55),
     "duo-stars-cryo-chip": (-20, 55),
-    "duo-stars-ash-crucible": (0, 40),
-    "duo-stars-ion-coil": (0, 40),
-    "duo-stars-mutation-vat": (0, 40),
     "duo-stars-cryo-forge": (0, 40),
     "duo-stars-photonic-matrix": (-20, 55),
     "duo-stars-plasma-turret": (0, 45),

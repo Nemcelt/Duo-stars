@@ -8,6 +8,7 @@
 -- feeds four machines of each step.
 
 local graphics = require("lib.graphics")
+local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local recipes = require("lib.recipes")
 
 local RAW, SOLUTION, PLATE = "duo-stars-raw-gold", "duo-stars-gold-solution", "duo-stars-gold-plate"
@@ -26,7 +27,7 @@ solution.subgroup = "fluid"
 
 data:extend({
   solution,
-  {type = "item", name = FLUX, icons = graphics.icon(FLUX), subgroup = "vulcanus-processes", order = "z[duo-stars]-a",
+  {type = "item", name = FLUX, icons = graphics.icon(FLUX), pictures = moon_looks.shining(FLUX), subgroup = "vulcanus-processes", order = "z[duo-stars]-a",
     stack_size = 100, weight = 1000, default_import_location = "vulcanus"},
 
   -- Vulcanus only, as its science pack. 5 a core: with the foundry's own

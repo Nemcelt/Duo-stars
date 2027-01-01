@@ -10,6 +10,7 @@
 -- already lived there: lib/moon-legacy.lua.
 
 local graphics = require("lib.graphics")
+local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local economy = require("lib.satellite-economy")
 local standard = require("prototypes.satellite-economy.standard")
 
@@ -37,7 +38,7 @@ local spec = {
   piece = {weight = 5 * kg}, -- 200 a rocket
   unlocks = {processors = {"duo-stars-gold-casting", "duo-stars-gold-reheating"}},
   fuel = "duo-stars-ember-fuel",
-  building = {name = "duo-stars-ash-crucible"},
+  building = {name = "duo-stars-ash-crucible", animated = true},
   generator = {name = "duo-stars-ember-hearth"},
   rock = {source = "huge-volcanic-rock", name = "duo-stars-cendre-rock"},
   look = {key = "cendre", body = {r = 0.42, g = 0.34, b = 0.32, a = 1}, rocket = {r = 0.72, g = 0.62, b = 0.56, a = 1},
@@ -52,7 +53,7 @@ data:extend({{
   type = "item", name = RAW, icons = graphics.icon(RAW), subgroup = "raw-material", order = "z[duo-stars]-s2-a",
   stack_size = 100, weight = 1 * kg,
 }})
-economy.item(HOT, CENDRE, products, "c1", {spoil_ticks = COOLING, spoil_result = RAW})
+economy.item(HOT, CENDRE, products, "c1", {spoil_ticks = COOLING, spoil_result = RAW, pictures = moon_looks.shining(HOT)})
 
 economy.recipe{name = "duo-stars-gold-casting", id = spec.id, category = spec.category, time = 4,
   ingredients = {{ORE, 4}, {ASH, 1}}, results = {{HOT, 2}},

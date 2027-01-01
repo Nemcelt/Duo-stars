@@ -36,7 +36,7 @@ local spec = {
     silo = MUTA .. "-raw-silo", data = MUTA .. "-survey-data"},
   piece = {weight = 5 * kg}, -- 200 a rocket
   fuel = "duo-stars-biofuel",
-  building = {name = "duo-stars-mutation-vat"},
+  building = {name = "duo-stars-mutation-vat", animated = true},
   generator = {name = "duo-stars-spore-burner"},
   rock = {source = "iron-stromatolite", name = "duo-stars-muta-rock"},
   unlocks = {processors = {"duo-stars-mutanium-seeding", "duo-stars-mutanium-culture"}},

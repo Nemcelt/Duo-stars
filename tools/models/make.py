@@ -56,16 +56,18 @@ TECHNOLOGIES = {
     "duo-stars-tier-6-components": "duo-stars-board-6",
 }
 # Satellite stages (lib/satellite-economy.lua: economy.stages): building,
-# generator, processor and rocket core of each satellite.
+# generator, processor and rocket core of each satellite. None: drawn by
+# tools/moons-art.py (and tools/lumen-art.py redraws those of Lumen).
 for _sat, _models in {
     "lumen": ("prism", "flux-lantern", "photonic-processor", "photonic-matrix"),
-    "cendre": ("ash-crucible", "ember-hearth", "gold-circuit", "ember-core"),
-    "ion": ("ion-coil", "ion-dynamo", "ion-capacitor", "silver-core"),
-    "muta": ("mutation-vat", "spore-burner", "mutant-neuron", "mutant-cortex"),
+    "cendre": (None, "ember-hearth", "gold-circuit", None),
+    "ion": (None, "ion-dynamo", "ion-capacitor", None),
+    "muta": (None, "spore-burner", "mutant-neuron", None),
     "givre": ("cryo-forge", "methane-engine", "cryo-chip", "frost-core"),
 }.items():
     for _stage, _model in zip(("refining", "power", "processors", "rocket"), _models):
-        TECHNOLOGIES[f"duo-stars-{_sat}-{_stage}"] = "duo-stars-" + _model
+        if _model:
+            TECHNOLOGIES[f"duo-stars-{_sat}-{_stage}"] = "duo-stars-" + _model
 TECHNOLOGIES.update(petrochemistry_art.TECHNOLOGIES)
 TECHNOLOGIES.update(probe.TECHNOLOGIES)
 TECHNOLOGIES.update(projects.TECHNOLOGIES)

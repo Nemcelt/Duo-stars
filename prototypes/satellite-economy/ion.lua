@@ -11,6 +11,7 @@
 -- the players who already lived there: lib/moon-legacy.lua.
 
 local graphics = require("lib.graphics")
+local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local economy = require("lib.satellite-economy")
 local standard = require("prototypes.satellite-economy.standard")
 
@@ -37,7 +38,7 @@ local spec = {
   piece = {weight = 5 * kg}, -- 200 a rocket
   fuel = CELL,
   empty = EMPTY,
-  building = {name = "duo-stars-ion-coil"},
+  building = {name = "duo-stars-ion-coil", animated = true},
   generator = {name = "duo-stars-ion-dynamo"},
   rock = {source = "fulgurite", name = "duo-stars-ion-rock", tint = {r = 0.6, g = 0.75, b = 1.0, a = 1}},
   -- The vanilla lightning rod is made only where the magnetic field is 99: Fulgora and Ion.
@@ -55,6 +56,7 @@ data:extend({{
   stack_size = 100, weight = 1 * kg,
 }})
 economy.item(EMPTY, ION, products, "c1", {stack_size = 50})
+data.raw.item[CELL].pictures = moon_looks.shining(CELL) -- full or empty, seen on a belt
 
 -- Made by hand too: nobody is ever stuck without a cell.
 economy.recipe{name = EMPTY, id = spec.id, time = 1, ingredients = {{"iron-plate", 2}, {"copper-plate", 1}}}

@@ -8,6 +8,7 @@ Date: 2027-01-01
   Changes:
     - Clearer guide for Lumen and its titanium, and research descriptions that name everything they unlock.
   Graphics:
+    - New look for the buildings and materials of Cendre, Ion and Muta: gold that runs, arcs that leap, a living culture under glass.
     - Titan biters and spitters look like themselves in the Factoriopedia.
     - Recipes of Lumen show the light they use, to tell them apart from their product.
 ---------------------------------------------------------------------------------------------------

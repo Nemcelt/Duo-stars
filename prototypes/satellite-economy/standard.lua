@@ -23,6 +23,7 @@
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
+local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local economy = require("lib.satellite-economy")
 local look = require("prototypes.satellite-economy.silo-look")
 
@@ -165,6 +166,7 @@ function standard.create(spec)
     frame = {352, 416},
     shift = {0.5, -1.25},
     light = spec.light,
+    graphics_set = spec.building.animated and moon_looks.graphics_set(spec.building.name, spec.light) or nil,
     order = "a",
   }
   economy.generator{
