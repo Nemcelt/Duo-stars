@@ -65,10 +65,5 @@ economy.recipe{name = "duo-stars-gold-reheating", id = spec.id, category = spec.
   subgroup = products, order = "c3"}
 
 ---------------------------------------------------------------- the first Cendre
--- Recipes of before 0.24.0, for the players who already lived there. The core
--- does not come apart into refined gold now that it may leave the moon.
-local PLATE = spec.metal.plate
-local old = standard.metal_recipes(spec, PLATE, PLATE)
-data.raw.recipe[old.core].auto_recycle = false
-data.raw.recipe[old.processor].auto_recycle = false
-economy.retire(CENDRE, old.silo)
+-- Recipes of before 0.24.0, for the players who already lived there.
+economy.retire(CENDRE, standard.metal_recipes(spec, spec.metal.plate, spec.metal.plate))

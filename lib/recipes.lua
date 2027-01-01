@@ -38,6 +38,33 @@ function recipes.recipe(params)
   }
 end
 
+--- One step of the chains around the moons' metals (prototypes/gold.lua, silver.lua,
+--- mutanium.lua): step{name, category, time, ingredients, results, order, subgroup,
+--- pressure, corner}. Entries are {name, amount[, "fluid"]}; a fluid result is only
+--- given back: productivity never makes more of it, unless it is the product itself.
+--- pressure: made on the planet that has it only. corner: an ingredient drawn on
+--- the icon of the first result, when the recipe is not named after it.
+function recipes.step(params)
+  local function stacks(list)
+    local out = {}
+    for _, entry in pairs(list) do table.insert(out, {type = entry[3] or "item", name = entry[1], amount = entry[2]}) end
+    return out
+  end
+  local results = stacks(params.results)
+  for index = 2, #results do
+    if results[index].type == "fluid" then results[index].ignored_by_productivity = results[index].amount end
+  end
+  return {
+    type = "recipe", name = params.name, categories = {params.category}, energy_required = params.time or 4, enabled = false,
+    allow_productivity = true, auto_recycle = false,
+    ingredients = stacks(params.ingredients), results = results, main_product = results[1].name,
+    subgroup = params.subgroup or "duo-stars-petrochemistry", order = params.order,
+    surface_conditions = params.pressure and {{property = "pressure", min = params.pressure, max = params.pressure}} or nil,
+    icons = params.corner and {graphics.icon(results[1].name)[1],
+      {icon = graphics.path("icons/" .. params.corner .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}} or nil,
+  }
+end
+
 --- Which technology unlocks each recipe, as the data stands now.
 function recipes.unlocked_by()
   local map = {}

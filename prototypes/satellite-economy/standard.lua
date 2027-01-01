@@ -18,6 +18,8 @@
 --   names   {processor, core, silo, data}: names of the recipes and of the silo,
 --           when the old ones are kept for running saves (lib/moon-legacy.lua)
 --   piece   fields of the core when it may leave the moon (weight...)
+--   empty   the container its fuel comes in (Ion): processors and cores take a
+--           full one instead of the binder and give it back empty
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
@@ -68,9 +70,9 @@ local function rock(spec)
 end
 
 -- What is made of the satellite's metal: `worked` in the processor and the
--- core, `raw` in the rocket, its silo and the survey pack. Returns the names of
--- the recipes: {processor, core, silo, part, data}.
-function standard.metal_recipes(spec, worked, raw, names)
+-- core, `raw` in the rocket, its silo and the survey pack; `empty`: see above.
+-- Returns the names of the recipes: {processor, core, silo, part, data}.
+function standard.metal_recipes(spec, worked, raw, names, empty)
   local sat, id = spec.satellite, spec.id
   local products = sat .. "-products"
   local binder = spec.binder and spec.binder.name or spec.exotic.name
@@ -79,18 +81,20 @@ function standard.metal_recipes(spec, worked, raw, names)
   local function recipe(params)
     params.id = id
     if params.name ~= params.makes then
-      params.results = {{params.makes, 1}}
+      params.results = {{params.makes, 1}, params.empty and {params.empty, 1, kept = 1} or nil}
+      params.main_product = params.makes
       params.icons = {graphics.icon(params.makes)[1],
         {icon = graphics.path("icons/" .. params.metal .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}}
       params.subgroup = params.subgroup or products
     end
     return economy.recipe(params).name
   end
+  local function bound(amount) return empty and {spec.fuel, 1} or {binder, amount} end
   local out = {}
-  out.processor = recipe{name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e",
-    category = spec.category, time = 6, ingredients = {{"electronic-circuit", 2}, {worked, 1}, {binder, 2}}}
-  out.core = recipe{name = names.core or spec.core, makes = spec.core, metal = worked, order = "f",
-    category = spec.category, time = 10, ingredients = {{spec.processor, 2}, {worked, 2}, {binder, 3}}}
+  out.processor = recipe{name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e", empty = empty,
+    category = spec.category, time = 6, ingredients = {{"electronic-circuit", 2}, {worked, 1}, bound(2)}}
+  out.core = recipe{name = names.core or spec.core, makes = spec.core, metal = worked, order = "f", empty = empty,
+    category = spec.category, time = 10, ingredients = {{spec.processor, 2}, {worked, 2}, bound(3)}}
   out.silo, out.part = economy.silo{
     name = names.silo,
     icon = sat .. "-silo",
@@ -140,7 +144,8 @@ function standard.create(spec)
   else
     economy.item(spec.core, sat, products, "f", {stack_size = 50})
   end
-  economy.item(spec.fuel, sat, products, "d", {fuel_categories = {"chemical"}, fuel_value = "20MJ",
+  -- A fuel that comes in a container would burn with it: it only flies rockets.
+  economy.item(spec.fuel, sat, products, "d", spec.empty and {stack_size = 50} or {fuel_categories = {"chemical"}, fuel_value = "20MJ",
     fuel_acceleration_multiplier = 1.6, fuel_top_speed_multiplier = 1.1, stack_size = 50})
 
   economy.building{
@@ -206,12 +211,11 @@ function standard.create(spec)
       subgroup = products, order = "b2"},
   }
   local raw = spec.raw or spec.metal.plate
-  local made = standard.metal_recipes(spec, spec.worked or spec.metal.plate, raw, spec.names)
-  local processors = {
-    made.processor,
-    recipe{name = spec.fuel, category = spec.category, time = 4,
-      ingredients = binder == exotic and {{exotic, 4}} or {{exotic, 3}, {binder, 1}}},
-  }
+  local made = standard.metal_recipes(spec, spec.worked or spec.metal.plate, raw, spec.names, spec.empty)
+  local fuel = recipe{name = spec.fuel, category = spec.category, time = 4,
+    ingredients = binder == exotic and {{exotic, 4}} or {{exotic, 3}, {binder, 1}}}
+  -- With a container, this recipe is the one of the old moon (lib/moon-legacy.lua).
+  local processors = spec.empty and {made.processor} or {made.processor, fuel}
   local rocket = {made.core, made.silo, made.part}
   for _, name in pairs(spec.unlocks and spec.unlocks.refining or {}) do table.insert(refining, name) end
   for _, name in pairs(spec.unlocks and spec.unlocks.power or {}) do table.insert(power, name) end

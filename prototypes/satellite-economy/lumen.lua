@@ -381,4 +381,4 @@ data.raw.recipe[LUMEN .. "-data"].ingredients = {
   {type = "item", name = "duo-stars-photonic-processor", amount = 1},
 }
 -- No research gives them any more, and the Factoriopedia does not show them.
-economy.retire(LUMEN, old_silo)
+economy.retire(LUMEN, {silo = old_silo})

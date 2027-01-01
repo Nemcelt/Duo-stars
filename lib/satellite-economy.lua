@@ -54,6 +54,11 @@ local function stacks(list, kind)
   for _, entry in pairs(list) do
     local stack = {type = entry.type or kind or "item", name = entry[1], amount = entry[2]}
     if entry.probability then stack.probability = entry.probability end
+    if entry.kept then
+      -- Only given back (an empty cell, a culture): neither made nor used.
+      stack.ignored_by_stats = entry.kept
+      stack.ignored_by_productivity = entry.kept
+    end
     table.insert(out, stack)
   end
   return out
@@ -61,11 +66,14 @@ end
 
 --- A recipe only craftable on the satellite `id`.
 --- params: name, id, category, time, ingredients = {{name, amount}}, results
----   = {{name, amount[, probability = p]}} (default: one `name`), main_product,
+---   = {{name, amount[, probability = p][, kept = n]}} (default: one `name`; kept:
+---   how many of them are only given back, on both sides), main_product,
 ---   icons, subgroup, order, hidden_from_hand (true: not in the hand), tint
 ---   (crafting_machine_tint: the lights of the machine for this recipe)
 function economy.recipe(params)
   local results = params.results or {{params.name, params.amount or 1}}
+  local used = stacks(params.ingredients)
+  for _, ingredient in pairs(used) do ingredient.ignored_by_productivity = nil end -- a field of results
   local recipe = {
     type = "recipe",
     name = params.name,
@@ -74,7 +82,7 @@ function economy.recipe(params)
     enabled = false,
     allow_productivity = params.allow_productivity ~= false,
     surface_conditions = satellite.on_site(params.id),
-    ingredients = stacks(params.ingredients),
+    ingredients = used,
     results = stacks(results),
     main_product = params.main_product,
     icons = params.icons,
@@ -303,8 +311,9 @@ end
 
 --- Takes the recipes of the old `moon` (lib/moon-legacy.lua) out of its
 --- discovery and of the Factoriopedia, with its old silo. They still exist, for
---- the players who already lived there.
-function economy.retire(moon, old_silo)
+--- the players who already lived there. old: {silo[, processor, core]}, names from
+--- standard.metal_recipes; the last two no longer come apart into refined metal.
+function economy.retire(moon, old)
   local replaced = legacy.moons[moon].replaced
   local discovery = data.raw.technology[moon .. "-discovery"]
   for index = #discovery.effects, 1, -1 do
@@ -312,8 +321,9 @@ function economy.retire(moon, old_silo)
     if effect.type == "unlock-recipe" and replaced[effect.recipe] then table.remove(discovery.effects, index) end
   end
   for name in pairs(replaced) do data.raw.recipe[name].hidden_in_factoriopedia = true end
-  data.raw.item[old_silo].hidden_in_factoriopedia = true
-  data.raw["rocket-silo"][old_silo].hidden_in_factoriopedia = true
+  for _, name in pairs({old.processor, old.core}) do data.raw.recipe[name].auto_recycle = false end
+  data.raw.item[old.silo].hidden_in_factoriopedia = true
+  data.raw["rocket-silo"][old.silo].hidden_in_factoriopedia = true
 end
 
 --- Saves the list of exclusive items for the control stage.

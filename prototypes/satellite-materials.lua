@@ -71,12 +71,12 @@ data:extend({
     ingredients = {{"quantum-processor", 1}, {"duo-stars-cryonite-lens", 1}}},
 })
 
--- Each satellite's discovery unlocks its parts and its alloy; for titanium and
--- gold, their refining on Nauvis (prototypes/titanium.lua, prototypes/gold.lua).
+-- The refining of each satellite's metal on Nauvis unlocks its parts and its
+-- alloy (prototypes/titanium.lua, gold.lua, silver.lua).
 recipes.unlock("duo-stars-titanium-refining", {"duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe", "duo-stars-titacier"})
 recipes.require_ingredients("duo-stars-lumen-discovery") -- its survey probe
 recipes.unlock("duo-stars-gold-refining", {"duo-stars-gold-wire"})
-recipes.unlock("duo-stars-ion-discovery", {"duo-stars-silver-paste", "duo-stars-argenfer"})
+recipes.unlock("duo-stars-silver-refining", {"duo-stars-silver-paste", "duo-stars-argenfer"})
 recipes.unlock("duo-stars-muta-discovery", {"duo-stars-mutanium-rod"})
 recipes.unlock("duo-stars-givre-discovery", {"duo-stars-cryonite-lens", "duo-stars-cryolithe"})
 
@@ -96,10 +96,11 @@ recipes.technology{name = "duo-stars-tier-6-components", count = 750, time = 60,
   recipes = {"duo-stars-frame-6", "duo-stars-board-6"}}
 
 -- Planet science needs the neighbouring satellite: Cendre sends the ember cores
--- of the lava flux (prototypes/gold.lua).
+-- of the lava flux (prototypes/gold.lua), Ion the silver cores of the electrodes
+-- (prototypes/silver.lua).
 recipes.change({
   [metallurgic] = {add = {{"duo-stars-lava-flux", 1}}},
-  [electromagnetic] = {add = {{"duo-stars-silver-paste", 1}}},
+  [electromagnetic] = {add = {{"duo-stars-holmium-electrode", 1}}},
   [agricultural] = {add = {{"duo-stars-mutanium-rod", 1}}},
   [cryogenic] = {add = {{"duo-stars-cryonite-lens", 1}}},
 })

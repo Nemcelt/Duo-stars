@@ -17,14 +17,7 @@ function cendre_test.setup(report, test)
   moon_kit.keeps_old_recipes(report, CENDRE, "duo-stars-gold-casting")
   report(not prototypes.recipe["duo-stars-gold-reheating"].allowed_effects.productivity, "heating gold again takes no productivity")
 
-  -- What leaves Cendre, and what does not.
-  local lift = prototypes.utility_constants.rocket_lift_weight or 1000000
-  report(math.floor(lift / prototypes.item["duo-stars-ember-core"].weight) == 200
-    and math.floor(lift / prototypes.item[RAW].weight) == 1000 and prototypes.item[HOT].weight > lift,
-    "a rocket carries 200 ember cores or 1000 raw gold, never glowing gold")
-  local needs = {}
-  for _, ingredient in pairs(prototypes.recipe["metallurgic-science-pack"].ingredients) do needs[ingredient.name] = true end
-  report(needs["duo-stars-lava-flux"] and not needs["duo-stars-gold-wire"], "the metallurgic science pack needs the flux of ember cores")
+  moon_kit.exports(report, "duo-stars-ember-core", RAW, "metallurgic-science-pack", "duo-stars-lava-flux", "duo-stars-gold-wire")
 
   clear(cendre, {{80, 80}, {110, 100}}, "volcanic-ash-flats")
   test.gold = {}
@@ -38,20 +31,14 @@ function cendre_test.setup(report, test)
   input.insert{name = HOT, count = 2, spoil_percent = 0.95}
 
   local vulcanus = game.planets.vulcanus.surface or game.planets.vulcanus.create_surface()
-  clear(vulcanus, {{80, 80}, {110, 100}}, "volcanic-ash-flats")
-  vulcanus.create_entity{name = "electric-energy-interface", position = {86, 84}, force = "player"}
-  vulcanus.create_entity{name = "substation", position = {89, 84}, force = "player"}
-  test.gold["duo-stars-lava-flux"] = make(vulcanus, "foundry", "duo-stars-lava-flux", {94.5, 84.5})
-
-  -- Powered by the substation of the titanium refining (lumen.lua).
-  clear(nauvis, {{-480, -459}, {-450, -452}}, "concrete")
-  local x = -472
+  moon_kit.powered(vulcanus, 95, 90, "volcanic-ash-flats")
+  test.gold["duo-stars-lava-flux"] = make(vulcanus, "foundry", "duo-stars-lava-flux", {95.5, 89.5})
+  moon_kit.powered(nauvis, -465, -450, "concrete")
+  local x = -468.5
   for recipe, machine in pairs(REFINING) do
-    test.gold[recipe] = make(nauvis, machine, recipe, {x + 0.5, -456.5})
-    x = x + 5
+    test.gold[recipe] = make(nauvis, machine, recipe, {x, -450.5})
+    x = x + 7
   end
-  nauvis.create_entity{name = "electric-energy-interface", position = {-460, -456}, force = "player"}
-  nauvis.create_entity{name = "substation", position = {-463, -456}, force = "player"}
 end
 
 function cendre_test.runtime(report, test)

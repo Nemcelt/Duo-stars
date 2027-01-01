@@ -29,38 +29,17 @@ data:extend({
   {type = "item", name = FLUX, icons = graphics.icon(FLUX), subgroup = "vulcanus-processes", order = "z[duo-stars]-a",
     stack_size = 100, weight = 1000, default_import_location = "vulcanus"},
 
-  -- Vulcanus only, as its science pack.
-  {type = "recipe", name = FLUX, categories = {"metallurgy"}, energy_required = 8, enabled = false,
-    allow_productivity = true, auto_recycle = false,
-    surface_conditions = {{property = "pressure", min = 4000, max = 4000}},
-    ingredients = {
-      {type = "item", name = CORE, amount = 1},
-      {type = "item", name = "calcite", amount = 2},
-      {type = "fluid", name = "lava", amount = 200},
-    },
-    results = {{type = "item", name = FLUX, amount = 10}}},
-
-  {type = "recipe", name = SOLUTION, categories = {"chemistry"}, energy_required = 4, enabled = false,
-    allow_productivity = true, auto_recycle = false, subgroup = "duo-stars-petrochemistry", order = "r1",
-    ingredients = {
-      {type = "item", name = RAW, amount = 5},
-      {type = "fluid", name = "duo-stars-nitric-acid", amount = 30},
-      {type = "fluid", name = "duo-stars-chlorine", amount = 20},
-    },
-    results = {{type = "fluid", name = SOLUTION, amount = 50}}},
-  {type = "recipe", name = RECOVERY, categories = {"duo-stars-arc-synthesis"}, energy_required = 4, enabled = false,
-    allow_productivity = true, auto_recycle = false, subgroup = "duo-stars-petrochemistry", order = "r2", main_product = PLATE,
-    -- the flux in the corner, or it looks like the ingot itself in the Factoriopedia
-    icons = {graphics.icon(PLATE)[1], {icon = graphics.path("icons/" .. FLUX .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}},
-    ingredients = {
-      {type = "fluid", name = SOLUTION, amount = 50},
-      {type = "item", name = FLUX, amount = 1},
-    },
-    results = {
-      {type = "item", name = PLATE, amount = 5},
-      -- The acid is only given back: productivity never makes more of it.
-      {type = "fluid", name = "duo-stars-nitric-acid", amount = 20, ignored_by_productivity = 20},
-    }},
+  -- Vulcanus only, as its science pack. 5 a core: with the foundry's own
+  -- productivity, a rocket of cores makes as many packs as a rocket of gold did.
+  recipes.step{name = FLUX, category = "metallurgy", time = 8, pressure = 4000, subgroup = "vulcanus-processes", order = "z[duo-stars]-a",
+    ingredients = {{CORE, 1}, {"calcite", 2}, {"lava", 200, "fluid"}}, results = {{FLUX, 5}}},
+  recipes.step{name = SOLUTION, category = "chemistry", order = "r1",
+    ingredients = {{RAW, 5}, {"duo-stars-nitric-acid", 30, "fluid"}, {"duo-stars-chlorine", 20, "fluid"}},
+    results = {{SOLUTION, 50, "fluid"}}},
+  -- The flux in the corner, or it looks like the ingot itself in the Factoriopedia.
+  recipes.step{name = RECOVERY, category = "duo-stars-arc-synthesis", order = "r2", corner = FLUX,
+    ingredients = {{SOLUTION, 50, "fluid"}, {FLUX, 1}},
+    results = {{PLATE, 5}, {"duo-stars-nitric-acid", 20, "fluid"}}},
 })
 
 local made_by = recipes.made_by

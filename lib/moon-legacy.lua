@@ -1,6 +1,6 @@
 -- The moons changed: Lumen in 0.23.0 (light in colours, raw titanium refined on
--- Nauvis), Cendre in 0.24.0 (gold that cools, raw gold refined on Nauvis with a
--- flux of Vulcanus). Players who already live on a moon keep the recipes their
+-- Nauvis), Cendre, Ion and Muta in 0.24.0 (a puzzle each, and a raw metal
+-- refined on Nauvis with a product of their planet). Players who already live on a moon keep the recipes their
 -- factories run on, next to the new ones (scripts/moon-legacy.lua); for
 -- everyone else these recipes do not exist.
 --
@@ -45,6 +45,21 @@ legacy.moons = {
     },
     moved = {
       ["duo-stars-gold-wire"] = "duo-stars-cendre-discovery",
+    },
+  },
+  ["duo-stars-ion"] = {
+    replaced = {
+      ["duo-stars-silver-plate"] = "duo-stars-ion-discovery",
+      ["duo-stars-ion-cell"] = "duo-stars-ion-processors",
+      ["duo-stars-ion-capacitor"] = "duo-stars-ion-processors",
+      ["duo-stars-silver-core"] = "duo-stars-ion-rocket",
+      ["duo-stars-ion-silo"] = "duo-stars-ion-rocket",
+      ["duo-stars-ion-silo-rocket-part"] = "duo-stars-ion-rocket",
+      ["duo-stars-ion-data"] = "duo-stars-ion-rocket",
+    },
+    moved = {
+      ["duo-stars-silver-paste"] = "duo-stars-ion-discovery",
+      ["duo-stars-argenfer"] = "duo-stars-ion-discovery",
     },
   },
 }

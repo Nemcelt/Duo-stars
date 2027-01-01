@@ -56,7 +56,7 @@ function moon_kit.make(surface, machine_name, recipe, position)
     else machine.get_inventory(defines.inventory.crafter_input).insert{name = ingredient.name, count = ingredient.amount * 2} end
   end
   local fuel = machine.get_fuel_inventory()
-  if fuel then fuel.insert{name = "coal", count = 20} end
+  if fuel then fuel.insert{name = "coal", count = 20} fuel.insert{name = "nutrients", count = 20} end
   return machine
 end
 
@@ -70,6 +70,23 @@ function moon_kit.clear(surface, area, tile)
     for y = area[1][2], area[2][2] do tiles[#tiles + 1] = {name = tile, position = {x, y}} end
   end
   surface.set_tiles(tiles)
+end
+
+--- Bare ground with electricity around its middle, for machines within 9 tiles.
+function moon_kit.powered(surface, x, y, tile)
+  moon_kit.clear(surface, {{x - 20, y - 7}, {x + 20, y + 7}}, tile)
+  surface.create_entity{name = "electric-energy-interface", position = {x, y + 5}, force = "player"}
+  surface.create_entity{name = "substation", position = {x + 3, y + 5}, force = "player"}
+end
+
+--- The moon's `piece` and raw metal leave it, and its planet's pack needs `reagent`, no longer `part`.
+function moon_kit.exports(report, piece, raw, pack, reagent, part)
+  local lift = prototypes.utility_constants.rocket_lift_weight or 1000000
+  report(math.floor(lift / prototypes.item[piece].weight) == 200 and math.floor(lift / prototypes.item[raw].weight) == 1000,
+    "a rocket carries 200 " .. piece .. " or 1000 " .. raw)
+  local needs = {}
+  for _, ingredient in pairs(prototypes.recipe[pack].ingredients) do needs[ingredient.name] = true end
+  report(needs[reagent] and not needs[part], pack .. " needs " .. reagent .. ", no longer " .. part)
 end
 
 --- Checks that every machine of `made` (recipe -> machine) works, and locks its
