@@ -1,0 +1,88 @@
+-- What the checks of the reworked moons share (lumen.lua, cendre.lua): who keeps
+-- the old recipes, and machines that make each new one.
+
+local legacy = require("__duo-stars__.lib.moon-legacy")
+
+local moon_kit = {}
+
+local RESEARCH = {"discovery", "refining", "power", "processors", "rocket"}
+
+--- True when `name` is a recipe of an old moon.
+moon_kit.replaced = legacy.is_replaced
+
+-- How many of the old recipes of `moon` `force` has, and how many of them exist.
+local function old_recipes(force, moon)
+  local enabled, total = 0, 0
+  for _, recipes in pairs({legacy.moons[moon].replaced, legacy.moons[moon].moved}) do
+    for name in pairs(recipes) do
+      total = total + 1
+      if force.recipes[name].enabled then enabled = enabled + 1 end
+    end
+  end
+  return enabled, total
+end
+
+--- Only who already lives on `moon` keeps its old recipes; `new` is a recipe of
+--- the new moon, which everyone gets.
+function moon_kit.keeps_old_recipes(report, moon, new)
+  local settler, newcomer = game.create_force("settler-" .. moon), game.create_force("newcomer-" .. moon)
+  for _, force in pairs({settler, newcomer}) do
+    for _, key in pairs(RESEARCH) do force.technologies[moon .. "-" .. key].researched = true end
+  end
+  local before = old_recipes(settler, moon)
+  local home = game.planets[moon].surface.create_entity{name = "iron-chest", position = {60.5, 60.5}, force = settler}
+  remote.call("duo-stars", "moon_decide", moon)
+  local kept, total = old_recipes(settler, moon)
+  settler.reset_technology_effects()
+  newcomer.reset_technology_effects()
+  local after, none = old_recipes(settler, moon), old_recipes(newcomer, moon)
+  report(before == 0 and none == 0 and kept == total and after == total
+    and newcomer.recipes[new].enabled and settler.recipes[new].enabled,
+    "only those who already live on " .. moon .. " keep its old recipes (" .. after .. " of " .. total .. ", newcomers " .. none .. ")")
+  home.destroy()
+  remote.call("duo-stars", "moon_decide", moon)
+end
+
+-- A machine set to `recipe` with the ingredients of a few crafts. The recipe
+-- stays enabled until the checks: a machine whose recipe is locked stops.
+function moon_kit.make(surface, machine_name, recipe, position)
+  local force = game.forces.player
+  force.recipes[recipe].enabled = true
+  local machine = surface.create_entity{name = machine_name, position = position, force = force, raise_built = true}
+  if not machine then return false end
+  machine.set_recipe(recipe)
+  for _, ingredient in pairs(prototypes.recipe[recipe].ingredients) do
+    if ingredient.type == "fluid" then machine.insert_fluid{name = ingredient.name, amount = ingredient.amount * 2}
+    else machine.get_inventory(defines.inventory.crafter_input).insert{name = ingredient.name, count = ingredient.amount * 2} end
+  end
+  local fuel = machine.get_fuel_inventory()
+  if fuel then fuel.insert{name = "coal", count = 20} end
+  return machine
+end
+
+-- Bare ground to build on.
+function moon_kit.clear(surface, area, tile)
+  surface.request_to_generate_chunks({(area[1][1] + area[2][1]) / 2, (area[1][2] + area[2][2]) / 2}, 3)
+  surface.force_generate_chunk_requests()
+  for _, entity in pairs(surface.find_entities(area)) do entity.destroy() end
+  local tiles = {}
+  for x = area[1][1], area[2][1] do
+    for y = area[1][2], area[2][2] do tiles[#tiles + 1] = {name = tile, position = {x, y}} end
+  end
+  surface.set_tiles(tiles)
+end
+
+--- Checks that every machine of `made` (recipe -> machine) works, and locks its
+--- recipe again. `what` ends the line of the report.
+function moon_kit.check_made(report, made, what)
+  local idle, count = {}, 0
+  for recipe, machine in pairs(made) do
+    -- The longest (10 s at speed 2) end right at tick 300.
+    if machine and machine.valid and (machine.products_finished > 0 or machine.crafting_progress > 0.5) then count = count + 1
+    else table.insert(idle, recipe) end
+    game.forces.player.recipes[recipe].enabled = false
+  end
+  report(#idle == 0, what .. " (" .. count .. ")" .. (#idle > 0 and (", not: " .. table.concat(idle, ", ")) or ""))
+end
+
+return moon_kit

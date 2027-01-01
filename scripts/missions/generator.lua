@@ -27,6 +27,7 @@ local HAND_SHARE = 0.5               -- of the time, each player crafting by han
 local FLUID_COST = 0.05              -- ore a unit of fluid is worth
 local RECENT = 3 * 60 * state.MINUTE -- a recipe counts as new for about 3 hours
 local DIFFICULTY_FACTOR = {normal = 1, hard = 1.15, extreme = 1.3}
+local SHORT_LIVED = 5 * 60 * 60 -- ticks
 local EXCLUDED_CATEGORIES = {recycling = true, ["recycling-or-hand-crafting"] = true, parameters = true}
 
 function generator.difficulty_factor()
@@ -46,6 +47,9 @@ end
 function generator.excluded_item(name)
   local item = prototypes.item[name]
   if not item or item.hidden or item.parameter or string.find(name, "%-barrel$") or projects.of_entity(name) then return true end
+  -- What changes within minutes cannot be piled up (hot gold, bacteria).
+  local spoils = item.get_spoil_ticks()
+  if spoils > 0 and spoils < SHORT_LIVED then return true end
   return item.place_result ~= nil and world_buildings.is(item.place_result)
 end
 

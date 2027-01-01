@@ -3,6 +3,8 @@
 -- "FAIL" make the test script fail.
 
 local lumen_test = require("lumen")
+local cendre_test = require("cendre")
+local moon_kit = require("moon_kit")
 
 local lines = {}
 local function report(ok, text) table.insert(lines, (ok and "OK   " or "FAIL ") .. text) end
@@ -493,11 +495,13 @@ script.on_init(function()
     ["duo-stars-lumen"] = {"duo-stars-lumen-raw-silo", "duo-stars-raw-titanium", "rocket-part", "duo-stars-lumen-data", "duo-stars-prism",
       "duo-stars-flux-lantern", "stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt",
       "inserter", "assembling-machine-1", "medium-electric-pole", "steel-furnace"},
+    ["duo-stars-cendre"] = {"duo-stars-cendre-raw-silo", "duo-stars-raw-gold", "duo-stars-ember-core", "rocket-part",
+      "duo-stars-cendre-data", "duo-stars-ash-crucible", "duo-stars-ember-hearth", "stone-furnace", "burner-mining-drill",
+      "electric-mining-drill", "transport-belt", "inserter", "assembling-machine-1", "medium-electric-pole"},
   }
   local basics = {"stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt", "inserter",
     "assembling-machine-1", "medium-electric-pole"}
   for satellite_name, own in pairs({
-    ["duo-stars-cendre"] = {"duo-stars-ash-crucible", "duo-stars-ember-hearth"},
     ["duo-stars-ion"] = {"duo-stars-ion-coil", "duo-stars-ion-dynamo", "lightning-rod"},
     ["duo-stars-muta"] = {"duo-stars-mutation-vat", "duo-stars-spore-burner"},
     ["duo-stars-givre"] = {"duo-stars-cryo-forge", "duo-stars-methane-engine", "duo-stars-methane-brazier"},
@@ -528,7 +532,7 @@ script.on_init(function()
     while changed do
       changed = false
       for recipe_name, recipe in pairs(prototypes.recipe) do
-        if not string.find(recipe_name, "%-recycling$") and not recipe.parameter and not lumen_test.replaced(recipe_name)
+        if not string.find(recipe_name, "%-recycling$") and not recipe.parameter and not moon_kit.replaced(recipe_name)
           and allowed_on(recipe.surface_conditions, planet) then
           local ok = true
           for _, ingredient in pairs(recipe.ingredients) do
@@ -536,7 +540,12 @@ script.on_init(function()
           end
           if ok then
             for _, product in pairs(recipe.products) do
-              if not have[product.name] then have[product.name] = true changed = true end
+              if not have[product.name] then
+                have[product.name] = true changed = true
+                -- Glowing gold cools into raw gold.
+                local cold = product.type == "item" and prototypes.item[product.name].spoil_result
+                if cold then have[cold.name] = true end
+              end
             end
           end
         end
@@ -625,7 +634,7 @@ script.on_init(function()
   local orphans = {}
   for name, recipe in pairs(prototypes.recipe) do
     if string.find(name, "^duo%-stars%-") and not recipe.hidden and not string.find(name, "%-recycling$")
-      and not lumen_test.replaced(name) and not unlocked[name] and not game.forces.player.recipes[name].enabled then
+      and not moon_kit.replaced(name) and not unlocked[name] and not game.forces.player.recipes[name].enabled then
       table.insert(orphans, name)
     end
   end
@@ -1307,6 +1316,7 @@ script.on_init(function()
   end
 
   lumen_test.setup(report, test)
+  cendre_test.setup(report, test)
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
@@ -1337,6 +1347,7 @@ script.on_nth_tick(300, function()
 
   duo_runtime(test)
   lumen_test.runtime(report, test)
+  cendre_test.runtime(report, test)
   local range = game.surfaces["selftest-twin-turrets"]
   local twins, twins_ammo = range.find_entities_filtered{name = "duo-stars-twin-turret"}, 0
   for _, turret in pairs(twins) do twins_ammo = twins_ammo + turret.get_item_count("firearm-magazine") end
@@ -1379,7 +1390,7 @@ script.on_nth_tick(300, function()
     .. (#slow > 0 and (": not " .. table.concat(slow, ", ")) or ""))
   local refused = {}
   for _, name in ipairs({"duo-stars-lead-plate", "duo-stars-tin-plate", "duo-stars-solder", "duo-stars-silicon",
-    "duo-stars-silicon-wafer", "duo-stars-titanium-remelting", "duo-stars-gold-plate", "duo-stars-silver-plate",
+    "duo-stars-silicon-wafer", "duo-stars-titanium-remelting", "duo-stars-gold-recovery", "duo-stars-silver-plate",
     "duo-stars-mutanium-bar", "duo-stars-cryonite-crystal"}) do
     local recipe = prototypes.recipe[name]
     if not (recipe and recipe.allowed_effects and recipe.allowed_effects.productivity) then table.insert(refused, name) end

@@ -87,7 +87,7 @@ projects.LIST = {
   -- the hidden beacons of the role zones and the Forge included).
   ["computing-center"] = {
     preview = "lab-1",
-    unlock = {prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey",
+    unlock = {prerequisites = {"duo-stars-gold-refining", "duo-stars-ion-survey", "duo-stars-muta-survey",
       "duo-stars-tier-4-components"}, packs = {RED, GREEN, BLUE, SPACE}, count = 1000, time = 60},
     building = {{"refined-concrete", 200}, {"processing-unit", 50}, {"duo-stars-titanium-plate", 50}, {"lab", 4}},
     stages = {

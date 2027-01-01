@@ -8,6 +8,7 @@
 --     its own launch look.
 
 local graphics = require("lib.graphics")
+local legacy = require("lib.moon-legacy")
 local satellite = require("lib.satellite")
 local balance = require("prototypes.tiers.config").satellite_machine
 
@@ -298,6 +299,21 @@ function economy.silo(params)
     allow_productivity = true,
   }
   return name, part_recipe
+end
+
+--- Takes the recipes of the old `moon` (lib/moon-legacy.lua) out of its
+--- discovery and of the Factoriopedia, with its old silo. They still exist, for
+--- the players who already lived there.
+function economy.retire(moon, old_silo)
+  local replaced = legacy.moons[moon].replaced
+  local discovery = data.raw.technology[moon .. "-discovery"]
+  for index = #discovery.effects, 1, -1 do
+    local effect = discovery.effects[index]
+    if effect.type == "unlock-recipe" and replaced[effect.recipe] then table.remove(discovery.effects, index) end
+  end
+  for name in pairs(replaced) do data.raw.recipe[name].hidden_in_factoriopedia = true end
+  data.raw.item[old_silo].hidden_in_factoriopedia = true
+  data.raw["rocket-silo"][old_silo].hidden_in_factoriopedia = true
 end
 
 --- Saves the list of exclusive items for the control stage.

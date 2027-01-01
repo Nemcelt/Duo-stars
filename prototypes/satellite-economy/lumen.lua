@@ -10,14 +10,13 @@
 --   Titanium leaves the moon raw: Nauvis refines it (prototypes/titanium.lua).
 --   The Lumen silo launches a 10-part rocket in a pillar of light.
 -- The recipes of the first Lumen (flux, titanium plates made on the spot) are
--- kept for the players who already lived there: lib/lumen-legacy.lua.
+-- kept for the players who already lived there: lib/moon-legacy.lua.
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
 local economy = require("lib.satellite-economy")
 local silo_look = require("prototypes.satellite-economy.silo-look")
 local look = require("prototypes.satellite-economy.lumen-look")
-local legacy = require("lib.lumen-legacy")
 
 local LUMEN, ID = "duo-stars-lumen", 1
 local REFRACTION = "duo-stars-refraction"
@@ -382,11 +381,4 @@ data.raw.recipe[LUMEN .. "-data"].ingredients = {
   {type = "item", name = "duo-stars-photonic-processor", amount = 1},
 }
 -- No research gives them any more, and the Factoriopedia does not show them.
-local discovery = data.raw.technology[LUMEN .. "-discovery"]
-for index = #discovery.effects, 1, -1 do
-  local effect = discovery.effects[index]
-  if effect.type == "unlock-recipe" and legacy.replaced[effect.recipe] then table.remove(discovery.effects, index) end
-end
-for name in pairs(legacy.replaced) do data.raw.recipe[name].hidden_in_factoriopedia = true end
-data.raw.item[old_silo].hidden_in_factoriopedia = true
-data.raw["rocket-silo"][old_silo].hidden_in_factoriopedia = true
+economy.retire(LUMEN, old_silo)

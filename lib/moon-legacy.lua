@@ -1,0 +1,60 @@
+-- The moons changed: Lumen in 0.23.0 (light in colours, raw titanium refined on
+-- Nauvis), Cendre in 0.24.0 (gold that cools, raw gold refined on Nauvis with a
+-- flux of Vulcanus). Players who already live on a moon keep the recipes their
+-- factories run on, next to the new ones (scripts/moon-legacy.lua); for
+-- everyone else these recipes do not exist.
+--
+-- Old recipes keep their names, so that running machines keep their recipe:
+-- the new ones have new names.
+--
+-- Per moon:
+--   replaced  recipes replaced on the moon -> the research that used to unlock them
+--   moved     recipes of Nauvis that take its metal and moved to the research of
+--             its refining -> the research that used to unlock them
+
+local legacy = {}
+
+legacy.moons = {
+  ["duo-stars-lumen"] = {
+    replaced = {
+      ["duo-stars-titanium-plate"] = "duo-stars-lumen-discovery",
+      ["duo-stars-regolith-refining"] = "duo-stars-lumen-refining",
+      ["duo-stars-lumen-electronic-circuit"] = "duo-stars-lumen-power",
+      ["duo-stars-photonic-processor"] = "duo-stars-lumen-processors",
+      ["duo-stars-photonic-fuel"] = "duo-stars-lumen-processors",
+      ["duo-stars-photonic-matrix"] = "duo-stars-lumen-rocket",
+      ["duo-stars-lumen-silo"] = "duo-stars-lumen-rocket",
+      ["duo-stars-lumen-silo-rocket-part"] = "duo-stars-lumen-rocket",
+      ["duo-stars-lumen-data"] = "duo-stars-lumen-rocket",
+    },
+    moved = {
+      ["duo-stars-titanium-gear-wheel"] = "duo-stars-lumen-discovery",
+      ["duo-stars-titanium-pipe"] = "duo-stars-lumen-discovery",
+      ["duo-stars-titanium-pipe-to-ground"] = "duo-stars-lumen-discovery",
+      ["duo-stars-titacier"] = "duo-stars-lumen-discovery",
+    },
+  },
+  ["duo-stars-cendre"] = {
+    replaced = {
+      ["duo-stars-gold-plate"] = "duo-stars-cendre-discovery",
+      ["duo-stars-gold-circuit"] = "duo-stars-cendre-processors",
+      ["duo-stars-ember-core"] = "duo-stars-cendre-rocket",
+      ["duo-stars-cendre-silo"] = "duo-stars-cendre-rocket",
+      ["duo-stars-cendre-silo-rocket-part"] = "duo-stars-cendre-rocket",
+      ["duo-stars-cendre-data"] = "duo-stars-cendre-rocket",
+    },
+    moved = {
+      ["duo-stars-gold-wire"] = "duo-stars-cendre-discovery",
+    },
+  },
+}
+
+--- True when `recipe` is a recipe of an old moon.
+function legacy.is_replaced(recipe)
+  for _, moon in pairs(legacy.moons) do
+    if moon.replaced[recipe] then return true end
+  end
+  return false
+end
+
+return legacy

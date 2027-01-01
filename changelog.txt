@@ -1,6 +1,9 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.23.1
+Version: 0.24.0
 Date: 2027-01-01
+  Major Features:
+    - Cendre is a new puzzle: gold leaves the crucible glowing and cools down in 30 seconds. Already settled on Cendre? Your old recipes keep working next to the new ones.
+    - Cendre now serves Vulcanus: its ember cores become the lava flux of the metallurgic science pack, and the same flux refines its raw gold on Nauvis.
   Changes:
     - Clearer guide for Lumen and its titanium, and research descriptions that name everything they unlock.
   Graphics:
