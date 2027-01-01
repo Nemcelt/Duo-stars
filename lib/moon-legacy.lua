@@ -62,6 +62,19 @@ legacy.moons = {
       ["duo-stars-argenfer"] = "duo-stars-ion-discovery",
     },
   },
+  ["duo-stars-muta"] = {
+    replaced = {
+      ["duo-stars-mutanium-bar"] = "duo-stars-muta-discovery",
+      ["duo-stars-mutant-neuron"] = "duo-stars-muta-processors",
+      ["duo-stars-mutant-cortex"] = "duo-stars-muta-rocket",
+      ["duo-stars-muta-silo"] = "duo-stars-muta-rocket",
+      ["duo-stars-muta-silo-rocket-part"] = "duo-stars-muta-rocket",
+      ["duo-stars-muta-data"] = "duo-stars-muta-rocket",
+    },
+    moved = {
+      ["duo-stars-mutanium-rod"] = "duo-stars-muta-discovery",
+    },
+  },
 }
 
 --- True when `recipe` is a recipe of an old moon.
