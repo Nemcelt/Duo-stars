@@ -4,7 +4,9 @@
 
 Requires **Space Age**. Made for two; it also works solo. The 3D graphics come in three companion mods, downloaded automatically.
 
-> **Early development.** Played and tested by its authors, but not through a full playthrough yet. Keep backups of your saves; bug reports are welcome in the Discussion tab.
+**[Join the Duo Stars Discord](https://discord.gg/ky7b7VaHxn)** for questions, ideas and bug reports.
+
+> **Early development.** Played and tested by its authors, but not through a full playthrough yet. Keep backups of your saves; bug reports are welcome on Discord or in the Discussion tab.
 
 ---
 

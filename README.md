@@ -2,6 +2,8 @@
 
 **A Factorio 2.1 + Space Age overhaul built for two players.** Six tiers for every building, new ores and alloys, a moon to survey near each planet, and a Duo system that makes you stronger when you play side by side.
 
+**[Join the Duo Stars Discord](https://discord.gg/ky7b7VaHxn)** for questions, ideas and bug reports.
+
 > **Early development.** Duo Stars is played and tested by its authors, but it has not been through a full playthrough yet. Expect balance changes and the odd bug, and keep backups of your saves.
 
 ## Install
@@ -128,7 +130,7 @@ Made for Factorio 2.1 with Space Age, Quality and Elevated Rails. Big overhauls 
 
 ## Bugs and ideas
 
-Report them in the **Discussion** tab of the mod portal, or open an issue here. Please give your Factorio and mod versions, and the log file (`%APPDATA%\Factorio\factorio-current.log` on Windows) if the game crashed.
+Report them on [Discord](https://discord.gg/ky7b7VaHxn), in the **Discussion** tab of the mod portal, or open an issue here. Please give your Factorio and mod versions, and the log file (`%APPDATA%\Factorio\factorio-current.log` on Windows) if the game crashed.
 
 ## For contributors
 
