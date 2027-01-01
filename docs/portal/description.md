@@ -51,6 +51,10 @@ Lead, tin, quartz, natural gas and brine on Nauvis, six alloys, and a full petro
 
 **Lumen** opens the first journey; every other moon must be surveyed before you can land on its planet. One player surveys the moon while the other launches the probe from Nauvis. You arrive empty-handed, leave with a rocket built on site, and each survey gives a lasting bonus.
 
+![Lumen at dusk, and the Prism in its colours](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/lumen.jpg)
+
+On Lumen, the **Prism** splits glowing crystals into red, green and blue light. Each step asks for one colour: balance them with the colour wheel.
+
 ## Danger and goals
 
 ![Laser, Tesla, rocket, plasma, twin and Binary turrets](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/turrets.jpg)
