@@ -130,7 +130,7 @@ def make(moon, part):
             names = [f"{n}-{f:02d}" for n in looks for f in range(frames)] if frames else looks
             whole = looks if thing in STILL else names
             art.save(art.sheet_of([melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
-            art.save(art.sheet_of([art.shadow(n + ("-00" if frames and thing not in STILL else "") + "-shadow", w, h) for n in looks], count), "entity", moon, thing + "-shadow.png")
+            art.save(art.sheet_of([melted(art.shadow(n + ("-00" if frames and thing not in STILL else "") + "-shadow", w, h), thing) for n in looks], count), "entity", moon, thing + "-shadow.png")
             art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
     for source, name in m["icons"].items():
         if source.startswith(part + "-"):
