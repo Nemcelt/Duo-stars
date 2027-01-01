@@ -87,9 +87,9 @@ data:extend({
   },
   {
     type = "bool-setting",
-    name = "duo-stars-missions-defense",
+    name = "duo-stars-missions-waves",
     setting_type = "runtime-global",
-    default_value = false,
+    default_value = true,
     order = "m-e"
   },
   {

@@ -1,4 +1,4 @@
--- Sizes missions to the base. A survey reads what each line of Nauvis can
+-- Sizes missions to the base. A survey reads what each line of their world can
 -- make at full speed: a line stopped because its output is full counts for
 -- all its machines, not for the little it made lately. Missions ask for more
 -- than that, so the line always has to grow; the level (1 easy, 2 medium,
@@ -27,6 +27,7 @@ local HAND_SHARE = 0.5               -- of the time, each player crafting by han
 local FLUID_COST = 0.05              -- ore a unit of fluid is worth
 local RECENT = 3 * 60 * state.MINUTE -- a recipe counts as new for about 3 hours
 local DIFFICULTY_FACTOR = {normal = 1, hard = 1.15, extreme = 1.3}
+local OWN_WEIGHT = 3                 -- for what only the world of the mission can make
 local SHORT_LIVED = 5 * 60 * 60 -- ticks
 local EXCLUDED_CATEGORIES = {recycling = true, ["recycling-or-hand-crafting"] = true, parameters = true}
 
@@ -60,19 +61,35 @@ local function excluded_recipe(recipe)
   return false
 end
 
+--- False for a recipe `surface` does not allow (pressure, gravity, moon).
+local function possible_on(surface, recipe)
+  for _, condition in pairs(recipe.prototype.surface_conditions or {}) do
+    local value = surface.get_property(condition.property)
+    if value < (condition.min or -math.huge) or value > (condition.max or math.huge) then return false end
+  end
+  return true
+end
+
 --- Items with an enabled recipe, weighted towards recently unlocked ones,
 --- with the recipes that make them.
-function generator.candidates(force)
+--- `here`: only the recipes the world of the mission allows; `own` marks the
+--- items Nauvis cannot make, which are favoured.
+function generator.candidates(force, here)
   local unlocked = state.root().unlocked
   local found = {}
+  local surface, nauvis = state.surface(), state.nauvis()
   for name, recipe in pairs(force.recipes) do
-    if recipe.enabled and not recipe.hidden and not recipe.hidden_from_flow_stats and not excluded_recipe(recipe) then
+    if recipe.enabled and not recipe.hidden and not recipe.hidden_from_flow_stats and not excluded_recipe(recipe)
+      and (not here or possible_on(surface, recipe)) then
       local age = game.tick - (unlocked[name] or -math.huge)
       local weight = 1 + 3 * math.exp(-age / RECENT)
+      local own = here and surface ~= nauvis and not possible_on(nauvis, recipe)
+      if own then weight = weight * OWN_WEIGHT end
       for _, product in pairs(recipe.products) do
         if product.type == "item" and not generator.excluded_item(product.name) then
           local entry = found[product.name] or {weight = 0, recipes = {}}
           entry.weight = math.max(entry.weight, weight)
+          entry.own = entry.own or own
           table.insert(entry.recipes, recipe)
           found[product.name] = entry
         end
@@ -104,7 +121,7 @@ local function amount_of(products, name)
   return amount
 end
 
---- Machines of Nauvis by recipe: {count, speed, ready}, speeds with their
+--- Machines of this world by recipe: {count, speed, ready}, speeds with their
 --- productivity. `ready`: the part that works or only waits for room.
 local function machines(force, surface)
   local found = {}
@@ -177,7 +194,7 @@ end
 
 --- What the base can do now:
 ---   candidates      item -> {weight, recipes}
----   total(item)     ever made on Nauvis
+---   total(item)     ever made on this world
 ---   flow(item)      made per minute (the best of the last 10 minutes and the last hour)
 ---   line(item)      {rate = per minute at full speed, machine = of one machine, count = machines}
 ---   supply(item)    per minute if every ingredient went there; nil without item ingredients
@@ -187,13 +204,14 @@ end
 function generator.survey()
   local force, surface = state.force(), state.surface()
   local statistics = force.get_item_production_statistics(surface)
-  local survey = {candidates = generator.candidates(force), hand_speed = 1 + force.manual_crafting_speed_modifier,
+  local survey = {candidates = generator.candidates(force, true), hand_speed = 1 + force.manual_crafting_speed_modifier,
     players = math.max(1, #state.voters())}
   local by_recipe = machines(force, surface)
   local mined = minerals()
   local costs = ore_costs(survey.candidates, mined)
   local by_hand = prototypes.entity.character.crafting_categories
   local flows, lines = {}, {}
+  local home = surface == state.nauvis()
 
   function survey.total(item) return statistics.get_input_count(item) end
   function survey.ore(item) return costs[item] or 1 end
@@ -244,7 +262,12 @@ function generator.survey()
   end
 
   function survey.supply(item)
-    return fed(item, function(name) return survey.line(name).rate end)
+    return fed(item, function(name)
+      -- Away from Nauvis, what this world never made is sent from another one:
+      -- nothing tells how much can come, so it does not limit the line.
+      if not home and survey.total(name) == 0 then return math.huge end
+      return survey.line(name).rate
+    end)
   end
 
   --- For an item never made: every ingredient must be made already, no fluid.
@@ -275,13 +298,15 @@ function generator.survey()
 
   local ore = 0
   for item in pairs(mined) do ore = ore + survey.flow(item) end
-  survey.mined = ore > 0 and ore or nil
+  -- Only Nauvis lives on its own ore: elsewhere plates and parts are sent.
+  survey.mined = home and ore > 0 and ore or nil
   return survey
 end
 
 --- Every production mission the base could get now, as {item, target, weight,
 --- new_line, line}: more of an item than its machines can make, or a new line
---- of an item never made on Nauvis whose ingredients all are.
+--- of an item never made on this world whose ingredients all are; away from
+--- Nauvis only an item of its own, not belts or chests made somewhere else.
 function generator.options(minutes, level)
   level = level or 2
   minutes = minutes or generator.MINUTES[level]
@@ -302,7 +327,7 @@ function generator.options(minutes, level)
       if grows and rate >= line.rate and rate * minutes >= MIN_TARGET then
         table.insert(entries, {item = item, weight = candidate.weight, line = line.rate, target = generator.readable(rate * minutes)})
       end
-    elseif survey.total(item) == 0 then
+    elseif survey.total(item) == 0 and (candidate.own or state.surface() == state.nauvis()) then
       local rate = math.min(survey.new_supply(item) * NEW_LINE_SHARE[level] * factor, spare)
       if rate * minutes >= MIN_TARGET then
         table.insert(entries, {item = item, weight = candidate.weight, new_line = true, target = generator.readable(rate * minutes)})

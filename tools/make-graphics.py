@@ -1679,6 +1679,54 @@ def faster_running(size=128):
     return supersample(size, draw)
 
 
+def faster_robots(size=128):
+    """A flying robot seen from the front, leaving speed lines."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (110, 200, 255))
+        d = ImageDraw.Draw(img)
+        for x0, x1, y in ((3, 25, 38), (1, 20, 52), (5, 27, 66)):
+            d.line([(x0 * u, y * u), (x1 * u, y * u)], fill=(170, 222, 255, 255), width=int(5 * u))
+        dark, steel, light = (40, 46, 62, 255), (150, 158, 178, 255), (222, 228, 240, 255)
+        for x in (40, 82):  # rotors on their arms
+            d.line([(x * u, 30 * u), (61 * u, 50 * u)], fill=dark, width=int(7 * u))
+            d.ellipse(((x - 17) * u, 20 * u, (x + 17) * u, 31 * u), fill=(190, 226, 255, 150), outline=light, width=int(1.8 * u))
+            d.ellipse(((x - 4) * u, 21 * u, (x + 4) * u, 30 * u), fill=dark)
+        d.ellipse((37 * u, 36 * u, 85 * u, 80 * u), fill=dark)
+        d.ellipse((40 * u, 39 * u, 82 * u, 77 * u), fill=steel)
+        d.pieslice((40 * u, 39 * u, 82 * u, 77 * u), 180, 360, fill=GOLD + (255,))
+        d.rectangle((40 * u, 55 * u, 82 * u, 60 * u), fill=dark)
+        d.ellipse((51 * u, 47 * u, 71 * u, 67 * u), fill=dark)
+        d.ellipse((54 * u, 50 * u, 68 * u, 64 * u), fill=(90, 200, 255, 255))
+        d.ellipse((57 * u, 52 * u, 62 * u, 57 * u), fill=(255, 255, 255, 255))
+        for x0, x1 in ((48, 43), (74, 79)):
+            d.line([(x0 * u, 75 * u), (x1 * u, 92 * u)], fill=dark, width=int(5 * u))
+    return supersample(size, draw)
+
+
+def quality_item(size=128):
+    """A cut gem over three pips, in the colours of rare, epic and legendary."""
+    def draw(img, k):
+        S = img.size[0]
+        u = S / 100
+        reward_disc(img, k, (255, 160, 60))
+        d = ImageDraw.Draw(img)
+        def shape(points, col):
+            d.polygon([(x * u, y * u) for x, y in points], fill=col)
+        shape([(27, 9), (73, 9), (91, 30), (50, 75), (9, 30)], (96, 44, 8, 255))
+        shape([(29, 12), (71, 12), (87, 30), (50, 71), (13, 30)], (255, 150, 40, 255))
+        shape([(29, 12), (71, 12), (62, 30), (38, 30)], (255, 214, 130, 255))
+        shape([(29, 12), (38, 30), (13, 30)], (255, 184, 84, 255))
+        shape([(71, 12), (87, 30), (62, 30)], (240, 128, 30, 255))
+        shape([(13, 30), (38, 30), (50, 71)], (236, 122, 24, 255))
+        shape([(62, 30), (87, 30), (50, 71)], (190, 84, 12, 255))
+        for x, col in ((26, (74, 163, 255)), (50, (197, 101, 255)), (74, (255, 154, 46))):
+            d.ellipse(((x - 9) * u, 79 * u, (x + 9) * u, 97 * u), fill=(20, 22, 36, 255))
+            d.ellipse(((x - 6.5) * u, 81.5 * u, (x + 6.5) * u, 94.5 * u), fill=col + (255,))
+    return supersample(size, draw)
+
+
 def make_missions():
     save(emblem(128), "gui/mission-emblem.png", "mission emblem")
     save(emblem(128, alert=True), "gui/mission-emblem-alert.png", "mission alert")
@@ -1704,6 +1752,8 @@ def make_missions():
     save(more_health(128), "gui/reward-health.png", "reward health")
     save(faster_crafting(128), "gui/reward-crafting.png", "reward crafting")
     save(faster_running(128), "gui/reward-running.png", "reward running")
+    save(faster_robots(128), "gui/reward-robots.png", "reward robots")
+    save(quality_item(128), "gui/reward-quality.png", "reward quality")
     save(disc_icon(32, (60, 170, 80), "check"), "gui/vote-ready.png", "vote ready")
     save(disc_icon(32, (200, 140, 40), "hourglass"), "gui/vote-waiting.png", "vote waiting")
     save(disc_icon(32, (110, 116, 130), "cross"), "gui/vote-ignore.png", "vote ignore")

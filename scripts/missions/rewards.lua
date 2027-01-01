@@ -1,11 +1,13 @@
 -- Mission rewards. Each one has a level, a sprite, a title and a description
 -- for the mission banner, and an apply function run on success. Timed rewards
--- (production, power) are kept in storage.missions.bonuses until they end;
--- they last as long as the mission did.
+-- (production, power, robots) are kept in storage.missions.bonuses until they
+-- end; they last as long as the mission did, or their own `minutes`.
 
 local force_bonuses = require("lib.force-bonuses")
 local state = require("scripts.missions.state")
 local generator = require("scripts.missions.generator")
+local catalog = require("scripts.missions.catalog")
+local choice = require("scripts.missions.choice")
 
 local rewards = {}
 
@@ -51,9 +53,12 @@ local KINDS = {
   {kind = "running", level = 1, chance = 11},
   {kind = "production", level = 2, chance = 13, timed = true},
   {kind = "power", level = 2, chance = 13, timed = true},
+  {kind = "robots", level = 2, chance = 13, timed = true, minutes = 30},
+  {kind = "epic", level = 2, chance = 10},  -- an epic machine, drawn by scripts/missions/catalog.lua
   {kind = "deposit", level = 2, chance = 3, rare = true},
   {kind = "turret", level = 2, chance = 8, rare = true},  -- once every Binary turret is given
   {kind = "binary", level = 3, chance = 8, rare = true},
+  {kind = "quality", level = 3, chance = 6, rare = true}, -- scripts/missions/choice.lua
 }
 local BY_KIND = {}
 for _, entry in pairs(KINDS) do BY_KIND[entry.kind] = entry end
@@ -96,14 +101,30 @@ local function turrets()
   return list
 end
 
+local function has_robots()
+  local recipes = state.force().recipes
+  for _, name in pairs({"construction-robot", "logistic-robot"}) do
+    if recipes[name] and recipes[name].enabled then return true end
+  end
+  return false
+end
+
 --- At most one timed reward runs at once. The turret takes the place of the
 --- Binary turret while 4 of them exist.
 local function offered(entry)
+  if entry.kind == "epic" then return #catalog.machines() > 0 end
   if PERMANENT[entry.kind] then return total(entry.kind) < PERMANENT[entry.kind].limit - 1e-6 end
-  if entry.timed then return #bonuses() == 0 end
+  if entry.timed then return #bonuses() == 0 and (entry.kind ~= "robots" or has_robots()) end
   if entry.kind == "binary" then return rewards.binaries() < BINARY_LIMIT end
   if entry.kind == "turret" then return rewards.binaries() >= BINARY_LIMIT and #turrets() > 0 end
   return true
+end
+
+--- The epic machine is of the best tier known: looked up again once the
+--- mission is won, as a research may have been done meanwhile.
+function rewards.renew(reward)
+  if reward.kind == "epic" then reward.item = catalog.item_of(reward.family) or reward.item end
+  return reward
 end
 
 local function build(kind)
@@ -118,6 +139,7 @@ local function build(kind)
     local list = turrets()
     return {kind = kind, item = list[state.rng()(1, #list)]}
   end
+  if kind == "epic" then return rewards.renew({kind = kind, family = catalog.draw_machine()}) end
   return {kind = kind}
 end
 
@@ -151,14 +173,16 @@ function rewards.best()
   return build("deposit")
 end
 
---- Timed rewards last as long as the mission did.
+--- Timed rewards last as long as the mission did, or their own time.
 function rewards.timed(reward, duration)
-  if BY_KIND[reward.kind].timed then reward.duration = duration end
+  local entry = BY_KIND[reward.kind]
+  if entry.timed then reward.duration = entry.minutes and entry.minutes * state.MINUTE or duration end
   return reward
 end
 
---- A deposit shows what it gives, any other reward its own picture.
+--- A deposit and an epic machine show what they give, any other reward its own picture.
 function rewards.sprite(reward)
+  if reward.kind == "epic" then return "item/" .. reward.item end
   if reward.kind == "deposit" then
     local product = prototypes.entity[reward.resource].mineable_properties.products[1]
     return product.type .. "/" .. product.name
@@ -169,6 +193,7 @@ end
 function rewards.title(reward)
   local kind = reward.kind
   if kind == "turret" then return {"duo-stars-mission.reward-turret", prototypes.item[reward.item].localised_name} end
+  if kind == "epic" then return {"duo-stars-mission.reward-epic", prototypes.item[reward.item].localised_name} end
   if kind == "deposit" then return {"duo-stars-mission.reward-deposit", prototypes.entity[reward.resource].localised_name} end
   if PERMANENT[kind] then return {"duo-stars-mission.reward-" .. kind, PERMANENT[kind].shown(PERMANENT[kind].step)} end
   return {"duo-stars-mission.reward-" .. kind}
@@ -245,7 +270,7 @@ local function place_ore(resource, surface, site)
 end
 
 local function place_deposit(reward, force)
-  local surface, resource = state.surface(), reward.resource
+  local surface, resource = state.nauvis(), reward.resource
   local site = deposit_site(resource, surface, force, DEPOSIT_DISTANCE) or deposit_site(resource, surface, force, {120, 700})
   if not site then
     force.print({"duo-stars-mission.deposit-failed", prototypes.entity[resource].localised_name})
@@ -299,6 +324,21 @@ local function end_production(bonus)
   for _, field in pairs(PRODUCTION_FIELDS) do force[field] = force[field] - PRODUCTIVITY end
 end
 
+-- --------------------------------------------------------- faster robots
+
+local ROBOT_FIELD = "worker_robots_speed_modifier"
+
+--- Twice the speed they have now: what researches gave is doubled too.
+local function start_robots(reward, force)
+  local amount = 1 + force[ROBOT_FIELD]
+  force[ROBOT_FIELD] = force[ROBOT_FIELD] + amount
+  table.insert(bonuses(), {kind = "robots", force = force, amount = amount, ends = game.tick + reward.duration, duration = reward.duration})
+end
+
+local function end_robots(bonus)
+  if bonus.force.valid then bonus.force[ROBOT_FIELD] = bonus.force[ROBOT_FIELD] - bonus.amount end
+end
+
 -- ------------------------------------------- bonuses wiped by the game
 
 local function seen()
@@ -311,6 +351,7 @@ end
 local function remember(force)
   for _, rule in pairs(PERMANENT) do force_bonuses.remember(seen(), force, rule.fields) end
   force_bonuses.remember(seen(), force, PRODUCTION_FIELDS)
+  force_bonuses.remember(seen(), force, {ROBOT_FIELD})
 end
 
 --- Gives again what the game wiped: everything after a reset of the research
@@ -329,6 +370,8 @@ function rewards.restore(force, only_wiped)
         if lost(field) then force[field] = force[field] + PRODUCTIVITY end
       end
       if next(bonus.after) then double_recipes(bonus) end
+    elseif bonus.kind == "robots" and lost(ROBOT_FIELD) then
+      force[ROBOT_FIELD] = force[ROBOT_FIELD] + bonus.amount
     end
   end
   remember(force)
@@ -336,14 +379,15 @@ end
 
 -- ------------------------------------------------------------ free power
 
---- One invisible generator per electric network on Nauvis; new networks
+--- One invisible generator per electric network of the mission's world; new networks
 --- get theirs on the next refresh.
 local function cover_networks(bonus)
   local covered = {}
   for _, generator in pairs(bonus.entities) do
     if generator.valid and generator.electric_network_id then covered[generator.electric_network_id] = true end
   end
-  local surface = state.surface()
+  local surface = game.surfaces[bonus.world or "nauvis"]
+  if not surface then return end
   for _, pole in pairs(surface.find_entities_filtered{type = "electric-pole", force = bonus.force}) do
     local network = pole.electric_network_id
     if network and not covered[network] then
@@ -360,7 +404,7 @@ local function cover_networks(bonus)
 end
 
 local function start_power(reward, force)
-  local bonus = {kind = "power", force = force, entities = {}, ends = game.tick + reward.duration, duration = reward.duration}
+  local bonus = {kind = "power", force = force, world = state.surface().name, entities = {}, ends = game.tick + reward.duration, duration = reward.duration}
   cover_networks(bonus)
   table.insert(bonuses(), bonus)
 end
@@ -384,6 +428,15 @@ local function give_turret(reward, force)
   force.print({"duo-stars-mission.turret-given", "[item=" .. reward.item .. "]", prototypes.item[reward.item].localised_name})
 end
 
+-- ---------------------------------------------------------- epic machine
+
+--- One for the whole team.
+local function give_epic(reward, force)
+  local item = reward.item
+  catalog.give({name = item, count = 1, quality = "epic"})
+  force.print({"duo-stars-mission.epic-given", "[item=" .. item .. ",quality=epic]", prototypes.item[item].localised_name})
+end
+
 -- --------------------------------------------------------- Binary turret
 
 --- One Binary turret for the duo: the first connected player with room gets
@@ -399,7 +452,7 @@ local function give_binary(_, force)
       return
     end
   end
-  local surface = players[1] and players[1].surface or state.surface()
+  local surface = players[1] and players[1].surface or state.nauvis()
   local position = players[1] and players[1].position or force.get_spawn_position(surface)
   surface.spill_item_stack{position = position, stack = stack, enable_looted = true}
   force.print({"duo-stars-mission.binary-dropped", string.format("[gps=%d,%d,%s]", position.x, position.y, surface.name),
@@ -414,11 +467,13 @@ end
 
 -- ----------------------------------------------------------------- apply
 
-local APPLY = {deposit = place_deposit, production = start_production, power = start_power, turret = give_turret, binary = give_binary}
+local APPLY = {deposit = place_deposit, production = start_production, power = start_power, turret = give_turret, binary = give_binary,
+  robots = start_robots, epic = give_epic, quality = choice.add}
 for kind in pairs(PERMANENT) do APPLY[kind] = give_permanent end
-local EXPIRE = {production = end_production, power = end_power}
+local EXPIRE = {production = end_production, power = end_power, robots = end_robots}
 
 function rewards.apply(reward, force)
+  rewards.renew(reward)
   APPLY[reward.kind](reward, force)
   remember(force)
 end

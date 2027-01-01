@@ -7,13 +7,14 @@
 --   progress(mission)      a number counted against mission.target
 --   finish(mission, won)   clean-up when the mission ends, won or not
 --   goal(mission), where(mission), sprite(mission), progress_text(mission, n)
--- Optional: minutes (fixed durations), lost(mission) (failed early), hold
--- (reaching the end of the timer is a success), update(mission) (every
--- second while active, before progress), fast_update(mission) (every 10
--- ticks while active), rewards (the only reward kinds it is offered for),
--- level (its own level, whatever the reward).
+-- Optional: minutes (fixed durations), lost(mission) (failed early),
+-- update(mission) (every second while active, before progress),
+-- fast_update(mission) (every 10 ticks while active), rewards (the only reward
+-- kinds it is offered for), level (its own level, whatever the reward).
 
+local aggression = require("lib.aggression")
 local difficulty = require("lib.difficulty")
+local titans = require("lib.titans")
 local state = require("scripts.missions.state")
 local generator = require("scripts.missions.generator")
 local rewards = require("scripts.missions.rewards")
@@ -26,19 +27,7 @@ local CLEAR_SEARCH = 700          -- tiles from the spawn where nests are looked
 local CLEAR = {5, 10, 20}         -- by level: the nearest nests, whatever their group
 local CLEAR_GROUP = 48            -- nests this close share a mark on the map
 local CLEAR_FAR = 500             -- tiles: 5 more minutes when a nest is farther
--- Buildings a mission may ask for, and how many at most: when more would be
--- needed to fill the time, that building is not offered.
-local BUILD_TYPES = {
-  ["assembling-machine"] = 60, furnace = 80, ["mining-drill"] = 80, lab = 20, inserter = 200, ["solar-panel"] = 200,
-  accumulator = 200, beacon = 40, roboport = 20, ["electric-turret"] = 150, ["ammo-turret"] = 150, boiler = 20, generator = 40,
-}
-local BUILD_WORK = {0.4, 0.6, 0.85}  -- by level: part of the time spent making and placing them
-local BUILD_ORE = 0.2                -- of the ore the base mines goes to them
-local BUILD_PLACE = 1 / 60           -- minutes to place one
 local DELIVERY_SHARE = {0.5, 0.8, 1.2} -- by level: of what the lines make at full speed during the mission
-local RESEARCH_FIT = {{0.6, 0.8}, {0.8, 1}, {1, 1.3}} -- research time at today's rate, as a share of the mission time
-local DEFENSE_SCALE = {0.7, 1.2, 2}
-local DEFENSE_MINUTES = 10
 local TURRET_TYPES = {"ammo-turret", "electric-turret", "fluid-turret", "artillery-turret", "turret"}
 
 local function item_name(item)
@@ -47,6 +36,10 @@ end
 
 local function gps(position)
   return string.format("[gps=%d,%d,%s]", position.x, position.y, state.surface().name)
+end
+
+local function on_nauvis()
+  return state.surface() == state.nauvis()
 end
 
 local function count_of(mission)
@@ -88,14 +81,15 @@ types.production = {
   goal = function(mission)
     return {"duo-stars-mission.goal-production", mission.target, mission.item, item_name(mission.item)}
   end,
-  where = function() return {"duo-stars-mission.goal-where"} end,
+  where = function() return nil end,
   sprite = function(mission) return "item/" .. mission.item end,
   progress_text = count_of,
 }
 
 -- -------------------------------------------------------------- delivery
 -- Bring items into a golden chest placed near the spawn when the timer
--- starts. Open once a first satellite is reached: items from any surface count.
+-- starts. On Nauvis only, once a first satellite is reached: items from any
+-- surface count.
 
 local function force_rate(item)
   local total = 0
@@ -143,7 +137,7 @@ end
 types.delivery = {
   available = function()
     local technology = state.force().technologies["duo-stars-lumen-discovery"]
-    return technology ~= nil and technology.researched
+    return on_nauvis() and technology ~= nil and technology.researched
   end,
   create = function(minutes, level)
     local options = {}
@@ -204,14 +198,17 @@ types.delivery = {
 -- ----------------------------------------------------------------- clear
 -- Destroy the nearest nests, each group marked on the map.
 
+local function nest_icon()
+  return state.surface().name == "gleba" and "gleba-spawner" or "biter-spawner"
+end
+
 types.clear = {
   available = function()
     local recipe = state.force().recipes["gun-turret"]
     return recipe ~= nil and recipe.enabled
   end,
   create = function(minutes, level)
-    local surface, force = state.surface(), state.force()
-    local spawn = force.get_spawn_position(surface)
+    local surface, spawn = state.surface(), state.center()
     local nests = surface.find_entities_filtered{type = "unit-spawner", force = "enemy", position = spawn, radius = CLEAR_SEARCH}
     if #nests < CLEAR[level] then return nil end
     local function distance(a, b)
@@ -236,7 +233,7 @@ types.clear = {
     mission.tags = {}
     for _, c in pairs(mission.centers or {mission.center}) do
       force.chart(surface, {{c.x - seen, c.y - seen}, {c.x + seen, c.y + seen}})
-      table.insert(mission.tags, force.add_chart_tag(surface, {position = c, icon = {type = "entity", name = "biter-spawner"}, text = "Mission"}))
+      table.insert(mission.tags, force.add_chart_tag(surface, {position = c, icon = {type = "entity", name = nest_icon()}, text = "Mission"}))
     end
   end,
   progress = function(mission) return counted(mission.targets) end,
@@ -248,170 +245,250 @@ types.clear = {
   end,
   goal = function(mission) return {"duo-stars-mission.goal-clear", mission.target} end,
   where = function(mission) return {"duo-stars-mission.where-clear", gps(mission.center), mission.distance} end,
-  sprite = function() return "entity/biter-spawner" end,
+  sprite = function() return "entity/" .. nest_icon() end,
   progress_text = count_of,
 }
 
--- ----------------------------------------------------------------- build
--- Build more of a machine the base already uses: net count on Nauvis.
+-- ----------------------------------------------------------------- waves
+-- Enemies come one wave a minute, each from one of the nearest nests, and
+-- march on the base (owner's idea, 2027-01-01). Won when all of them are dead
+-- before the timer ends, lost when LOST_TURRETS turrets have fallen. Hard ones
+-- bring Titans even without a Titan nest around (owner's choice), once the
+-- evolution lets them live.
 
-local function count_built(entity)
-  return state.surface().count_entities_filtered{name = entity, force = state.force()}
-end
+local WAVES = {3, 5, 7}             -- by level
+local WAVE_EVERY = state.MINUTE
+local WAVE_FIRST = 30 * 60          -- ticks before the first one
+local WAVE_MARGIN = 6               -- minutes left after the last one is due
+local WAVE_SIZE = {6, 24}           -- enemies in a wave: at no evolution, and added at full evolution
+local WAVE_LEVEL = {1, 1.3, 1.6}
+local WAVE_TITANS = {1, 3}          -- in each wave: when titans appear, and at full evolution
+local WAVE_RADIUS = 1000            -- tiles from the spawn where nests are looked for
+local WAVE_NESTS = 3                -- the nearest groups of nests the waves come from
+types.LOST_TURRETS = 5
 
-types.build = {
-  available = function() return true end,
-  create = function(minutes, level)
-    local options = {}
-    local survey = generator.survey()
-    for item, candidate in pairs(survey.candidates) do
-      local placed = prototypes.item[item].place_result
-      local cap = placed and BUILD_TYPES[placed.type]
-      if cap and count_built(placed.name) > 0 then
-        -- Minutes for one: its ore or its crafting, whichever is longer, then placing it.
-        local ore = survey.mined and survey.ore(item) / (survey.mined * BUILD_ORE) or 0
-        local crafting = math.huge
-        for _, recipe in pairs(candidate.recipes) do crafting = math.min(crafting, recipe.energy / 60) end
-        crafting = crafting / (survey.hand_speed * survey.players)
-        local count = BUILD_WORK[level] * minutes / (math.max(ore, crafting) + BUILD_PLACE) * generator.difficulty_factor()
-        local target = math.floor(count / 5 + 0.5) * 5
-        if target >= 5 and target <= cap then
-          table.insert(options, {item = item, entity = placed.name, weight = candidate.weight, target = target})
-        end
-      end
-    end
-    if #options == 0 then return nil end
-    local pick = generator.weighted_pick(options)
-    return {item = pick.item, entity = pick.entity, target = pick.target}
-  end,
-  start = function(mission) mission.start_count = count_built(mission.entity) end,
-  progress = function(mission) return math.max(0, count_built(mission.entity) - mission.start_count) end,
-  finish = function() end,
-  goal = function(mission) return {"duo-stars-mission.goal-build", mission.target, mission.item, item_name(mission.item)} end,
-  where = function() return {"duo-stars-mission.goal-where"} end,
-  sprite = function(mission) return "item/" .. mission.item end,
-  progress_text = count_of,
-}
-
--- -------------------------------------------------------------- research
--- Finish a technology that the labs could complete in a part of the time
--- (RESEARCH_FIT) at the rate they use science packs today.
-
-local function technology_done(force, technology)
-  if technology.researched then return 1 end
-  if force.current_research == technology then return force.research_progress end
-  return technology.saved_progress or 0
-end
-
-types.research = {
-  available = function() return true end,
-  create = function(_, level)
-    local fit = RESEARCH_FIT[level]
-    local force = state.force()
-    local statistics = force.get_item_production_statistics(state.surface())
-    local pack_rates = {}
-    local options = {}
-    for name, technology in pairs(force.technologies) do
-      local ready = technology.enabled and not technology.researched
-      for _, prerequisite in pairs(ready and technology.prerequisites or {}) do
-        if not prerequisite.researched then ready = false break end
-      end
-      if ready then
-        local units_per_minute = math.huge
-        for _, ingredient in pairs(technology.research_unit_ingredients) do
-          pack_rates[ingredient.name] = pack_rates[ingredient.name] or rate(statistics, ingredient.name, "output")
-          units_per_minute = math.min(units_per_minute, pack_rates[ingredient.name] / ingredient.amount)
-        end
-        if units_per_minute > 0 and units_per_minute < math.huge then
-          local left = technology.research_unit_count * (1 - technology_done(force, technology))
-          local needed = left / units_per_minute
-          for _, minutes in pairs(generator.MINUTES) do
-            if needed >= minutes * fit[1] and needed <= minutes * fit[2] then
-              table.insert(options, {technology = name, minutes = minutes, weight = 1})
-              break
-            end
-          end
-        end
-      end
-    end
-    if #options == 0 then return nil end
-    local pick = generator.weighted_pick(options)
-    return {technology = pick.technology, target = 100, minutes = pick.minutes}
-  end,
-  start = function() end,
-  progress = function(mission)
-    local force = state.force()
-    local technology = force.technologies[mission.technology]
-    return math.floor(technology_done(force, technology) * 100)
-  end,
-  finish = function() end,
-  goal = function(mission)
-    return {"duo-stars-mission.goal-research", mission.technology, prototypes.technology[mission.technology].localised_name}
-  end,
-  where = function() return {"duo-stars-mission.where-research"} end,
-  sprite = function(mission) return "technology/" .. mission.technology end,
-  progress_text = function(mission) return {"duo-stars-mission.percent", mission.progress or 0} end,
-}
-
--- --------------------------------------------------------------- defense
--- A reinforced wave walks from the nearest nests to the base. Held if no
--- turret falls before the wave is wiped out or the timer ends.
-
-local WAVES = {
+local WAVE_UNITS = {
   {0.3, {"small-biter", "small-spitter", "medium-biter"}},
   {0.6, {"medium-biter", "medium-spitter", "big-biter"}},
   {0.85, {"big-biter", "big-spitter", "behemoth-biter"}},
   {math.huge, {"behemoth-biter", "behemoth-spitter", "big-biter"}},
 }
 
-local function wave_units(evolution)
-  for _, wave in pairs(WAVES) do
-    if evolution < wave[1] then return wave[2] end
-  end
+-- On Gleba, fewer but stronger enemies; stompers stand for the Titans: none in
+-- the easy missions, more of them in the hard ones.
+local GLEBA_SIZE = {4, 10}
+local GLEBA_TIERS = {{0.35, "small"}, {0.75, "medium"}, {math.huge, "big"}}
+local GLEBA_UNITS = {
+  {"wriggler", "strafer"},
+  {"wriggler", "strafer", "wriggler", "strafer", "stomper"},
+  {"wriggler", "strafer", "stomper"},
+}
+
+local function march(unit, position)
+  unit.commandable.set_command{type = defines.command.attack_area, destination = position, radius = 60,
+    distraction = defines.distraction.by_anything}
 end
 
-types.defense = {
-  minutes = DEFENSE_MINUTES,
-  hold = true,
-  available = function()
-    if not settings.global["duo-stars-missions-defense"].value then return false end
-    return state.surface().count_entities_filtered{type = TURRET_TYPES, force = state.force(), limit = 1} > 0
-  end,
-  create = function(_, level)
-    local evolution = game.forces.enemy.get_evolution_factor(state.surface())
-    return {target = math.floor((10 + evolution * 60) * DEFENSE_SCALE[level]), minutes = DEFENSE_MINUTES}
-  end,
-  start = function(mission)
-    local surface, force = state.surface(), state.force()
-    local spawn = force.get_spawn_position(surface)
-    local nest = surface.find_entities_filtered{type = "unit-spawner", force = "enemy", position = spawn, radius = 1000, limit = 1}[1]
-    local angle = state.rng()() * 2 * math.pi
-    local origin = nest and nest.position or {x = spawn.x + 150 * math.cos(angle), y = spawn.y + 150 * math.sin(angle)}
-    local names = wave_units(game.forces.enemy.get_evolution_factor(surface))
-    mission.units = {}
-    for i = 1, mission.target do
-      local name = names[(i - 1) % #names + 1]
-      local position = prototypes.entity[name] and surface.find_non_colliding_position(name, origin, 30, 1)
-      local unit = position and surface.create_entity{name = name, position = position, force = "enemy"}
-      if unit then
-        unit.commandable.set_command{type = defines.command.attack_area, destination = spawn, radius = 40,
-          distraction = defines.distraction.by_anything}
-        table.insert(mission.units, unit)
+-- An order done or impossible: the game then lets the unit wander for good.
+local function idle(commandable)
+  local command = commandable.has_command and commandable.command
+  return not command or command.type == defines.command.wander
+end
+
+local function wave_origins()
+  local surface, spawn = state.surface(), state.center()
+  local nests = surface.find_entities_filtered{type = "unit-spawner", force = "enemy", position = spawn, radius = WAVE_RADIUS}
+  local function distance(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
+  local far = {}
+  for i, nest in pairs(nests) do far[i] = {position = nest.position, distance = distance(nest.position, spawn)} end
+  table.sort(far, function(a, b) return a.distance < b.distance end)
+  local origins = {}
+  for _, nest in ipairs(far) do
+    local apart = true
+    for _, origin in pairs(origins) do apart = apart and distance(origin, nest.position) > 2 * CLEAR_GROUP end
+    if apart then table.insert(origins, {x = nest.position.x, y = nest.position.y}) end
+    if #origins == WAVE_NESTS then break end
+  end
+  return origins
+end
+
+local function titans_awake()
+  return on_nauvis() and game.forces.enemy.get_evolution_factor(state.surface()) >= aggression.get().titan.start
+end
+
+--- The names of the enemies of one wave.
+local function wave_names(level)
+  local evolution = game.forces.enemy.get_evolution_factor(state.surface())
+  local names, kinds, size = {}, nil, WAVE_SIZE
+  if state.surface().name == "gleba" then
+    size, kinds = GLEBA_SIZE, {}
+    for _, step in ipairs(GLEBA_TIERS) do
+      if evolution < step[1] then
+        for i, kind in ipairs(GLEBA_UNITS[level]) do kinds[i] = step[2] .. "-" .. kind .. "-pentapod" end
+        break
       end
     end
-    mission.target = math.max(1, #mission.units)
-    mission.origin = origin
+  end
+  for _, step in ipairs(kinds and {} or WAVE_UNITS) do
+    if evolution < step[1] then kinds = step[2] break end
+  end
+  for i = 1, math.floor((size[1] + size[2] * evolution) * WAVE_LEVEL[level] * generator.difficulty_factor()) do
+    table.insert(names, kinds[(i - 1) % #kinds + 1])
+  end
+  local anger = aggression.get()
+  if level == 3 and titans_awake() then
+    for i = 1, math.floor(WAVE_TITANS[1] + (WAVE_TITANS[2] - WAVE_TITANS[1]) * titans.progress(anger, evolution) + 0.5) do
+      table.insert(names, titans.UNITS[(i - 1) % #titans.UNITS + 1])
+    end
+  end
+  return names
+end
+
+local function drop_tag(mission)
+  if mission.tag and mission.tag.valid then mission.tag.destroy() end
+  mission.tag = nil
+end
+
+local function send_wave(mission)
+  local surface, force = state.surface(), state.force()
+  mission.sent = mission.sent + 1
+  mission.wake_tick = game.tick + WAVE_EVERY
+  mission.origin = mission.origins[state.rng()(1, #mission.origins)]
+  for _, name in pairs(wave_names(mission.strength)) do
+    local position = prototypes.entity[name] and surface.find_non_colliding_position(name, mission.origin, 40, 1)
+    local unit = position and surface.create_entity{name = name, position = position, force = "enemy"}
+    if unit then
+      march(unit, mission.target_position)
+      table.insert(mission.units, unit)
+    end
+  end
+  drop_tag(mission)
+  mission.tag = force.add_chart_tag(surface, {position = mission.origin, icon = {type = "entity", name = nest_icon()}, text = "Mission"})
+  force.print({"duo-stars-mission.wave-sent", mission.sent, mission.waves, gps(mission.origin)})
+end
+
+local function alive(mission)
+  local left = {}
+  for _, unit in pairs(mission.units or {}) do if unit.valid then table.insert(left, unit) end end
+  return left
+end
+
+types.waves = {
+  available = function()
+    if not settings.global["duo-stars-missions-waves"].value or state.surface().peaceful_mode then return false end
+    return state.surface().count_entities_filtered{type = TURRET_TYPES, force = state.force(), limit = types.LOST_TURRETS} >= types.LOST_TURRETS
   end,
-  progress = function(mission) return counted(mission.units or {}) end,
-  lost = function(mission) return mission.turret_lost end,
-  finish = function() end,
-  goal = function(mission) return {"duo-stars-mission.goal-defense", mission.target} end,
+  create = function(_, level)
+    local origins = wave_origins()
+    if #origins == 0 then return nil end
+    return {waves = WAVES[level], strength = level, origins = origins, target = WAVES[level], minutes = WAVES[level] + WAVE_MARGIN}
+  end,
+  start = function(mission)
+    local center = state.center()
+    mission.target_position = {x = center.x, y = center.y}
+    mission.units, mission.sent, mission.turrets_lost = {}, 0, 0
+    mission.wake_tick = game.tick + WAVE_FIRST
+  end,
+  update = function(mission)
+    if mission.sent < mission.waves and game.tick >= mission.wake_tick then send_wave(mission) end
+    mission.units = alive(mission)
+    -- Nobody is left wandering on the way: the mission could not end.
+    for _, unit in pairs(mission.units) do
+      if idle(unit.commandable) then march(unit, mission.target_position) end
+    end
+  end,
+  -- Waves beaten: those sent before, and the last one once nobody is left.
+  progress = function(mission)
+    if not mission.sent or mission.sent == 0 then return 0 end
+    return #alive(mission) == 0 and mission.sent or mission.sent - 1
+  end,
+  lost = function(mission) return mission.turrets_lost >= types.LOST_TURRETS end,
+  finish = function(mission, won)
+    drop_tag(mission)
+    -- No penalty for a failure: the enemies left go back into the ground.
+    if not won then
+      for _, unit in pairs(alive(mission)) do unit.destroy() end
+    end
+  end,
+  goal = function(mission) return {"duo-stars-mission.goal-waves", mission.waves} end,
   where = function(mission)
-    if mission.origin then return {"duo-stars-mission.where-defense", gps(mission.origin)} end
-    return {"duo-stars-mission.where-defense-pending"}
+    if not mission.sent then return {"duo-stars-mission.where-waves", types.LOST_TURRETS} end
+    return {"duo-stars-mission.where-waves-active", types.LOST_TURRETS, mission.turrets_lost}
   end,
-  sprite = function() return "entity/medium-biter" end,
-  progress_text = count_of,
+  sprite = function(mission)
+    if state.surface().name == "gleba" then return "entity/medium-strafer-pentapod" end
+    return "entity/" .. (mission.strength == 3 and titans_awake() and titans.UNITS[1] or "medium-biter")
+  end,
+  progress_text = function(mission)
+    if (mission.sent or 0) == 0 then return {"duo-stars-mission.wave-coming"} end
+    return {"duo-stars-mission.wave-count", mission.sent, mission.waves, #alive(mission), types.waves.sprite(mission)}
+  end,
+}
+
+-- ------------------------------------------------------------------ worm
+-- Kill the demolisher of Vulcanus nearest to the base, of the size of the
+-- level (owner's idea, 2027-01-01). Offered only to a force that can make a
+-- weapon strong enough for it.
+
+local WORMS = {
+  {name = "small-demolisher", minutes = 5,
+    weapons = {"tank", "laser-turret", "rocket-turret", "tesla-turret", "artillery-turret", "railgun-turret", "uranium-rounds-magazine"}},
+  {name = "medium-demolisher", minutes = 10, weapons = {"uranium-cannon-shell", "artillery-turret", "railgun-turret", "railgun"}},
+  {name = "big-demolisher", minutes = 15, weapons = {"artillery-turret", "railgun-turret", "railgun"}},
+}
+local WORM_TAG = 5                  -- updates (seconds) between two moves of its mark on the map
+
+local function head_of(worm)
+  local nodes = worm.get_body_nodes()
+  local node = nodes[1]
+  return node and {x = node.x or node[1], y = node.y or node[2]}
+end
+
+local function mark_worm(mission)
+  drop_tag(mission)
+  local position = mission.worm.valid and head_of(mission.worm)
+  if not position then return end
+  mission.origin = position
+  mission.tag = state.force().add_chart_tag(state.surface(), {position = position, icon = {type = "entity", name = mission.worm_name}, text = "Mission"})
+end
+
+types.worm = {
+  available = function() return state.surface().name == "vulcanus" end,
+  create = function(_, level)
+    local rule, recipes = WORMS[level], state.force().recipes
+    local armed = false
+    for _, weapon in pairs(rule.weapons) do armed = armed or recipes[weapon] ~= nil and recipes[weapon].enabled end
+    if not armed then return nil end
+    local center, nearest, best = state.center(), nil, nil
+    for _, worm in pairs(state.surface().get_segmented_units()) do
+      local head = worm.valid and worm.prototype.name == rule.name and head_of(worm)
+      if head then
+        local distance = math.sqrt((head.x - center.x) ^ 2 + (head.y - center.y) ^ 2)
+        if not best or distance < best then nearest, best = worm, distance end
+      end
+    end
+    if not nearest then return nil end
+    return {target = 1, minutes = rule.minutes, worm = nearest, worm_name = rule.name, origin = head_of(nearest), distance = math.floor(best)}
+  end,
+  start = function(mission)
+    mission.updates = 0
+    if not mission.worm.valid then return end
+    local c, seen = head_of(mission.worm), 48
+    state.force().chart(state.surface(), {{c.x - seen, c.y - seen}, {c.x + seen, c.y + seen}})
+    mark_worm(mission)
+  end,
+  update = function(mission)
+    mission.updates = mission.updates + 1
+    if mission.updates % WORM_TAG == 0 and mission.worm.valid then mark_worm(mission) end
+  end,
+  progress = function(mission) return mission.worm.valid and 0 or 1 end,
+  finish = function(mission) drop_tag(mission) end,
+  goal = function(mission) return {"duo-stars-mission.goal-worm", prototypes.entity[mission.worm_name].localised_name} end,
+  where = function(mission) return {"duo-stars-mission.where-worm", gps(mission.origin), mission.distance} end,
+  sprite = function(mission) return "entity/" .. mission.worm_name end,
+  progress_text = function(mission)
+    return {"duo-stars-mission.worm-health", mission.worm.valid and math.ceil(mission.worm.health_ratio * 100) or 0}
+  end,
 }
 
 -- ------------------------------------------------------------------ boss
@@ -560,12 +637,6 @@ local function stuck(mission, boss, prey)
   return mission.still >= BOSS_STUCK
 end
 
--- An order done or impossible: the game then lets the unit wander for good.
-local function idle(commandable)
-  local command = commandable.has_command and commandable.command
-  return not command or command.type == defines.command.wander
-end
-
 -- One order per change only: a new order restarts its path.
 local function hunt(mission, boss)
   local ignoring = mission.updates < (mission.ignore_until or 0)
@@ -589,7 +660,7 @@ types.boss = {
   rewards = {binary = true, turret = true},
   level = 3,
   available = function()
-    if not settings.global["duo-stars-missions-boss"].value or not prototypes.entity[BOSS] then return false end
+    if not on_nauvis() or not settings.global["duo-stars-missions-boss"].value or not prototypes.entity[BOSS] then return false end
     local root = state.root()
     if root.boss_tick and game.tick < root.boss_tick + BOSS_COOLDOWN then return false end
     if game.forces.enemy.get_evolution_factor(state.surface()) < BOSS_EVOLUTION then return false end
@@ -674,11 +745,12 @@ types.TURRET_TYPES = TURRET_TYPES
 
 -- ---------------------------------------------------------------- choice
 
--- Chances of each type (owner's choice, 2026-12-27); the part of one the base
+-- Chances of each type (owner's choice, 2027-01-01: Build, Research and the
+-- single wave of Defense are gone); the part of one the base
 -- cannot get goes to the others. The Colossus is drawn apart: half of the
 -- missions that give a turret, never any other.
-local CHANCES = {production = 30, build = 20, delivery = 20, research = 15, clear = 15, defense = 10}
-local NAMES = {"production", "build", "delivery", "research", "clear", "defense"}
+local CHANCES = {waves = 35, worm = 35, clear = 25, production = 20, delivery = 20}
+local NAMES = {"waves", "worm", "clear", "production", "delivery"}
 local BOSS_SHARE = 0.5
 
 function types.get(mission)
@@ -690,13 +762,16 @@ function types.level(mission)
   return mission.level or rewards.level(mission.reward)
 end
 
---- Where a running mission takes place on Nauvis, or nil when it is everywhere.
+--- Where a running mission takes place on its world, or nil when it is everywhere.
 function types.position(mission)
   if mission.boss and mission.boss.valid then return mission.boss.position end
   if mission.chest and mission.chest.valid then return mission.chest.position end
   -- the first nest still standing, else its group
   for _, nest in pairs(mission.type == "clear" and mission.targets or {}) do
     if nest.valid then return nest.position end
+  end
+  for _, unit in pairs(mission.type == "waves" and mission.units or {}) do
+    if unit.valid then return unit.position end
   end
   return mission.origin or mission.center
 end
@@ -724,10 +799,8 @@ function types.make(name, reward)
   return mission
 end
 
---- A reward is drawn first; it sets the level. Then a mission of an
---- available type, or nil when none fits the base yet.
-function types.pick()
-  local reward = rewards.pick()
+--- A mission of an available type for `reward`, on the world set in the state.
+local function pick_here(reward)
   if fits("boss", reward) and types.boss.available() and state.rng()() < BOSS_SHARE then
     return types.make("boss", reward)
   end
@@ -743,6 +816,26 @@ function types.pick()
       if entry == pick then table.remove(pool, i) break end
     end
   end
+end
+
+--- A reward is drawn first; it sets the level. Then a world among those where
+--- the players are, at even odds, and a mission for it; the next world when
+--- none fits, or nil. The world stays set in the state.
+function types.pick()
+  local reward, worlds = rewards.pick(), state.worlds()
+  if #worlds == 0 then worlds = {state.nauvis()} end -- the self-test has no player
+  while #worlds > 0 do
+    state.set_world(table.remove(worlds, state.rng()(1, #worlds)))
+    local mission = pick_here(reward)
+    if mission then return mission end
+  end
+end
+
+--- Where the mission takes place, for the banner: its world, then the place.
+function types.place(mission)
+  local where = types.get(mission).where(mission)
+  if not where then return {"duo-stars-mission.goal-where", state.world_name()} end
+  return on_nauvis() and where or {"", state.world_name(), ". ", where}
 end
 
 return types

@@ -33,6 +33,8 @@ local sprites = {
   sprite("duo-stars-reward-health", "gui/reward-health.png", 128),
   sprite("duo-stars-reward-crafting", "gui/reward-crafting.png", 128),
   sprite("duo-stars-reward-running", "gui/reward-running.png", 128),
+  sprite("duo-stars-reward-robots", "gui/reward-robots.png", 128),
+  sprite("duo-stars-reward-quality", "gui/reward-quality.png", 128),
   sprite("duo-stars-vote-ready", "gui/vote-ready.png", 32),
   sprite("duo-stars-vote-waiting", "gui/vote-waiting.png", 32),
   sprite("duo-stars-vote-ignore", "gui/vote-ignore.png", 32),

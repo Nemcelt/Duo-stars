@@ -1,11 +1,13 @@
 -- Mission interface: a banner at the top centre of the screen, always with
 -- the difficulty (stars) and the reward. Four states: a mission is announced
--- (goal and votes), it runs (count, timer), either one folded, and its result
--- for a few seconds. The bonuses won for a time stay on the left.
+-- (goal, votes and the time left to answer), it runs (count, timer), either one
+-- folded, and its result for a few seconds. The bonuses won for a time stay on
+-- the left, with the quality items to choose.
 
 local state = require("scripts.missions.state")
 local rewards = require("scripts.missions.rewards")
 local types = require("scripts.missions.types")
+local choice = require("scripts.missions.choice")
 
 local gui = {}
 
@@ -14,12 +16,14 @@ local BANNER = "duo_stars_mission_banner"
 local OLD = {top = {"duo_stars_mission_button"}, screen = {"duo_stars_mission_window"}, left = {"duo_stars_mission_hud"}}
 local TOP = 8                 -- GUI px between the banner and the top of the screen
 -- A frame on the screen does not tell its size: each state has its own, to centre it.
-local WIDTH = {announced = 1110, active = 590, folded = 380, folded_active = 290, result = 480}
+local WIDTH = {announced = 1110, active = 590, folded = 450, folded_active = 290, result = 480}
 local GOAL_WIDTH = 330        -- of the announced goal; up to SHRINK less on small screens
 local SHRINK = 140
 local SIDE = 270              -- the research and minimap panels of the game, on the right
 local ORBIT_FRAMES = 8
 local LEVEL_COLORS = {{0.56, 0.88, 0.54}, {1, 0.77, 0.36}, {1, 0.55, 0.47}}
+local ANSWER_HOT = 10 * 60    -- ticks left to answer from which the countdown turns red
+local ANSWER_COLORS = {{0.42, 0.70, 1}, {1, 0.42, 0.34}}
 local VOTE_ICON = {ready = "duo-stars-vote-ready", ignore = "duo-stars-vote-ignore"}
 
 local function refs(player)
@@ -102,7 +106,15 @@ end
 --- Everything about the mission, for the tooltips of the small states.
 local function summary(mission)
   local handler = types.get(mission)
-  return {"", handler.goal(mission), "\n", handler.where(mission)}
+  return {"", handler.goal(mission), "\n", types.place(mission)}
+end
+
+--- The time left to answer, above everything else.
+local function show_answer(parent, view)
+  local row = flow(parent, "horizontal", 8)
+  label(row, "duo_stars_mission_text_label", {"duo-stars-mission.answer"})
+  view.answer_bar = row.add{type = "progressbar", style = "duo_stars_mission_time_bar"}
+  view.answer_label = label(row, "duo_stars_mission_timer_label", "")
 end
 
 local function show_announced(row, player, mission, narrower)
@@ -114,7 +126,7 @@ local function show_announced(row, player, mission, narrower)
   local goal_width = GOAL_WIDTH - narrower
   local text = flow(row, "vertical", 2)
   label(text, "duo_stars_mission_goal_label", handler.goal(mission), goal_width)
-  label(text, "duo_stars_mission_text_label", handler.where(mission), goal_width)
+  label(text, "duo_stars_mission_text_label", types.place(mission), goal_width)
   if mission.new_line then
     label(text, "duo_stars_mission_timer_label", {"duo-stars-mission.new-line"}, goal_width, {"duo-stars-mission.new-line-tooltip"})
   end
@@ -154,9 +166,10 @@ local function show_announced(row, player, mission, narrower)
   end
 end
 
-local function show_announced_folded(row, mission)
+local function show_announced_folded(row, mission, view)
   sized_sprite(row, "duo-stars-mission-emblem-alert", 34, summary(mission))
   label(row, "duo_stars_mission_goal_label", {"duo-stars-mission.new"}, nil, summary(mission))
+  view.answer_label = label(row, "duo_stars_mission_timer_label", "", nil, {"duo-stars-mission.answer"})
   spacer(row)
   add_stars(row, types.level(mission))
   add_reward_icon(row, mission.reward, 32)
@@ -235,14 +248,16 @@ local function refresh_banner(player)
   local banner = screen.add{type = "frame", name = BANNER,
     style = won and "duo_stars_mission_won_frame" or "duo_stars_mission_hud_frame"}
   banner.style.width = width
-  local row = flow(banner, "horizontal", 10)
-  row.style.horizontally_stretchable = true
   local view = {width = width}
+  local content = flow(banner, "vertical", 6)
+  if kind == "announced" and not folded then show_answer(content, view) end
+  local row = flow(content, "horizontal", 10)
+  row.style.horizontally_stretchable = true
   if kind == "result" then
     show_result(row, root.result)
   elseif kind == "announced" then
     if folded then
-      show_announced_folded(row, root.mission)
+      show_announced_folded(row, root.mission, view)
     else
       show_announced(row, player, root.mission, math.min(SHRINK + 50, WIDTH.announced - width))
     end
@@ -268,7 +283,8 @@ local function refresh_bonuses(player)
   if player.gui.left[BONUS] then player.gui.left[BONUS].destroy() end
   refs(player).bonuses = nil
   local list = rewards.active()
-  if #list == 0 then return end
+  local waiting = #choice.waiting()
+  if #list == 0 and waiting == 0 then return end
   local outer = player.gui.left.add{type = "frame", name = BONUS, style = "duo_stars_mission_hud_frame"}
   local column = outer.add{type = "flow", direction = "vertical"}
   column.style.vertical_spacing = 6
@@ -289,6 +305,15 @@ local function refresh_bonuses(player)
     view.time_bar = text.add{type = "progressbar", style = bonus.kind == "power" and "duo_stars_mission_time_bar" or "duo_stars_mission_goal_bar"}
     table.insert(views, view)
   end
+  if waiting > 0 then
+    local row = flow(column, "horizontal", 8)
+    sized_sprite(row, rewards.SPRITES.quality, 40, rewards.description({kind = "quality"}))
+    local title = waiting > 1 and {"", rewards.title({kind = "quality"}), " (", waiting, ")"} or rewards.title({kind = "quality"})
+    label(row, "duo_stars_mission_reward_label", title)
+    spacer(row)
+    row.add{type = "button", caption = {"duo-stars-mission.choose"}, style = "duo_stars_mission_ready_button",
+      tags = {duo_stars_mission = "choose"}}
+  end
   refs(player).bonuses = views
   gui.update_bonuses_for(player)
 end
@@ -307,9 +332,23 @@ end
 
 -- -------------------------------------------------------------- updates
 
+local function update_answer(view)
+  local remaining = math.max(0, (state.root().answer_end or 0) - game.tick)
+  local color = ANSWER_COLORS[remaining <= ANSWER_HOT and 2 or 1]
+  if view.answer_bar and view.answer_bar.valid then
+    view.answer_bar.value = remaining / state.ANSWER_TICKS
+    view.answer_bar.style.color = color
+  end
+  if view.answer_label and view.answer_label.valid then
+    view.answer_label.caption = clock(remaining)
+    view.answer_label.style.font_color = color
+  end
+end
+
 --- Refreshes bars and counters (every second, and when a banner is built).
 function gui.update_values(player)
   local root, view = state.root(), refs(player).view
+  if root.phase == "announced" and view then update_answer(view) end
   if root.phase ~= "active" or not view then return end
   local mission = root.mission
   local progress = root.progress or 0
@@ -329,6 +368,7 @@ end
 --- Turns the orbit and drains the timer bar smoothly (every 15 ticks).
 function gui.animate()
   local root = state.root()
+  if root.phase == "announced" then gui.update_all() end
   if root.phase ~= "active" then return end
   local sprite = orbit_sprite()
   local remaining = math.max(0, root.mission.end_tick - game.tick)

@@ -64,7 +64,7 @@ On **Cendre**, gold cools down in 30 seconds. On **Ion**, silver is worked with 
 ![Laser, Tesla, rocket, plasma, twin and Binary turrets](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/turrets.jpg)
 
 - **Titans** above behemoths, with nests of their own, enemies of quality, and attack waves that grow with your base, even while you are away.
-- **Missions** every 20 to 40 minutes, with no penalty on failure: the better the reward, the harder the mission. In boss missions, a Colossus marches on your base.
+- **Missions** every 20 to 40 minutes, with no penalty on failure: the better the reward, the harder the mission. Repel waves of enemies, clear nests, produce and deliver, on every planet and moon where you have a base. In boss missions, a Colossus marches on your base.
 
 ## Logistics
 

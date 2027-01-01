@@ -1335,8 +1335,15 @@ script.on_nth_tick(60, function()
   if game.tick < 300 then
     local statistics = game.forces.player.get_item_production_statistics(game.surfaces.nauvis)
     for _, item in pairs({"iron-gear-wheel", "iron-plate", "copper-cable"}) do statistics.on_flow(item, 600) end
-    -- Labs using a few red packs: enough for a research mission.
-    statistics.on_flow("automation-science-pack", -6)
+    -- A moon with plates and what its light pipe takes, for the missions of the other worlds.
+    local lumen = game.planets["duo-stars-lumen"].surface
+    if lumen then
+      statistics = game.forces.player.get_item_production_statistics(lumen)
+      statistics.on_flow("iron-plate", 600)
+      for _, ingredient in pairs(prototypes.recipe["duo-stars-light-pipe"].ingredients) do
+        if ingredient.type == "item" then statistics.on_flow(ingredient.name, 6000) end
+      end
+    end
   end
 end)
 
@@ -1438,17 +1445,6 @@ script.on_nth_tick(300, function()
   end
   remote.call("duo-stars", "mission_end_bonuses")
 
-  -- Build: one more of the chosen machine counts as progress.
-  mission = remote.call("duo-stars", "mission_announce", "build", {kind = "reach"})
-  report(mission ~= nil, "a build mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.entity) or ""))
-  if mission then
-    remote.call("duo-stars", "mission_start")
-    local spot = nauvis.find_non_colliding_position(mission.entity, {0, 120}, 60, 1)
-    nauvis.create_entity{name = mission.entity, position = spot, force = force}
-    report(remote.call("duo-stars", "mission_progress") == 1, "building one more counts as progress")
-    remote.call("duo-stars", "mission_fail")
-  end
-
   -- Delivery: a golden chest appears, items put in count, it becomes a steel chest.
   mission = remote.call("duo-stars", "mission_announce", "delivery")
   report(mission ~= nil, "a delivery mission is generated" .. (mission and (": " .. mission.target .. " x " .. mission.item) or ""))
@@ -1503,26 +1499,143 @@ script.on_nth_tick(300, function()
     report(true, "no nests near the spawn on this map: clear mission skipped")
   end
 
-  -- Research: sized on the faked red pack use (about 2.4 per minute).
-  mission = remote.call("duo-stars", "mission_announce", "research")
-  report(mission ~= nil, "a research mission is generated" .. (mission and (": " .. mission.technology .. " in "
-    .. mission.duration / 3600 .. " min") or ""))
+  -- Waves: each comes from a nest and marches on the base; titans in the hard
+  -- ones once the evolution lets them live; five turrets lost end it.
+  local enemy = game.forces.enemy
+  local evolution = enemy.get_evolution_factor(nauvis)
+  for level, reward in ipairs({"reach", "power", "binary"}) do
+    enemy.set_evolution_factor(0.95, nauvis)
+    mission = remote.call("duo-stars", "mission_announce", "waves", {kind = reward})
+    if mission then
+      remote.call("duo-stars", "mission_start")
+      local most, with_titans = 0, 0
+      for _ = 1, mission.waves do
+        mission = remote.call("duo-stars", "mission_update")
+        local here = 0
+        for _, unit in pairs(mission.units) do
+          if string.find(unit.name, "titan") then here = here + 1 end
+        end
+        most, with_titans = math.max(most, #mission.units), math.max(with_titans, here)
+        if mission.sent < mission.waves then
+          for _, unit in pairs(mission.units) do unit.destroy() end
+        end
+      end
+      report(mission.sent == ({3, 5, 7})[level] and most > 10 and (with_titans > 0) == (level == 3)
+        and remote.call("duo-stars", "mission_progress") == mission.waves - 1,
+        "waves of level " .. level .. ": " .. mission.sent .. " of up to " .. most .. " enemies, " .. with_titans .. " titans")
+      local last = mission.units
+      if level == 3 then
+        remote.call("duo-stars", "mission_fail")
+        local left = 0
+        for _, unit in pairs(last) do if unit.valid then left = left + 1 end end
+        report(left == 0, "the enemies left vanish with a failed mission")
+      else
+        for _, unit in pairs(last) do unit.destroy() end
+        report(remote.call("duo-stars", "mission_progress") == mission.target, "all the waves dead complete the mission")
+        remote.call("duo-stars", "mission_fail")
+      end
+    else
+      report(true, "no nests near the spawn on this map: waves skipped")
+    end
+  end
+  enemy.set_evolution_factor(evolution, nauvis)
+
+  -- Other worlds: a moon asks for what its own lines can make, and counts there.
+  local lumen = game.planets["duo-stars-lumen"].surface
+  local asked_there, wrong = {}, {}
+  local knew_pipe = force.recipes["duo-stars-light-pipe"].enabled
+  force.recipes["duo-stars-light-pipe"].enabled = true
+  for _, option in pairs(remote.call("duo-stars", "mission_options", 20, 1, lumen.name)) do
+    local allowed = false
+    for _, recipe in pairs(force.recipes) do
+      local makes = false
+      for _, product in pairs(recipe.products) do makes = makes or product.name == option.item end
+      if recipe.enabled and makes then
+        local fine = true
+        for _, condition in pairs(recipe.prototype.surface_conditions or {}) do
+          local value = lumen.get_property(condition.property)
+          fine = fine and value >= (condition.min or -math.huge) and value <= (condition.max or math.huge)
+        end
+        allowed = allowed or fine
+      end
+    end
+    table.insert(allowed and asked_there or wrong, option.item)
+  end
+  report(#asked_there > 0 and #wrong == 0, "a moon asks for items it can make (" .. table.concat(asked_there, ", ") .. "), "
+    .. #wrong .. " it cannot")
+  -- Plates are made there, gears never were: nobody wants a gear line on a moon.
+  local gears = false
+  for _, name in pairs(asked_there) do gears = gears or name == "iron-gear-wheel" end
+  report(not gears, "a moon is not asked to start making the usual items of Nauvis")
+  mission = remote.call("duo-stars", "mission_announce", "production", {kind = "reach"}, lumen.name)
   if mission then
     remote.call("duo-stars", "mission_start")
-    force.technologies[mission.technology].researched = true
-    report(remote.call("duo-stars", "mission_progress") == 100, "a researched technology completes the mission")
+    -- Written straight into the totals: on_flow only reaches them at the next tick.
+    local function make(surface, count)
+      local statistics = force.get_item_production_statistics(surface)
+      statistics.set_input_count(mission.item, statistics.get_input_count(mission.item) + count)
+      return remote.call("duo-stars", "mission_progress")
+    end
+    local elsewhere, here = make(nauvis, 7), make(lumen, 5)
+    make(nauvis, -7)
+    report(elsewhere == 0 and here == 5, "only what this moon makes counts (" .. elsewhere .. ", then " .. here .. ")")
+    remote.call("duo-stars", "mission_fail")
+  else
+    report(false, "a production mission is generated on a moon")
+  end
+  force.recipes["duo-stars-light-pipe"].enabled = knew_pipe
+
+  -- Gleba: its own enemies, from its own nests.
+  local gleba = game.planets.gleba.surface or game.planets.gleba.create_surface()
+  gleba.request_to_generate_chunks({0, 0}, 5)
+  gleba.force_generate_chunk_requests()
+  local spot = gleba.find_non_colliding_position("gleba-spawner", {100, 0}, 150, 2)
+  local nest = spot and gleba.create_entity{name = "gleba-spawner", position = spot, force = "enemy"}
+  report(nest ~= nil, "a nest stands on Gleba")
+  if nest then
+    for level, reward in ipairs({"reach", "power", "binary"}) do
+      mission = remote.call("duo-stars", "mission_announce", "waves", {kind = reward}, "gleba")
+      remote.call("duo-stars", "mission_start")
+      mission = remote.call("duo-stars", "mission_update")
+      local strangers, stompers = 0, 0
+      for _, unit in pairs(mission.units) do
+        if not string.find(unit.name, "pentapod") then strangers = strangers + 1 end
+        if string.find(unit.name, "stomper") then stompers = stompers + 1 end
+      end
+      report(#mission.units > 0 and strangers == 0 and (stompers > 0) == (level > 1),
+        "waves of level " .. level .. " on Gleba: " .. #mission.units .. " pentapods, " .. stompers .. " stompers")
+      remote.call("duo-stars", "mission_fail")
+    end
+    mission = remote.call("duo-stars", "mission_announce", "clear", {kind = "reach"}, "gleba")
+    report(mission ~= nil, "nests to clear are found on Gleba")
     remote.call("duo-stars", "mission_fail")
   end
 
-  -- Defense: a wave is spawned and walks on the base.
-  mission = remote.call("duo-stars", "mission_announce", "defense")
+  -- Vulcanus: the demolisher of the level, only with a weapon for it.
+  local vulcanus = game.planets.vulcanus.surface or game.planets.vulcanus.create_surface()
+  vulcanus.request_to_generate_chunks({0, 0}, 3)
+  vulcanus.force_generate_chunk_requests()
+  local gun = {}
+  for _, name in pairs({"artillery-turret", "railgun-turret", "railgun"}) do
+    gun[name] = force.recipes[name].enabled
+    force.recipes[name].enabled = false
+  end
+  local worm = vulcanus.create_segmented_unit{name = "big-demolisher", position = {40, 40}, extended = true}
+  report(worm ~= nil and remote.call("duo-stars", "mission_announce", "worm", {kind = "binary"}, "vulcanus") == nil,
+    "no big demolisher is asked for without a weapon for it")
+  force.recipes["railgun-turret"].enabled = true
+  mission = remote.call("duo-stars", "mission_announce", "worm", {kind = "binary"}, "vulcanus")
+  report(mission ~= nil and mission.duration == 15 * 3600, "a big demolisher is hunted in 15 minutes")
   if mission then
     remote.call("duo-stars", "mission_start")
-    local units = remote.call("duo-stars", "mission_current").units
-    report(units and #units > 0, "the defense wave is spawned (" .. (units and #units or 0) .. " enemies)")
-    for _, unit in pairs(units or {}) do if unit.valid then unit.destroy() end end
+    for _ = 1, 5 do mission = remote.call("duo-stars", "mission_update") end
+    report(mission.tag and mission.tag.valid and remote.call("duo-stars", "mission_progress") == 0, "its mark follows it on the map")
+    mission.worm.die()
+    report(remote.call("duo-stars", "mission_progress") == 1, "its death completes the mission")
     remote.call("duo-stars", "mission_fail")
   end
+  if worm and worm.valid then worm.destroy() end
+  for name, enabled in pairs(gun) do force.recipes[name].enabled = enabled end
 
   -- Boss: the Colossus wakes up, calls for help, rages, and its death completes the mission.
   mission = remote.call("duo-stars", "mission_announce", "boss")
@@ -1665,6 +1778,60 @@ script.on_nth_tick(300, function()
     "doubled production survives a reset of the research effects (" .. gears.productivity_bonus .. ", labs " .. force.laboratory_speed_modifier .. ")")
   report(remote.call("duo-stars", "mission_end_bonuses") == 0 and math.abs(gears.productivity_bonus - productivity) < 0.001
     and math.abs(force.laboratory_speed_modifier - lab) < 0.001, "doubled production is fully removed at its end")
+
+  local robots = force.worker_robots_speed_modifier
+  remote.call("duo-stars", "mission_reward", {kind = "robots", duration = 3600})
+  local fast = force.worker_robots_speed_modifier
+  force.reset_technology_effects()
+  report(math.abs(1 + fast - 2 * (1 + robots)) < 0.001 and math.abs(force.worker_robots_speed_modifier - fast) < 0.001,
+    "robots fly twice as fast, even after a reset of the research effects (" .. 1 + robots .. " -> " .. 1 + force.worker_robots_speed_modifier .. ")")
+  remote.call("duo-stars", "mission_end_bonuses")
+  report(math.abs(force.worker_robots_speed_modifier - robots) < 0.001, "robots are back to their speed at the end")
+
+  -- A minute to answer, then the mission goes away.
+  remote.call("duo-stars", "mission_announce", "production")
+  report(remote.call("duo-stars", "mission_no_answer") == "waiting" and remote.call("duo-stars", "mission_current") == nil,
+    "a mission without an answer is declined after a minute")
+
+  -- What lies on the ground, of one quality: nobody is online to receive it.
+  local function on_ground(name, quality)
+    local count = 0
+    for _, item in pairs(nauvis.find_entities_filtered{name = "item-on-ground"}) do
+      if item.stack.name == name and item.stack.quality.name == quality then count = count + item.stack.count end
+    end
+    return count
+  end
+
+  -- The quality item: two choices that differ, one of them drawn, one reward.
+  local choices, families, doubles = remote.call("duo-stars", "mission_choices"), {}, {}
+  for _, entry in pairs(choices) do
+    local family = string.gsub(string.gsub(entry.name, "^duo%-stars%-", ""), "%-%d+$", "")
+    if families[family] or string.find(entry.name, "armor%-pilot") or string.find(entry.name, "belt") then table.insert(doubles, entry.name) end
+    families[family] = true
+  end
+  report(#choices > 10 and #doubles == 0, "the quality item can be " .. #choices .. " items, the best tier of each only"
+    .. (#doubles > 0 and (": not " .. table.concat(doubles, ", ")) or ""))
+  remote.call("duo-stars", "mission_reward", {kind = "quality"})
+  local one, two = choices[1].name, choices[2].name
+  report(not remote.call("duo-stars", "mission_choose", 1, "iron-plate", "epic") and not remote.call("duo-stars", "mission_choose", 1, one, "normal"),
+    "an item or a quality that is not offered is refused")
+  remote.call("duo-stars", "mission_choose", 1, one, "rare")
+  remote.call("duo-stars", "mission_choose", 2, two, "legendary")
+  local given = remote.call("duo-stars", "mission_choice_give")
+  local rare, legendary = on_ground(one, "rare"), on_ground(two, "legendary")
+  report(given ~= nil and (rare == 10 and legendary == 0 or rare == 0 and legendary == 1),
+    "of two choices one is given (10 rare " .. one .. " or 1 legendary " .. two .. ": " .. rare .. ", " .. legendary .. ")")
+  report(remote.call("duo-stars", "mission_choice_give") == nil, "it is given once")
+
+  -- The epic machine, of the best tier known.
+  local known = force.recipes["assembling-machine-1"].enabled
+  force.recipes["assembling-machine-1"].enabled = true
+  local machines = remote.call("duo-stars", "mission_machines")
+  local assembler = remote.call("duo-stars", "mission_machines", "assembling-machine")
+  remote.call("duo-stars", "mission_reward", {kind = "epic", family = "assembling-machine", item = "assembling-machine-1"})
+  force.recipes["assembling-machine-1"].enabled = known
+  report(#machines >= 3 and on_ground(assembler, "epic") == 1, "an epic machine is given (" .. tostring(assembler) .. ", drawn from "
+    .. table.concat(machines, ", ") .. ")")
 
   local generators_before = nauvis.count_entities_filtered{name = "duo-stars-sync-generator"}
   remote.call("duo-stars", "mission_reward", {kind = "power", duration = 3600})

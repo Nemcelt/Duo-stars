@@ -124,6 +124,14 @@ remote.add_interface("duo-stars", {
   mission_fold = missions.force_fold,
   --- Missions: Binary turrets given and not destroyed since.
   mission_binaries = missions.binaries,
+  --- Missions: the quality item won (what it can be, a choice, the draw), the
+  --- minute to answer run out, and the window of the choice on screen.
+  mission_choices = missions.choices,
+  mission_machines = missions.machines,
+  mission_choose = missions.choose,
+  mission_choice_give = missions.force_choice,
+  mission_no_answer = missions.force_no_answer,
+  mission_show_choice = missions.show_choice,
   --- Missions: the current mission, its progress recounted now, abandon it.
   mission_current = missions.current,
   mission_progress = missions.progress,

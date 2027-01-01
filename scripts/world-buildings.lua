@@ -27,6 +27,14 @@ local function made_by_world(entity)
   return entity ~= nil and world_mods()[prototypes.get_history(entity.type, entity.name).created] == true
 end
 
+--- True for the planet of an add-on.
+function world_buildings.is_world(planet)
+  for property in pairs(planet.prototype.surface_properties or {}) do
+    if string.find(property, PROPERTY) then return true end
+  end
+  return false
+end
+
 --- True when `entity` (a prototype) is a building of a planet add-on, whatever its tier.
 function world_buildings.is(entity)
   if known[entity.name] == nil then

@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.26.0
+Date: 2027-01-01
+  Features:
+    - New Waves missions: enemies march on your base wave after wave, with Titans in the hard ones.
+    - Missions also come on the other planets and the moons where you have a base: production everywhere, enemies on Gleba, demolishers to kill on Vulcanus.
+    - New mission rewards: robots twice as fast for 30 minutes, an epic machine, or a quality item you choose together, from rare to legendary.
+  Changes:
+    - You now have one minute to accept a mission, then it is declined.
+    - Build and Research missions are gone.
+---------------------------------------------------------------------------------------------------
 Version: 0.25.0
 Date: 2027-01-01
   Major Features:
