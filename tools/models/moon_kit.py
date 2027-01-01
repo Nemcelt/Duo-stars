@@ -140,14 +140,14 @@ def beam_material(name, color, group, strength):
     return mat
 
 
-def tube_glass():
-    """The glass of the light pipes: nearly clear in the middle, bright edges. No
+def tube_glass(name="tube", color=(.62, .70, .86)):
+    """The glass of the pipes of the moons: nearly clear in the middle, bright edges. No
     refraction, so that the light the game draws underneath shows straight through."""
-    mat = bpy.data.materials.new("tube")
+    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     tree = mat.node_tree
     b, out = tree.nodes["Principled BSDF"], tree.nodes["Material Output"]
-    b.inputs["Base Color"].default_value = (.62, .70, .86, 1)
+    b.inputs["Base Color"].default_value = (*color, 1)
     b.inputs["Roughness"].default_value = .12
     clear_, mix, facing = (tree.nodes.new("ShaderNodeBsdfTransparent"), tree.nodes.new("ShaderNodeMixShader"),
                            tree.nodes.new("ShaderNodeLayerWeight"))
@@ -161,12 +161,49 @@ def tube_glass():
     return mat
 
 
+def crust(name, dark, hot, scale=3, width=.06, strength=6, rough=.8, group="W", patch=None):
+    """Dark skin with glowing cracks; `patch` (0..1): only where a slow noise is higher."""
+    mat = material(name, dark, .1, rough, bump=.5, scale=12)
+    t = mat.node_tree
+    b = t.nodes["Principled BSDF"]
+    vor, ramp, noise_, mix = (t.nodes.new("ShaderNodeTexVoronoi"), t.nodes.new("ShaderNodeMapRange"),
+                              t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeMixRGB"))
+    coord = t.nodes.new("ShaderNodeTexCoord")
+    vor.feature = "DISTANCE_TO_EDGE"
+    vor.inputs["Scale"].default_value = scale
+    noise_.inputs["Scale"].default_value = 4
+    mix.inputs[0].default_value = .12
+    t.links.new(coord.outputs["Object"], noise_.inputs["Vector"])
+    t.links.new(coord.outputs["Object"], mix.inputs[1])
+    t.links.new(noise_.outputs["Color"], mix.inputs[2])
+    t.links.new(mix.outputs[0], vor.inputs["Vector"])
+    t.links.new(vor.outputs["Distance"], ramp.inputs[0])
+    for i, v in ((1, 0), (2, width), (3, 1), (4, 0)):
+        ramp.inputs[i].default_value = v
+    glow = ramp.outputs[0]
+    if patch is not None:
+        slow, where = t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeMapRange")
+        slow.inputs["Scale"].default_value = 1.6
+        place_ = t.nodes.new("ShaderNodeNewGeometry")
+        t.links.new(place_.outputs["Position"], slow.inputs["Vector"])
+        t.links.new(slow.outputs["Fac"], where.inputs[0])
+        where.inputs[1].default_value, where.inputs[2].default_value = patch, patch + .08
+        glow = math_node(t, "MULTIPLY", glow, where.outputs[0]).outputs[0]
+    out = math_node(t, "MULTIPLY", glow, 1)
+    lit_by(group, out.inputs[1], strength)
+    b.inputs["Emission Color"].default_value = (*hot, 1)
+    t.links.new(out.outputs[0], b.inputs["Emission Strength"])
+    return mat
+
+
 pearl = material("pearl", (.44, .42, .50), .15, .28, bump=.05, scale=30)
 night = material("night", (.035, .035, .06), .85, .32, bump=.08, scale=20)
 gold = material("gold", (.95, .62, .22), 1, .22)
 steel = material("steel", (.42, .44, .50), .95, .30)
 rock = material("rock", (.17, .15, .24), .05, .75, bump=.55, scale=5)
 pane = tube_glass()
+bronze = material("bronze", (.55, .30, .14), 1, .34)
+darkbody = material("darkbody", (.10, .085, .08), .5, .6, bump=.2, scale=12)
 lit = {k: material("lit" + k, tuple(v * .25 for v in c), 0, .2, c, 3.2, k) for k, c in RGBW.items()}
 beam = {k: beam_material("beam" + k, c, k, 1.5) for k, c in RGBW.items()}
 glass = {k: crystal_material("glass" + k, c, k, .35, 1.5) for k, c in RGBW.items()}
@@ -369,3 +406,65 @@ def place(objects, at, turn, scale=1):
     move = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Scale(scale, 4)
     for o in objects:
         o.matrix_world = move @ o.matrix_world
+
+
+def lump(seed, s, at, mat, scale=(1, 1, 1)):
+    o = stone(random.Random(seed), s, at, scale)
+    o.data.materials[0] = mat
+    return o
+
+
+def lathe(profile, at, mat, n=64, smooth=True, solid=0):
+    """Turned shape: profile [(radius, z)]."""
+    verts, faces = [], []
+    for r, z in profile:
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            verts.append((r * math.cos(a), r * math.sin(a), z))
+    for j in range(len(profile) - 1):
+        for i in range(n):
+            k = (i + 1) % n
+            faces.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
+    mesh = bpy.data.meshes.new("lathe")
+    mesh.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new("lathe", mesh)
+    o.location = at
+    scene.collection.objects.link(o)
+    return finish(o, mat, 0, smooth)
+
+
+def wire(points, r, mat, closed=False, taper=0):
+    c = bpy.data.curves.new("wire", "CURVE")
+    c.use_fill_caps = True
+    c.dimensions, c.bevel_depth, c.bevel_resolution, c.resolution_u = "3D", r, 6, 10
+    s = c.splines.new("NURBS")
+    s.points.add(len(points) - 1)
+    for i, (p, q) in enumerate(zip(s.points, points)):
+        p.co = (*q, 1)
+        p.radius = 1 - taper * i / (len(points) - 1)
+    s.order_u, s.use_endpoint_u, s.use_cyclic_u = 3, True, closed
+    o = bpy.data.objects.new("wire", c)
+    c.materials.append(mat)
+    scene.collection.objects.link(o)
+    return o
+
+
+def instance(mesh, place, turn, scale):
+    o = bpy.data.objects.new("lump", mesh)
+    scene.collection.objects.link(o)
+    o.matrix_world = Matrix.Translation(place) @ turn.to_matrix().to_4x4() @ Matrix.Diagonal((*scale, 1))
+
+
+def ore_places(r, count):
+    """Spots of an irregular heap, about a tile and a half wide, evenly spread; the first ones are the biggest."""
+    places = []
+    while len(places) < count:
+        tries = []
+        for _ in range(8):
+            a, d = r.uniform(0, 2 * math.pi), math.sqrt(r.random())
+            tries.append((math.cos(a) * d * .62 - .05, math.sin(a) * d * .52 - .06))
+        places.append(max(tries, key=lambda t: min([9] + [math.dist(t, q) for q in places])))
+    return places
+
+
+ORE_LUMPS = (19, 16, 13, 10, 8, 6, 4, 3)  # per stage, from a full deposit to the last crumbs

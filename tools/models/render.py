@@ -39,8 +39,8 @@ BUILDINGS = {
     "prism": {"frame": (352, 416), "shift": (0.5, -1.25)},
     "flux-lantern": {"frame": (224, 320), "shift": (0.4, -1.0)},
 }
-# Cendre, Ion, Muta, Givre: a generator (2x2) each; their buildings are in moons.py.
-for _key in ("ember-hearth", "ion-dynamo", "spore-burner", "methane-engine"):
+# Ion, Muta, Givre: a generator (2x2) each; their buildings and the hearth of Cendre are in moons.py.
+for _key in ("ion-dynamo", "spore-burner", "methane-engine"):
     BUILDINGS[_key] = {"frame": (224, 320), "shift": (0.4, -1.0)}
 for _k in range(1, 5):
     BUILDINGS[f"light-crystal-cluster-{_k}"] = {"frame": (192, 256), "shift": (0, -0.9)}
@@ -902,7 +902,7 @@ MODELS = {
 }
 MODELS["duo-stars-bioplastic"] = model_bioplastic
 for _key, _names in {
-    "cendre": ("duo-stars-gold-circuit", "duo-stars-ember-fuel", "duo-stars-ember-hearth"),
+    "cendre": ("duo-stars-gold-circuit", "duo-stars-ember-fuel", None),
     "ion": ("duo-stars-ion-capacitor", None, "duo-stars-ion-dynamo"),
     "muta": ("duo-stars-mutant-neuron", "duo-stars-biofuel", "duo-stars-spore-burner"),
     "givre": ("duo-stars-cryo-chip", "duo-stars-liquid-methane", "duo-stars-methane-engine"),

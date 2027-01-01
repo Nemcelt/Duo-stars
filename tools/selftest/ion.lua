@@ -8,16 +8,28 @@ local make = moon_kit.make
 local ion_test = {}
 
 local ION, EMPTY = "duo-stars-ion", "duo-stars-empty-ion-cell"
--- Recipes of the coil; true: gives its cell back.
+-- Recipes of the coil -> the cells they give back empty; 0: they take or make full ones.
 local COIL = {
-  ["duo-stars-ion-cell-recharge"] = false, ["duo-stars-silver-sorting"] = true,
-  ["duo-stars-charged-ion-capacitor"] = true, ["duo-stars-charged-silver-core"] = true,
+  ["duo-stars-ion-cell-charging"] = 0, ["duo-stars-ion-cell-to-negative"] = 0, ["duo-stars-ion-cell-to-positive"] = 0,
+  ["duo-stars-silver-sorting"] = 1, ["duo-stars-negative-ion-capacitor"] = 1, ["duo-stars-polarised-silver-core"] = 2,
+  -- still made where players already lived
+  ["duo-stars-ion-cell-recharge"] = 0, ["duo-stars-charged-ion-capacitor"] = 1, ["duo-stars-charged-silver-core"] = 1,
 }
+local CELLS = {[EMPTY] = true, ["duo-stars-ion-cell"] = true, ["duo-stars-negative-ion-cell"] = true}
+
+-- Cells among `list` (ingredients or products).
+local function cells(list)
+  local count = 0
+  for _, entry in pairs(list) do
+    if CELLS[entry.name] then count = count + entry.amount end
+  end
+  return count
+end
 local REFINING = {["duo-stars-silver-anode"] = "duo-stars-oxygen-converter", ["duo-stars-silver-electrolysis"] = "duo-stars-chlor-alkali-cell"}
 
 function ion_test.setup(report, test)
   local ion, nauvis = game.planets[ION].surface, game.surfaces.nauvis
-  moon_kit.keeps_old_recipes(report, ION, "duo-stars-silver-sorting")
+  for _, key in pairs({ION, ION .. "-2"}) do moon_kit.keeps_old_recipes(report, key, "duo-stars-ion-cell-charging") end
   moon_kit.exports(report, "duo-stars-silver-core", "duo-stars-raw-silver", "electromagnetic-science-pack",
     "duo-stars-holmium-electrode", "duo-stars-silver-paste")
 
@@ -25,21 +37,23 @@ function ion_test.setup(report, test)
   local multiplied = {}
   for name, returns in pairs(COIL) do
     local recipe = prototypes.recipe[name]
-    if returns then
+    if cells(recipe.ingredients) ~= cells(recipe.products) then table.insert(multiplied, name)
+    elseif returns > 0 then
       local back = recipe.products[2]
-      if back.name ~= EMPTY or back.ignored_by_productivity ~= back.amount then table.insert(multiplied, name) end
+      if back.name ~= EMPTY or back.amount ~= returns or back.ignored_by_productivity ~= returns then table.insert(multiplied, name) end
     elseif recipe.allowed_effects.productivity then table.insert(multiplied, name) end
   end
   report(#multiplied == 0 and prototypes.item["duo-stars-ion-cell"].fuel_value == 0,
-    "ion cells are neither multiplied nor burnt" .. (#multiplied > 0 and (": " .. table.concat(multiplied, ", ")) or ""))
+    "ion cells are neither lost, nor multiplied, nor burnt" .. (#multiplied > 0 and (": " .. table.concat(multiplied, ", ")) or ""))
 
-  moon_kit.clear(ion, {{80, 80}, {110, 100}}, "fulgoran-dust")
+  moon_kit.clear(ion, {{80, 80}, {125, 100}}, "fulgoran-dust")
   test.silver = {}
   local x = 83.5
   for recipe in pairs(COIL) do
     test.silver[recipe] = make(ion, "duo-stars-ion-coil", recipe, {x, 83.5})
     x = x + 4
   end
+  test.silver["duo-stars-plasma-release"] = make(ion, "duo-stars-ion-coil", "duo-stars-plasma-release", {x, 83.5})
   local fulgora = game.planets.fulgora.surface or game.planets.fulgora.create_surface()
   moon_kit.powered(fulgora, 95, 90, "fulgoran-dust")
   test.silver["duo-stars-holmium-electrode"] = make(fulgora, "electromagnetic-plant", "duo-stars-holmium-electrode", {95, 89})

@@ -27,62 +27,9 @@ AMBER, BLUE = (1.0, .30, .02), (.05, .22, 1.0)  # the Duo stripes, as in familie
 
 # ---------------------------------------------------------------- materials
 
-def crust(name, dark, hot, scale=3, width=.06, strength=6, rough=.8):
-    """Dark skin with glowing cracks."""
-    mat = material(name, dark, .1, rough, bump=.5, scale=12)
-    t = mat.node_tree
-    b = t.nodes["Principled BSDF"]
-    vor, ramp, noise_, mix = (t.nodes.new("ShaderNodeTexVoronoi"), t.nodes.new("ShaderNodeMapRange"),
-                              t.nodes.new("ShaderNodeTexNoise"), t.nodes.new("ShaderNodeMixRGB"))
-    coord = t.nodes.new("ShaderNodeTexCoord")
-    vor.feature = "DISTANCE_TO_EDGE"
-    vor.inputs["Scale"].default_value = scale
-    noise_.inputs["Scale"].default_value = 4
-    mix.inputs[0].default_value = .12
-    t.links.new(coord.outputs["Object"], noise_.inputs["Vector"])
-    t.links.new(coord.outputs["Object"], mix.inputs[1])
-    t.links.new(noise_.outputs["Color"], mix.inputs[2])
-    t.links.new(mix.outputs[0], vor.inputs["Vector"])
-    t.links.new(vor.outputs["Distance"], ramp.inputs[0])
-    for i, v in ((1, 0), (2, width), (3, 1), (4, 0)):
-        ramp.inputs[i].default_value = v
-    out = math_node(t, "MULTIPLY", ramp.outputs[0], 1)
-    lit_by("W", out.inputs[1], strength)
-    b.inputs["Emission Color"].default_value = (*hot, 1)
-    t.links.new(out.outputs[0], b.inputs["Emission Strength"])
-    return mat
-
-
 goldraw = material("goldraw", (.90, .52, .12), 1, .36, bump=.45, scale=9)
 ash = material("ash", (.055, .045, .045), .1, .85, bump=.6, scale=9)
 clay = material("clay", (.20, .12, .09), 0, .8, bump=.3, scale=20)
-bronze = material("bronze", (.55, .30, .14), 1, .34)
-molten = material("molten", (1, .35, .03), 0, .35, (1, .20, .008), 1.5, "W", bump=.3, scale=5)
-hotskin = crust("hotskin", (.75, .20, .03), (1, .26, .012), 2.6, .26, 1.7, .5)
-lava = crust("lava", (.035, .028, .030), (1, .15, .008), 3.0, .10, 2.6)
-silver = material("silver", (.80, .84, .92), 1, .24, bump=.15, scale=12)
-dull = material("dull", (.42, .46, .54), .9, .45, bump=.35, scale=10)
-galena = material("galena", (.11, .12, .16), .55, .5, bump=.5, scale=7)
-steel2 = material("steel2", (.22, .25, .33), .95, .32)
-holmium = material("holmium", (.90, .33, .55), .9, .30, bump=.12, scale=14)
-plasma = material("plasma", (.35, .8, 1), 0, .3, (.04, .40, 1), 1.25, "W")
-arc = material("arc", (.7, .95, 1), 0, .3, (.35, .75, 1), 2.2, "W")
-copper = material("copper", (.85, .42, .22), 1, .28)
-mut = crystal_material("mut", (.48, .10, .95), "W", .10, .42, .9)
-mutmetal = material("mutmetal", (.36, .12, .62), .85, .32, bump=.3, scale=8)
-sprout = material("sprout", (.35, .95, .25), 0, .4, (.20, .9, .10), .45, "W")
-leaf = material("leaf", (.18, .55, .14), 0, .45, (.15, .9, .10), .25, "W")
-enzyme = material("enzyme", (.20, .95, .80), 0, .22, (.03, .70, .48), .35, "W")
-enzyme2 = material("enzyme2", (.55, .98, .45), 0, .25, (.22, .85, .10), .3, "W")
-paste = material("paste", (.44, .16, .70), .05, .30, (.35, .05, .8), .15, "W", bump=.12, scale=5)
-green = material("green", (.16, .22, .14), .6, .45, bump=.1)
-cortexm = material("cortexm", (.62, .16, .78), .05, .32, (.62, .08, .9), .5, "W")
-
-
-goldraw = material("goldraw", (.90, .52, .12), 1, .36, bump=.45, scale=9)
-ash = material("ash", (.055, .045, .045), .1, .85, bump=.6, scale=9)
-clay = material("clay", (.20, .12, .09), 0, .8, bump=.3, scale=20)
-bronze = material("bronze", (.55, .30, .14), 1, .34)
 molten = material("molten", (1, .35, .03), 0, .35, (1, .20, .008), 1.5, "W", bump=.3, scale=5)
 hotskin = crust("hotskin", (.75, .20, .03), (1, .26, .012), 2.6, .26, 1.7, .5)
 lava = crust("lava", (.035, .028, .030), (1, .15, .008), 3.0, .10, 2.6)
@@ -144,7 +91,11 @@ def melt(name, axis=None, cold=(.30, .12, .03), hot=(1, .24, .012), strength=2.2
 
 
 simmer, pour, fall = melt("simmer"), melt("pour", "Y"), melt("fall", "Z")
-darkbody = material("darkbody", (.10, .085, .08), .5, .6, bump=.2, scale=12)
+# The three heats of gold: white, red, nearly cold. Dull metal in the moulds when nobody works.
+whitehot = melt("whitehot", None, (.42, .30, .14), (1, .58, .20), 2.3)
+orangehot, redhot = melt("orangehot", None, (.38, .20, .07), (1, .19, .008), 1.9), melt("redhot", None, (.34, .15, .05), (.75, .030, .004), 1.3)
+stream = melt("stream", "Z", (.42, .30, .14), (1, .50, .13), 2.6)
+magmaskin = crust("magmaskin", (.07, .03, .018), (1, .17, .008), 2.7, .20, 2.0, .6)
 ionbody = material("ionbody", (.13, .16, .24), .8, .38, bump=.06, scale=20)
 mutabody = material("mutabody", (.15, .20, .13), .5, .5, bump=.12, scale=14)
 duo = [material(f"duo{i}", dark, 0, .35, color, 1.6, "W")
@@ -177,50 +128,9 @@ bond = material("bond", (.55, .56, .60), .7, .3)
 
 # ---------------------------------------------------------------- shapes
 
-def lump(seed, s, at, mat, scale=(1, 1, 1)):
-    o = stone(random.Random(seed), s, at, scale)
-    o.data.materials[0] = mat
-    return o
-
-
 def heap(seed, mat, s=1.0, spots=None):
     for i, (x, y, k) in enumerate(spots or ((-.32, .14, .40), (.32, .18, .36), (.03, -.24, .43), (-.02, .06, .32))):
         lump(seed + i, k * 1.12 * s, (x * s, y * s, (k * .6 + (.36 if i == 3 else 0)) * s), mat)
-
-
-def lathe(profile, at, mat, n=64, smooth=True, solid=0):
-    """Turned shape: profile [(radius, z)]."""
-    verts, faces = [], []
-    for r, z in profile:
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            verts.append((r * math.cos(a), r * math.sin(a), z))
-    for j in range(len(profile) - 1):
-        for i in range(n):
-            k = (i + 1) % n
-            faces.append((j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i))
-    mesh = bpy.data.meshes.new("lathe")
-    mesh.from_pydata(verts, [], faces)
-    o = bpy.data.objects.new("lathe", mesh)
-    o.location = at
-    scene.collection.objects.link(o)
-    return finish(o, mat, 0, smooth)
-
-
-def wire(points, r, mat, closed=False, taper=0):
-    c = bpy.data.curves.new("wire", "CURVE")
-    c.use_fill_caps = True
-    c.dimensions, c.bevel_depth, c.bevel_resolution, c.resolution_u = "3D", r, 6, 10
-    s = c.splines.new("NURBS")
-    s.points.add(len(points) - 1)
-    for i, (p, q) in enumerate(zip(s.points, points)):
-        p.co = (*q, 1)
-        p.radius = 1 - taper * i / (len(points) - 1)
-    s.order_u, s.use_endpoint_u, s.use_cyclic_u = 3, True, closed
-    o = bpy.data.objects.new("wire", c)
-    c.materials.append(mat)
-    scene.collection.objects.link(o)
-    return o
 
 
 def ingot(at, turn, mat, s=1.0):
@@ -259,6 +169,49 @@ def hot_gold():
     """The nuggets of raw_gold, still glowing: it cools into them."""
     heap(4, hotskin)
     lamp((0, -.5, .7), (1, .4, .08), 10, "W")
+
+
+def white_gold():
+    """Just poured: nearly white, still in its mould."""
+    melted = melt("whitelump", None, (1, .72, .34), (1, .52, .15), 1.5)
+    box((1.34, .86, .20), (0, 0, .12), darkbody, .05)
+    for s in (-1, 1):
+        box((1.34, .13, .34), (0, s * .37, .25), bronze, .04)
+        box((.13, .86, .34), (s * .60, 0, .25), bronze, .04)
+        ring(.11, .035, (s * .74, 0, .26), bronze, (math.pi / 2, 0, 0))
+    box((1.08, .62, .10), (0, 0, .31), melted, .03)
+    place(models(), (0, 0, 0), .35)
+    lamp((0, -.3, 1.0), (1, .55, .16), 10, "W")
+
+
+def red_gold():
+    """A bar half set: dark skin, red heart."""
+    skin = crust("redskin", (.34, .050, .014), (1, .055, .004), 2.2, .30, 1.1, .45)
+    ingot((-.30, .14, 0), .30, skin, 1.10)
+    ingot((.26, -.20, 0), .30, skin, 1.10)
+    ingot((-.02, -.02, .25), .22, skin, 1.10)
+    lamp((0, -.5, .7), (1, .12, .02), 5, "W")
+
+
+def melt_drop(body, light, cracks=None):
+    """A drop, like the other fluids."""
+    prof = [(0, 1.20), (.05, 1.08), (.14, .88), (.28, .64), (.40, .42), (.44, .24), (.40, .06), (.27, -.10), (.12, -.17), (0, -.18)]
+    lathe([(r_, z) for r_, z in prof], (0, 0, 0), body)
+    if light:
+        lamp((-.3, -.8, .7), light, 5, "W")
+
+
+def magma():
+    melt_drop(crust("dropskin", (.95, .22, .02), (1, .30, .016), 2.3, .34, 1.35, .30), (1, .42, .08))
+    for i, (x, y, z, s) in enumerate(((-.20, -.34, .20, .13), (.19, -.36, .02, .11), (.10, -.26, .50, .08))):
+        lump(230 + i, s, (x, y, z), ash, (1, .5, .8))
+
+
+def molten_slag():
+    """The same drop gone dull, full of clinker."""
+    melt_drop(crust("slagskin", (.085, .060, .066), (1, .070, .010), 2.6, .085, 1.5, .5), None)
+    for i, (x, y, z, s) in enumerate(((-.22, -.32, .08, .15), (.20, -.34, .26, .14), (.02, -.40, -.02, .11), (.05, -.24, .56, .10))):
+        lump(240 + i, s, (x, y, z), dull if i % 2 else galena, (1, .6, .8))
 
 
 def raw_gold():
@@ -567,34 +520,80 @@ def mould(x, y, z, fill):
     box((.58, .24, .10), (x, y, z + .05), fill, .01)
 
 
+BOWL = Vector((0, .02, 0))
+
+
 def crucible():
-    """Gold runs out of the pot, down the channel, into two moulds."""
+    """Five claws hold a bowl of magma; gold runs over its lip into three moulds: white, red, nearly cold."""
     base(darkbody, bronze, ember)
-    octagon(.66, .26, .44, clay, .04, -.08, .90)
-    ring(.58, .045, (0, -.08, .44), ember)
-    lathe([(0, .44), (.25, .44), (.39, .52), (.49, .78), (.49, .93), (.54, .96), (.54, 1.01), (.44, 1.01), (.43, .90)], (0, -.06, 0), darkbody)
-    ring(.50, .042, (0, -.06, .78), bronze)
-    cyl(.435, .05, (0, -.06, .91), simmer)
+    octagon(.84, .26, .38, darkbody, .04, .0, .92)
+    lathe([(0, .30), (.30, .31), (.52, .40), (.68, .58), (.75, .78), (.755, .84), (.68, .86), (.64, .80)], BOWL, darkbody)
+    ring(.715, .050, BOWL + Vector((0, 0, .835)), bronze)
+    cyl(.66, .04, BOWL + Vector((0, 0, .79)), magmaskin, vertices=64)
+    for i in range(7):  # crust adrift
+        a, d = i * 2.4 + .5, .16 + .06 * i
+        lump(40 + i, .062 + .014 * (i % 3), BOWL + Vector((d * math.cos(a), .05 + d * math.sin(a) * .9, .81)), ash, (1, 1, .5))
+    for a in (90, 18, 162, -36, 216):
+        a = math.radians(a)
+        c, s = math.cos(a), math.sin(a)
+        deep = .90 if s > .9 else 1.0
+        wire([BOWL + Vector(q) for q in ((.92 * c, .90 * s * deep, .24), (1.02 * c, .98 * s * deep * .94, .52), (.92 * c, .84 * s * deep, .84), (.66 * c, .62 * s, .87))], .115, bronze, False, .55)
+    # the lip and the stream
     for s in (-1, 1):
-        box((.12, .30, .70), (s * .68, -.06, .61), bronze, .03)
-        cyl(.10, .20, (s * .60, -.06, .80), steel, (0, math.pi / 2, 0))
-    for s in (-1, 1):  # the lip, and the stream that falls from it
-        box((.05, .20, .10), (s * .10, -.62, .95), darkbody, .01)
-    box((.24, .20, .04), (0, -.62, .91), darkbody, .01)
-    box((.15, .30, .03), (0, -.60, .945), pour, .01)["lit_only"] = True
-    between((0, -.73, .94), (0, -.75, .47), .055, fall, .04)["lit_only"] = True
-    box((.26, .42, .10), (0, -.80, .38), clay, .02)
-    box((.15, .40, .04), (0, -.80, .43), pour, .01)
+        box((.05, .30, .10), (s * .13, -.78, .84), bronze, .015, (.25, 0, 0))
+    box((.24, .30, .04), (0, -.78, .79), darkbody, .01, (.25, 0, 0))
+    box((.17, .40, .03), (0, -.72, .83), stream, .01, (.20, 0, 0))["lit_only"] = True
+    between((0, -.91, .80), (0, -.97, .40), .062, stream, .045)["lit_only"] = True
+    # the tray of the three heats
+    box((1.62, .46, .13), (0, -1.03, .30), darkbody, .03)
+    for i, fill in enumerate((whitehot, orangehot, redhot)):
+        x = (i - 1) * .52
+        box((.44, .34, .05), (x, -1.03, .36), bronze, .015)
+        box((.36, .26, .05), (x, -1.03, .375), fill, .012)
+    lamp((0, -.05, 1.35), (1, .30, .04), 9, "W")
+    lamp((-.25, -1.25, .95), (1, .48, .14), 7, "W")
+
+
+def hearth():
+    """2x2: a basket of bronze where embers burn, fins that turn the heat into power."""
+    chamfered(.92, -.94, .58, .24, 0, .15, steel2)
+    chamfered(.80, -.82, .46, .20, .15, .23, darkbody)
+    lathe([(0, .22), (.40, .23), (.55, .32), (.60, .50), (.60, .57), (.54, .58), (.51, .50)], (0, -.25, 0), darkbody)
+    ring(.57, .042, (0, -.25, .57), bronze)
+    cyl(.52, .04, (0, -.25, .48), simmer, vertices=48)
+    r = random.Random(12)
+    for i in range(22):
+        a, d = r.uniform(0, 6.28), .45 * math.sqrt(r.random())
+        lump(200 + i, r.uniform(.07, .12), (d * math.cos(a), -.25 + d * math.sin(a), .53 + .12 * (1 - d / .45)), lava if i % 3 else ash)
+    for i in range(8):  # the basket
+        a = i * math.pi / 4 + math.pi / 8
+        c, s = math.cos(a), math.sin(a)
+        if s > -.5:
+            wire([(.57 * c, -.25 + .56 * s, .56), (.54 * c, -.25 + .50 * s, .78), (.28 * c, -.25 + .25 * s, .90)], .032, bronze)
+    ring(.28, .036, (0, -.25, .90), bronze)
+    for s in (-1, 1):  # copper and fins at the sides
+        for k in range(5):
+            box((.13, .035, .26), (s * .76, -.42 + .15 * k, .34), steel, .008)
+        between((s * .76, -.50, .36), (s * .76, .26, .36), .040, copper)
+        cyl(.06, .10, (s * .76, .36, .28), copper)
     for s in (-1, 1):
-        box((.30, .15, .10), (s * .16, -.98, .36), clay, .02)
-        box((.26, .08, .04), (s * .16, -.98, .41), pour, .01)
-        mould(s * .62, -.98, .26, simmer)
-    for s in (-1, 1):
-        cyl(.13, .74, (s * .98, .37, .60), clay, r2=.10)
-        ring(.11, .03, (s * .98, .37, .96), bronze)
-        cyl(.075, .02, (s * .98, .37, .97), ember)
-    lamp((0, -.95, 1.0), (1, .36, .06), 14, "W")
-    lamp((0, .0, 1.5), (1, .36, .06), 6, "W")
+        box((.20, .05, .07), (s * .30, -.93, .09), duo[0 if s < 0 else 1], .01)
+    box((.28, .05, .07), (0, -.93, .09), ember, .01)
+    lamp((0, -.2, 1.1), (1, .30, .04), 6, "W")
+
+
+def hearth_flames(step):
+    """Small tongues over the embers, a loop."""
+    for o in models():
+        if o.get("flame"):
+            bpy.data.objects.remove(o)
+    before = set(models())
+    for i, (x, y, h, r) in enumerate(((0, -.16, .52, .16), (-.22, -.28, .38, .11), (.21, -.26, .40, .11), (.05, -.44, .30, .10))):
+        phase = 2 * math.pi * (step / FRAMES + i * .27)
+        flame(x, y, .50, h * (1 + .22 * math.sin(phase)), r * (1 + .10 * math.sin(phase * 2 + i)), False, .12 * math.sin(phase + 1))
+    for o in models():
+        if o not in before:
+            o["flame"] = o["lit_only"] = True
 
 
 CELLS = [(-.96, .36), (-.96, -.22), (-.72, -.80), (.72, -.80), (.96, -.22), (.96, .36)]
@@ -797,7 +796,7 @@ CROWN.append((0, -.16, .64, .50, .15, True))
 LOGS = [(-.30, .02, .76, .44, .12, False), (.30, .02, .76, .42, .12, False), (0, .04, .76, .58, .16, False), (-.14, -.34, .76, .36, .10, False), (.18, -.32, .76, .38, .10, False)]
 
 
-BUILDINGS = {"ash-crucible": (crucible, None), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, vat_bubbles),
+BUILDINGS = {"ash-crucible": (crucible, None), "ember-hearth": (hearth, hearth_flames), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, vat_bubbles),
              "cryo-forge": (cryo_forge, forge_bubbles), "methane-brazier": (methane_brazier, burn(LOGS)), "gas-brazier": (gas_brazier, burn(CROWN))}
 
 
@@ -818,7 +817,8 @@ def building(name):
     draw, step_of = BUILDINGS[name]
     clear()
     draw()
-    fit(name, 1.5, 1.5, -1.5)
+    half = 1.0 if name == "ember-hearth" else 1.5
+    fit(name, half, half, -half)
     shot(name, 6, 6, ["S", "shadow"])
     for step in range(FRAMES):
         if step_of:
@@ -886,7 +886,8 @@ def cryonite_refining():
 
 # name of the picture: (model, tiles seen, point looked at); research pictures at twice the size
 ICONS = {
-    "cendre": {"hot-gold": (hot_gold, 1.72, (0, -.28)), "raw-gold": (raw_gold, 1.72, (0, -.28)), "lava-flux": (lava_flux, 1.62, (0, -.24)),
+    "cendre": {"hot-gold": (hot_gold, 1.72, (0, -.28)), "white-gold": (white_gold, 1.72, (0, -.20)), "red-gold": (red_gold, 1.72, (0, -.20)),
+               "magma": (magma, 1.9, (0, -.36)), "molten-slag": (molten_slag, 1.9, (0, -.36)), "raw-gold": (raw_gold, 1.72, (0, -.28)), "lava-flux": (lava_flux, 1.62, (0, -.24)),
                "gold-solution": (solution, 1.75, (0, 0)), "ember-core": (ember_core, 1.55, (0, -.28))},
     "ion": {"raw-silver": (raw_silver, 1.72, (0, -.28)), "ion-cell": (lambda: cell(True), 1.35, (0, -.34)), "empty-ion-cell": (lambda: cell(False), 1.35, (0, -.34)),
             "holmium-electrode": (electrode, 1.75, (0, -.24)), "silver-anode": (anode, 2.3, (0, -.30)), "silver-core": (silver_core, 1.50, (0, -.33))},
@@ -897,7 +898,7 @@ ICONS = {
 }
 RESEARCH = {"cendre": ("gold-refining", gold_refining), "ion": ("silver-refining", silver_refining), "muta": ("mutanium-refining", mutanium_refining),
             "givre": ("cryonite-refining", cryonite_refining)}
-OF_MOON = {"cendre:building": "ash-crucible", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
+OF_MOON = {"cendre:building": "ash-crucible", "cendre:hearth": "ember-hearth", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
            "givre:solid": "methane-brazier", "givre:gas": "gas-brazier"}
 
 for job in sorted(ONLY):  # cendre:icon, ion:building...

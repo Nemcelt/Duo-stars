@@ -17,6 +17,7 @@ local graphics = require("lib.graphics")
 local economy = require("lib.satellite-economy")
 local silo_look = require("prototypes.satellite-economy.silo-look")
 local look = require("prototypes.satellite-economy.lumen-look")
+local dress = require("prototypes.satellite-economy.look-kit").dress
 
 local LUMEN, ID = "duo-stars-lumen", 1
 local REFRACTION = "duo-stars-refraction"
@@ -44,13 +45,6 @@ for kind, source in pairs(GROUND) do
   tile.subgroup = nil
   tile.factoriopedia_alternative = nil
   data:extend({tile})
-end
-
--- Copies the fields of a look onto a prototype.
-local function dress(prototype, fields)
-  prototype.icon = nil
-  for key, value in pairs(fields) do prototype[key] = value end
-  return prototype
 end
 
 ---------------------------------------------------------------- ores
@@ -130,7 +124,7 @@ end
 for _, name in pairs({"duo-stars-regolith", "duo-stars-light-crystal", "duo-stars-titanium-ore"}) do
   dress(data.raw.resource[name], look.ore(name))
 end
-data.raw.planet[LUMEN].surface_render_parameters = look.surface_render_parameters()
+data.raw.planet[LUMEN].surface_render_parameters = look.sky()
 
 ---------------------------------------------------------------- items
 local products = LUMEN .. "-products"
@@ -215,30 +209,7 @@ economy.generator{
 
 -- The pipe of glass: the same as an iron pipe, but the light shines all along.
 -- Common pipes carry light too.
-local function light_pipe(kind, name, fields, range)
-  local pipe = dress(table.deepcopy(data.raw[kind][kind]), fields)
-  pipe.name = name
-  pipe.icons = look.icon(string.gsub(name, "^duo%-stars%-", ""))
-  pipe.minable = {mining_time = 0.1, result = name}
-  pipe.placeable_by = nil
-  pipe.next_upgrade = nil
-  pipe.factoriopedia_simulation = nil
-  pipe.surface_conditions = nil
-  for _, connection in pairs(pipe.fluid_box.pipe_connections) do
-    if connection.connection_type == "underground" then
-      connection.max_underground_distance = range
-      connection.connection_category = {"duo-stars-light-underground"}
-    end
-  end
-  data:extend({pipe})
-  economy.item(name, LUMEN, LUMEN .. "-buildings", kind == "pipe" and "c" or "d", {
-    place_result = name, stack_size = kind == "pipe" and 100 or 50, icons = pipe.icons,
-  })
-end
-local windows = look.pipe_windows()
-light_pipe("pipe", "duo-stars-light-pipe", {pictures = look.pipe_pictures(),
-  horizontal_window_bounding_box = windows.horizontal, vertical_window_bounding_box = windows.vertical})
-light_pipe("pipe-to-ground", "duo-stars-light-pipe-to-ground", {pictures = look.pipe_to_ground_pictures()}, 50)
+economy.glass_pipe{name = "duo-stars-light-pipe", satellite = LUMEN, look = look.pipe(), underground = "duo-stars-light-underground"}
 
 ---------------------------------------------------------------- recipes
 local function on_lumen(params)

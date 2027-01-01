@@ -10,10 +10,10 @@ local RESEARCH = {"discovery", "refining", "power", "processors", "rocket"}
 --- True when `name` is a recipe of an old moon.
 moon_kit.replaced = legacy.is_replaced
 
--- How many of the old recipes of `moon` `force` has, and how many of them exist.
-local function old_recipes(force, moon)
+-- How many of the old recipes `key` `force` has, and how many of them exist.
+local function old_recipes(force, key)
   local enabled, total = 0, 0
-  for _, recipes in pairs({legacy.moons[moon].replaced, legacy.moons[moon].moved}) do
+  for _, recipes in pairs({legacy.moons[key].replaced, legacy.moons[key].moved}) do
     for name in pairs(recipes) do
       total = total + 1
       if force.recipes[name].enabled then enabled = enabled + 1 end
@@ -22,25 +22,26 @@ local function old_recipes(force, moon)
   return enabled, total
 end
 
---- Only who already lives on `moon` keeps its old recipes; `new` is a recipe of
---- the new moon, which everyone gets.
-function moon_kit.keeps_old_recipes(report, moon, new)
-  local settler, newcomer = game.create_force("settler-" .. moon), game.create_force("newcomer-" .. moon)
+--- Only who already lives on a moon keeps its old recipes `key` (lib/moon-legacy.lua);
+--- `new` is a recipe of the new moon, which everyone gets.
+function moon_kit.keeps_old_recipes(report, key, new)
+  local moon = legacy.moons[key].moon or key
+  local settler, newcomer = game.create_force("settler-" .. key), game.create_force("newcomer-" .. key)
   for _, force in pairs({settler, newcomer}) do
-    for _, key in pairs(RESEARCH) do force.technologies[moon .. "-" .. key].researched = true end
+    for _, stage in pairs(RESEARCH) do force.technologies[moon .. "-" .. stage].researched = true end
   end
-  local before = old_recipes(settler, moon)
+  local before = old_recipes(settler, key)
   local home = game.planets[moon].surface.create_entity{name = "iron-chest", position = {60.5, 60.5}, force = settler}
-  remote.call("duo-stars", "moon_decide", moon)
-  local kept, total = old_recipes(settler, moon)
+  remote.call("duo-stars", "moon_decide", key)
+  local kept, total = old_recipes(settler, key)
   settler.reset_technology_effects()
   newcomer.reset_technology_effects()
-  local after, none = old_recipes(settler, moon), old_recipes(newcomer, moon)
+  local after, none = old_recipes(settler, key), old_recipes(newcomer, key)
   report(before == 0 and none == 0 and kept == total and after == total
     and newcomer.recipes[new].enabled and settler.recipes[new].enabled,
-    "only those who already live on " .. moon .. " keep its old recipes (" .. after .. " of " .. total .. ", newcomers " .. none .. ")")
+    "only those who already live on " .. moon .. " keep the old recipes " .. key .. " (" .. after .. " of " .. total .. ", newcomers " .. none .. ")")
   home.destroy()
-  remote.call("duo-stars", "moon_decide", moon)
+  remote.call("duo-stars", "moon_decide", key)
 end
 
 -- A machine set to `recipe` with the ingredients of a few crafts. The recipe

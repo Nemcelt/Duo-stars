@@ -58,11 +58,12 @@ satellite.create{
   id = 2,
   parent = "vulcanus",
   orientation = 0.35,
-  -- Vulcanus' ash and pumice, without lava.
-  tiles = {"volcanic-ash-flats", "volcanic-ash-light", "volcanic-ash-dark", "volcanic-pumice-stones",
-    "volcanic-cracks", "volcanic-cracks-warm", "volcanic-soil-dark", "volcanic-soil-light", "volcanic-folds"},
-  decoratives = {"small-volcanic-rock", "tiny-volcanic-rock", "vulcanus-sand-decal", "vulcanus-dune-decal"},
-  entities = {"duo-stars-cendre-rock"},
+  -- Basalt cracked by the heat, ropes of lava, ash, and rivers of magma
+  -- (prototypes/satellite-economy/cendre-ground.lua and cendre-river.lua).
+  tiles = {"duo-stars-cendre-crust", "duo-stars-cendre-ember", "duo-stars-cendre-ropes", "duo-stars-cendre-ash"},
+  decoratives = {"duo-stars-cendre-pebbles", "duo-stars-cendre-fissure"},
+  entities = {"duo-stars-basalt-columns", "duo-stars-magma-vent", "duo-stars-obsidian-blades", "duo-stars-cendre-rock"},
+  own_rocks = true,
   ore = {name = "duo-stars-gold-ore", tint = {r = 1.00, g = 0.85, b = 0.30, a = 1}, map_color = {0.90, 0.75, 0.20}},
   product = {name = "duo-stars-gold-plate"},
   pack_ingredients = {

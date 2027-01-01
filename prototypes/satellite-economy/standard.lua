@@ -11,15 +11,18 @@
 --
 -- spec: satellite, id, light, category, mixed, exotic, binder (optional item
 -- made from the exotic), metal = {ore, plate}, processor, core, fuel,
--- building, generator, rock, look, unlocks = {refining, power, processors} (more recipes per stage)
+-- building, generator ({name, look = {idle, working}}), rock ({source, name, look = fields of its own,
+-- others = {what else may be mined first}}), look, unlocks = {refining, power, processors} (more recipes per stage)
 -- A moon with a puzzle of its own on its metal (Cendre) also gives:
 --   worked  the metal its processors and cores take (default: metal.plate)
 --   raw     the metal it exports, for its rocket and survey (default: metal.plate)
 --   names   {processor, core, silo, data}: names of the recipes and of the silo,
 --           when the old ones are kept for running saves (lib/moon-legacy.lua)
 --   piece   fields of the core when it may leave the moon (weight...)
---   empty   the container its fuel comes in (Ion): processors and cores take a
---           full one instead of the binder and give it back empty
+--   parts   {processor, core} = {metal, ingredients, more}: spelled out when they are not
+--           made the common way (metal: drawn in the corner; more: what else they give)
+--   empty   the container its fuel comes in (Ion): the fuel does not burn, and
+--           processors and cores take a full one instead of the binder, given back empty
 --   cooling {cold, warm}: two fluids (Givre); processors and cores take the cold
 --           one instead of the binder and give as much of the warm one back
 -- and building.fluid_boxes, when its recipes use fluids.
@@ -29,6 +32,7 @@ local graphics = require("lib.graphics")
 local moon_looks = require("prototypes.satellite-economy.moon-looks")
 local economy = require("lib.satellite-economy")
 local look = require("prototypes.satellite-economy.silo-look")
+local kit = require("prototypes.satellite-economy.look-kit")
 
 local standard = {}
 
@@ -70,45 +74,68 @@ local function rock(spec)
   copy.created_effect = nil
   copy.factoriopedia_simulation = nil
   if params.tint then graphics.tint_sprites(copy.pictures, params.tint) end
+  if params.look then kit.dress(copy, params.look) end
   data:extend({copy})
 end
 
--- What is made of the satellite's metal: `worked` in the processor and the
--- core, `raw` in the rocket, its silo and the survey pack; `empty`, `cooling`: see above.
--- Returns the names of the recipes: {processor, core, silo, part, data}.
-function standard.metal_recipes(spec, worked, raw, names, empty, cooling)
-  local sat, id = spec.satellite, spec.id
-  local products = sat .. "-products"
+-- A recipe of `spec`'s moon for `params.makes`. Of another name than its product,
+-- it is told apart by the metal in the corner (`metal`). `more`: what else it gives.
+local function making(spec, params, cooling)
+  params.id = spec.id
+  if params.name ~= params.makes then
+    params.results = {{params.makes, 1}}
+    for _, result in ipairs(params.more or {}) do table.insert(params.results, result) end
+    if params.cold then
+      table.insert(params.ingredients, {cooling.cold, params.cold, type = "fluid"})
+      table.insert(params.results, {cooling.warm, params.cold, type = "fluid", returned = true})
+    end
+    params.main_product = params.makes
+    params.icons = {graphics.icon(params.makes)[1],
+      {icon = graphics.path("icons/" .. params.metal .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}}
+    params.subgroup = params.subgroup or spec.satellite .. "-products"
+  end
+  return economy.recipe(params).name
+end
+
+--- The processor and the core, made of `worked`. Returns {processor, core}: names of the recipes.
+--- names: theirs, when they are not named after what they make; empty, cooling: see above.
+function standard.parts(spec, worked, names, empty, cooling)
   local binder = spec.binder and spec.binder.name or spec.exotic.name
   names = names or {}
-  -- A recipe of another name is told apart from its product by the metal.
-  local function recipe(params)
-    params.id = id
-    if params.name ~= params.makes then
-      params.results = {{params.makes, 1}}
-      if params.empty then table.insert(params.results, {params.empty, 1, kept = 1}) end
-      if params.cold then
-        table.insert(params.ingredients, {cooling.cold, params.cold, type = "fluid"})
-        table.insert(params.results, {cooling.warm, params.cold, type = "fluid", returned = true})
-      end
-      params.main_product = params.makes
-      params.icons = {graphics.icon(params.makes)[1],
-        {icon = graphics.path("icons/" .. params.metal .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}}
-      params.subgroup = params.subgroup or products
-    end
-    return economy.recipe(params).name
-  end
   -- What holds the part together: the binder, a full container, or the cold alone.
   local function held(amount, ...)
     local ingredients = {...}
     if not cooling then table.insert(ingredients, empty and {spec.fuel, 1} or {binder, amount}) end
     return ingredients
   end
+  local function back() return empty and {{empty, 1, kept = 1}} end
+  return {
+    processor = making(spec, {name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e",
+      more = back(), cold = cooling and 20, category = spec.category, time = 6,
+      ingredients = held(2, {"electronic-circuit", 2}, {worked, 1})}, cooling),
+    core = making(spec, {name = names.core or spec.core, makes = spec.core, metal = worked, order = "f",
+      more = back(), cold = cooling and 40, category = spec.category, time = 10,
+      ingredients = held(3, {spec.processor, 2}, {worked, 2})}, cooling),
+  }
+end
+
+-- The processor and the core of a moon that spells them out (spec.parts), same names returned.
+local function own_parts(spec)
+  local made = {}
+  for key, order in pairs({processor = "e", core = "f"}) do
+    local part = spec.parts[key]
+    made[key] = making(spec, {name = spec.names[key], makes = spec[key], metal = part.metal, order = order, more = part.more,
+      category = spec.category, time = key == "core" and 10 or 6, ingredients = part.ingredients})
+  end
+  return made
+end
+
+--- The silo, its rocket parts and the survey pack, made of the `raw` metal the moon exports.
+--- Returns {silo, part, data}: names of the recipes.
+function standard.rocket(spec, raw, names)
+  local sat, id = spec.satellite, spec.id
+  names = names or {}
   local out = {}
-  out.processor = recipe{name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e", empty = empty, cold = cooling and 20,
-    category = spec.category, time = 6, ingredients = held(2, {"electronic-circuit", 2}, {worked, 1})}
-  out.core = recipe{name = names.core or spec.core, makes = spec.core, metal = worked, order = "f", empty = empty, cold = cooling and 40,
-    category = spec.category, time = 10, ingredients = held(3, {spec.processor, 2}, {worked, 2})}
   out.silo, out.part = economy.silo{
     name = names.silo,
     icon = sat .. "-silo",
@@ -118,19 +145,27 @@ function standard.metal_recipes(spec, worked, raw, names, empty, cooling)
     part_recipe = {time = 3, ingredients = {{spec.core, 1}, {raw, 2}, {spec.fuel, 1}}},
     look = look.tinted(spec.look),
   }
-  recipe{name = out.silo, makes = out.silo, time = 20,
-    ingredients = {{"steel-plate", 100}, {raw, 100}, {"stone-brick", 150}, {spec.core, 30}, {"electronic-circuit", 50}}}
+  making(spec, {name = out.silo, makes = out.silo, time = 20,
+    ingredients = {{"steel-plate", 100}, {raw, 100}, {"stone-brick", 150}, {spec.core, 30}, {"electronic-circuit", 50}}})
   -- The survey pack is made with the satellite's own processors.
   out.data = sat .. "-data"
   local survey = {{raw, 2}, {spec.processor, 1}}
   if names.data then
-    out.data = recipe{name = names.data, makes = sat .. "-data", metal = raw, time = 10, allow_productivity = false,
-      ingredients = survey, subgroup = "science-pack", order = "z[duo-stars]-" .. id}
+    out.data = making(spec, {name = names.data, makes = sat .. "-data", metal = raw, time = 10, allow_productivity = false,
+      ingredients = survey, subgroup = "science-pack", order = "z[duo-stars]-" .. id})
   else
     local ingredients = {}
     for _, entry in pairs(survey) do table.insert(ingredients, {type = "item", name = entry[1], amount = entry[2]}) end
     data.raw.recipe[out.data].ingredients = ingredients
   end
+  return out
+end
+
+--- Both at once, all in the finished metal: what the moons made before their puzzle.
+--- Returns {processor, core, silo, part, data}.
+function standard.metal_recipes(spec, worked, raw)
+  local out = standard.parts(spec, worked)
+  for key, name in pairs(standard.rocket(spec, raw)) do out[key] = name end
   return out
 end
 
@@ -188,6 +223,7 @@ function standard.create(spec)
     power = "1MW",
     frame = {224, 320},
     shift = {0.4, -1.0},
+    look = spec.generator.look,
     light = spec.light,
     order = "b",
   }
@@ -224,7 +260,8 @@ function standard.create(spec)
       subgroup = products, order = "b2"},
   }
   local raw = spec.raw or spec.metal.plate
-  local made = standard.metal_recipes(spec, spec.worked or spec.metal.plate, raw, spec.names, spec.empty, spec.cooling)
+  local made = spec.parts and own_parts(spec) or standard.parts(spec, spec.worked or spec.metal.plate, spec.names, spec.empty, spec.cooling)
+  for key, name in pairs(standard.rocket(spec, raw, spec.names)) do made[key] = name end
   local fuel = recipe{name = spec.fuel, category = spec.category, time = 4,
     ingredients = binder == exotic and {{exotic, 4}} or {{exotic, 3}, {binder, 1}}}
   -- With a container, this recipe is the one of the old moon (lib/moon-legacy.lua).
@@ -239,7 +276,7 @@ function standard.create(spec)
   -- crafting 10 processors.
   economy.unlock(sat, {smelting})
   economy.stages(sat, {
-    {key = "refining", trigger = {type = "mine-entity", entities = {spec.rock.name}}, recipes = refining},
+    {key = "refining", trigger = {type = "mine-entity", entities = {spec.rock.name, table.unpack(spec.rock.others or {})}}, recipes = refining},
     {key = "power", trigger = {type = "craft-item", item = spec.building.name}, recipes = power},
     {key = "processors", trigger = {type = "build-entity", entity = spec.generator.name}, recipes = processors},
     {key = "rocket", trigger = {type = "craft-item", item = spec.processor, count = 10}, recipes = rocket},

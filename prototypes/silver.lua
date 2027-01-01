@@ -31,10 +31,11 @@ data:extend({
 })
 
 local made_by = recipes.made_by
-made_by["duo-stars-ion-cell"] = "duo-stars-ion-cell-recharge"
+made_by["duo-stars-ion-cell"] = "duo-stars-ion-cell-charging"
+made_by["duo-stars-negative-ion-cell"] = "duo-stars-ion-cell-charging"
 made_by[RAW] = "duo-stars-silver-sorting"
-made_by["duo-stars-ion-capacitor"] = "duo-stars-charged-ion-capacitor"
-made_by[CORE] = "duo-stars-charged-silver-core"
+made_by["duo-stars-ion-capacitor"] = "duo-stars-negative-ion-capacitor"
+made_by[CORE] = "duo-stars-polarised-silver-core"
 made_by["duo-stars-ion-data"] = "duo-stars-ion-survey-data"
 made_by[PLATE] = ELECTROLYSIS
 

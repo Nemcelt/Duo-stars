@@ -60,7 +60,7 @@ TECHNOLOGIES = {
 # tools/moons-art.py (and tools/lumen-art.py redraws those of Lumen).
 for _sat, _models in {
     "lumen": ("prism", "flux-lantern", "photonic-processor", "photonic-matrix"),
-    "cendre": (None, "ember-hearth", "gold-circuit", None),
+    "cendre": (None, None, "gold-circuit", None),
     "ion": (None, "ion-dynamo", "ion-capacitor", None),
     "muta": (None, "spore-burner", "mutant-neuron", None),
     "givre": (None, "methane-engine", "cryo-chip", None),

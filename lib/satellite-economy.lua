@@ -100,6 +100,32 @@ function economy.recipe(params)
   return recipe
 end
 
+--- The icon of a recipe: what it makes, and in the corner what it is made from.
+function economy.from(main, corner)
+  return {graphics.icon(main)[1], {icon = graphics.path("icons/" .. corner .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}}
+end
+
+--- A fluid of a moon, which never leaves it: no barrel. more: any other field.
+function economy.fluid(name, order, color, temperature, more)
+  local fluid = {
+    type = "fluid", name = name, icons = graphics.icon(name), subgroup = "fluid", order = "z[duo-stars]-z[" .. order .. "]",
+    default_temperature = temperature, auto_barrel = false, base_color = color, flow_color = color,
+  }
+  for key, value in pairs(more or {}) do fluid[key] = value end
+  data:extend({fluid})
+end
+
+--- The two fluid boxes of a 3x3 building of a moon: in at the back, out at the front.
+function economy.ports()
+  local function port(kind, direction, y)
+    return {
+      production_type = kind, volume = 400, pipe_covers = pipecoverspictures(),
+      pipe_connections = {{flow_direction = kind, direction = defines.direction[direction], position = {0, y}}},
+    }
+  end
+  return {port("input", "north", -1), port("output", "south", 1)}
+end
+
 --- Adds recipe unlocks to the satellite's discovery: known on landing.
 function economy.unlock(satellite_name, recipes)
   local technology = data.raw.technology[satellite_name .. "-discovery"]
@@ -249,6 +275,36 @@ function economy.generator(params)
   })
 end
 
+--- The pipe of glass of a moon, and its way underground: the same as an iron pipe,
+--- but what flows in it shows. Common pipes carry it too; these stay on the moon.
+--- params: name, satellite, look = {pipe, ground} (look-kit.lua), underground
+---   (connection category of its own), range (tiles under the ground, default 50)
+function economy.glass_pipe(params)
+  for kind, fields in pairs({["pipe"] = params.look.pipe, ["pipe-to-ground"] = params.look.ground}) do
+    local single = kind == "pipe"
+    local name = params.name .. (single and "" or "-to-ground")
+    local pipe = table.deepcopy(data.raw[kind][kind])
+    for key, value in pairs(fields) do pipe[key] = value end
+    pipe.name = name
+    pipe.icon, pipe.icons = nil, graphics.icon(name)
+    pipe.minable = {mining_time = 0.1, result = name}
+    pipe.placeable_by = nil
+    pipe.next_upgrade = nil
+    pipe.factoriopedia_simulation = nil
+    pipe.surface_conditions = nil
+    for _, connection in pairs(pipe.fluid_box.pipe_connections) do
+      if connection.connection_type == "underground" then
+        connection.max_underground_distance = params.range or 50
+        connection.connection_category = {params.underground}
+      end
+    end
+    data:extend({pipe})
+    economy.item(name, params.satellite, params.satellite .. "-buildings", single and "c" or "d", {
+      place_result = name, stack_size = single and 100 or 50, icons = pipe.icons,
+    })
+  end
+end
+
 --- The satellite's rocket silo: placeable only there, a rocket of
 --- `parts` local rocket parts, and its own look (`look` changes the cloned
 --- vanilla silo and rocket: see prototypes/satellite-economy/silo-looks.lua).
@@ -302,12 +358,12 @@ function economy.silo(params)
   return name, part_recipe
 end
 
---- Takes the recipes of the old `moon` (lib/moon-legacy.lua) out of its
---- discovery and of the Factoriopedia, with its old silo. They still exist, for
---- the players who already lived there. old: {silo[, processor, core]}, names from
---- standard.metal_recipes; the last two no longer come apart into refined metal.
-function economy.retire(moon, old)
-  local replaced = legacy.moons[moon].replaced
+--- Takes the old recipes `key` (lib/moon-legacy.lua: a moon, or a moon and its
+--- generation) out of the discovery and of the Factoriopedia, with the old silo. They
+--- still exist, for the players who already lived there. old: {silo, processor, core}, all
+--- optional, names of recipes; the last two no longer come apart into refined metal.
+function economy.retire(key, old)
+  local replaced, moon = legacy.moons[key].replaced, legacy.moons[key].moon or key
   local discovery = data.raw.technology[moon .. "-discovery"]
   for index = #discovery.effects, 1, -1 do
     local effect = discovery.effects[index]
@@ -315,8 +371,10 @@ function economy.retire(moon, old)
   end
   for name in pairs(replaced) do data.raw.recipe[name].hidden_in_factoriopedia = true end
   for _, name in pairs({old.processor, old.core}) do data.raw.recipe[name].auto_recycle = false end
-  data.raw.item[old.silo].hidden_in_factoriopedia = true
-  data.raw["rocket-silo"][old.silo].hidden_in_factoriopedia = true
+  if old.silo then
+    data.raw.item[old.silo].hidden_in_factoriopedia = true
+    data.raw["rocket-silo"][old.silo].hidden_in_factoriopedia = true
+  end
 end
 
 --- Saves the list of exclusive items for the control stage.

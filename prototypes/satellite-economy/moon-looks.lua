@@ -11,7 +11,7 @@ local moon_looks = {}
 
 local FRAMES, COLUMNS = 16, 4
 local SPEED = { -- pictures of the sheet a tick
-  ["ash-crucible"] = 0.15, ["ion-coil"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
+  ["ash-crucible"] = 0.15, ["ember-hearth"] = 0.25, ["ion-coil"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
   ["methane-brazier"] = 0.3, ["gas-brazier"] = 0.3,
 }
 
@@ -48,6 +48,19 @@ function moon_looks.graphics_set(name, light)
       {fadeout = true, light = {intensity = 0.6, size = 9, color = light}},
     },
   }
+end
+
+--- {idle, working}: a generator that burns, drawn as the buildings are.
+function moon_looks.generator(name)
+  local key = key_of(name)
+  local function repeated()  -- the still body under the pictures of light
+    local layers = still(key).layers
+    for _, layer in pairs(layers) do layer.repeat_count, layer.animation_speed = FRAMES, SPEED[key] end
+    return layers
+  end
+  local working = repeated()
+  table.insert(working, light_of_work(key))
+  return {idle = {layers = repeated()}, working = {layers = working}}
 end
 
 --- Gives a brazier (a copy of the heating tower) its pictures: the flames while it

@@ -80,9 +80,9 @@ data:extend({
   },
   infinite{
     name = "duo-stars-satellite-productivity", icons = icon_of("duo-stars-titanium-plate"),
-    effects = productivity({"duo-stars-titanium-plate", "duo-stars-titanium-sorting", "duo-stars-titanium-remelting", "duo-stars-gold-plate", "duo-stars-gold-casting", "duo-stars-gold-recovery", "duo-stars-silver-plate",
+    effects = productivity({"duo-stars-titanium-plate", "duo-stars-titanium-sorting", "duo-stars-titanium-remelting", "duo-stars-gold-plate", "duo-stars-gold-casting", "duo-stars-gold-pouring", "duo-stars-gold-recovery", "duo-stars-silver-plate",
       "duo-stars-silver-sorting", "duo-stars-silver-electrolysis",
-      "duo-stars-mutanium-bar", "duo-stars-mutanium-culture", "duo-stars-mutanium-annealing", "duo-stars-cryonite-crystal", "duo-stars-cryonite-quenching", "duo-stars-cryonite-crystallisation", "duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe",
+      "duo-stars-mutanium-bar", "duo-stars-mutanium-culture", "duo-stars-wild-mutanium-culture", "duo-stars-mutanium-annealing", "duo-stars-cryonite-crystal", "duo-stars-cryonite-quenching", "duo-stars-cryonite-crystallisation", "duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe",
       "duo-stars-gold-wire", "duo-stars-silver-paste", "duo-stars-mutanium-rod", "duo-stars-cryonite-lens",
       "duo-stars-titacier", "duo-stars-argenfer", "duo-stars-goldanium", "duo-stars-cryolithe"}),
     prerequisites = {"duo-stars-cendre-survey", "duo-stars-ion-survey", "duo-stars-muta-survey"}, packs = planet_packs,

@@ -525,6 +525,8 @@ script.on_init(function()
         if product.type == "item" then have[product.name] = true end
       end
     end
+    -- Magma, pumped from the rivers of Cendre (an offshore pump takes iron only).
+    if surface.count_tiles_filtered{name = "duo-stars-magma", limit = 1} > 0 then have["duo-stars-magma"] = true end
     local sources = {}
     for item in pairs(have) do table.insert(sources, item) end
     table.sort(sources)
@@ -542,9 +544,12 @@ script.on_init(function()
             for _, product in pairs(recipe.products) do
               if not have[product.name] then
                 have[product.name] = true changed = true
-                -- Glowing gold cools into raw gold.
-                local cold = product.type == "item" and prototypes.item[product.name].spoil_result
-                if cold then have[cold.name] = true end
+                -- White-hot gold turns red, then cold; wild mutanium rots.
+                local later = product.type == "item" and prototypes.item[product.name].spoil_result
+                while later do
+                  have[later.name] = true
+                  later = later.spoil_result
+                end
               end
             end
           end

@@ -138,12 +138,12 @@ def pipe_frame(name, arms):
     return Image.fromarray((np.dstack([color, alpha]) * 255).astype("uint8"), "RGBA")
 
 
-def pipe():
-    save(sheet_of([pipe_frame(f"pipe{i:02d}", arms) for i, arms in enumerate(ARMS)], 6), "entity", "lumen", "light-pipe.png")
-    save(sheet_of([pipe_frame(f"ground{i}", arm) for i, arm in enumerate("NESW")], 4), "entity", "lumen", "light-pipe-to-ground.png")
-    window = Image.new("RGBA", (96, 22), (9, 8, 15, 255))  # the dark inside, a tile and a half long
-    save(window, "entity", "lumen", "light-pipe-window-h.png")
-    save(window.rotate(90, expand=True), "entity", "lumen", "light-pipe-window-v.png")
+def pipe(moon="lumen", name="light-pipe", inside=(9, 8, 15)):
+    save(sheet_of([pipe_frame(f"pipe{i:02d}", arms) for i, arms in enumerate(ARMS)], 6), "entity", moon, name + ".png")
+    save(sheet_of([pipe_frame(f"ground{i}", arm) for i, arm in enumerate("NESW")], 4), "entity", moon, name + "-to-ground.png")
+    window = Image.new("RGBA", (96, 22), (*inside, 255))  # the dark inside, a tile and a half long
+    save(window, "entity", moon, name + "-window-h.png")
+    save(window.rotate(90, expand=True), "entity", moon, name + "-window-v.png")
 
 
 def cluster():
@@ -175,11 +175,11 @@ def rock():
 ORE_DUST = {"regolith": ((176, 166, 198), .50), "titanium": ((62, 84, 128), .20), "light-crystal": ((120, 84, 50), .22)}
 
 
-def ore():
+def ore(moon="lumen", kinds=None, shining=("light-crystal",)):
     """Deposits, as in the base game: 8 stages down (from full to nearly empty), 8 variations across, 128 px a frame.
-    Lumps over their shadow, over a dust that thins out with the deposit."""
-    for kind, (color, strength) in ORE_DUST.items():
-        top = np.asarray(body(f"ore-{kind}-S", 16, 16, DIM[kind], 1.15)).astype(float) / 255
+    Lumps over their shadow, over a dust that thins out with the deposit. kinds: {name: (dust, its strength, DIM)}."""
+    for kind, (color, strength, dim) in (kinds or {k: (*v, DIM[k]) for k, v in ORE_DUST.items()}).items():
+        top = np.asarray(body(f"ore-{kind}-S", 16, 16, dim, 1.15)).astype(float) / 255
         dark = np.asarray(raw(f"ore-{kind}-shadow", 16, 16).getchannel("A")).astype(float) / 255 * .6
         rng = np.random.default_rng(7)
         y, x = np.mgrid[0:1024, 0:1024]
@@ -195,12 +195,13 @@ def ore():
             rgb, alpha = c * a + rgb * (1 - a), a + alpha * (1 - a)
         o = np.concatenate([np.clip(rgb / np.maximum(alpha, 1e-4), 0, 1), alpha], 2)
         o[alpha[..., 0] < .02] = 0
-        save(Image.fromarray((o * 255).astype("uint8"), "RGBA"), "entity", "lumen", f"ore-{kind}.png")
-    light = glow("ore-light-crystal-E", 16, 16, GAIN["ore"], ((3, .5), (8, .5)))
-    faint = np.asarray(light).copy()
-    faint[..., :3] = np.minimum(255, (faint[..., :3].astype(int) + 8) // 16 * 16)  # the hue in few steps: half the weight
-    faint[faint[..., 3] < 4] = 0
-    save(Image.fromarray(faint, "RGBA"), "entity", "lumen", "ore-light-crystal-glow.png")
+        save(Image.fromarray((o * 255).astype("uint8"), "RGBA"), "entity", moon, f"ore-{kind}.png")
+    for kind in shining:
+        light = glow(f"ore-{kind}-E", 16, 16, GAIN["ore"], ((3, .5), (8, .5)))
+        faint = np.asarray(light).copy()
+        faint[..., :3] = np.minimum(255, (faint[..., :3].astype(int) + 8) // 16 * 16)  # the hue in few steps: half the weight
+        faint[faint[..., 3] < 4] = 0
+        save(Image.fromarray(faint, "RGBA"), "entity", moon, f"ore-{kind}-glow.png")
 
 
 def research():

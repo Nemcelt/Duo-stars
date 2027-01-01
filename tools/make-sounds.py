@@ -1,16 +1,16 @@
-"""Sounds of the Maglev (sound/maglev/*.ogg), made from scratch: no sample.
+"""Sounds of the Maglev and of the moons (sound/maglev, sound/cendre), made from scratch: no sample.
 
     python tools/make-sounds.py            # every sound
     python tools/make-sounds.py drive      # only the names given
 
-The mood is "Breath", chosen by the owner: soft air, hardly a tone, nothing
+The mood of the Maglev is "Breath", chosen by the owner: soft air, hardly a tone, nothing
 above 2 kHz, and no start nor stop sound (the ones tried were too loud).
 
 Needs numpy and imageio_ffmpeg (its ffmpeg encodes the Ogg Vorbis files).
 
 The loops are periodic by construction (whole numbers of cycles, noise drawn
 in the frequency domain), so they join without a click. How loud and how fast
-each one plays in game: prototypes/maglev-sounds.lua.
+each one plays in game: prototypes/maglev-sounds.lua, prototypes/satellite-economy/cendre-look.lua.
 """
 
 import pathlib
@@ -21,7 +21,7 @@ import imageio_ffmpeg
 import numpy as np
 
 RATE = 44100
-OUT = pathlib.Path(__file__).resolve().parent.parent / "sound" / "maglev"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "sound"
 
 
 def clock(seconds):
@@ -60,13 +60,13 @@ def envelope(t, attack, release):
     return np.minimum(1, t / attack) * np.clip((t[-1] - t) / release, 0, 1) ** 1.5
 
 
-def crackle(t, per_second, seed, decay=0.004):
-    """Electric snaps: random impulses, each a short burst of bright noise."""
+def crackle(t, per_second, seed, decay=0.004, hz=4200):
+    """Electric snaps: random impulses, each a short burst of bright noise (around `hz`)."""
     rng = np.random.default_rng(seed)
     hits = np.where(rng.random(len(t)) < per_second / RATE, rng.uniform(0.3, 1.0, len(t)), 0.0)
     tail = np.exp(-np.arange(int(decay * 8 * RATE)) / (decay * RATE))
     level = np.fft.irfft(np.fft.rfft(hits) * np.fft.rfft(tail, len(t)), len(t))  # wraps around: still a loop
-    return level * noise(t, [(4200, 0.8, 1)], seed + 1)
+    return level * noise(t, [(hz, 0.8, 1)], seed + 1)
 
 
 def stereo(make):
@@ -134,6 +134,44 @@ def charger():
             + 0.08 * noise(t, [(600, 0.8, 1)], 95))
 
 
+# --- Cendre: thick, slow, warm. As soft as the train: nothing sharp. ------------
+
+
+def bubbles(t, per_second, seed, low=70, high=190):
+    """Thick bubbles that swell and burst: low notes that rise a little, rounded at both ends. Wraps around."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(len(t))
+    for _ in range(int(per_second * len(t) / RATE)):
+        length = rng.uniform(0.10, 0.28)
+        x = np.arange(int(length * RATE)) / (length * RATE)
+        hz = rng.uniform(low, high)
+        blip = np.sin(2 * np.pi * hz * length * (x + 0.35 * x ** 2)) * np.sin(np.pi * x ** 0.6) ** 2 * rng.uniform(0.3, 1)
+        at = (int(rng.integers(len(t))) + np.arange(len(x))) % len(t)
+        out[at] += blip
+    return out
+
+
+def simmer():
+    """The crucible at work: melt that simmers, and the metal running in the mould."""
+    t = clock(8)
+    return stereo(lambda side: 0.55 * noise(t, [(95, 0.5, 1), (240, 0.6, 0.35)], 300 + side) * swell(t, 3, 0.3, side)
+                  + 0.16 * noise(t, [(900, 0.5, 1)], 304 + side) * swell(t, 5, 0.6, 1 + side)
+                  + 0.9 * bubbles(t, 5, 310))
+
+
+def fire():
+    """The ember hearth: a low fire that crackles far away."""
+    t = clock(8)
+    return stereo(lambda side: 0.7 * noise(t, [(130, 0.6, 1), (420, 0.7, 0.45)], 320 + side) * swell(t, 7, 0.35, side) * swell(t, 4, 0.2, 2)
+                  + 0.35 * crackle(t, 5, 324, 0.008, 1300))
+
+
+def vent(seed):
+    """A vent that bubbles once: played now and then to whoever stands near."""
+    t = clock(3.2)
+    return bell(t, 0.8, 1.1) * (0.35 * noise(t, [(180, 0.7, 1), (620, 0.6, 0.3)], 330 + seed)) + bell(t, 0.5, 1.6) * 0.9 * bubbles(t, 4, 340 + seed, 60, 150)
+
+
 # name: (wave, loudness in dB RMS). The game's own train loops sit near -19 dB.
 SOUNDS = {
     "drive": (drive, -22),
@@ -144,6 +182,11 @@ SOUNDS = {
     "arc-2": (lambda: arc(1), -23),
     "arc-3": (lambda: arc(2), -23),
     "charger": (charger, -23),
+    "cendre/simmer": (simmer, -23),
+    "cendre/fire": (fire, -24),
+    "cendre/vent-1": (lambda: vent(0), -25),
+    "cendre/vent-2": (lambda: vent(1), -25),
+    "cendre/vent-3": (lambda: vent(2), -25),
 }
 PEAK = 0.7  # about -3 dB: the encoder may overshoot
 
@@ -160,8 +203,8 @@ def save(name):
         knee = 0.6 * PEAK
         over = np.abs(wave) > knee
         wave[over] = np.sign(wave[over]) * (knee + (PEAK - knee) * np.tanh((np.abs(wave[over]) - knee) / (PEAK - knee)))
-    OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / f"{name}.ogg"
+    path = OUT / f"{name if '/' in name else 'maglev/' + name}.ogg"
+    path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE),
                     "-ac", str(wave.shape[1]), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
                     "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "5", str(path)],

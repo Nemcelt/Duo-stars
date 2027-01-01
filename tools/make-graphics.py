@@ -224,15 +224,12 @@ ORES = {
     "duo-stars-deep-lead-ore":   ("deeplead", "base", "iron-ore", 1.1, None),
     "duo-stars-deep-tin-ore":    ("deeptin", "base", "copper-ore", 1.1, None),
     "duo-stars-titanium-ore": ("titanium", "base", "stone", 1.1, None),
-    "duo-stars-gold-ore":     ("gold", "base", "copper-ore", 1.2, None),
     "duo-stars-silver-ore":   ("silver", "base", "coal", 0.8, None),
     "duo-stars-mutanium-ore": ("mutanium", "base", "uranium-ore", 1.0, "mutanium"),
     "duo-stars-cryonite-ore": ("cryonite", "space-age", "tungsten-ore", 0.9, "cryonite"),
     "duo-stars-ice-deposit":  ("ice", "base", "stone", 1.0, None),
     "duo-stars-regolith":     ("regolith", "base", "stone", 1.0, None),
     "duo-stars-light-crystal": ("light", "base", "uranium-ore", 0.9, "light"),
-    "duo-stars-slag":          ("slag", "base", "stone", 1.0, None),
-    "duo-stars-ember-ash":     ("ember", "base", "uranium-ore", 0.9, "ember"),
     "duo-stars-ion-debris":    ("debris", "base", "iron-ore", 1.0, None),
     "duo-stars-ion-crystal":   ("ion", "base", "uranium-ore", 0.9, "ion"),
     "duo-stars-silt":          ("silt", "base", "stone", 1.0, None),
@@ -732,7 +729,7 @@ def make_satellite_silos():
         save(gradient_map(vanilla("base/graphics/icons/rocket-silo.png"), pal), f"icons/{name}-silo.png", name + "-silo")
 
 
-SATELLITE_ORES = ["duo-stars-regolith", "duo-stars-light-crystal", "duo-stars-slag", "duo-stars-ember-ash",
+SATELLITE_ORES = ["duo-stars-regolith", "duo-stars-light-crystal",
                   "duo-stars-ion-debris", "duo-stars-ion-crystal", "duo-stars-silt", "duo-stars-biomass",
                   "duo-stars-moraine", "duo-stars-frozen-methane"]
 

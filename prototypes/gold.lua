@@ -44,10 +44,9 @@ data:extend({
 })
 
 local made_by = recipes.made_by
-made_by["duo-stars-hot-gold"] = "duo-stars-gold-casting"
-made_by[RAW] = "duo-stars-gold-casting" -- once cold
-made_by["duo-stars-gold-circuit"] = "duo-stars-hot-gold-circuit"
-made_by[CORE] = "duo-stars-hot-ember-core"
+for _, gold in pairs({"duo-stars-white-gold", "duo-stars-red-gold", RAW}) do made_by[gold] = "duo-stars-gold-pouring" end -- it cools
+made_by["duo-stars-gold-circuit"] = "duo-stars-white-gold-circuit"
+made_by[CORE] = "duo-stars-red-ember-core"
 made_by["duo-stars-cendre-data"] = "duo-stars-cendre-survey-data"
 made_by[PLATE] = RECOVERY
 

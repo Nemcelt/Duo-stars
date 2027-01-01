@@ -32,9 +32,11 @@ data:extend({
 })
 
 local made_by = recipes.made_by
-made_by[LIVING] = "duo-stars-mutanium-culture"
-made_by["duo-stars-mutant-neuron"] = "duo-stars-living-mutant-neuron"
-made_by[CORTEX] = "duo-stars-living-mutant-cortex"
+made_by[LIVING] = "duo-stars-mutanium-encystment"
+for _, flesh in pairs({"duo-stars-wild-mutanium", "duo-stars-necrosis"}) do made_by[flesh] = "duo-stars-wild-mutanium-culture" end -- it rots
+made_by["duo-stars-bile"] = "duo-stars-bile-pressing"
+made_by["duo-stars-mutant-neuron"] = "duo-stars-wild-mutant-neuron"
+made_by[CORTEX] = "duo-stars-wild-mutant-cortex"
 made_by["duo-stars-muta-data"] = "duo-stars-muta-survey-data"
 made_by[BAR] = ANNEALING
 

@@ -94,7 +94,7 @@ DIRECTIONS = ("north", "east", "south", "west")
 EXEMPT = {
     # across their neighbours
     "pipe", "pipe-to-ground", "bronze-pipe", "bronze-pipe-to-ground", "titanium-pipe", "titanium-pipe-to-ground",
-    "light-pipe", "light-pipe-to-ground",
+    "light-pipe", "light-pipe-to-ground", "magma-pipe", "magma-pipe-to-ground",
     "heat-pipe", "straight-rail", "curved-rail-a", "curved-rail-b", "half-diagonal-rail", "rail-ramp",
     "elevated-straight-rail", "elevated-curved-rail-a", "elevated-curved-rail-b", "elevated-half-diagonal-rail",
     "rail-support", "stone-wall",

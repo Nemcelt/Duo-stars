@@ -12,6 +12,9 @@
 -- and the lights of the Prism, which burns its fuel, stayed off (seen in game).
 
 local graphics = require("lib.graphics")
+local kit = require("prototypes.satellite-economy.look-kit")
+local sprites = kit.of("lumen")
+local sprite, glow, shadow, variations, scatter = sprites.sprite, sprites.glow, sprites.shadow, kit.variations, kit.scatter
 
 local look = {}
 
@@ -26,26 +29,6 @@ local CLUSTER_COLORS = {
   gold = {1.00, 0.62, 0.20}, rose = {1.00, 0.25, 0.55}, cyan = {0.20, 0.75, 1.00}, violet = {0.58, 0.28, 1.00},
 }
 look.VEINS = {"orange", "magenta", "blue"}
-
-local function sprite(folder, name, width, height, more)
-  local result = {
-    filename = graphics.path(folder .. "/lumen/" .. name .. ".png"), width = width, height = height, scale = 0.5,
-  }
-  for key, value in pairs(more or {}) do result[key] = value end
-  return result
-end
-
-local function glow(folder, name, width, height, more)
-  local result = sprite(folder, name, width, height, more)
-  result.draw_as_glow, result.blend_mode = true, "additive"
-  return result
-end
-
-local function shadow(folder, name, width, height, more)
-  local result = sprite(folder, name, width, height, more)
-  result.draw_as_shadow = true
-  return result
-end
 
 --- An icon of this look: "lumen-prism", "lumen-lantern", "lumen-rock",
 --- "light-pipe", "light-pipe-to-ground", "light-crystal-cluster-<colour>".
@@ -116,72 +99,10 @@ end
 
 ---------------------------------------------------------------- the pipe of light
 
--- Frames of light-pipe.png, as in tools/models/lumen.py.
-local PIPE_KINDS = {
-  "straight_horizontal_window", "straight_horizontal", "straight_vertical", "straight_vertical_window",
-  "straight_vertical_single", "corner_up_right", "corner_up_left", "corner_down_right", "corner_down_left",
-  "t_up", "t_down", "t_right", "t_left", "cross", "ending_up", "ending_down", "ending_right", "ending_left",
-}
-local PIPE_WIDTH, PIPE_HEIGHT, PIPE_SHIFT = 144, 128, {0.203125, -0.203125}
-
-local function pipe_sprite(name, index, columns)
-  return sprite("entity", name, PIPE_WIDTH, PIPE_HEIGHT, {
-    x = index % columns * PIPE_WIDTH, y = math.floor(index / columns) * PIPE_HEIGHT,
-    shift = PIPE_SHIFT, priority = "extra-high",
-  })
-end
-
---- Pictures of a pipe of glass, with the fluid textures and the connection
---- icons of the base game.
-function look.pipe_pictures()
-  local pictures = {}
-  for name, picture in pairs(data.raw.pipe.pipe.pictures) do
-    if string.find(name, "visualization", 1, true) or string.find(name, "flow", 1, true)
-        or name == "fluid_background" then
-      pictures[name] = table.deepcopy(picture)
-    end
-  end
-  for index, kind in ipairs(PIPE_KINDS) do pictures[kind] = pipe_sprite("light-pipe", index - 1, 6) end
-  pictures.horizontal_window_background =
-    sprite("entity", "light-pipe-window-h", 96, 22, {shift = {0, -0.25}, priority = "extra-high"})
-  pictures.vertical_window_background =
-    sprite("entity", "light-pipe-window-v", 22, 96, {shift = {0, -0.25}, priority = "extra-high"})
-  return pictures
-end
-
---- Where the fluid shows. The game opens a window every other tile only: ours is
---- a tile and a half long, so that the light fills the glass up to the next joint.
-function look.pipe_windows()
-  return {
-    horizontal = {{-0.75, -0.39}, {0.75, -0.11}},
-    vertical = {{-0.14, -1.0}, {0.14, 0.5}},
-  }
-end
-
---- Pictures of the pipe of light to ground, by direction.
-function look.pipe_to_ground_pictures()
-  local pictures = {}
-  for index, direction in ipairs({"north", "east", "south", "west"}) do
-    pictures[direction] = pipe_sprite("light-pipe-to-ground", index - 1, 4)
-  end
-  return pictures
-end
+--- {pipe, ground}: fields of the pipe and of its way underground.
+function look.pipe() return kit.pipe(sprites, "light-pipe") end
 
 ---------------------------------------------------------------- crystals and rocks
-
-local function variations(count, make)
-  local result = {}
-  for index = 1, count do result[index] = make(index - 1) end
-  return result
-end
-
--- A sparse scatter, denser in the regions of this colour. Every kind needs a
--- noise of its own: with one expression for all, the game placed the first only.
-local function scatter(base, peak, seed, scale)
-  return string.format(
-    "%g + %g * max(0, multioctave_noise{x = x, y = y, persistence = 0.5, seed0 = map_seed, seed1 = %d, octaves = 2, input_scale = 1/%d})",
-    base, peak, seed, scale)
-end
 
 --- A crystal cluster of a colour (look.CLUSTERS): fields of a simple-entity.
 --- Its light and the sparks that rise from it need no script.
@@ -275,21 +196,8 @@ local ORES = {
 function look.ore(name)
   local key = string.gsub(string.gsub(name, "^duo%-stars%-", ""), "%-ore$", "")
   local ore = ORES[key] or error("No deposit of this name on Lumen: " .. tostring(name))
-  local frames = {frame_count = 8, variation_count = 8, priority = "extra-high"}
-  local result = {
-    stages = {sheet = sprite("entity", "ore-" .. key, 128, 128, frames)},
-    map_color = table.deepcopy(ore.map_color),
-  }
-  if ore.glow then
-    result.stages_effect = {sheet = sprite("entity", "ore-" .. key .. "-glow", 128, 128, frames)}
-    result.stages_effect.sheet.blend_mode = "additive"
-    result.stages_effect.sheet.flags = {"light"}
-    -- As uranium, but brighter: the crystals are the first light of the night.
-    result.effect_animation_period, result.effect_animation_period_deviation = 5, 1
-    result.effect_darkness_multiplier = 3.6
-    result.min_effect_alpha, result.max_effect_alpha = 0.5, 0.85
-  end
-  return result
+  -- Brighter than uranium: the crystals are the first light of the night.
+  return kit.ore(sprites, key, ore.map_color, ore.glow and {3.6, 0.5, 0.85})
 end
 
 ---------------------------------------------------------------- ground and sky
@@ -324,19 +232,7 @@ function look.veins(color)
   }
 end
 
---- surface_render_parameters of the planet: violet fog, pink dusk, and nights
---- dark enough for the lights.
-function look.surface_render_parameters()
-  local fog = require("__core__/lualib/surface-render-parameter-effects").default_fog_effect_properties()
-  fog.color1, fog.color2 = {0.20, 0.10, 0.30}, {0.08, 0.14, 0.24}
-  local function table_of(name) return graphics.path("lut/lumen-" .. name .. ".png") end
-  return {
-    fog = fog,
-    day_night_cycle_color_lookup = {
-      {0, table_of("day")}, {0.22, table_of("day")}, {0.35, table_of("dusk")}, {0.47, table_of("night")},
-      {0.53, table_of("night")}, {0.66, table_of("dusk")}, {0.8, table_of("day")},
-    },
-  }
-end
+--- Violet fog, pink dusk, and nights dark enough for the lights.
+function look.sky() return kit.sky("lumen", {0.20, 0.10, 0.30}, {0.08, 0.14, 0.24}) end
 
 return look
