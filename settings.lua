@@ -14,7 +14,9 @@ data:extend({
     type = "int-setting",
     name = "duo-stars-stack-size",
     setting_type = "startup",
-    default_value = 2000,
+    -- The game's own stacks: at 2000, wagons take minutes to fill and every
+    -- machine hoards 2000 products before it stops (reported by a player).
+    default_value = 0,
     minimum_value = 0,
     maximum_value = 10000,
     order = "b"

@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.21.2
+Date: 2027-01-01
+  Changes:
+    - The Maximum stack size setting is now 0 by default (the game's normal stacks) instead of 2000: trains fill faster and machines hoard less. Games that already have the mod keep their value: set it to 0 in the startup settings to get the normal stacks.
+---------------------------------------------------------------------------------------------------
 Version: 0.21.1
 Date: 2026-12-31
   Bugfixes:

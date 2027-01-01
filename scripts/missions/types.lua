@@ -20,7 +20,8 @@ local rewards = require("scripts.missions.rewards")
 
 local types = {}
 
-local CHEST = "duo-stars-mission-chest"
+local mission_chest = require("lib.mission-chest")
+local CHEST = mission_chest.name
 local CLEAR_SEARCH = 700          -- tiles from the spawn where nests are looked for
 local CLEAR = {5, 10, 20}         -- by level: the nearest nests, whatever their group
 local CLEAR_GROUP = 48            -- nests this close share a mark on the map
@@ -119,8 +120,23 @@ local function replace_chest(mission)
   local surface, position, force = chest.surface, chest.position, chest.force
   chest.destroy()
   local plain = surface.create_entity{name = "steel-chest", position = position, force = force}
-  if plain then
-    for _, stack in pairs(contents) do plain.insert{name = stack.name, count = stack.count, quality = stack.quality} end
+  -- The golden chest holds more than a steel one: what is left goes into more
+  -- chests beside it, and on the ground if there is no room for them.
+  for _, stack in pairs(contents) do
+    local left = stack.count
+    while left > 0 do
+      local given = {name = stack.name, count = left, quality = stack.quality}
+      left = left - (plain and plain.insert(given) or 0)
+      if left > 0 then
+        local beside = surface.find_non_colliding_position("steel-chest", position, 20, 1)
+        plain = beside and surface.create_entity{name = "steel-chest", position = beside, force = force}
+        if not plain then
+          given.count = left
+          surface.spill_item_stack{position = position, stack = given, force = force}
+          left = 0
+        end
+      end
+    end
   end
 end
 
@@ -138,7 +154,7 @@ types.delivery = {
       local made = math.max(force_rate(item), line.count > 0 and line.rate or 0)
       local target = made * minutes * DELIVERY_SHARE[level] * generator.difficulty_factor()
       -- The golden chest must hold it all.
-      local room = slots * 0.9 * prototypes.item[item].stack_size
+      local room = slots * 0.9 * math.max(mission_chest.stack, prototypes.item[item].stack_size)
       if made >= generator.MIN_RATE and target >= 50 and target <= room then
         -- Goods made away from Nauvis are favoured: they have to travel.
         local away = survey.total(item) == 0 and 2 or 1

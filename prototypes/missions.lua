@@ -3,6 +3,7 @@
 -- of 2 * corner + 1 pixels per state, side by side.
 
 local graphics = require("lib.graphics")
+local mission_chest = require("lib.mission-chest")
 
 local BUTTONS = graphics.path("gui/mission-buttons.png")
 local PANELS = graphics.path("gui/mission-panels.png")
@@ -99,7 +100,9 @@ styles.duo_stars_mission_text_label = {type = "label_style", parent = "label", s
 
 -- Delivery missions: a golden steel chest placed by the script near the spawn.
 local chest = table.deepcopy(data.raw.container["steel-chest"])
-chest.name = "duo-stars-mission-chest"
+chest.name = mission_chest.name
+chest.inventory_type = "with_custom_stack_size"
+chest.inventory_properties = {stack_size_min = mission_chest.stack}
 chest.icons = graphics.base_icons(chest)
 chest.icon = nil
 for _, icon in pairs(chest.icons) do icon.tint = {r = 1, g = 0.82, b = 0.4} end

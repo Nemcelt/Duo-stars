@@ -1406,6 +1406,25 @@ script.on_nth_tick(300, function()
     end
     remote.call("duo-stars", "mission_end_bonuses")
   end
+  -- A failed delivery gives back everything, even what a steel chest cannot hold.
+  if remote.call("duo-stars", "mission_announce", "delivery") then
+    remote.call("duo-stars", "mission_start")
+    local chest = remote.call("duo-stars", "mission_current").chest
+    local position, area = chest.position, nil
+    area = {{position.x - 25, position.y - 25}, {position.x + 25, position.y + 25}}
+    local function steel_inside()
+      local count = 0
+      for _, box in pairs(nauvis.find_entities_filtered{name = {"steel-chest", chest.valid and chest.name or "steel-chest"}, area = area}) do
+        count = count + box.get_item_count("steel-plate")
+      end
+      return count
+    end
+    local given = chest.insert{name = "steel-plate", count = 30000}
+    local before = steel_inside()
+    remote.call("duo-stars", "mission_fail")
+    report(given == 30000 and steel_inside() == before,
+      "a failed delivery gives back all " .. given .. " plates (stacks of " .. prototypes.item["steel-plate"].stack_size .. ")")
+  end
 
   -- Clear: only if nests are close enough on this map.
   mission = remote.call("duo-stars", "mission_announce", "clear")

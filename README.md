@@ -65,7 +65,7 @@ Items, fluids, buildings: nearly everything in your inventory has a new icon. Ea
 ![Wagons take the colour of their cargo](docs/portal/images/trains.jpg)
 
 - Belts from 15 to 150 items/s, undergrounds up to 75 tiles, 1x1 loaders.
-- Iron, bronze and titanium pipes; stacks of 2000 (setting).
+- Iron, bronze and titanium pipes; bigger stacks if you want them (setting, 0 by default: the game's normal stacks).
 - Locomotive speed research. Wagons show their cargo icon on the roof and on the map, and take the colour of the ore or fluid they carry.
 - **Maglev**: a train two and a half times faster than the others (972 km/h) on the same rails. It runs on a battery that you swap at a station, or fill at a charging post.
 
