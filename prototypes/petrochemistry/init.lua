@@ -455,6 +455,8 @@ end
 needs("duo-stars-silicon-wafer", "duo-stars-brine-electrolysis")
 needs("duo-stars-tier-3-components", "duo-stars-air-separation")
 needs("duo-stars-tier-3-components", "duo-stars-steam-cracking")
+-- Nauvis knows cooling before anyone leaves for Lumen: titanium alloys need it next.
+needs("duo-stars-lumen-discovery", "duo-stars-glycol")
 
 -- The alloy furnace gets a glycol inlet and a hot glycol outlet, shown only
 -- for recipes that use them (2x2: one pipe on each side).

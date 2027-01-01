@@ -71,8 +71,10 @@ data:extend({
     ingredients = {{"quantum-processor", 1}, {"duo-stars-cryonite-lens", 1}}},
 })
 
--- Each satellite's discovery unlocks its parts and its alloy.
-recipes.unlock("duo-stars-lumen-discovery", {"duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe", "duo-stars-titacier"})
+-- Each satellite's discovery unlocks its parts and its alloy; for titanium, its
+-- refining on Nauvis (prototypes/titanium.lua).
+recipes.unlock("duo-stars-titanium-refining", {"duo-stars-titanium-gear-wheel", "duo-stars-titanium-pipe", "duo-stars-titacier"})
+recipes.require_ingredients("duo-stars-lumen-discovery") -- its survey probe
 recipes.unlock("duo-stars-cendre-discovery", {"duo-stars-gold-wire"})
 recipes.unlock("duo-stars-ion-discovery", {"duo-stars-silver-paste", "duo-stars-argenfer"})
 recipes.unlock("duo-stars-muta-discovery", {"duo-stars-mutanium-rod"})

@@ -77,7 +77,7 @@ Items, fluids, buildings: nearly everything in your inventory has a new icon. Ea
 
 Each moon is self-contained: you arrive empty-handed and leave with a 10-part rocket built on site, with the moon's own resources, buildings and silo. Surveying a moon gives a lasting bonus (crafting speed, inventory, mining productivity, lab and robot speed, health, inserters).
 
-- **Lumen**: regolith, glowing crystals, titanium.
+- **Lumen**: a light puzzle. The Prism splits glowing crystals into red, green and blue light, each step asks for one colour, and the colour wheel balances them. Its raw titanium is refined on Nauvis.
 - **Cendre**: slag, embers, gold.
 - **Ion**: ionized debris, silver, lightning rods.
 - **Muta**: silt, biomass, mutanium.

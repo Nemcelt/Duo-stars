@@ -34,7 +34,8 @@ end
 -- satellite's own decoratives and entities), the satellite ore.
 local function map_gen(params)
   local settings = table.deepcopy(data.raw.planet.nauvis.map_gen_settings)
-  settings.autoplace_controls = {rocks = {}}
+  -- this control brings rocks of the base game that the lists below do not name
+  settings.autoplace_controls = params.own_rocks and {} or {rocks = {}}
   local tile_settings = {}
   for _, tile in pairs(params.tiles) do tile_settings[tile] = {} end
   local decoratives, entities = {}, {}
@@ -63,6 +64,7 @@ local function technology(params)
 end
 
 --- params: name, id, parent, orientation, tiles, decoratives, entities, ore, product, pack_ingredients,
+---   own_rocks (true: only the rocks it names, none of the base game),
 ---   discovery_prerequisites, discovery_packs, connections = {{from, to, length, asteroids}},
 ---   surface_properties, weather
 function satellite.create(params)

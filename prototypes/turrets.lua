@@ -85,7 +85,7 @@ data:extend({
     name = "duo-stars-plasma-turret",
     icons = table.deepcopy(plasma.icons),
     effects = {{type = "unlock-recipe", recipe = plasma.name}},
-    prerequisites = {"laser-turret", "space-science-pack", "duo-stars-lumen-discovery"},
+    prerequisites = {"laser-turret", "space-science-pack", "duo-stars-titanium-refining"},
     unit = {count = 500, time = 30, ingredients = {
       {"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"military-science-pack", 1},
       {"chemical-science-pack", 1}, {"space-science-pack", 1},

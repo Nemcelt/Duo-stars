@@ -17,6 +17,7 @@ local train_speed = require("scripts.train-speed")
 local maglev = require("scripts.maglev")
 local role_armor = require("scripts.role-armor")
 local abilities = require("scripts.duo.abilities")
+local lumen_legacy = require("scripts.lumen-legacy")
 
 local welcome = {
   events = {
@@ -48,6 +49,7 @@ events.register({
   train_cargo,
   train_speed,
   maglev,
+  lumen_legacy,
 })
 
 -- For other mods and for tools/selftest.
@@ -168,6 +170,9 @@ remote.add_interface("duo-stars", {
   train_speed_cap = function() train_speed.cap_all() end,
   --- Maglev: one round of charging from every charging post now.
   maglev_charge = maglev.charge,
+  --- Lumen: decide again which forces keep its old recipes; does `force` keep them.
+  lumen_decide = lumen_legacy.decide,
+  lumen_kept = function(force) return lumen_legacy.kept(game.forces[force]) end,
   --- Trains: what a wagon shows now, without updating it.
   train_cargo_info = function(wagon) return train_cargo.info(wagon) end,
   --- Role armor: the armor name of a role and level, the level of a force.

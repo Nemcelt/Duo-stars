@@ -61,7 +61,8 @@ end
 --- A recipe only craftable on the satellite `id`.
 --- params: name, id, category, time, ingredients = {{name, amount}}, results
 ---   = {{name, amount[, probability = p]}} (default: one `name`), main_product,
----   icons, subgroup, order, hidden_from_hand (true: not in the hand)
+---   icons, subgroup, order, hidden_from_hand (true: not in the hand), tint
+---   (crafting_machine_tint: the lights of the machine for this recipe)
 function economy.recipe(params)
   local results = params.results or {{params.name, params.amount or 1}}
   local recipe = {
@@ -79,6 +80,7 @@ function economy.recipe(params)
     subgroup = params.subgroup,
     order = params.order,
     hide_from_player_crafting = params.hidden_from_hand,
+    crafting_machine_tint = params.tint,
     -- The game recycles an item by the last of its recipes: a common one
     -- (circuits) gave frozen methane anywhere.
     auto_recycle = results[1][1] == params.name,
@@ -100,13 +102,14 @@ end
 --- stage needs the one before, the first one the discovery. The survey pack
 --- moves from the discovery to the last stage, which the survey then needs.
 --- stages: {{key, trigger, recipes}}; research picture technology/<name>.png.
-function economy.stages(satellite_name, stages)
+--- pack_recipe: the recipe of the survey pack (default: named after it).
+function economy.stages(satellite_name, stages, pack_recipe)
   local pack = satellite_name .. "-data"
   local discovery = data.raw.technology[satellite_name .. "-discovery"]
   for i = #discovery.effects, 1, -1 do
     if discovery.effects[i].recipe == pack then table.remove(discovery.effects, i) end
   end
-  table.insert(stages[#stages].recipes, pack)
+  table.insert(stages[#stages].recipes, pack_recipe or pack)
 
   local previous = discovery.name
   for _, stage in pairs(stages) do
@@ -147,13 +150,15 @@ economy.building_sprites = building_sprites
 --- A crafting building only placeable on its satellite.
 --- Speed and power: config.satellite_machine (prototypes/tiers/config.lua).
 --- params: name, satellite, id, size (tiles), categories, energy_source,
----   frame = {w, h}, shift, light = {r, g, b}, health, modules
+---   frame = {w, h}, shift, light = {r, g, b}, health, modules, fluid_boxes
+---   (shown only for the recipes that use them), wired (true: takes circuit wires),
+---   icons and graphics_set (a look of its own, instead of frame, shift and light)
 function economy.building(params)
   local machine = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-2"])
   local half = params.size / 2
   machine.name = params.name
   machine.icon = nil
-  machine.icons = graphics.icon(params.name)
+  machine.icons = params.icons or graphics.icon(params.name)
   machine.minable = {mining_time = 0.3, result = params.name}
   machine.placeable_by = nil
   machine.fast_replaceable_group = nil
@@ -168,41 +173,54 @@ function economy.building(params)
   machine.energy_usage = balance.power
   machine.module_slots = params.modules or 2
   machine.allowed_effects = {"consumption", "speed", "productivity", "pollution", "quality"}
-  machine.fluid_boxes = nil
-  machine.fluid_boxes_off_when_no_fluid_recipe = nil
-  machine.circuit_connector = nil
-  machine.circuit_wire_max_distance = nil
+  machine.fluid_boxes = params.fluid_boxes
+  machine.fluid_boxes_off_when_no_fluid_recipe = params.fluid_boxes and true or nil
+  if not params.wired then
+    machine.circuit_connector = nil
+    machine.circuit_wire_max_distance = nil
+  end
   machine.surface_conditions = satellite.on_site(params.id)
   machine.corpse = "medium-remnants"
-  local key = string.gsub(params.name, "^duo%-stars%-", "")
-  local sprites = building_sprites(key, params.frame, params.shift)
-  machine.graphics_set = {
-    animation = sprites.base,
-    working_visualisations = {
-      {fadeout = true, effect = "flicker", animation = sprites.glow},
-      {fadeout = true, light = {intensity = 0.6, size = params.size * 3, color = params.light}},
-    },
-  }
+  if params.graphics_set then
+    machine.graphics_set = params.graphics_set
+  else
+    local key = string.gsub(params.name, "^duo%-stars%-", "")
+    local sprites = building_sprites(key, params.frame, params.shift)
+    machine.graphics_set = {
+      animation = sprites.base,
+      working_visualisations = {
+        {fadeout = true, effect = "flicker", animation = sprites.glow},
+        {fadeout = true, light = {intensity = 0.6, size = params.size * 3, color = params.light}},
+      },
+    }
+  end
   machine.graphics_set_flipped = nil
   data:extend({machine})
   economy.item(params.name, params.satellite, params.satellite .. "-buildings", params.order or "a", {
-    place_result = params.name, stack_size = 20,
+    place_result = params.name, stack_size = 20, icons = machine.icons,
   })
   return machine
 end
 
 --- A burner generator: electricity from local fuel, no water needed.
---- params: name, satellite, id, power, frame, shift, light, fuel_categories
+--- params: name, satellite, id, power, frame, shift, light, fuel_categories,
+---   icons and look = {idle, working} (a look of its own, instead of frame and shift)
 function economy.generator(params)
-  local key = string.gsub(params.name, "^duo%-stars%-", "")
-  local sprites = building_sprites(key, params.frame, params.shift)
-  local glow = table.deepcopy(sprites.glow)
-  local working = {layers = {sprites.base.layers[1], sprites.base.layers[2], glow}}
+  local idle, working
+  if params.look then
+    idle, working = params.look.idle, params.look.working
+  else
+    local key = string.gsub(params.name, "^duo%-stars%-", "")
+    local sprites = building_sprites(key, params.frame, params.shift)
+    idle = sprites.base
+    working = {layers = {sprites.base.layers[1], sprites.base.layers[2], table.deepcopy(sprites.glow)}}
+  end
+  local icons = params.icons or graphics.icon(params.name)
   local half = (params.size or 2) / 2
   data:extend({{
     type = "burner-generator",
     name = params.name,
-    icons = graphics.icon(params.name),
+    icons = icons,
     flags = {"placeable-neutral", "player-creation"},
     max_health = 300,
     corpse = "medium-remnants",
@@ -212,7 +230,7 @@ function economy.generator(params)
     selection_box = {{-half, -half}, {half, half}},
     surface_conditions = satellite.on_site(params.id),
     max_power_output = params.power,
-    idle_animation = {north = sprites.base, east = sprites.base, south = sprites.base, west = sprites.base},
+    idle_animation = {north = idle, east = idle, south = idle, west = idle},
     animation = {north = working, east = working, south = working, west = working},
     always_draw_idle_animation = false,
     perceived_performance = {minimum = 0.25, performance_to_activity_rate = 2.0},
@@ -229,23 +247,25 @@ function economy.generator(params)
       and data.raw["burner-generator"]["burner-generator"].working_sound or data.raw.generator["steam-engine"].working_sound),
   }})
   economy.item(params.name, params.satellite, params.satellite .. "-buildings", params.order or "b", {
-    place_result = params.name, stack_size = 20,
+    place_result = params.name, stack_size = 20, icons = icons,
   })
 end
 
 --- The satellite's rocket silo: placeable only there, a rocket of
 --- `parts` local rocket parts, and its own look (`look` changes the cloned
 --- vanilla silo and rocket: see prototypes/satellite-economy/silo-looks.lua).
---- params: satellite, id, parts, part_recipe = {ingredients, time}, look
+--- params: satellite, id, parts, part_recipe = {ingredients, time}, look,
+---   name (default: <satellite>-silo), icon (default: its name)
 function economy.silo(params)
-  local name = params.satellite .. "-silo"
+  local name = params.name or params.satellite .. "-silo"
+  local icon = params.icon or name
   local rocket_name = name .. "-rocket"
   local part_recipe = name .. "-rocket-part"
 
   local silo = table.deepcopy(data.raw["rocket-silo"]["rocket-silo"])
   silo.name = name
   silo.icon = nil
-  silo.icons = graphics.icon(name)
+  silo.icons = graphics.icon(icon)
   silo.minable = {mining_time = 1, result = name}
   silo.placeable_by = nil
   silo.fast_replaceable_group = nil
@@ -264,7 +284,7 @@ function economy.silo(params)
 
   data:extend({silo, rocket})
   economy.item(name, params.satellite, params.satellite .. "-buildings", "z", {
-    place_result = name, stack_size = 1,
+    place_result = name, stack_size = 1, icons = graphics.icon(icon),
   })
   economy.recipe{
     name = part_recipe,
@@ -273,7 +293,7 @@ function economy.silo(params)
     time = params.part_recipe.time or 3,
     ingredients = params.part_recipe.ingredients,
     results = {{"rocket-part", 1}},
-    icons = graphics.icon(name),
+    icons = graphics.icon(icon),
     hidden_from_hand = true,
     allow_productivity = true,
   }

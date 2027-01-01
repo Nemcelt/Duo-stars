@@ -28,6 +28,7 @@
 
 local config = require("prototypes.tiers.config")
 local graphics = require("lib.graphics")
+local recipes = require("lib.recipes")
 local looks = require("prototypes.looks.init")
 
 local generator = {}
@@ -122,12 +123,7 @@ function generator.generate(lines)
   local created = {}
 
   -- Which technology unlocks each recipe.
-  local unlocked_by = {}
-  for tech_name, technology in pairs(data.raw.technology) do
-    for _, effect in pairs(technology.effects or {}) do
-      if effect.type == "unlock-recipe" then unlocked_by[effect.recipe] = tech_name end
-    end
-  end
+  local unlocked_by = recipes.unlocked_by()
 
   -- Registers the recipe in its technology, which also requires the
   -- technologies that unlock each ingredient.

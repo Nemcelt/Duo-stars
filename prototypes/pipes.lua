@@ -20,7 +20,7 @@ local metals = {
     id = "titanium", pipe = "duo-stars-titanium-pipe", ground = "duo-stars-titanium-pipe-to-ground", range = 100,
     plate = "duo-stars-titanium-plate", health = 2, volume = 200, order = "a[pipe]-c[titanium]",
     tint = {r = 0.6, g = 0.78, b = 1.0, a = 1},
-    technology = "duo-stars-lumen-discovery",
+    technology = "duo-stars-titanium-refining",
   },
 }
 

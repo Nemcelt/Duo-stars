@@ -6,6 +6,9 @@ local graphics = require("lib.graphics")
 
 local recipes = {}
 
+--- Items made by a recipe of another name -> that recipe, for the research links.
+recipes.made_by = {}
+
 function recipes.item(name, subgroup, order, stack_size)
   return {
     type = "item",
@@ -43,6 +46,7 @@ function recipes.unlocked_by()
       if effect.type == "unlock-recipe" then map[effect.recipe] = name end
     end
   end
+  for item, recipe in pairs(recipes.made_by) do map[item] = map[recipe] end
   return map
 end
 
@@ -52,7 +56,9 @@ local function depends_on(technology, target, seen)
   seen = seen or {}
   if seen[technology] then return false end
   seen[technology] = true
-  for _, prerequisite in pairs(data.raw.technology[technology].prerequisites or {}) do
+  -- A research may be named before it is made (titanium refining and its chemistry).
+  local prototype = data.raw.technology[technology]
+  for _, prerequisite in pairs(prototype and prototype.prerequisites or {}) do
     if depends_on(prerequisite, target, seen) then return true end
   end
   return false

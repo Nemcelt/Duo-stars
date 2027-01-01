@@ -172,11 +172,12 @@ Nouvelles familles dans `lines.lua` : pompe à pétrole, raffinerie, usine chimi
 | Bleue | Acide nitrique (`duo-stars-nitric-acid`) | four à arc, explosifs et munitions à l'acide ; prérequis du carburant pour fusée |
 | Bleue | Convertisseur à oxygène (`duo-stars-oxygen-steelmaking`) | convertisseur, acier à l'oxygène |
 | Rouge, verte, bleue et espace | Glycol et tour de refroidissement (`duo-stars-glycol`) | glycol, tour, refroidissement ; prérequis de la découverte de Lumen |
+| Rouge, verte, bleue et espace | Affinage du titane (`duo-stars-titanium-refining`) | chlorure, éponge et refonte du titane brut de Lumen, pièces en titane, Titacier ; prérequis de Cendre, Ion et Muta (leurs sondes prennent du titane) |
 
 Écarts au plan, décidés en route :
 
 - **Le silane est vert, pas bleu** : les circuits avancés (donc le pack bleu) demandent des plaquettes. Le silane arrive avec la recherche des plaquettes, qui demande maintenant l'électrolyse.
-- **Le glycol se recherche au pack d'espace, pas aux packs violet et jaune** : le Titacier (débloqué par la découverte de Lumen) est refroidi au glycol, et les packs de production et d'utilité n'arrivent qu'avec Aquilo. La découverte de Lumen demande donc la recherche du glycol ; les étapes du voyage gardent leurs noms, la table de `docs/ADDONS.md` reste juste (test de Waxo & Magneta passé).
+- **Le glycol se recherche au pack d'espace, pas aux packs violet et jaune** : le Titacier (débloqué par l'affinage du titane, juste après Lumen) est refroidi au glycol, et les packs de production et d'utilité n'arrivent qu'avec Aquilo. La découverte de Lumen demande donc la recherche du glycol ; les étapes du voyage gardent leurs noms, la table de `docs/ADDONS.md` reste juste (test de Waxo & Magneta passé).
 - **Le four à arc ne prend pas d'eau, ni le glycol** : l'usine de produits chimiques n'a que deux entrées de fluide.
 - **Les explosifs et les munitions perforantes gardent leur recette du jeu** (vertes) ; l'acide nitrique donne des recettes de remplacement plus rentables. Le carburant pour fusée, bleu, prend vraiment l'acide nitrique : le départ de Nauvis passe par le four à arc.
 - **Pas de fonte ni de minerai de silicium pur** : le silane donne directement la plaquette. Le seul nouvel objet utile partout est le PVC (plus les quatre concentrés).

@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.23.0
+Date: 2027-01-01
+  Major Features:
+    - Lumen is a new puzzle: the Prism splits crystals into red, green and blue light, and every step asks for one colour. Already settled on Lumen? Your old recipes keep working next to the new ones.
+    - Lumen's titanium comes home raw: Nauvis refines it with chlorine, caustic soda and the arc furnace.
+  Graphics:
+    - Lumen has a look of its own: cracked violet ground, veins of light, crystals in four colours, and a Prism that shines in the colours it works with.
+---------------------------------------------------------------------------------------------------
 Version: 0.22.0
 Date: 2027-01-01
   Major Features:

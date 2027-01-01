@@ -16,11 +16,14 @@ satellite.create{
   id = 1,
   parent = "nauvis",
   orientation = 0.6,
-  -- Pearl and gold crystalline dust, covered in glowing light crystals
+  -- Dark cracked rock, veins of light and glowing crystals in four colours
   -- (prototypes/satellite-economy/lumen.lua).
   tiles = {"duo-stars-lumen-dust-flat", "duo-stars-lumen-dust-crests", "duo-stars-lumen-dust-lumpy", "duo-stars-lumen-dust-patchy"},
-  decoratives = {"duo-stars-light-crystal-shards", "small-rock", "tiny-rock"},
-  entities = {"duo-stars-light-crystal-cluster", "big-rock"},
+  decoratives = {"duo-stars-light-crystal-shards", "duo-stars-lumen-pebbles", "duo-stars-lumen-vein-orange",
+    "duo-stars-lumen-vein-magenta", "duo-stars-lumen-vein-blue"},
+  entities = {"duo-stars-light-crystal-cluster", "duo-stars-light-crystal-cluster-rose", "duo-stars-light-crystal-cluster-cyan",
+    "duo-stars-light-crystal-cluster-violet", "duo-stars-lumen-rock"},
+  own_rocks = true,
   ore = {name = "duo-stars-titanium-ore", tint = {r = 0.70, g = 0.75, b = 0.85, a = 1}, map_color = {0.55, 0.60, 0.70}},
   product = {name = "duo-stars-titanium-plate"},
   pack_ingredients = {
@@ -44,7 +47,8 @@ for _, planet in pairs({"vulcanus", "fulgora", "gleba"}) do
   if discovery then table.insert(discovery.prerequisites, "duo-stars-lumen-survey") end
 end
 
-local inner_discovery = {"duo-stars-lumen-survey"}
+-- Their probes take titanium plates, refined on Nauvis.
+local inner_discovery = {"duo-stars-lumen-survey", "duo-stars-titanium-refining"}
 local inner_packs = {auto, logistic, chemical, space}
 
 ---------------------------------------------------------------- Cendre (Vulcanus)
