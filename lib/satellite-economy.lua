@@ -59,6 +59,8 @@ local function stacks(list, kind)
       stack.ignored_by_stats = entry.kept
       stack.ignored_by_productivity = entry.kept
     end
+    -- Comes back changed (cold methane as vapour): productivity never makes more of it.
+    if entry.returned then stack.ignored_by_productivity = entry[2] end
     table.insert(out, stack)
   end
   return out
@@ -66,8 +68,8 @@ end
 
 --- A recipe only craftable on the satellite `id`.
 --- params: name, id, category, time, ingredients = {{name, amount}}, results
----   = {{name, amount[, probability = p][, kept = n]}} (default: one `name`; kept:
----   how many of them are only given back, on both sides), main_product,
+---   = {{name, amount[, probability = p][, kept = n][, returned = true]}} (default: one `name`; kept:
+---   how many of them are only given back, on both sides; returned: a fluid that comes back changed), main_product,
 ---   icons, subgroup, order, hidden_from_hand (true: not in the hand), tint
 ---   (crafting_machine_tint: the lights of the machine for this recipe)
 function economy.recipe(params)
@@ -159,9 +161,8 @@ economy.building_sprites = building_sprites
 --- A crafting building only placeable on its satellite.
 --- Speed and power: config.satellite_machine (prototypes/tiers/config.lua).
 --- params: name, satellite, id, size (tiles), categories, energy_source,
----   frame = {w, h}, shift, light = {r, g, b}, health, modules, fluid_boxes
----   (shown only for the recipes that use them), wired (true: takes circuit wires),
----   icons and graphics_set (a look of its own, instead of frame, shift and light)
+---   graphics_set, icons (default: the picture of that name), health, modules,
+---   fluid_boxes (shown only for the recipes that use them), wired (true: takes circuit wires)
 function economy.building(params)
   local machine = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-2"])
   local half = params.size / 2
@@ -190,19 +191,7 @@ function economy.building(params)
   end
   machine.surface_conditions = satellite.on_site(params.id)
   machine.corpse = "medium-remnants"
-  if params.graphics_set then
-    machine.graphics_set = params.graphics_set
-  else
-    local key = string.gsub(params.name, "^duo%-stars%-", "")
-    local sprites = building_sprites(key, params.frame, params.shift)
-    machine.graphics_set = {
-      animation = sprites.base,
-      working_visualisations = {
-        {fadeout = true, effect = "flicker", animation = sprites.glow},
-        {fadeout = true, light = {intensity = 0.6, size = params.size * 3, color = params.light}},
-      },
-    }
-  end
+  machine.graphics_set = params.graphics_set
   machine.graphics_set_flipped = nil
   data:extend({machine})
   economy.item(params.name, params.satellite, params.satellite .. "-buildings", params.order or "a", {

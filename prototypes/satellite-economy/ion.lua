@@ -38,7 +38,7 @@ local spec = {
   piece = {weight = 5 * kg}, -- 200 a rocket
   fuel = CELL,
   empty = EMPTY,
-  building = {name = "duo-stars-ion-coil", animated = true},
+  building = {name = "duo-stars-ion-coil"},
   generator = {name = "duo-stars-ion-dynamo"},
   rock = {source = "fulgurite", name = "duo-stars-ion-rock", tint = {r = 0.6, g = 0.75, b = 1.0, a = 1}},
   -- The vanilla lightning rod is made only where the magnetic field is 99: Fulgora and Ion.

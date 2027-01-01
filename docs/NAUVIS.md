@@ -51,7 +51,7 @@ Estimations pour un duo qui connaît le jeu de base (à mesurer avec l'outil de 
 | II bis | Lumen (un joueur) | 3 à 5 h | inchangé | l'autre : Tremplin orbital, sonde de relevé de Lumen, gisements profonds, niveau 3 partout |
 | III (avec extension) | Retour sur Waxo et Magneta : verrous, clés du niveau 5 | 8 à 12 h | inchangé | personne : les défenses de Nauvis doivent tenir seules |
 | IV | Vulcanus, Fulgora, Gleba et leurs satellites | 15 à 25 h | inchangé | un joueur : alliages refroidis au glycol, sondes de relevé, Centre de calcul, Rempart planétaire |
-| V | Aquilo et Givre | 6 à 10 h | inchangé | un joueur : niveau 6, Phare du duo |
+| V | Aquilo et Givre | 6 à 10 h | inchangé | un joueur : niveau 6 puis Phare du duo, après le pack cryogénique (0.25.0) |
 | VI | Bord du système, recherches infinies | 5 à 10 h et plus | inchangé | les deux |
 
 Sans extension, l'acte I n'existe pas et l'acte III se fait sur Nauvis.
@@ -292,7 +292,7 @@ De grandes constructions posées sur Nauvis, qu'on alimente par étapes comme un
 | Rempart planétaire | Artillerie, porte, tourelle laser, composants 3 ; 400 × rouge, vert, militaire, bleu | 20 × (40 murs, 20 béton) ; 20 × (5 portes, 4 tourelles, 1 viseur 3) ; 20 × (3 tourelles laser, 2 viseurs 3) ; 10 × (4 radars, 50 kits de réparation, 10 processeurs) | Portée de l'artillerie +30 % |
 | Tremplin orbital | Découverte de Lumen, silo ; 500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 20 acier) ; 20 × (10 structures légères, 2 blocs de vannes 3) ; 20 × (20 carburants pour fusée, 10 PVC) ; 10 × (20 processeurs, 4 stators 3, 2 radars) | Pièces de fusée +50 % de productivité, une 2ᵉ aire de réception par planète |
 | Centre de calcul | Relevés de Cendre, Ion et Muta, composants 4 ; 1000 × rouge, vert, bleu, espace | 20 × (40 béton armé, 10 titane) ; 20 × (10 processeurs, 20 fils d'or, 4 pâtes d'argent) ; 20 × (2 blocs de vannes 4, 10 tuyaux en titane) ; 10 × (2 labos, 2 cartes 4, 20 processeurs) | Productivité de la recherche +20 %, diffuseurs de modules +25 % (les zones de rôle et la Forge aussi : elles passent par des diffuseurs cachés) |
-| Phare du duo | Relevé de Givre, Goldanium, Alliage Duo, Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | Capacités rechargées deux fois plus vite, aura Duo active même sur deux planètes différentes |
+| Phare du duo | Relevé de Givre, Goldanium, Alliage Duo (donc l'affinage de la cryonite, après Aquilo), Lien 3 ; 1500 × rouge, vert, bleu, espace | 20 × (50 béton armé, 10 Titacier) ; 20 × (10 Argenfer, 20 acier) ; 20 × (5 Goldanium, 5 Cryolithe) ; 10 × (10 lentilles de cryonite, 5 Alliage Duo, 20 processeurs) | Capacités rechargées deux fois plus vite, aura Duo active même sur deux planètes différentes |
 
 *Le bâtiment vide coûte en plus quelques centaines d'objets (champ `building` de la table). Tous les ingrédients sont des produits finis : la difficulté les renchérit par leur minerai, sans changer le nombre de commandes. Les recherches de déblocage ne demandent que des packs de Nauvis : le joueur resté sur place les fait seul.*
 

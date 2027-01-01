@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.25.0
+Date: 2027-01-01
+  Major Features:
+    - Givre is a new puzzle: methane serves twice. Cold, it cools the cryo-forges; the vapour they give off warms the base in gas braziers, or is turned cold again. Already settled on Givre? Your old recipes keep working next to the new ones.
+    - Givre now serves Aquilo: its frost cores become the lithium seeds of the cryogenic science pack.
+    - Cryonite comes home raw: Nauvis refines it with glycol and a lithium seed.
+    - Givre has a new look, like the other moons.
+  Changes:
+    - Cryolite, cryonite lenses, the Duo alloy and the Duo lighthouse now come after the cryogenic science pack.
+---------------------------------------------------------------------------------------------------
 Version: 0.24.0
 Date: 2027-01-01
   Major Features:

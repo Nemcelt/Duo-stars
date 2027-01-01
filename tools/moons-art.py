@@ -1,9 +1,10 @@
-"""The art of Cendre, Ion and Muta: their building, what their puzzles make, and
+"""The art of Cendre, Ion, Muta and Givre: their building (and the braziers of Givre), what their puzzles make, and
 the research pictures that show it.
 
   python tools/moons-art.py                          everything (about a minute)
   python tools/moons-art.py --skip-render            the sprites again from the last renders
-  python tools/moons-art.py --only ion:icon          one part: <moon>:icon or <moon>:building
+  python tools/moons-art.py --only ion:icon          one part: <moon>:icon or <moon>:building,
+                                                     givre:solid and givre:gas for the braziers
   python tools/moons-art.py --sheet                  only the picture of it all: tmp/lunes-visuels.png
 
 Models: tools/models/moons.py (raw pictures in tools/models/build/moons/).
@@ -33,8 +34,11 @@ MOONS = {
                 icons=["raw-silver", "ion-cell", "empty-ion-cell", "holmium-electrode", "silver-anode", "silver-core"]),
     "muta": dict(building="mutation-vat", dim=.74, gain=.42, core="mutant-cortex", refining="mutanium-refining",
                  icons=["living-mutanium", "mutant-enzyme", "mutanium-paste", "mutant-cortex"]),
+    "givre": dict(building="cryo-forge", dim=.74, gain=.50, core="frost-core", refining="cryonite-refining",
+                  icons=["raw-cryonite", "lithium-seed", "cryonite-liquor", "cold-methane", "methane-vapour", "frost-core"]),
 }
-JOBS = [f"{moon}:{part}" for moon in MOONS for part in ("icon", "building")]
+BRAZIERS = {"solid": "methane-brazier", "gas": "gas-brazier"}
+JOBS = [f"{moon}:{part}" for moon in MOONS for part in ("icon", "building")] + ["givre:" + part for part in BRAZIERS]
 FRAMES, COLUMNS = 16, 4
 
 
@@ -52,15 +56,32 @@ def icon(moon):
 
 def building(moon):
     m = MOONS[moon]
-    name = m["building"]
-    art.save(art.body(name + "-S", 6, 6, m["dim"], 1.2).crop((64, 64, 320, 320)), "entity", name, name + ".png")  # 4x4 tiles
+    pictures(m["building"], m["dim"], m["gain"])
+    technology(m["building"], moon + "-refining")
+
+
+def brazier(part):
+    """Its pictures, what glows with the heat, and the four heat connections: N, E, S, W, a tile each."""
+    name = BRAZIERS[part]
+    pictures(name, .74, .48)
+
+    def four(source):
+        whole = art.body(source, 6, 6, .74, 1.2)
+        tiles = [whole.crop((160 + 64 * x, 132 + 64 * y, 224 + 64 * x, 228 + 64 * y)) for x, y in ((0, -1), (1, 0), (0, 1), (-1, 0))]
+        return art.sheet_of(tiles, 4)
+    art.save(art.raw(name + "-heat-SH", 6, 6).crop((64, 64, 320, 320)), "entity", name, name + "-heat.png")
+    art.save(four(name + "-on-S"), "entity", name, name + "-on.png")
+    art.save(four(name + "-on-SH"), "entity", name, name + "-on-heat.png")
+
+
+def pictures(name, dim, gain):
+    art.save(art.body(name + "-S", 6, 6, dim, 1.2).crop((64, 64, 320, 320)), "entity", name, name + ".png")  # 4x4 tiles
     art.save(art.shadow(name + "-shadow", 6, 6).crop((64, 64, 384, 320)), "entity", name, name + "-shadow.png")  # 5x4, to the right
     with ThreadPoolExecutor(6) as pool:
-        frames = list(pool.map(lambda i: art.glow(f"{name}-{i:02d}-W", 6, 6, m["gain"], ((3, .5), (9, .4), (16, .3))).crop((32, 32, 352, 352)), range(FRAMES)))
+        frames = list(pool.map(lambda i: art.glow(f"{name}-{i:02d}-W", 6, 6, gain, ((3, .5), (9, .4), (16, .3))).crop((32, 32, 352, 352)), range(FRAMES)))
     sheet = art.sheet_of(frames, COLUMNS)  # 5x5 tiles a frame
     art.save(sheet, "entity", name, name + "-glow.png")
     art.save_icon(f"icon-{name}-SW", name)
-    technology(name, moon + "-refining")
 
 
 def lit(under, light):
@@ -72,9 +93,11 @@ def lit(under, light):
 def sheet(path):
     """Every building at rest and at work, by day and by night; every icon, big and in an inventory slot; the research pictures."""
     gfx = os.path.join(ROOT, "graphics")
-    o = Image.new("RGB", (1500, 1560), (49, 48, 49))
-    for row, (moon, m) in enumerate(MOONS.items()):
-        y, name = row * 520, m["building"]
+    rows = [(moon, m, m["building"]) for moon, m in MOONS.items()] + [(None, None, name) for name in BRAZIERS.values()]
+    o = Image.new("RGB", (1500, 520 * len(MOONS) + 340 * len(BRAZIERS)), (49, 48, 49))
+    y = -520
+    for moon, m, name in rows:
+        y += 520 if m or y == 520 * (len(MOONS) - 1) else 340
         parts = [Image.open(os.path.join(gfx, "entity", name, name + s + ".png")).convert("RGBA") for s in ("", "-shadow", "-glow")]
         x = 10
         for step, dark in ((None, 1), (0, 1), (8, 1), (4, .25)):
@@ -86,6 +109,8 @@ def sheet(path):
                 tile = lit(tile, parts[2].crop((step % COLUMNS * 320, step // COLUMNS * 320, step % COLUMNS * 320 + 320, step // COLUMNS * 320 + 320)))
             o.paste(tile, (x, y + 10))
             x += 330
+        if not m:
+            continue
         x = 10
         for key in m["icons"] + [name]:
             image = Image.open(os.path.join(gfx, "icons", f"duo-stars-{key}.png")).convert("RGBA").crop((0, 0, 64, 64))
@@ -113,8 +138,9 @@ def main():
         if not options.skip_render:
             os.makedirs(art.RAW, exist_ok=True)
             runs = []
-            for moon in MOONS:  # one Blender a moon; they share the graphics card
-                mine = ",".join(j for j in jobs if j.startswith(moon + ":"))
+            braziers = ["givre:" + part for part in BRAZIERS]
+            for group in [[f"{moon}:icon", f"{moon}:building"] for moon in MOONS] + [braziers]:  # one Blender each; they share the graphics card
+                mine = ",".join(j for j in jobs if j in group)
                 if mine:
                     runs.append(subprocess.Popen([art.BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python",
                                                   os.path.join(ROOT, "tools", "models", "moons.py"), "--", art.RAW, mine],
@@ -129,7 +155,7 @@ def main():
                 raise SystemExit("Blender stopped: see above")
         for job in jobs:
             moon, part = job.split(":")
-            {"icon": icon, "building": building}[part](moon)
+            brazier(part) if part in BRAZIERS else {"icon": icon, "building": building}[part](moon)
             print("made", job)
     sheet(os.path.join(ROOT, "tmp", "lunes-visuels.png"))
 

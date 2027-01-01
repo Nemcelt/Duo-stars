@@ -57,7 +57,7 @@ On Lumen, the **Prism** splits glowing crystals into red, green and blue light. 
 
 ![The buildings of Cendre, Ion and Muta at work](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/moon-buildings.jpg)
 
-On **Cendre**, gold cools down in 30 seconds. On **Ion**, silver is worked with cells to charge again and again. On **Muta**, the metal is alive and grows from itself. Each of them serves its planet: a part of the moon goes into the science pack of Vulcanus, Fulgora or Gleba.
+On **Cendre**, gold cools down in 30 seconds. On **Ion**, silver is worked with cells to charge again and again. On **Muta**, the metal is alive and grows from itself. On **Givre**, methane cools the forges, then warms the base. Each of them serves its planet: a part of the moon goes into the science pack of Vulcanus, Fulgora, Gleba or Aquilo.
 
 ## Danger and goals
 

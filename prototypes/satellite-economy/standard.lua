@@ -20,6 +20,9 @@
 --   piece   fields of the core when it may leave the moon (weight...)
 --   empty   the container its fuel comes in (Ion): processors and cores take a
 --           full one instead of the binder and give it back empty
+--   cooling {cold, warm}: two fluids (Givre); processors and cores take the cold
+--           one instead of the binder and give as much of the warm one back
+-- and building.fluid_boxes, when its recipes use fluids.
 
 local resources = require("lib.resources")
 local graphics = require("lib.graphics")
@@ -71,9 +74,9 @@ local function rock(spec)
 end
 
 -- What is made of the satellite's metal: `worked` in the processor and the
--- core, `raw` in the rocket, its silo and the survey pack; `empty`: see above.
+-- core, `raw` in the rocket, its silo and the survey pack; `empty`, `cooling`: see above.
 -- Returns the names of the recipes: {processor, core, silo, part, data}.
-function standard.metal_recipes(spec, worked, raw, names, empty)
+function standard.metal_recipes(spec, worked, raw, names, empty, cooling)
   local sat, id = spec.satellite, spec.id
   local products = sat .. "-products"
   local binder = spec.binder and spec.binder.name or spec.exotic.name
@@ -82,7 +85,12 @@ function standard.metal_recipes(spec, worked, raw, names, empty)
   local function recipe(params)
     params.id = id
     if params.name ~= params.makes then
-      params.results = {{params.makes, 1}, params.empty and {params.empty, 1, kept = 1} or nil}
+      params.results = {{params.makes, 1}}
+      if params.empty then table.insert(params.results, {params.empty, 1, kept = 1}) end
+      if params.cold then
+        table.insert(params.ingredients, {cooling.cold, params.cold, type = "fluid"})
+        table.insert(params.results, {cooling.warm, params.cold, type = "fluid", returned = true})
+      end
       params.main_product = params.makes
       params.icons = {graphics.icon(params.makes)[1],
         {icon = graphics.path("icons/" .. params.metal .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}}
@@ -90,12 +98,17 @@ function standard.metal_recipes(spec, worked, raw, names, empty)
     end
     return economy.recipe(params).name
   end
-  local function bound(amount) return empty and {spec.fuel, 1} or {binder, amount} end
+  -- What holds the part together: the binder, a full container, or the cold alone.
+  local function held(amount, ...)
+    local ingredients = {...}
+    if not cooling then table.insert(ingredients, empty and {spec.fuel, 1} or {binder, amount}) end
+    return ingredients
+  end
   local out = {}
-  out.processor = recipe{name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e", empty = empty,
-    category = spec.category, time = 6, ingredients = {{"electronic-circuit", 2}, {worked, 1}, bound(2)}}
-  out.core = recipe{name = names.core or spec.core, makes = spec.core, metal = worked, order = "f", empty = empty,
-    category = spec.category, time = 10, ingredients = {{spec.processor, 2}, {worked, 2}, bound(3)}}
+  out.processor = recipe{name = names.processor or spec.processor, makes = spec.processor, metal = worked, order = "e", empty = empty, cold = cooling and 20,
+    category = spec.category, time = 6, ingredients = held(2, {"electronic-circuit", 2}, {worked, 1})}
+  out.core = recipe{name = names.core or spec.core, makes = spec.core, metal = worked, order = "f", empty = empty, cold = cooling and 40,
+    category = spec.category, time = 10, ingredients = held(3, {spec.processor, 2}, {worked, 2})}
   out.silo, out.part = economy.silo{
     name = names.silo,
     icon = sat .. "-silo",
@@ -163,10 +176,8 @@ function standard.create(spec)
       emissions_per_minute = {pollution = 2},
       light_flicker = {color = spec.light, minimum_intensity = 0.4, maximum_intensity = 0.8},
     },
-    frame = {352, 416},
-    shift = {0.5, -1.25},
-    light = spec.light,
-    graphics_set = spec.building.animated and moon_looks.graphics_set(spec.building.name, spec.light) or nil,
+    graphics_set = moon_looks.graphics_set(spec.building.name, spec.light),
+    fluid_boxes = spec.building.fluid_boxes,
     order = "a",
   }
   economy.generator{
@@ -213,7 +224,7 @@ function standard.create(spec)
       subgroup = products, order = "b2"},
   }
   local raw = spec.raw or spec.metal.plate
-  local made = standard.metal_recipes(spec, spec.worked or spec.metal.plate, raw, spec.names, spec.empty)
+  local made = standard.metal_recipes(spec, spec.worked or spec.metal.plate, raw, spec.names, spec.empty, spec.cooling)
   local fuel = recipe{name = spec.fuel, category = spec.category, time = 4,
     ingredients = binder == exotic and {{exotic, 4}} or {{exotic, 3}, {binder, 1}}}
   -- With a container, this recipe is the one of the old moon (lib/moon-legacy.lua).

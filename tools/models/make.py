@@ -63,7 +63,7 @@ for _sat, _models in {
     "cendre": (None, "ember-hearth", "gold-circuit", None),
     "ion": (None, "ion-dynamo", "ion-capacitor", None),
     "muta": (None, "spore-burner", "mutant-neuron", None),
-    "givre": ("cryo-forge", "methane-engine", "cryo-chip", "frost-core"),
+    "givre": (None, "methane-engine", "cryo-chip", None),
 }.items():
     for _stage, _model in zip(("refining", "power", "processors", "rocket"), _models):
         if _model:

@@ -87,8 +87,9 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
   ![The buildings of Cendre, Ion and Muta at work](docs/portal/images/moon-buildings.jpg)
 
-  Each of these three moons serves its planet: a part of it goes into the science pack of Vulcanus, Fulgora or Gleba, and its raw metal is refined on Nauvis.
-- **Givre**, frozen like Aquilo: moraine, frozen methane, cryonite.
+- **Givre**, frozen like Aquilo: methane serves twice. Cold, it cools the forges; its vapour then warms the base.
+
+  Each of these four moons serves its planet: a part of it goes into the science pack of Vulcanus, Fulgora, Gleba or Aquilo, and its raw metal is refined on Nauvis.
 
 ## Danger and goals
 

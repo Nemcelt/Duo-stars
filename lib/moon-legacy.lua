@@ -1,7 +1,7 @@
 -- The moons changed: Lumen in 0.23.0 (light in colours, raw titanium refined on
--- Nauvis), Cendre, Ion and Muta in 0.24.0 (a puzzle each, and a raw metal
--- refined on Nauvis with a product of their planet). Players who already live on a moon keep the recipes their
--- factories run on, next to the new ones (scripts/moon-legacy.lua); for
+-- Nauvis), Cendre, Ion and Muta in 0.24.0, Givre in 0.25.0 (a puzzle each, and
+-- a raw metal refined on Nauvis with a product of their planet). Players who
+-- already live on a moon keep the recipes their factories run on, next to the new ones (scripts/moon-legacy.lua); for
 -- everyone else these recipes do not exist.
 --
 -- Old recipes keep their names, so that running machines keep their recipe:
@@ -73,6 +73,20 @@ legacy.moons = {
     },
     moved = {
       ["duo-stars-mutanium-rod"] = "duo-stars-muta-discovery",
+    },
+  },
+  ["duo-stars-givre"] = {
+    replaced = {
+      ["duo-stars-cryonite-crystal"] = "duo-stars-givre-discovery",
+      ["duo-stars-cryo-chip"] = "duo-stars-givre-processors",
+      ["duo-stars-frost-core"] = "duo-stars-givre-rocket",
+      ["duo-stars-givre-silo"] = "duo-stars-givre-rocket",
+      ["duo-stars-givre-silo-rocket-part"] = "duo-stars-givre-rocket",
+      ["duo-stars-givre-data"] = "duo-stars-givre-rocket",
+    },
+    moved = {
+      ["duo-stars-cryonite-lens"] = "duo-stars-givre-discovery",
+      ["duo-stars-cryolithe"] = "duo-stars-givre-discovery",
     },
   },
 }

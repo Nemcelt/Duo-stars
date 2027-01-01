@@ -6,6 +6,7 @@ local lumen_test = require("lumen")
 local cendre_test = require("cendre")
 local ion_test = require("ion")
 local muta_test = require("muta")
+local givre_test = require("givre")
 local moon_kit = require("moon_kit")
 
 local lines = {}
@@ -506,18 +507,11 @@ script.on_init(function()
     ["duo-stars-ion"] = {"duo-stars-ion-raw-silo", "duo-stars-raw-silver", "duo-stars-silver-core", "rocket-part",
       "duo-stars-ion-data", "duo-stars-ion-coil", "duo-stars-ion-dynamo", "lightning-rod", "stone-furnace", "burner-mining-drill",
       "electric-mining-drill", "transport-belt", "inserter", "assembling-machine-1", "medium-electric-pole"},
+    ["duo-stars-givre"] = {"duo-stars-givre-raw-silo", "duo-stars-raw-cryonite", "duo-stars-frost-core", "rocket-part",
+      "duo-stars-givre-data", "duo-stars-cryo-forge", "duo-stars-methane-engine", "duo-stars-methane-brazier", "duo-stars-gas-brazier",
+      "pipe", "stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt", "inserter", "assembling-machine-1",
+      "medium-electric-pole"},
   }
-  local basics = {"stone-furnace", "burner-mining-drill", "electric-mining-drill", "transport-belt", "inserter",
-    "assembling-machine-1", "medium-electric-pole"}
-  for satellite_name, own in pairs({
-    ["duo-stars-givre"] = {"duo-stars-cryo-forge", "duo-stars-methane-engine", "duo-stars-methane-brazier"},
-  }) do
-    local needed = {satellite_name .. "-silo", "rocket-part", satellite_name .. "-data"}
-    for _, list in pairs({own, basics}) do
-      for _, item in pairs(list) do table.insert(needed, item) end
-    end
-    AUTONOMY[satellite_name] = needed
-  end
   for name, needed in pairs(AUTONOMY) do
     local planet = game.planets[name]
     local surface = planet.surface
@@ -1325,6 +1319,7 @@ script.on_init(function()
   cendre_test.setup(report, test)
   ion_test.setup(report, test)
   muta_test.setup(report, test)
+  givre_test.setup(report, test)
   helpers.write_file("duo-stars-selftest.txt", table.concat(lines, "\n") .. "\n", false)
 end)
 
@@ -1358,6 +1353,7 @@ script.on_nth_tick(300, function()
   cendre_test.runtime(report, test)
   ion_test.runtime(report, test)
   muta_test.runtime(report, test)
+  givre_test.runtime(report, test)
   local range = game.surfaces["selftest-twin-turrets"]
   local twins, twins_ammo = range.find_entities_filtered{name = "duo-stars-twin-turret"}, 0
   for _, turret in pairs(twins) do twins_ammo = twins_ammo + turret.get_item_count("firearm-magazine") end
@@ -1401,7 +1397,7 @@ script.on_nth_tick(300, function()
   local refused = {}
   for _, name in ipairs({"duo-stars-lead-plate", "duo-stars-tin-plate", "duo-stars-solder", "duo-stars-silicon",
     "duo-stars-silicon-wafer", "duo-stars-titanium-remelting", "duo-stars-gold-recovery", "duo-stars-silver-electrolysis",
-    "duo-stars-mutanium-annealing", "duo-stars-cryonite-crystal"}) do
+    "duo-stars-mutanium-annealing", "duo-stars-cryonite-crystallisation"}) do
     local recipe = prototypes.recipe[name]
     if not (recipe and recipe.allowed_effects and recipe.allowed_effects.productivity) then table.insert(refused, name) end
   end

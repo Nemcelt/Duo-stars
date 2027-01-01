@@ -1,11 +1,12 @@
-"""Models of Cendre, Ion and Muta (run inside Blender by tools/moons-art.py):
+"""Models of Cendre, Ion, Muta and Givre (run inside Blender by tools/moons-art.py):
 what their puzzles make, the parts they send home, their building, and what
-Nauvis, Vulcanus, Fulgora and Gleba make of it. Studio and shapes: moon_kit.py.
+Nauvis, Vulcanus, Fulgora, Gleba and Aquilo make of it. Studio and shapes: moon_kit.py.
 
 Looks chosen by the owner (2027-01-01) on tmp/maquette-visuels-lunes.html: one
 mood a moon, plainer than Lumen. Cendre: black crust, embers, bronze. Ion: blue
-steel, copper, lightning. Muta: violet crystal, green shoots, glass.
-Group W is the light of the work; the lights of a building move over FRAMES
+steel, copper, lightning. Muta: violet crystal, green shoots, glass. Givre (on
+tmp/maquette-visuels-givre.html): pale ice, and a warm flame where the vapour burns.
+Group W is the light of the work, H the heat of the braziers; the lights of a building move over FRAMES
 pictures, its body does not.
 """
 
@@ -105,9 +106,9 @@ cortexm = material("cortexm", (.62, .16, .78), .05, .32, (.62, .08, .9), .5, "W"
 clock = []  # (socket, value of the step 0..1): what moves in the light of a building
 
 
-def melt(name, axis=None):
-    """Molten gold at work, dull when cold: it simmers, or flows along `axis`."""
-    mat = material(name, (.30, .12, .03), .3, .45, bump=.3, scale=6)
+def melt(name, axis=None, cold=(.30, .12, .03), hot=(1, .24, .012), strength=2.2):
+    """Molten gold at work, dull when cold (or another bath): it simmers, or flows along `axis`."""
+    mat = material(name, cold, .3, .45, bump=.3, scale=6)
     tree = mat.node_tree
     b = tree.nodes["Principled BSDF"]
     place = tree.nodes.new("ShaderNodeNewGeometry")
@@ -136,8 +137,8 @@ def melt(name, axis=None):
         ramp.inputs[i].default_value = v
     tree.links.new(wave.outputs["Fac"], ramp.inputs[0])
     out = math_node(tree, "MULTIPLY", ramp.outputs[0], 1)
-    lit_by("W", out.inputs[1], 2.2)
-    b.inputs["Emission Color"].default_value = (1, .24, .012, 1)
+    lit_by("W", out.inputs[1], strength)
+    b.inputs["Emission Color"].default_value = (*hot, 1)
     tree.links.new(out.outputs[0], b.inputs["Emission Strength"])
     return mat
 
@@ -152,6 +153,26 @@ brew = material("brew", (.035, .11, .03), 0, .18, (.05, .55, .04), .16, "W", bum
 glowmut = crystal_material("glowmut", (.48, .10, .95), "W", .7, 1.9, 1.1)
 bubble = material("bubble", (.6, 1, .6), 0, .2, (.45, 1, .40), 1.6, "W")
 ember = material("ember", (.35, .10, .03), 0, .4, (1, .20, .008), 1.5, "W")
+
+frost = material("frost", (.74, .88, .97), 0, .55, bump=.35, scale=16)
+ice = crystal_material("ice", (.20, .66, 1), "W", .04, .26, 1.0)
+iceblock = material("iceblock", (.55, .80, .95), 0, .10, (.10, .45, .8), .10, "W", transmission=.45, bump=.15, scale=5)
+ironblue = material("ironblue", (.30, .38, .47), .9, .34, bump=.06, scale=18)
+givrebody = material("givrebody", (.21, .27, .34), .6, .42, bump=.08, scale=18)
+rime = material("rime", (.86, .94, 1), 0, .7, bump=.5, scale=22)
+chill = melt("chill", None, (.06, .30, .46), (.02, .42, .95), .95)  # the bath of cold methane
+amber = material("amberlight", (.45, .20, .05), 0, .3, (1, .34, .03), 1.8, "W")
+lith = material("lith", (.62, .68, .62), .85, .32, bump=.25, scale=12)
+grate = material("grate", (.07, .075, .085), .9, .5, bump=.2, scale=16)
+outer = beam_material("flameout", (1, .24, .02), "W", 1.5)
+inner = beam_material("flamein", (1, .62, .16), "W", 1.9)
+blue = beam_material("flameblue", (.05, .35, 1), "W", 1.6)
+
+
+hot = material("hot", (.50, .23, .13), .9, .36, (1, .20, .02), .9, "H")  # copper that carries the heat
+clearice = material("clearice", (.10, .42, .85), 0, .10, (.02, .25, .8), .15, "W", transmission=.35)
+drop = material("drop", (.8, .95, 1), 0, .2, (.45, .85, 1), 1.3, "W")
+bond = material("bond", (.55, .56, .60), .7, .3)
 
 
 # ---------------------------------------------------------------- shapes
@@ -220,6 +241,16 @@ def made(draw, at, turn=0, scale=1):
     before = set(models())
     draw()
     place([o for o in models() if o not in before], at, turn, scale)
+
+
+def flame(x, y, z, h, r, foot=True, lean=0):
+    """A tongue of fire; `foot`: blue at its base, as gas burns."""
+    prof = [(0, 0), (.62, .05), (.95, .20), (1, .32), (.80, .52), (.46, .74), (.17, .92), (0, 1)]
+    for k, mat in ((1, outer), (.58, inner)):
+        o = lathe([(r * k * a, h * k * b) for a, b in prof], (x, y, z), mat, 24)
+        o.rotation_euler = (0, lean, 0)
+    if foot:
+        lathe([(r * 1.05 * a, h * .34 * b) for a, b in prof], (x, y, z - .01), blue, 24)
 
 
 # ---------------------------------------------------------------- Cendre, then Nauvis and Vulcanus
@@ -430,6 +461,91 @@ def cortex():
     lamp((0, -.8, .8), (.7, .2, 1), 3, "W")
 
 
+# ---------------------------------------------------------------- Givre, then Nauvis and Aquilo
+
+def raw_cryonite():
+    """Crystals quenched: ice-blue blades out of a dark ore, white with rime."""
+    for i, (x, y, s) in enumerate(((-.30, .10, .30), (.32, .12, .28), (.02, -.24, .30), (0, .12, .30))):
+        lump(44 + i, s * 1.1, (x, y, s * .45), galena, (1, 1, .75))
+    for x, y, h, r, t, a in ((0, .08, .98, .17, .06, 0), (-.27, .0, .74, .14, .48, 3.2), (.29, .02, .80, .14, .42, 0),
+                             (-.14, -.24, .56, .12, .58, 4.2), (.20, -.26, .50, .12, .62, 5.3)):
+        crystal((x, y, .10), h, r, ice, t, a)
+    for i in range(9):
+        a = i * .7
+        lump(70 + i, .10 + .03 * (i % 3), (.44 * math.cos(a), .36 * math.sin(a) - .05, .10), rime, (1, 1, .6))
+
+
+def lithium_seed():
+    """A six-armed star of ice grown around a bead of lithium."""
+    c = Vector((0, 0, .56))
+    for i in range(6):
+        a = i * math.pi / 3 + .2
+        d = Vector((math.cos(a), .616 * math.sin(a), .788 * math.sin(a)))
+        crystal(c + d * .10, .54, .10, ice, math.acos(max(-1, min(1, d.normalized().z))), math.atan2(d.y, d.x))
+        for s in (-1, 1):
+            b = a + s * .75
+            e = Vector((math.cos(b), .616 * math.sin(b), .788 * math.sin(b)))
+            p = c + d * .36
+            crystal(p, .24, .055, ice, math.acos(max(-1, min(1, e.normalized().z))), math.atan2(e.y, e.x))
+    sphere(.19, c, lith)
+
+
+def frost_core():
+    """A block of ice in a radiator: fins all round, a cold heart."""
+    cyl(.27, .74, (0, 0, .52), ice, vertices=6)
+    for i in range(6):
+        a = i * math.pi / 3
+        d = Vector((math.cos(a), math.sin(a), 0))
+        between(d * .41 + Vector((0, 0, .1)), d * .41 + Vector((0, 0, .94)), .035, ironblue)
+    for z in (.26, .39, .52, .65, .78):
+        ring(.41, .024, (0, 0, z), frost)
+    for z in (.10, .94):
+        cyl(.47, .11, (0, 0, z), ironblue, vertices=6, bevel=.03)
+    cyl(.19, .07, (0, 0, 1.02), chill, vertices=6, bevel=.02)
+    ring(.44, .03, (0, 0, .985), frost)
+    lamp((0, -.8, .6), (.25, .7, 1), 4, "W")
+
+
+def methane(heart, corner, at, s):
+    c = Vector(at)
+    sphere(.29 * s, c, heart)
+    for q in ((0, .1, .52), (-.48, .1, -.2), (.48, .1, -.2), (.02, -.44, -.28)):
+        p = c + Vector(q) * s
+        between(c, p, .05 * s, bond)
+        sphere(.18 * s, p, corner)
+
+
+def cold_methane():
+    methane(material("cm", (.03, .22, .62), 0, .2), material("cmh", (.45, .82, 1), 0, .2), (0, 0, 0), 1)
+    for x, z, s in ((-.56, .42, .17), (.58, .36, .14), (-.20, -.60, .12)):
+        for i in range(3):
+            a = i * math.pi / 3 + .3
+            d = Vector((math.cos(a), 0, math.sin(a))) * s
+            between(Vector((x, -.2, z)) - d, Vector((x, -.2, z)) + d, .022, rime)
+
+
+def methane_vapour():
+    a, b = material("vm", (.62, .15, .01), 0, .2), material("vmh", (1, .62, .22), 0, .2)
+    methane(a, b, (-.10, 0, -.20), .78)
+    for x in (-.42, -.05, .32):
+        wire([Vector((x + .07 * math.sin(k * 1.6), -.1, .36 + k * .07)) for k in range(7)], .030, b)
+
+
+def cryonite_liquor():
+    """Cryonite loosened in a ring of glycol."""
+    a, b = material("lq", (.05, .50, .55), 0, .2), material("lqh", (.72, .97, .95), 0, .2)
+    pts = [Vector((.56 * math.cos(u), .345 * math.sin(u), .441 * math.sin(u))) for u in (i * math.pi / 3 + .52 for i in range(6))]
+    for i, p in enumerate(pts):
+        between(p, pts[(i + 1) % 6], .045, bond)
+        sphere(.19 if i % 2 else .145, p, a if i % 2 else b)
+    ico(1, .25, (0, 0, 0), ice, .01)
+
+
+def clear_cryonite():
+    """What the refining gives: clear blue stone."""
+    heap(4, clearice, .9)
+
+
 # ---------------------------------------------------------------- buildings, 3x3
 
 def base(body, trim, glow):
@@ -560,7 +676,142 @@ def vat_bubbles(step):
         o["bubble"] = o["lit_only"] = True
 
 
-BUILDINGS = {"ash-crucible": (crucible, None), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, vat_bubbles)}
+BATH = Vector((0, -.05, .64))
+
+
+def cryo_forge():
+    """A bath of cold methane between four blocks of ice; the metal is plunged in it.
+    Cold comes in at the back, vapour leaves at the front (the game draws the sockets)."""
+    base(givrebody, frost, chill)
+    octagon(.78, .26, .50, ironblue, .05, -.05, .95)
+    lathe([(.66, .44), (.72, .50), (.72, .72), (.66, .76), (.58, .74), (.57, .60)], (0, -.05, 0), ironblue)
+    cyl(.58, .05, BATH, chill)
+    ring(.72, .035, (0, -.05, .60), frost)
+    for x, y, h, r, t, a in ((0, .10, .57, .13, .04, 0), (-.26, .0, .41, .11, .40, 3.2), (.27, .02, .45, .11, .36, 0), (-.06, -.28, .31, .09, .42, 4.6)):
+        crystal((x, y, .56), h, r, ice, t, a)
+    for sx in (-1, 1):
+        for y, h in ((.56, .50), (-.78, .40)):
+            box((.36, .36, h), (sx * .96, y, .26 + h / 2), iceblock, .05)
+            box((.40, .40, .07), (sx * .96, y, .29), ironblue, .02)
+            for k in range(3):
+                lump(int(50 + k + 9 * sx + y * 20), .09, (sx * .96 + .10 * (k - 1), y - .05 * k, .26 + h), rime, (1, 1, .5))
+        wire([Vector((sx * .96, y, z)) for y, z in ((-.56, .36), (-.20, .48), (.10, .48), (.36, .36))], .055, frost)
+        wire([Vector((sx * x, y, z)) for x, y, z in ((.96, -.10, .48), (.84, -.08, .56), (.70, -.06, .58))], .050, ironblue)
+    between((0, -.70, .34), (0, -1.24, .30), .15, ironblue)
+    for y in (-.88, -1.02):
+        ring(.16, .028, (0, y, .32), amber, (math.pi / 2, 0, 0))
+    lamp((0, -.5, 1.3), (.2, .65, 1), 10, "W")
+
+
+def forge_bubbles(step):
+    """Methane boils round the metal; each bubble comes back where it started."""
+    for o in models():
+        if o.get("bubble"):
+            bpy.data.objects.remove(o)
+    r = random.Random(11)
+    for _ in range(15):
+        a, d = r.uniform(0, 2 * math.pi), .52 * math.sqrt(r.uniform(.12, 1))
+        t = (step / FRAMES + r.random()) % 1
+        o = sphere(r.uniform(.022, .046) * math.sin(math.pi * t) + .003, BATH + Vector((d * math.cos(a), d * math.sin(a), .02 + .05 * t)), drop)
+        o["bubble"] = o["lit_only"] = True
+
+
+# The braziers. Heat leaves in the middle of the four sides: the tubes of a heat
+# pipe (families/heat_pipe.py: same height, radius and distance) climb over the edge of the plate.
+SIDES = [Vector((0, 1, 0)), Vector((1, 0, 0)), Vector((0, -1, 0)), Vector((-1, 0, 0))]  # the game's order
+RUN = [((.84, .33), (1.00, .30), (1.12, .085), (1.5, .085))] + [((1.0, .33), (1.22, .33), (1.40, .20), (1.46, .085), (1.5, .085))] * 3
+
+
+def tubes(side, points):
+    d = SIDES[side]
+    n = Vector((-d.y, d.x, 0))
+    for s in (-1, 1):
+        o = wire([d * r + n * .068 * s + Vector((0, 0, z)) for r, z in points], .066, hot)
+        o.data.splines[0].order_u = 2
+        o["hot"] = True
+
+
+def outlet(side, foot):
+    """On the plate: the tubes from the foot of the bowl to the edge, and their clamp."""
+    d = SIDES[side]
+    tubes(side, ((foot, .33), *RUN[side][:3 if side else 2]))
+    at = RUN[side][0][0] + .08
+    box((.08, .32, .17), d * at + Vector((0, 0, .34)), ironblue, .02, (0, 0, math.atan2(d.y, d.x)))
+
+
+BOWL = Vector((0, -.16, 0))
+
+
+def brazier():
+    """The bowl, on its foot."""
+    base(givrebody, bronze, amber)
+    for side, foot in enumerate((.50, .66, .80, .66)):
+        outlet(side, foot)
+    octagon(.66, .26, .42, ironblue, .04, -.16, .95)
+    lathe([(.30, .40), (.52, .46), (.74, .62), (.78, .72), (.72, .74), (.64, .66), (.40, .56), (0, .54)], BOWL, grate)
+    ring(.76, .035, BOWL + Vector((0, 0, .71)), hot)["hot"] = True
+
+
+def methane_brazier():
+    """Blocks of frozen methane that burn."""
+    brazier()
+    for i, (x, y, z, s) in enumerate(((-.26, -.06, .68, .22), (.24, -.04, .68, .21), (0, -.38, .68, .20), (0, -.10, .84, .20))):
+        lump(10 + i, s, (x, y, z), iceblock)
+    lamp((0, -.3, 1.2), (1, .45, .1), 14, "W")
+
+
+def gas_brazier():
+    """A crown of burners, fed from the ports on the corners."""
+    brazier()
+    cyl(.13, .10, BOWL + Vector((0, 0, .60)), bronze)
+    ring(.50, .055, BOWL + Vector((0, 0, .64)), bronze)
+    for x, y in ((-1, -1), (1, -1), (-1, .74)):
+        box((.34, .34, .20), (x, y, .34), ironblue, .04)
+        ring(.09, .025, (x, y, .45), bronze)
+    for line in (((-1, -1, .33), (-.60, -1, .33), (-.34, -1, .54), (.34, -1, .54), (.60, -1, .33), (1, -1, .33)),
+                 ((-1, -1, .33), (-1, -.58, .33), (-1, -.34, .54), (-1, .30, .54), (-1, .50, .33), (-1, .74, .33)),
+                 ((-.94, -.94, .36), (-.70, -.74, .40), (-.50, -.58, .50))):
+        wire([Vector(q) for q in line], .055, bronze)
+    lamp((0, -.3, 1.2), (1, .45, .1), 14, "W")
+
+
+def burn(fires):
+    """Flames that dance and come back where they started: (x, y, z, height, radius, gas)."""
+    def step_of(step):
+        for o in models():
+            if o.get("fire"):
+                bpy.data.objects.remove(o)
+        before = set(models())
+        for i, (x, y, z, h, r, gas) in enumerate(fires):
+            a = 2 * math.pi * step / FRAMES
+            tall = 1 + .13 * math.sin(a * (1 + i % 3) + i * 1.9) + .07 * math.sin(a * 4 + i * 2.7)
+            flame(x, y, z, h * tall, r * (1.05 - .10 * (tall - 1)), gas, .12 * math.sin(a * (1 + i % 2) + i * 2.3))
+        for o in models():
+            if o not in before:
+                o["fire"] = o["lit_only"] = True
+    return step_of
+
+
+CROWN = [(.50 * math.cos(a), -.16 + .50 * math.sin(a), .66, .30, .095, True) for a in (i * 2 * math.pi / 9 - math.pi / 2 for i in range(9))]
+CROWN.append((0, -.16, .64, .50, .15, True))
+LOGS = [(-.30, .02, .76, .44, .12, False), (.30, .02, .76, .42, .12, False), (0, .04, .76, .58, .16, False), (-.14, -.34, .76, .36, .10, False), (.18, -.32, .76, .38, .10, False)]
+
+
+BUILDINGS = {"ash-crucible": (crucible, None), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, vat_bubbles),
+             "cryo-forge": (cryo_forge, forge_bubbles), "methane-brazier": (methane_brazier, burn(LOGS)), "gas-brazier": (gas_brazier, burn(CROWN))}
+
+
+def heat(name):
+    """The hot parts of a brazier, then the tubes up to the next heat pipes, which
+    the game draws under it."""
+    for o in models():
+        o.is_holdout = o.type != "LIGHT" and not o.get("hot")
+    shot(name + "-heat", 6, 6, ["SH"])
+    for o in models():
+        bpy.data.objects.remove(o)
+    for side in range(4):
+        tubes(side, RUN[side])
+    shot(name + "-on", 6, 6, ["S", "SH"])
 
 
 def building(name):
@@ -576,6 +827,11 @@ def building(name):
             socket.default_value = value(step / FRAMES)
         shot(f"{name}-{step:02d}", 6, 6, ["W"], samples=24, px=96)
     shot("icon-" + name, 3.2, 3.2, ["SW"], (0, -.05), 45, 128)
+    if name.endswith("brazier"):
+        for o in models():
+            if o.get("fire"):
+                bpy.data.objects.remove(o)
+        heat(name)
 
 
 # ---------------------------------------------------------------- research pictures
@@ -622,6 +878,12 @@ def mutanium_refining():
     ingot((-.40, -.57, .23), .05, lustre, .95)
 
 
+def cryonite_refining():
+    made(raw_cryonite, (-.50, .36, 0), 0, 1.0)
+    made(lithium_seed, (.56, .30, 0), 0, .92)
+    made(clear_cryonite, (.10, -.66, 0), .3, .72)
+
+
 # name of the picture: (model, tiles seen, point looked at); research pictures at twice the size
 ICONS = {
     "cendre": {"hot-gold": (hot_gold, 1.72, (0, -.28)), "raw-gold": (raw_gold, 1.72, (0, -.28)), "lava-flux": (lava_flux, 1.62, (0, -.24)),
@@ -630,9 +892,13 @@ ICONS = {
             "holmium-electrode": (electrode, 1.75, (0, -.24)), "silver-anode": (anode, 2.3, (0, -.30)), "silver-core": (silver_core, 1.50, (0, -.33))},
     "muta": {"living-mutanium": (living, 1.75, (0, -.28)), "mutant-enzyme": (enzyme_knot, 1.55, (0, -.32)), "mutanium-paste": (paste_tub, 1.50, (0, -.18)),
              "mutant-cortex": (cortex, 1.50, (0, -.28))},
+    "givre": {"raw-cryonite": (raw_cryonite, 1.72, (0, -.28)), "lithium-seed": (lithium_seed, 1.50, (0, -.33)), "frost-core": (frost_core, 1.50, (0, -.33)),
+              "cold-methane": (cold_methane, 1.75, (0, 0)), "methane-vapour": (methane_vapour, 1.75, (0, 0)), "cryonite-liquor": (cryonite_liquor, 1.60, (0, 0))},
 }
-RESEARCH = {"cendre": ("gold-refining", gold_refining), "ion": ("silver-refining", silver_refining), "muta": ("mutanium-refining", mutanium_refining)}
-OF_MOON = {"cendre": "ash-crucible", "ion": "ion-coil", "muta": "mutation-vat"}
+RESEARCH = {"cendre": ("gold-refining", gold_refining), "ion": ("silver-refining", silver_refining), "muta": ("mutanium-refining", mutanium_refining),
+            "givre": ("cryonite-refining", cryonite_refining)}
+OF_MOON = {"cendre:building": "ash-crucible", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
+           "givre:solid": "methane-brazier", "givre:gas": "gas-brazier"}
 
 for job in sorted(ONLY):  # cendre:icon, ion:building...
     moon, _, part = job.partition(":")
@@ -646,5 +912,5 @@ for job in sorted(ONLY):  # cendre:icon, ion:building...
         draw()
         shot("icon-" + name, 2.9, 2.9, ["SW"], (0, -.20), 52, 128)
     else:
-        building(OF_MOON[moon])
+        building(OF_MOON[job])
 print("MOONS done", sorted(ONLY))
