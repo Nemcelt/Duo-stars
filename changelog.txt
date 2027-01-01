@@ -4,8 +4,8 @@ Date: 2027-01-01
   Major Features:
     - Cendre, Ion and Muta are harder puzzles. Already settled there? Your old recipes keep working next to the new ones.
     - Cendre: gold is poured with magma, pumped from its rivers of lava, then serves white-hot, red-hot or cold. New ground, scenery, buildings and sounds.
-    - Ion: cells are charged in pairs, one positive and one negative. Keep the two in balance.
-    - Muta: wild mutanium rots. Use it fresh, shut it in cysts, and feed what has rotted back to the culture.
+    - Ion: cells are charged in pairs, one positive and one negative. Keep the two in balance. New look: lightning falls into craters of glass, which shield your machines.
+    - Muta: wild mutanium rots. Use it fresh, shut it in cysts, and feed what has rotted back to the culture. New look: flesh, eyes, mouths and arteries that beat.
 ---------------------------------------------------------------------------------------------------
 Version: 0.26.0
 Date: 2027-01-01
