@@ -81,9 +81,13 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
   ![Lumen at dusk, and the Prism in its colours](docs/portal/images/lumen.jpg)
 
-- **Cendre**: slag, embers, gold.
-- **Ion**: ionized debris, silver, lightning rods.
-- **Muta**: silt, biomass, mutanium.
+- **Cendre**: a race against the cold. Gold leaves the crucible glowing and hardens in 30 seconds: use it hot, or heat it again.
+- **Ion**: a loop of cells. Silver is worked with charged cells that come back empty, to fill again.
+- **Muta**: a living metal. Mutanium grows from itself: always put some back.
+
+  ![The buildings of Cendre, Ion and Muta at work](docs/portal/images/moon-buildings.jpg)
+
+  Each of these three moons serves its planet: a part of it goes into the science pack of Vulcanus, Fulgora or Gleba, and its raw metal is refined on Nauvis.
 - **Givre**, frozen like Aquilo: moraine, frozen methane, cryonite.
 
 ## Danger and goals

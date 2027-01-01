@@ -6,6 +6,7 @@ Date: 2027-01-01
     - Each of these moons now serves its planet: a part of it goes into the metallurgic, electromagnetic or agricultural science pack.
     - Gold, silver and mutanium come home raw: Nauvis refines each in its own way, with a product of Vulcanus, Fulgora or Gleba.
   Changes:
+    - Ion cells no longer burn as fuel: feed your generators on Ion with ion crystals.
     - Clearer guide for Lumen and its titanium, and research descriptions that name everything they unlock.
   Graphics:
     - New look for the buildings and materials of Cendre, Ion and Muta: gold that runs, arcs that leap, a living culture under glass.
