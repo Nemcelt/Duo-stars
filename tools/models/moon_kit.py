@@ -196,6 +196,34 @@ def crust(name, dark, hot, scale=3, width=.06, strength=6, rough=.8, group="W", 
     return mat
 
 
+def meat(name, a, b, rough=.24, scale=6, bump=.3, sss=.35, emit=None, strength=0, mottled=False, group="E"):
+    """Wet tissue of two colours, light goes a little through it."""
+    mat = material(name, a, 0, rough, emit, strength, group, bump=bump, scale=scale)
+    tree = mat.node_tree
+    p = tree.nodes["Principled BSDF"]
+    p.inputs["Coat Weight"].default_value = .55
+    p.inputs["Coat Roughness"].default_value = .12
+    p.inputs["Subsurface Weight"].default_value = sss
+    p.inputs["Subsurface Radius"].default_value = (.35, .09, .05)
+    p.inputs["Subsurface Scale"].default_value = .2
+    spots, ramp, mix = tree.nodes.new("ShaderNodeTexNoise"), tree.nodes.new("ShaderNodeMapRange"), tree.nodes.new("ShaderNodeMixRGB")
+    spots.inputs["Scale"].default_value = scale * .55
+    spots.inputs["Detail"].default_value = 5
+    ramp.inputs[1].default_value, ramp.inputs[2].default_value = .36, .64
+    mix.inputs[1].default_value, mix.inputs[2].default_value = (*a, 1), (*b, 1)
+    tree.links.new(spots.outputs["Fac"], ramp.inputs[0])
+    tree.links.new(ramp.outputs[0], mix.inputs[0])
+    tree.links.new(mix.outputs[0], p.inputs["Base Color"])
+    if mottled:  # the light comes through where the skin is thin
+        thin = math_node(tree, "MULTIPLY_ADD", ramp.outputs[0], .9, .12)
+        out = math_node(tree, "MULTIPLY", thin.outputs[0], 1)
+        for i, (group_, target, value) in enumerate(GROUPS):
+            if target == p.inputs["Emission Strength"]:
+                GROUPS[i] = (group_, out.inputs[1], value)
+        tree.links.new(out.outputs[0], p.inputs["Emission Strength"])
+    return mat
+
+
 pearl = material("pearl", (.44, .42, .50), .15, .28, bump=.05, scale=30)
 night = material("night", (.035, .035, .06), .85, .32, bump=.08, scale=20)
 gold = material("gold", (.95, .62, .22), 1, .22)
@@ -340,8 +368,9 @@ def clear():
         bpy.data.objects.remove(o)
 
 
-def shot(name, width, height, groups, at=(0, 0), pitch=45, samples=64, px=PX, gain=1):
-    """Renders each of `groups` around the screen point `at` (tiles, y down). "shadow" is the cast shadow."""
+def shot(name, width, height, groups, at=(0, 0), pitch=45, samples=64, px=PX, gain=1, black=False):
+    """Renders each of `groups` around the screen point `at` (tiles, y down). "shadow" is the cast shadow.
+    `black`: the lights alone on black, or a flame with nothing behind it is lost (it has no alpha)."""
     a = math.radians(pitch)
     squash = SQ2 if pitch == 45 else 1
     camera_data.ortho_scale = width
@@ -361,6 +390,7 @@ def shot(name, width, height, groups, at=(0, 0), pitch=45, samples=64, px=PX, ga
         if shadow:
             sky.inputs[1].default_value = 0
         floor.hide_render = not shadow
+        scene.render.film_transparent = not black or "S" in g or shadow
         for o in models():
             o.visible_camera = not shadow and o.type != "LIGHT"  # a lamp would show as a disc
             o.hide_render = bool(o.get("lit_only")) and g in ("S", "shadow")
@@ -399,6 +429,25 @@ def stone(r, size, at, scale):
         v.co = d * size * (reach + .05 * rough)
     o.scale = scale
     return o
+
+
+def knobbly(o, size, scale, seed=0):
+    """Takes the lathe out of a shape: its skin goes up and down."""
+    seat = Vector((seed * 7.3, seed * 3.1, 0))
+    for q in o.data.vertices:
+        n = q.co.normalized() if q.co.length > 1e-4 else Vector((0, 0, 1))
+        q.co += n * size * noise.fractal(q.co * scale + seat, 1, 2, 3)
+    return o
+
+
+def over(o, points, r, mat, taper=0, lift=.4):
+    """A vessel that runs on the skin of `o`, whatever its shape: `points` are around it, in its own space."""
+    bpy.context.view_layer.update()
+    line = []
+    for p in points:
+        ok, near, normal, _ = o.closest_point_on_mesh(Vector(p))
+        line.append(o.matrix_world @ (near + normal * r * lift))
+    return wire(line, r, mat, taper=taper)
 
 
 def place(objects, at, turn, scale=1):

@@ -34,20 +34,19 @@ MOONS = {
     "ion": dict(building="ion-coil", dim=.72, gain=.50, core="silver-core", refining="silver-refining",
                 icons=["raw-silver", "ion-cell", "empty-ion-cell", "holmium-electrode", "silver-anode", "silver-core"]),
     "muta": dict(building="mutation-vat", dim=.74, gain=.42, core="mutant-cortex", refining="mutanium-refining",
-                 icons=["living-mutanium", "mutant-enzyme", "mutanium-paste", "mutant-cortex"]),
+                 icons=["living-mutanium", "wild-mutanium", "necrosis", "bile", "mutant-enzyme", "mutanium-paste", "mutant-cortex"]),
     "givre": dict(building="cryo-forge", dim=.74, gain=.50, core="frost-core", refining="cryonite-refining",
                   icons=["raw-cryonite", "lithium-seed", "cryonite-liquor", "cold-methane", "methane-vapour", "frost-core"]),
 }
 # Icons still without a model of their own: a finished one in another colour (hue 0-1, saturation, brightness).
 DRAFTS = {
     "negative-ion-cell": ("ion-cell", .86, 1.1, 1.0), "storm-plasma": ("gold-solution", .56, .9, 1.3),
-    "wild-mutanium": ("living-mutanium", .97, 1.1, 1.0), "necrosis": ("living-mutanium", .22, .55, .5),
-    "bile": ("gold-solution", .18, 1.1, .9),
 }
 BRAZIERS = {"solid": "methane-brazier", "gas": "gas-brazier"}
-HEARTHS = {"cendre:hearth": "ember-hearth"}  # the generator of a moon, 2x2
+HEARTHS = {"cendre:hearth": "ember-hearth", "muta:hearth": "spore-burner"}  # the generator of a moon, 2x2
 JOBS = [f"{moon}:{part}" for moon in MOONS for part in ("icon", "building")] + [*HEARTHS] + ["givre:" + part for part in BRAZIERS]
 FRAMES, COLUMNS = 16, 4
+ALIVE = ("mutation-vat",)  # the body moves too: 16 pictures of it, as in moons.py and moon-looks.lua
 
 
 def technology(source, name):
@@ -98,7 +97,8 @@ def brazier(part):
 
 
 def pictures(name, dim, gain):
-    art.save(art.body(name + "-S", 6, 6, dim, 1.2).crop((64, 64, 320, 320)), "entity", name, name + ".png")  # 4x4 tiles
+    cut = lambda source: art.body(source, 6, 6, dim, 1.2).crop((64, 64, 320, 320))  # 4x4 tiles
+    art.save(art.sheet_of([cut(f"{name}-{i:02d}-S") for i in range(FRAMES)], COLUMNS) if name in ALIVE else cut(name + "-S"), "entity", name, name + ".png")
     art.save(art.shadow(name + "-shadow", 6, 6).crop((64, 64, 384, 320)), "entity", name, name + "-shadow.png")  # 5x4, to the right
     with ThreadPoolExecutor(6) as pool:
         frames = list(pool.map(lambda i: art.glow(f"{name}-{i:02d}-W", 6, 6, gain, ((3, .5), (9, .4), (16, .3))).crop((32, 32, 352, 352)), range(FRAMES)))

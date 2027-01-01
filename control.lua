@@ -50,6 +50,7 @@ events.register({
   train_speed,
   maglev,
   moon_legacy,
+  require("scripts.arteries"),
 })
 
 -- For other mods and for tools/selftest.

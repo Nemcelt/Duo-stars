@@ -53,6 +53,85 @@ function kit.scatter(base, peak, seed, scale)
     base, peak, seed, scale)
 end
 
+--- Patches about `size` tiles wide with ragged edges; 0 on average, on every map
+--- (one multioctave_noise covered whole maps). Takes the seeds `seed` + 10 to + 30.
+function kit.patches(seed, size)
+  local sum = {}
+  for index, octave in ipairs({{1, 1}, {0.45, 0.4}, {0.3, 0.12}}) do
+    sum[index] = string.format("%g * basis_noise{x = x, y = y, seed0 = map_seed, seed1 = %d, input_scale = 1/%g}",
+      octave[1], seed + 10 * index, size * octave[2])
+  end
+  return "(" .. table.concat(sum, " + ") .. ")"
+end
+
+---------------------------------------------------------------- ground and scenery
+
+--- A ground of `moon`, graphics/terrain/<moon>/ground-<kind>.png, 16 tiles wide.
+--- params: like (the tile it behaves as), map_color, shines (a second picture, ground-<kind>-light),
+--- probability (the likeliest of the grounds wins).
+function kit.ground(moon, kind, params)
+  local tile = table.deepcopy(data.raw.tile[params.like])
+  tile.name = "duo-stars-" .. moon .. "-" .. kind
+  local function picture(suffix)
+    return {picture = graphics.path("terrain/" .. moon .. "/ground-" .. kind .. suffix .. ".png"), count = 1, scale = 0.5}
+  end
+  tile.variants = {
+    transition = table.deepcopy(data.raw.tile["snow-patchy"].variants.transition),
+    material_background = picture(""), material_light = params.shines and picture("-light") or nil,
+    material_texture_width_in_tiles = 16, material_texture_height_in_tiles = 16,
+  }
+  tile.map_color = params.map_color
+  tile.autoplace = {probability_expression = params.probability}
+  for _, field in pairs({"tint", "subgroup", "factoriopedia_alternative", "sprite_usage_surface"}) do tile[field] = nil end
+  data:extend({tile})
+  return tile
+end
+
+--- A thing that stands on the ground and is mined by hand. results: {[item] = {least, most}}.
+function kit.stands(name, fields, results, time, like)
+  local entity = kit.dress(table.deepcopy(data.raw["simple-entity"][like or "huge-volcanic-rock"]), fields)
+  entity.name = name
+  if fields.animations then entity.pictures = nil end
+  entity.lower_pictures, entity.created_effect, entity.factoriopedia_simulation = nil, nil, nil
+  entity.minable = {mining_particle = fields.particle or "stone-particle", mining_time = time, results = {}}
+  entity.particle = nil
+  for item, amount in pairs(results) do
+    table.insert(entity.minable.results, {type = "item", name = item, amount_min = amount[1], amount_max = amount[2]})
+  end
+  data:extend({entity})
+end
+
+--- A thing that lies on the ground, under everything.
+function kit.lies(name, fields, icon)
+  local decorative = kit.dress(table.deepcopy(data.raw["optimized-decorative"]["small-volcanic-rock"]), fields)
+  decorative.name, decorative.icons = name, graphics.icon(icon)
+  decorative.trigger_effect, decorative.walking_sound = nil, nil
+  data:extend({decorative})
+end
+
+--- What floats or falls around a player: {smokes, effect} for a planet.
+--- kinds: {{name, color, count, duration, scale = {start, end}, glows, speed = {x, y}, height}...}
+function kit.in_the_air(kinds)
+  local smokes, effects = {}, {}
+  for index, kind in ipairs(kinds) do
+    local smoke = table.deepcopy(data.raw["trivial-smoke"]["aquilo-snow-smoke"])
+    smoke.name, smoke.color = kind.name, kind.color
+    smoke.duration, smoke.fade_in_duration, smoke.fade_away_duration = 480, 90, 150
+    smoke.start_scale, smoke.end_scale = kind.scale[1], kind.scale[2]
+    if kind.glows then smoke.animation.draw_as_glow = true end
+    smokes[index] = smoke
+    effects[index] = {
+      type = "create-trivial-smoke", smoke_name = kind.name, repeat_count = kind.count,
+      speed = kind.speed, initial_height = 0.5, speed_multiplier = 1, speed_multiplier_deviation = 0.5,
+      starting_frame = 8, starting_frame_deviation = 8, offset_deviation = {{-96, -48}, {96, 48}},
+      speed_from_center = 0.02, speed_from_center_deviation = 0.05,
+    }
+  end
+  return smokes, {type = "direct", action_delivery = {type = "instant", source_effects = effects}}
+end
+
+---------------------------------------------------------------- deposits
+
 --- The sheets of a deposit: fields of a resource. glow: {darkness_multiplier, min_alpha, max_alpha},
 --- when it shines (sheet ore-<key>-glow).
 function kit.ore(sprites, key, map_color, glow)

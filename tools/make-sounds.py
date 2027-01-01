@@ -1,4 +1,4 @@
-"""Sounds of the Maglev and of the moons (sound/maglev, sound/cendre), made from scratch: no sample.
+"""Sounds of the Maglev and of the moons (sound/maglev, sound/<moon>), made from scratch: no sample.
 
     python tools/make-sounds.py            # every sound
     python tools/make-sounds.py drive      # only the names given
@@ -10,7 +10,7 @@ Needs numpy and imageio_ffmpeg (its ffmpeg encodes the Ogg Vorbis files).
 
 The loops are periodic by construction (whole numbers of cycles, noise drawn
 in the frequency domain), so they join without a click. How loud and how fast
-each one plays in game: prototypes/maglev-sounds.lua, prototypes/satellite-economy/cendre-look.lua.
+each one plays in game: prototypes/maglev-sounds.lua, prototypes/satellite-economy/<moon>-look.lua.
 """
 
 import pathlib
@@ -172,6 +172,40 @@ def vent(seed):
     return bell(t, 0.8, 1.1) * (0.35 * noise(t, [(180, 0.7, 1), (620, 0.6, 0.3)], 330 + seed)) + bell(t, 0.5, 1.6) * 0.9 * bubbles(t, 4, 340 + seed, 60, 150)
 
 
+def thump(t, at, hz, length):
+    """A dull knock at the second `at`, heard from inside."""
+    u = np.clip(t - at, 0, None)
+    return np.sin(2 * np.pi * (hz * u + 7 * (1 - np.exp(-u * 18)) / 18)) * (1 - np.exp(-u * 90)) * np.exp(-u / length)
+
+
+def heart():
+    """The vat at work: a heart far down, and the bile that stirs. Every 1.6 s: lub, dub."""
+    t = clock(8)
+    wrapped = lambda at, hz, length: thump(t, at, hz, length) + thump(t + 8, at, hz, length)
+    beat = sum(wrapped(1.6 * k + 0.1, 46, 0.10) + 0.7 * wrapped(1.6 * k + 0.42, 58, 0.07) for k in range(5))
+    return stereo(lambda side: 1.1 * beat + 0.10 * noise(t, [(210, 0.5, 1)], 350 + side) * swell(t, 5, 0.5, side) + 0.45 * bubbles(t, 2, 352))
+
+
+def belch():
+    """The spore burner: gas that burns low, and now and then a bubble of the stomach."""
+    t = clock(8)
+    return stereo(lambda side: 0.6 * noise(t, [(150, 0.6, 1), (520, 0.8, 0.3)], 360 + side) * swell(t, 6, 0.3, side) * swell(t, 3, 0.25, 1)
+                  + 0.6 * bubbles(t, 1.2, 364, 50, 110))
+
+
+def gurgle(seed):
+    """A boil that settles: a few thick bubbles."""
+    t = clock(3.4)
+    return bell(t, 0.5, 1.8) * (bubbles(t, 3, 370 + seed, 45, 120) + 0.12 * noise(t, [(320, 0.4, 1)], 374 + seed))
+
+
+def breath(seed):
+    """A mouth in the ground: it draws in, then lets go."""
+    t = clock(5)
+    inward, outward = np.sin(np.pi * np.clip((t - 0.3) / 1.7, 0, 1)) ** 2, np.sin(np.pi * np.clip((t - 2.3) / 2.5, 0, 1)) ** 2
+    return 0.55 * inward * noise(t, [(560, 0.45, 1)], 380 + seed) + outward * noise(t, [(250, 0.5, 1), (480, 0.5, 0.25)], 384 + seed)
+
+
 # name: (wave, loudness in dB RMS). The game's own train loops sit near -19 dB.
 SOUNDS = {
     "drive": (drive, -22),
@@ -187,6 +221,13 @@ SOUNDS = {
     "cendre/vent-1": (lambda: vent(0), -25),
     "cendre/vent-2": (lambda: vent(1), -25),
     "cendre/vent-3": (lambda: vent(2), -25),
+    "muta/heart": (heart, -24),
+    "muta/belch": (belch, -25),
+    "muta/gurgle-1": (lambda: gurgle(0), -26),
+    "muta/gurgle-2": (lambda: gurgle(1), -26),
+    "muta/gurgle-3": (lambda: gurgle(2), -26),
+    "muta/breath-1": (lambda: breath(0), -27),
+    "muta/breath-2": (lambda: breath(1), -27),
 }
 PEAK = 0.7  # about -3 dB: the encoder may overshoot
 

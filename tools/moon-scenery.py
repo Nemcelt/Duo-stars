@@ -16,16 +16,18 @@ import argparse
 import importlib.util
 import os
 import subprocess
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("lumen_art", os.path.join(ROOT, "tools", "lumen-art.py"))
 art = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(art)
 
-# things: {model: (how many looks, tiles wide, tiles high, darkened by, light held back to)}
+# things: {model: (how many looks, tiles wide, tiles high, darkened by, light held back to[, pictures of its loop])}
+# A thing that moves has a row of pictures for each look, and one shadow a look.
 # ores: {model: (dust around it, strength of the dust, darkened by, name of the item)}
 MOONS = {
     "cendre": dict(
@@ -37,6 +39,14 @@ MOONS = {
         icons={"column-3-SE": "basalt-columns", "vent-1-SE": "magma-vent", "blade-1-SE": "obsidian-blades", "rock-1-SE": "cendre-rock"},
         # one Blender each; run together they share the graphics card
         renders=["column", "vent,blade", "rock,oreicon", "ore", "pipe"]),
+    "muta": dict(
+        things={"boil": (3, 4, 4, .92, .30, 16), "maw": (3, 4, 4, .92, .30, 16), "eye": (3, 3, 3, .95, .34, 8), "tentacle": (3, 4, 4, .92, .26, 16),
+                "rib": (3, 6, 5, .90, .30), "rock": (3, 4, 3, .92, .26), "pebble": (6, 1.5, 1.5, .92, .30), "villi": (6, 1.5, 1.5, .92, .26)},
+        ores={"silt": ((62, 34, 24), .40, .95, "silt"), "biomass": ((52, 70, 20), .44, .92, "biomass"), "mutanium": ((62, 28, 66), .40, .95, "mutanium-ore")},
+        shining=("biomass", "mutanium"), pipe=("bile-pipe", (16, 18, 6)), ground="flesh",
+        icons={"boil-1-00-SE": "muta-boil", "maw-1-08-SE": "muta-maw", "eye-1-03-SE": "muta-eye", "tentacle-1-00-SE": "muta-tentacle", "rib-1-SE": "muta-ribs", "rock-1-SE": "muta-rock",
+               "artery-h-01-SE": "muta-artery"},
+        renders=["boil", "maw", "eye,tentacle", "rib,rock,oreicon", "ore,pipe", "artery-h,artery-v", "artery-ne,artery-nw", "artery-se,artery-sw"]),
 }
 
 
@@ -48,8 +58,35 @@ def composed(name, target):
     Image.fromarray(a.astype("uint8"), "RGBA").save(os.path.join(art.RAW, target + ".png"))
 
 
+def artery(kind):
+    """A piece of artery: 16 pictures of the trunk, and the blood that shines in it at half the size.
+    Both fade out past the cell, over the next piece, so that no seam shows."""
+    side, px = 10, 480
+    y, x = np.mgrid[0:px, 0:px]
+    x, y = (x + .5) / px * side - side / 2, side / 2 - (y + .5) / px * side
+    ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1)
+    ends = {"e": 1 - ramp(x, 4.0, 4.5), "w": ramp(x, -4.5, -4.0), "n": 1 - ramp(y, 4.25, 4.7), "s": ramp(y, -4.5, -4.0)}
+    fade = np.ones((px, px))
+    for end in {"h": "ew", "v": "ns"}.get(kind, kind):
+        fade = fade * ends[end]
+    small = np.asarray(Image.fromarray((fade * 255).astype("uint8")).resize((px // 2, px // 2), Image.LANCZOS)) / 255.
+    bodies, lights = [], []
+    for f in range(16):
+        a = np.asarray(art.body(f"artery-{kind}-{f:02d}-S", side, side, .92, 1.25).resize((px, px), Image.LANCZOS)).astype(float)
+        solid = a[..., 3] / 255
+        under = np.roll(np.asarray(Image.fromarray(a[..., 3].astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(float) / 255, (4, 5), (0, 1)) * .5
+        whole = solid + under * (1 - solid)
+        bodies.append(Image.fromarray(np.dstack([a[..., :3] * (solid / np.maximum(whole, 1e-4))[..., None], whole * fade * 255]).clip(0, 255).astype("uint8"), "RGBA"))
+        g = np.asarray(art.glow(f"artery-{kind}-{f:02d}-E", side / 2, side / 2, .20, ((2, .4), (6, .35))).resize((px // 2, px // 2), Image.LANCZOS)).astype(float)
+        g[..., 3] *= small
+        lights.append(Image.fromarray(g.clip(0, 255).astype("uint8"), "RGBA"))
+    art.save(art.sheet_of(bodies, 4), "entity", "muta", f"artery-{kind}.png")
+    art.save(art.sheet_of(lights, 4), "entity", "muta", f"artery-{kind}-glow.png")
+
+
 def make(moon, part):
     m = MOONS[moon]
+    art.RAW = os.path.join(ROOT, "tools", "models", "build", "scenery-" + moon)
     if part == "ore":
         art.ore(moon, {k: v[:3] for k, v in m["ores"].items()}, m["shining"])
     elif part == "oreicon":
@@ -60,17 +97,22 @@ def make(moon, part):
         art.pipe(moon, *m["pipe"])
         for name in (m["pipe"][0], m["pipe"][0] + "-to-ground"):
             art.save_icon(f"icon-{name}-SW", name)
+    elif part.startswith("artery-"):
+        artery(part.split("-")[1])
     else:
-        for thing in ("rock", "pebble") if part == "rock" else (part,):
-            count, w, h, dim, gain = m["things"][thing]
-            names = [f"{thing}-{v + 1}" for v in range(count)]
-            art.save(art.sheet_of([art.body(n + "-S", w, h, dim, 1.15) for n in names], count), "entity", moon, thing + ".png")
-            art.save(art.sheet_of([art.shadow(n + "-shadow", w, h) for n in names], count), "entity", moon, thing + "-shadow.png")
-            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .5), (9, .4), (20, .3))) for n in names], count), "entity", moon, thing + "-glow.png")
-        for source, name in m["icons"].items():
-            if source.split("-")[0] == part:
-                composed(source[:-3], "icon-" + name)
-                art.save_icon("icon-" + name, name)
+        for thing in [t for t in ("rock", "pebble", "villi") if t in m["things"]] if part == "rock" else (part,):
+            count, w, h, dim, gain, *loop = m["things"][thing]
+            frames = loop[0] if loop else 0
+            looks = [f"{thing}-{v + 1}" for v in range(count)]
+            names = [f"{n}-{f:02d}" for n in looks for f in range(frames)] if frames else looks
+            art.save(art.sheet_of([art.body(n + "-S", w, h, dim, 1.15) for n in names], frames or count), "entity", moon, thing + ".png")
+            art.save(art.sheet_of([art.shadow(n + ("-00" if frames else "") + "-shadow", w, h) for n in looks], count), "entity", moon, thing + "-shadow.png")
+            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
+    for source, name in m["icons"].items():
+        if source.startswith(part + "-"):
+            composed(source[:-3], "icon-" + name)
+            art.save_icon("icon-" + name, name)
+    return part
 
 
 def sheet(moon):
@@ -78,7 +120,7 @@ def sheet(moon):
     m = MOONS[moon]
     load = lambda *p: np.asarray(Image.open(os.path.join(ROOT, "graphics", *p)).convert("RGBA")).astype(float) / 255
     W, H = 1920, 1160
-    ground = load("terrain", moon, "ground-crust.png")[..., :3]
+    ground = load("terrain", moon, f"ground-{m.get('ground', 'crust')}.png")[..., :3]
     base, lights = np.tile(ground, (2, 2, 1))[:H, :W].copy(), np.zeros((H, W, 3))
 
     def put(picture, x, y, light=False):
@@ -89,12 +131,15 @@ def sheet(moon):
         else:
             base[area] = base[area] * (1 - part[..., 3:]) + part[..., :3] * part[..., 3:]
     x = y = tall = 0
-    for thing, (count, w, h, *_) in m["things"].items():
+    for thing, (count, w, h, _, _, *loop) in m["things"].items():
         if x + count * w * 64 > W:
             x, y, tall = 0, y + tall, 0
         for suffix in ("-shadow", "", "-glow"):
-            put(load("entity", moon, thing + suffix + ".png"), x, y, suffix == "-glow")
-        x, tall = x + count * w * 64, max(tall, h * 64)
+            picture = load("entity", moon, thing + suffix + ".png")
+            if loop and suffix != "-shadow":  # a picture of each look, at three moments of its loop
+                picture = np.concatenate([picture[int(v * h * 64):int((v + 1) * h * 64), (at := v * loop[0] // 3 * w * 64):at + w * 64] for v in range(count)], 1)
+            put(picture, x, y, suffix == "-glow")
+        x, tall = int(x + count * w * 64), int(max(tall, h * 64))
     rng = np.random.default_rng(3)
     for k, kind in enumerate(m["ores"]):
         for ty in range(6):
@@ -135,20 +180,21 @@ def main():
             if not options.skip_render:
                 os.makedirs(art.RAW, exist_ok=True)
                 groups = [",".join(p for p in group.split(",") if p in parts) for group in MOONS[moon]["renders"]]
-                runs = [subprocess.Popen([art.BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+                def blender(group):
+                    run = subprocess.run([art.BLENDER, "--background", "--factory-startup", "--python-exit-code", "1", "--python",
                                           os.path.join(ROOT, "tools", "models", moon + ".py"), "--", art.RAW, group],
-                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for group in groups if group]
-                failed = False
-                for run in runs:
-                    for text in run.communicate()[0].splitlines():
+                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    for text in run.stdout.splitlines():
                         if text.startswith(("FIT", "SCENERY")) or "Error" in text or "line " in text:
-                            print(text)
-                    failed = failed or run.returncode != 0
+                            print(text, flush=True)
+                    return run.returncode != 0
+                with ThreadPoolExecutor(4) as pool:  # they share the graphics card
+                    failed = any(list(pool.map(blender, filter(None, groups))))
                 if failed:
                     raise SystemExit("Blender stopped: see above")
-            for part in parts:
-                make(moon, part)
-                print("made", moon, part)
+            with ProcessPoolExecutor(6) as pool:
+                for done in pool.map(make, [moon] * len(parts), parts):
+                    print("made", moon, done)
         sheet(moon)
 
 

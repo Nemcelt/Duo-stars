@@ -11,7 +11,7 @@ local moon_looks = {}
 
 local FRAMES, COLUMNS = 16, 4
 local SPEED = { -- pictures of the sheet a tick
-  ["ash-crucible"] = 0.15, ["ember-hearth"] = 0.25, ["ion-coil"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
+  ["ash-crucible"] = 0.15, ["ember-hearth"] = 0.25, ["spore-burner"] = 0.25, ["ion-coil"] = 0.25, ["mutation-vat"] = 0.15, ["cryo-forge"] = 0.2,
   ["methane-brazier"] = 0.3, ["gas-brazier"] = 0.3,
 }
 
@@ -23,7 +23,15 @@ local function sprite(key, file, width, height, more)
   return result
 end
 
+local ALIVE = {["mutation-vat"] = true} -- its body moves as its light does: a heart that beats at work
+
 local function still(key)
+  if ALIVE[key] then
+    return {layers = {
+      sprite(key, key .. "-shadow", 320, 256, {shift = {0.5, 0}, draw_as_shadow = true, repeat_count = FRAMES, animation_speed = SPEED[key]}),
+      sprite(key, key, 256, 256, {frame_count = FRAMES, line_length = COLUMNS, animation_speed = SPEED[key]}),
+    }}
+  end
   return {layers = {
     sprite(key, key .. "-shadow", 320, 256, {shift = {0.5, 0}, draw_as_shadow = true}),
     sprite(key, key, 256, 256),

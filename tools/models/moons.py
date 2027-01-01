@@ -4,7 +4,8 @@ Nauvis, Vulcanus, Fulgora, Gleba and Aquilo make of it. Studio and shapes: moon_
 
 Looks chosen by the owner (2027-01-01) on tmp/maquette-visuels-lunes.html: one
 mood a moon, plainer than Lumen. Cendre: black crust, embers, bronze. Ion: blue
-steel, copper, lightning. Muta: violet crystal, green shoots, glass. Givre (on
+steel, copper, lightning. Muta: red flesh, bile,
+violet crystal. Givre (on
 tmp/maquette-visuels-givre.html): pale ice, and a warm flame where the vapour burns.
 Group W is the light of the work, H the heat of the braziers; the lights of a building move over FRAMES
 pictures, its body does not.
@@ -50,6 +51,17 @@ enzyme2 = material("enzyme2", (.55, .98, .45), 0, .25, (.22, .85, .10), .3, "W")
 paste = material("paste", (.44, .16, .70), .05, .30, (.35, .05, .8), .15, "W", bump=.12, scale=5)
 green = material("green", (.16, .22, .14), .6, .45, bump=.1)
 cortexm = material("cortexm", (.62, .16, .78), .05, .32, (.62, .08, .9), .5, "W")
+rawflesh = meat("rawflesh", (.30, .030, .032), (.46, .10, .085), .2, 6, .45)
+deadflesh = meat("deadflesh", (.045, .020, .040), (.115, .060, .070), .26, 6, .6, .1)
+mould_ = meat("mould", (.34, .36, .24), (.22, .26, .14), .8, 16, .6, .05)
+redvein = meat("redvein", (.24, .008, .02), (.30, .02, .05), .2, 8, .1)
+heartskin = meat("heartskin", (.25, .010, .016), (.46, .085, .060), .16, 7, .6, .35, (1, .03, .03), .30, True, "W")
+suet = meat("suet", (.66, .46, .22), (.56, .32, .16), .3, 12, .4)
+bile = meat("bile", (.12, .20, .02), (.34, .40, .05), .10, 4, .12, .3, (.55, .80, .04), .42, True, "W")
+stomach = meat("stomach", (.20, .065, .045), (.36, .17, .07), .18, 6, .5, .4, (.50, .80, .05), .40, True, "W")
+thickbile = meat("thickbile", (.42, .50, .02), (.52, .56, .05), .08, 3, .06, .3, (.45, .65, .02), .22, False, "W")
+froth = material("froth", (.80, .88, .30), 0, .10, (.5, .7, .05), .25, "W")
+cyst = material("cyst", (.86, .80, .42), 0, .10, transmission=.88, bump=.10, scale=5)
 clock = []  # (socket, value of the step 0..1): what moves in the light of a building
 
 
@@ -117,6 +129,8 @@ lith = material("lith", (.62, .68, .62), .85, .32, bump=.25, scale=12)
 grate = material("grate", (.07, .075, .085), .9, .5, bump=.2, scale=16)
 outer = beam_material("flameout", (1, .24, .02), "W", 1.5)
 inner = beam_material("flamein", (1, .62, .16), "W", 1.9)
+gasouter = beam_material("gasout", (.04, .62, .05), "W", 1.5)
+gasinner = beam_material("gasin", (.42, 1, .10), "W", 1.3)
 blue = beam_material("flameblue", (.05, .35, 1), "W", 1.6)
 
 
@@ -153,10 +167,10 @@ def made(draw, at, turn=0, scale=1):
     place([o for o in models() if o not in before], at, turn, scale)
 
 
-def flame(x, y, z, h, r, foot=True, lean=0):
+def flame(x, y, z, h, r, foot=True, lean=0, fires=None):
     """A tongue of fire; `foot`: blue at its base, as gas burns."""
     prof = [(0, 0), (.62, .05), (.95, .20), (1, .32), (.80, .52), (.46, .74), (.17, .92), (0, 1)]
-    for k, mat in ((1, outer), (.58, inner)):
+    for k, mat in zip((1, .58), fires or (outer, inner)):
         o = lathe([(r * k * a, h * k * b) for a, b in prof], (x, y, z), mat, 24)
         o.rotation_euler = (0, lean, 0)
     if foot:
@@ -354,17 +368,6 @@ def shoot(base, h, bend, a, r=.03, mat=sprout, leaves=True):
     return tip
 
 
-def living():
-    """Violet crystals of metal, green shoots between them."""
-    for i, (x, y, h, r, t, a) in enumerate(((0, .10, .98, .17, .05, 0), (-.28, .0, .72, .14, .42, 3.2), (.30, .02, .78, .14, .38, 0),
-                                            (-.12, -.26, .52, .12, .5, 4.2), (.20, -.28, .46, .11, .55, 5.2), (-.38, .24, .46, .10, .6, 2.7), (.34, .28, .50, .10, .55, .6))):
-        crystal((x, y, .02), h, r, mut, t, a)
-    for x, y, h, b, a in ((-.34, -.28, .44, .14, 3.9), (.42, -.18, .48, .14, 5.8), (.04, -.44, .34, .10, 4.9), (-.16, .02, .92, .12, 2.6), (.18, -.04, .86, .10, .3)):
-        shoot((x, y, .04), h, b, a)
-    for i in range(5):
-        lump(90 + i, .17, (.36 * math.cos(i * 1.26 - 1.2), .30 * math.sin(i * 1.26 - 1.2), .05), mutmetal, (1, 1, .7))
-
-
 def enzyme_knot():
     """A folded ribbon: what a protein looks like."""
     r = random.Random(21)
@@ -412,6 +415,63 @@ def cortex():
         sphere(.055, d * .44 + Vector((0, 0, .62)), sprout)
     cyl(.34, .10, (0, 0, .05), green, vertices=8)
     lamp((0, -.8, .8), (.7, .2, 1), 3, "W")
+
+
+def nugget(seed, size, at, mat, rough=.24):
+    """A piece torn off, knobbly and soft."""
+    o = knobbly(ico(5, 1, (0, 0, 0), mat), rough, 1.5, seed)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    o.scale, o.location = (size, size, size * .84), at
+    return o
+
+
+def wild():
+    """Meat that grows crystals of metal, and that nothing holds back."""
+    for i, (x, y, k) in enumerate(((-.24, .10, .40), (.27, .12, .36), (.02, -.20, .40))):
+        nugget(40 + i, k, (x, y, k * .62), rawflesh)
+    for i, (x, y, z, h, t, a) in enumerate(((0, .06, .40, .66, .05, 0), (-.34, .02, .42, .46, .55, 3.0), (.36, .06, .40, .50, .50, .2), (-.14, -.34, .36, .36, .75, 4.3),
+                                            (.20, -.36, .34, .40, .72, 5.1))):
+        crystal((x, y, z), h, .115 - .008 * i, mut, t, a)
+    for a, far in ((3.6, .74), (4.6, .70), (5.7, .76), (.6, .70), (2.6, .72)):
+        c, e = math.cos(a), math.sin(a)
+        wire([(.30 * c, .28 * e, .22), (.56 * c, .50 * e, .16), (far * c, far * .86 * e, .05), ((far + .08) * c, far * .96 * e, .20)], .060, redvein, taper=.7)
+    lamp((0, -.5, .9), (.55, .15, 1), 3, "W")
+
+
+def necrosis():
+    """The same meat, dead: black, furred with mould, and its bile runs out."""
+    for i, (x, y, k) in enumerate(((-.26, .12, .42), (.30, .10, .37), (.0, -.20, .41))):
+        nugget(40 + i, k, (x, y, k * .52), deadflesh, .32)
+    r = random.Random(8)
+    for i in range(16):
+        a, b = r.uniform(-3.3, .2), r.uniform(.3, 1.3)
+        x, y, k = ((-.26, .12, .42), (.30, .10, .37), (.0, -.20, .41))[i % 3]
+        d = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b) * .84))
+        nugget(60 + i, r.uniform(.05, .11), Vector((x, y, k * .52)) + d * k * .95, mould_ if i % 4 else rawflesh, .3)
+    for x, y, s in ((-.20, -.52, .17), (.22, -.50, .13), (.02, -.60, .10)):
+        sphere(s, (x, y, .02), bile, (1.3, .8, .25))
+    wire([(.06, -.50, .36), (.10, -.56, .18), (.12, -.60, .02)], .045, bile)
+
+
+def bile_drop():
+    """A drop as thick as the others, full of bubbles."""
+    melt_drop(thickbile, (.7, 1, .2))
+    for x, y, z, q in ((-.20, -.36, .24, .085), (.14, -.39, .10, .11), (.02, -.33, .48, .06), (-.10, -.40, .02, .07), (.27, -.27, .32, .05)):
+        sphere(q, (x, y, z), froth)
+
+
+def shut_in():
+    """Mutanium asleep in a cyst of bioplastic: it can travel."""
+    sphere(.56, (0, 0, .56), cyst, (.88, .88, 1.06))
+    for i, (x, y, h, k, t, a) in enumerate(((0, .0, .62, .15, .05, 0), (-.15, -.06, .44, .11, .35, 3.4), (.16, -.04, .48, .11, .32, -.2), (.0, -.20, .32, .09, .40, 4.7))):
+        crystal((x, y, .24), h, k, mut, t, a)
+    nugget(3, .25, (0, 0, .24), rawflesh)
+    for turn in (0, math.pi / 2):  # its seam, and the foot that held it
+        c, e = math.cos(turn + .5), math.sin(turn + .5)
+        wire([(.50 * c * math.sin(q), .50 * e * math.sin(q), .56 + .60 * math.cos(q)) for q in [j * math.pi / 8 for j in range(1, 16)]], .022, green)
+    lathe([(0, 0), (.34, 0), (.38, .06), (.30, .14), (.26, .10)], (0, 0, 0), green)
+    lamp((0, -.3, .6), (.55, .15, 1), 4, "W")
 
 
 # ---------------------------------------------------------------- Givre, then Nauvis and Aquilo
@@ -634,45 +694,141 @@ def coil_arcs(step):
 SAPS = [(-1.02, -.86, sprout), (1.02, -.86, enzyme)]
 
 
+HEART = Vector((0, -.07, .66))
+LEAN = math.cos(.62), math.sin(.62)  # it lies back, to face the viewer
+
+
+def beats(step):
+    """(the top, the bottom) of a heart that beats: lub, then dub; 0 at rest, 1 when it clenches."""
+    t = step / FRAMES
+    hit = lambda at, wide: math.exp(-((((t - at + .5) % 1) - .5) / wide) ** 2)
+    return hit(.18, .09), hit(.36, .11)
+
+
 def vat():
-    """A culture of living mutanium under glass, fed by two saps."""
+    """A heart grafted on the machine, over a tray of bile where the flesh grows; two saps feed it."""
     base(mutabody, mutmetal, sprout)
-    before = set(models())
-    lathe([(.84, .26), (.90, .32), (.90, .44), (.82, .48)], (0, -.08, 0), mutmetal)
-    cyl(.80, .06, (0, -.08, .44), brew)
-    lathe([(.78, .46), (.80, .70), (.72, .95), (.50, 1.14), (.22, 1.23), (0, 1.25)], (0, -.08, 0), pane)
-    centre = Vector((0, -.08, 0))
-    for s in range(4):
-        a = s * math.pi / 2 + .78
-        d = Vector((math.cos(a), math.sin(a), 0))
-        wire([centre + d * r + Vector((0, 0, z)) for r, z in ((.84, .44), (.86, .76), (.68, 1.06), (.14, 1.27))], .032, mutmetal)
-    sphere(.11, (0, -.08, 1.27), mutmetal)
-    for x, y, h, r, t, a in ((0, .0, .66, .15, .05, 0), (-.28, -.06, .48, .12, .35, 3.2), (.29, -.04, .52, .12, .32, 0), (-.10, -.42, .36, .10, .4, 4.3), (.22, -.40, .32, .09, .45, 5.4)):
-        crystal((x, y, .46), h, r, glowmut, t, a)
-    for x, y, h, b, a in ((-.46, -.38, .34, .08, 3.9), (.50, -.28, .38, .08, 5.8), (.05, -.58, .26, .08, 4.9), (-.14, .04, .60, .1, 2.6)):
-        shoot((x, y, .46), h, b, a, .026)
-    place([o for o in models() if o not in before], (0, -.10, 0), 0)
+    octagon(.98, .26, .36, mutabody, .04, -.02, .94)
+    lathe([(.70, .30), (.80, .34), (.84, .50), (.78, .53), (.72, .46)], (0, -.06, 0), steel)
+    cyl(.75, .05, (0, -.06, .44), bile)
+    for s in (-1, 1):  # the clamps
+        wire([(s * 1.10, .30, .28), (s * 1.12, .28, .62), (s * .86, .18, .88), (s * .52, .08, .82)], .060, steel, taper=.3)
+        sphere(.085, (s * .50, .07, .81), bronze)
+        cyl(.10, .12, (s * 1.10, .30, .32), bronze)
     for x, y, sap in SAPS:
         s = 1 if x > 0 else -1
         cyl(.15, .44, (x, y, .46), pane)
         cyl(.12, .36, (x, y, .44), sap)
-        cyl(.17, .07, (x, y, .70), mutmetal)
-        wire([Vector((x, y, .72)), Vector((x, -.80, .90)), Vector((s * .98, -.52, .80)), Vector((s * .82, -.44, .48))], .045, green)
-    lamp((0, -.7, 1.2), (.6, .3, 1), 7, "W")
+        cyl(.17, .07, (x, y, .70), bronze)
+        wire([Vector((x, y, .72)), Vector((x * .96, -.76, .86)), Vector((s * .72, -.60, .74)), Vector((s * .46, -.46, .50))], .042, green)
+    r = random.Random(3)
+    for i in range(9):  # what grows in the tray
+        a = math.pi + (i + .5) * math.pi / 9
+        x, y = .60 * math.cos(a), -.06 + .60 * math.sin(a)
+        nugget(70 + i, r.uniform(.06, .11), (x, y, .48), rawflesh if i % 3 else mut, .25)
+    # The heart: lumps that melt into one another, then a mesh whose points move.
+    balls = bpy.data.metaballs.new("heart")
+    balls.resolution = balls.render_resolution = .045
+    balls.threshold = .35
+    for x, y, z, k in ((-.16, .0, .08, .52), (.18, .0, .10, .48), (-.03, -.04, -.12, .48), (-.10, -.06, -.28, .36), (-.14, -.06, -.42, .25),
+                       (-.27, .06, .30, .33), (.27, .05, .32, .31)):
+        e = balls.elements.new()
+        e.co, e.radius = (x, y, z), k
+    lump_ = bpy.data.objects.new("heart", balls)
+    lump_.location = HEART
+    scene.collection.objects.link(lump_)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(lump_.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(lump_)
+    o = bpy.data.objects.new("heart", mesh)
+    o.location = HEART
+    scene.collection.objects.link(o)
+    finish(knobbly(o, .035, 7, 2), heartskin, 0, True)
+    o["heart"] = True
+    o["rest"] = [q for v in mesh.vertices for q in v.co]
+    beat(0)
 
 
-def vat_bubbles(step):
-    """Bubbles rise in the two saps and in the vat; each comes back where it started."""
+def beat(step):
+    """The heart at a moment of its beat, its vessels, and the bubbles of the bile."""
+    top, low = beats(step)
     for o in models():
-        if o.get("bubble"):
+        if o.get("vessel") or o.get("bubble"):
             bpy.data.objects.remove(o)
+    heart = next(o for o in models() if o.get("heart"))
+    rest = list(heart["rest"])
+
+    def at(x, y, z):  # a point of the heart, squeezed
+        k = min(1, max(0, (z + .25) / .5))  # 0 at the bottom, 1 at the top
+        wide = 1.03 - .13 * (top * k + low * (1 - k)) + .05 * (low * k + top * (1 - k))
+        x, y, z = x * wide, y * wide, z * (1 - .05 * low)
+        return x + .10 * z, y * LEAN[0] + z * LEAN[1], z * LEAN[0] - y * LEAN[1]
+    heart.data.vertices.foreach_set("co", [q for i in range(0, len(rest), 3) for q in at(*rest[i:i + 3])])
+    heart.data.update()
+    before = set(models())
+    for points, k, mat in ((((-.16, .0, .34), (-.24, .0, .52), (-.70, .30, .42), (-.84, .38, .05), (-.84, .40, -.36)), .105, rawflesh),
+                           (((.16, .0, .34), (.22, .0, .52), (.68, .30, .42), (.84, .38, .05), (.84, .40, -.36)), .105, rawflesh),
+                           (((.0, .0, .30), (.0, .02, .50), (.04, .50, .20), (.04, .68, -.36)), .125, redvein)):
+        wire([HEART + Vector(at(*p) if j < 2 else p) for j, p in enumerate(points)], k * (1 + .14 * low), mat)
+    squeezed = lambda path: [at(*p) for p in path]
+    for path, k, mat in (  # its own vessels, the fat along them, the stitches of the graft
+            (((.05, -.6, .34), (.02, -.6, .16), (-.03, -.6, -.02), (-.08, -.6, -.20), (-.12, -.5, -.36)), .038, redvein), (((.02, -.6, .14), (-.20, -.6, .05), (-.40, -.4, -.02), (-.5, -.2, -.04)), .028, redvein),
+            (((.0, -.6, .06), (.18, -.6, -.04), (.36, -.5, -.08), (.5, -.3, -.04)), .028, redvein), (((-.05, -.6, -.08), (-.22, -.6, -.15), (-.36, -.5, -.14)), .022, redvein),
+            (((-.06, -.6, -.12), (.10, -.6, -.20), (.22, -.6, -.20)), .022, redvein), (((-.5, -.4, .17), (-.25, -.6, .18), (.0, -.6, .22), (.25, -.6, .20), (.5, -.4, .18)), .048, suet)):
+        over(heart, squeezed(path), k, mat, .6 if mat is redvein else .2)
+    for i in range(6):
+        x, z = .17 + .018 * i, .15 - .065 * i
+        over(heart, squeezed(((x - .07, -.6, z + .02), (x, -.6, z), (x + .07, -.6, z - .01))), .014, steel)
+    for o in models():
+        if o not in before:
+            o["vessel"] = True
     r = random.Random(7)
     spots = [(x + r.uniform(-.08, .08), y - .11, .30, .30) for x, y, _ in SAPS for _ in range(3)]
-    spots += [(r.uniform(-.5, .5), -.18 + r.uniform(-.55, .1), .50, .42) for _ in range(9)]
+    for _ in range(9):
+        a = r.uniform(math.pi, 2 * math.pi)
+        spots.append((.64 * math.cos(a), -.06 + .64 * math.sin(a), .46, .07))
     for x, y, z, h in spots:
         t = (step / FRAMES + r.random()) % 1
-        o = sphere(r.uniform(.022, .045) * math.sin(math.pi * min(1, t * 1.15 + .08)) + .004, (x, y, z + h * t), bubble)
+        o = sphere(r.uniform(.026, .050) * math.sin(math.pi * min(1, t * 1.15 + .08)) + .004, (x, y, z + h * t), bubble)
         o["bubble"] = o["lit_only"] = True
+
+
+def burner():
+    """2x2: a stomach in a cage of bronze, that belches burning gas."""
+    chamfered(.92, -.94, .58, .24, 0, .15, steel2)
+    chamfered(.80, -.82, .46, .20, .15, .23, mutabody)
+    lathe([(.40, .22), (.50, .26), (.50, .34), (.42, .36)], (0, -.22, 0), bronze)
+    sack = knobbly(sphere(.43, (0, 0, 0), stomach), .10, 3.0, 5)
+    sack.location = (0, -.20, .46)
+    lathe([(.20, .70), (.15, .78), (.17, .86), (.22, .89), (.20, .91), (.13, .88), (.10, .76)], (0, -.12, 0), rawflesh)
+    for i in range(6):  # veins over it
+        a = -math.pi + .2 + i * .55
+        c, e = math.cos(a), math.sin(a)
+        over(sack, [(.15 * c, .15 * e, .6), (.42 * c, .42 * e, .36), (.6 * c - .06 * (i % 2), .6 * e, .06), (.5 * c + .05 * (i % 2), .5 * e, -.22)], .030, redvein, .6)
+    for s in (-1, 1):
+        wire([(s * .44, .10, .24), (s * .54, .0, .50), (s * .36, -.06, .76), (s * .18, -.08, .84)], .034, bronze)
+        wire([(s * .30, -.56, .24), (s * .40, -.58, .46), (s * .28, -.42, .68)], .034, bronze, taper=.3)
+        for k in range(5):
+            box((.13, .035, .26), (s * .76, -.42 + .15 * k, .34), steel, .008)
+        between((s * .76, -.50, .36), (s * .76, .26, .36), .040, copper)
+        wire([(s * .74, -.14, .40), (s * .64, -.16, .52), (s * .46, -.18, .48)], .048, rawflesh)
+        box((.20, .05, .07), (s * .30, -.93, .09), duo[0 if s < 0 else 1], .01)
+    box((.28, .05, .07), (0, -.93, .09), sprout, .01)
+    lamp((0, -.5, 1.3), (.45, 1, .15), 3, "W")
+
+
+def burner_flames(step):
+    """Gas that burns green over the throat, a loop."""
+    for o in models():
+        if o.get("flame"):
+            bpy.data.objects.remove(o)
+    before = set(models())
+    for i, (x, y, h, r) in enumerate(((0, -.12, .46, .15), (-.08, -.15, .30, .10), (.09, -.14, .33, .10))):
+        phase = 2 * math.pi * (step / FRAMES + i * .31)
+        flame(x, y, .86, h * (1 + .20 * math.sin(phase)), r * (1 + .10 * math.sin(phase * 2 + i)), False, .14 * math.sin(phase + 1), (gasouter, gasinner))
+    for o in models():
+        if o not in before:
+            o["flame"] = o["lit_only"] = True
 
 
 BATH = Vector((0, -.05, .64))
@@ -796,8 +952,13 @@ CROWN.append((0, -.16, .64, .50, .15, True))
 LOGS = [(-.30, .02, .76, .44, .12, False), (.30, .02, .76, .42, .12, False), (0, .04, .76, .58, .16, False), (-.14, -.34, .76, .36, .10, False), (.18, -.32, .76, .38, .10, False)]
 
 
-BUILDINGS = {"ash-crucible": (crucible, None), "ember-hearth": (hearth, hearth_flames), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, vat_bubbles),
+BUILDINGS = {"ash-crucible": (crucible, None), "ember-hearth": (hearth, hearth_flames), "ion-coil": (coil, coil_arcs), "mutation-vat": (vat, beat), "spore-burner": (burner, burner_flames),
              "cryo-forge": (cryo_forge, forge_bubbles), "methane-brazier": (methane_brazier, burn(LOGS)), "gas-brazier": (gas_brazier, burn(CROWN))}
+
+
+SMALL = ("ember-hearth", "spore-burner")  # 2x2
+ALIVE = ("mutation-vat",)  # their body moves too
+BLACK = ("spore-burner",)  # flames with nothing behind them
 
 
 def heat(name):
@@ -817,15 +978,17 @@ def building(name):
     draw, step_of = BUILDINGS[name]
     clear()
     draw()
-    half = 1.0 if name == "ember-hearth" else 1.5
+    half = 1.0 if name in SMALL else 1.5
     fit(name, half, half, -half)
     shot(name, 6, 6, ["S", "shadow"])
     for step in range(FRAMES):
         if step_of:
             step_of(step)
+        if name in ALIVE:
+            shot(f"{name}-{step:02d}", 6, 6, ["S"], samples=32, px=96)
         for socket, value in clock:
             socket.default_value = value(step / FRAMES)
-        shot(f"{name}-{step:02d}", 6, 6, ["W"], samples=24, px=96)
+        shot(f"{name}-{step:02d}", 6, 6, ["W"], samples=24, px=96, black=name in BLACK)
     shot("icon-" + name, 3.2, 3.2, ["SW"], (0, -.05), 45, 128)
     if name.endswith("brazier"):
         for o in models():
@@ -870,7 +1033,7 @@ def silver_refining():
 
 
 def mutanium_refining():
-    made(living, (-.42, .36, 0), 0, 1.05)
+    made(shut_in, (-.42, .36, 0), 0, 1.0)
     made(enzyme_knot, (.58, .30, 0), .3, .85)
     made(paste_tub, (.48, -.62, 0), 0, .72)
     lustre = material("mutanium-metal", (.52, .20, .92), .75, .28)
@@ -891,14 +1054,14 @@ ICONS = {
                "gold-solution": (solution, 1.75, (0, 0)), "ember-core": (ember_core, 1.55, (0, -.28))},
     "ion": {"raw-silver": (raw_silver, 1.72, (0, -.28)), "ion-cell": (lambda: cell(True), 1.35, (0, -.34)), "empty-ion-cell": (lambda: cell(False), 1.35, (0, -.34)),
             "holmium-electrode": (electrode, 1.75, (0, -.24)), "silver-anode": (anode, 2.3, (0, -.30)), "silver-core": (silver_core, 1.50, (0, -.33))},
-    "muta": {"living-mutanium": (living, 1.75, (0, -.28)), "mutant-enzyme": (enzyme_knot, 1.55, (0, -.32)), "mutanium-paste": (paste_tub, 1.50, (0, -.18)),
+    "muta": {"living-mutanium": (shut_in, 1.50, (0, -.36)), "wild-mutanium": (wild, 1.75, (0, -.26)), "necrosis": (necrosis, 1.75, (0, -.16)), "bile": (bile_drop, 1.9, (0, -.36)), "mutant-enzyme": (enzyme_knot, 1.55, (0, -.32)), "mutanium-paste": (paste_tub, 1.50, (0, -.18)),
              "mutant-cortex": (cortex, 1.50, (0, -.28))},
     "givre": {"raw-cryonite": (raw_cryonite, 1.72, (0, -.28)), "lithium-seed": (lithium_seed, 1.50, (0, -.33)), "frost-core": (frost_core, 1.50, (0, -.33)),
               "cold-methane": (cold_methane, 1.75, (0, 0)), "methane-vapour": (methane_vapour, 1.75, (0, 0)), "cryonite-liquor": (cryonite_liquor, 1.60, (0, 0))},
 }
 RESEARCH = {"cendre": ("gold-refining", gold_refining), "ion": ("silver-refining", silver_refining), "muta": ("mutanium-refining", mutanium_refining),
             "givre": ("cryonite-refining", cryonite_refining)}
-OF_MOON = {"cendre:building": "ash-crucible", "cendre:hearth": "ember-hearth", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
+OF_MOON = {"cendre:building": "ash-crucible", "cendre:hearth": "ember-hearth", "muta:hearth": "spore-burner", "ion:building": "ion-coil", "muta:building": "mutation-vat", "givre:building": "cryo-forge",
            "givre:solid": "methane-brazier", "givre:gas": "gas-brazier"}
 
 for job in sorted(ONLY):  # cendre:icon, ion:building...

@@ -110,11 +110,13 @@ satellite.create{
   id = 4,
   parent = "gleba",
   orientation = 0.1,
-  -- Gleba's lichens, crusts and blubber, without the wetlands.
-  tiles = {"midland-cracked-lichen", "midland-cracked-lichen-dark", "midland-turquoise-bark", "midland-yellow-crust",
-    "highland-dark-rock", "highland-yellow-rock", "lowland-olive-blubber", "lowland-pale-green", "lowland-cream-red"},
-  decoratives = {"small-rock", "tiny-rock"},
-  entities = {"duo-stars-muta-rock"},
+  -- Flesh, gut, rot and skin (prototypes/satellite-economy/muta-ground.lua), crossed by
+  -- arteries (scripts/arteries.lua).
+  tiles = {"duo-stars-muta-flesh", "duo-stars-muta-gut", "duo-stars-muta-rot", "duo-stars-muta-skin"},
+  decoratives = {"duo-stars-muta-pustules", "duo-stars-muta-villi", "duo-stars-muta-veins", "duo-stars-muta-puddle"},
+  entities = {"duo-stars-muta-boil", "duo-stars-muta-maw", "duo-stars-muta-eye", "duo-stars-muta-tentacle", "duo-stars-muta-ribs",
+    "duo-stars-muta-rock"},
+  own_rocks = true,
   ore = {name = "duo-stars-mutanium-ore", glow = true, tint = {r = 0.70, g = 0.40, b = 0.90, a = 1}, map_color = {0.55, 0.30, 0.75}},
   product = {name = "duo-stars-mutanium-bar"},
   pack_ingredients = {

@@ -160,24 +160,13 @@ look.ORES = ORES
 
 function look.ore(name) return kit.ore(sprites, ORES[name][1], ORES[name][2], ORES[name][3]) end
 
---- The four grounds: {behaves like, map_color, what shines in it}.
+--- The four grounds: {like, map_color, shines} (look-kit.lua).
 look.GROUND = {
-  crust = {"volcanic-cracks", {52, 44, 42}},
-  ember = {"volcanic-cracks-warm", {86, 46, 32}, true},
-  ropes = {"volcanic-folds", {46, 39, 38}},
-  ash = {"volcanic-ash-flats", {70, 61, 58}},
+  crust = {like = "volcanic-cracks", map_color = {52, 44, 42}},
+  ember = {like = "volcanic-cracks-warm", map_color = {86, 46, 32}, shines = true},
+  ropes = {like = "volcanic-folds", map_color = {46, 39, 38}},
+  ash = {like = "volcanic-ash-flats", map_color = {70, 61, 58}},
 }
-function look.ground(kind)
-  local variants = {
-    transition = table.deepcopy(data.raw.tile["snow-patchy"].variants.transition),
-    material_background = {picture = graphics.path("terrain/cendre/ground-" .. kind .. ".png"), count = 1, scale = 0.5},
-    material_texture_width_in_tiles = 16, material_texture_height_in_tiles = 16,
-  }
-  if look.GROUND[kind][3] then
-    variants.material_light = {picture = graphics.path("terrain/cendre/ground-" .. kind .. "-light.png"), count = 1, scale = 0.5}
-  end
-  return variants
-end
 
 function look.sky() return kit.sky("cendre", {0.34, 0.15, 0.07}, {0.20, 0.12, 0.09}) end
 
@@ -185,29 +174,13 @@ function look.pipe() return kit.pipe(sprites, "magma-pipe") end
 
 ---------------------------------------------------------------- the ash that falls
 
---- {smokes, effects}: two flakes, grey and burning, and how they fall around a player.
+--- Smokes and effect of a planet: two flakes, grey and burning.
 function look.falling_ash()
-  local function flake(name, color, burning)
-    local smoke_ = table.deepcopy(data.raw["trivial-smoke"]["aquilo-snow-smoke"])
-    smoke_.name, smoke_.color = name, color
-    smoke_.duration, smoke_.fade_in_duration, smoke_.fade_away_duration = 480, 90, 150
-    smoke_.start_scale, smoke_.end_scale = burning and 0.8 or 1, burning and 0.5 or 1
-    if burning then smoke_.animation.draw_as_glow = true end
-    return smoke_
-  end
-  local function falls(name, count)
-    return {
-      type = "create-trivial-smoke", smoke_name = name, repeat_count = count,
-      speed = {0.03, 0.045}, initial_height = 0.5, speed_multiplier = 1, speed_multiplier_deviation = 0.5,
-      starting_frame = 8, starting_frame_deviation = 8, offset_deviation = {{-96, -48}, {96, 48}},
-      speed_from_center = 0.02, speed_from_center_deviation = 0.05,
-    }
-  end
-  local ASH, EMBER = "duo-stars-falling-ash", "duo-stars-falling-ember"
-  return {flake(ASH, {0.64, 0.56, 0.52}), flake(EMBER, {1.0, 0.50, 0.14}, true)}, {
-    type = "direct",
-    action_delivery = {type = "instant", source_effects = {falls(ASH, 3), falls(EMBER, 1)}},
-  }
+  local down = {0.03, 0.045}
+  return kit.in_the_air({
+    {name = "duo-stars-falling-ash", color = {0.64, 0.56, 0.52}, count = 3, scale = {1, 1}, speed = down},
+    {name = "duo-stars-falling-ember", color = {1.0, 0.50, 0.14}, count = 1, scale = {0.8, 0.5}, speed = down, glows = true},
+  })
 end
 
 return look

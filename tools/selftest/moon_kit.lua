@@ -1,4 +1,4 @@
--- What the checks of the reworked moons share (lumen.lua, cendre.lua): who keeps
+-- What the checks of the reworked moons share (lumen.lua, cendre.lua, ion.lua, muta.lua): who keeps
 -- the old recipes, and machines that make each new one.
 
 local legacy = require("__duo-stars__.lib.moon-legacy")
@@ -71,6 +71,23 @@ function moon_kit.clear(surface, area, tile)
     for y = area[1][2], area[2][2] do tiles[#tiles + 1] = {name = tile, position = {x, y}} end
   end
   surface.set_tiles(tiles)
+end
+
+--- The moon has every ground and every thing of its own that its map names, and no rock of the base game.
+function moon_kit.scenery(report, moon)
+  local surface, missing, foreign = game.planets[moon].surface, {}, {}
+  local map = game.planets[moon].prototype.map_gen_settings.autoplace_settings
+  for name in pairs(map.tile.settings) do
+    if surface.count_tiles_filtered{name = name, limit = 1} == 0 then table.insert(missing, name) end
+  end
+  for name in pairs(map.entity.settings) do
+    if prototypes.entity[name].type == "simple-entity" and surface.count_entities_filtered{name = name, limit = 1} == 0 then table.insert(missing, name) end
+  end
+  for _, rock in pairs(surface.find_entities_filtered{type = "simple-entity"}) do
+    if not string.find(rock.name, "^duo%-stars%-") then foreign[rock.name] = true end
+  end
+  report(#missing == 0 and not next(foreign), moon .. " has its grounds, its rocks and its scenery, and no rock of the base game "
+    .. table.concat(missing, ", ") .. serpent.line(foreign))
 end
 
 --- Bare ground with electricity around its middle, for machines within 9 tiles.

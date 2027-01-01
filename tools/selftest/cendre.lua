@@ -50,20 +50,7 @@ function cendre_test.setup(report, test)
   report(#grows == 0 and slag.ignored_by_productivity == slag.amount,
     "neither gold heated again, nor slag, nor the magma made of it grows with productivity" .. (#grows > 0 and (": " .. table.concat(grows, ", ")) or ""))
   test.pumped = river(report, cendre)
-  -- Cendre has a look of its own (cendre-ground.lua): nothing of Vulcanus left.
-  local missing, foreign = {}, {}
-  for _, name in pairs({"duo-stars-basalt-columns", "duo-stars-magma-vent", "duo-stars-obsidian-blades", "duo-stars-cendre-rock"}) do
-    if cendre.count_entities_filtered{name = name} == 0 then table.insert(missing, name) end
-  end
-  for _, kind in pairs({"crust", "ember", "ropes", "ash"}) do
-    if cendre.count_tiles_filtered{name = "duo-stars-cendre-" .. kind} == 0 then table.insert(missing, kind) end
-  end
-  for _, rock in pairs(cendre.find_entities_filtered{type = "simple-entity"}) do
-    if not string.find(rock.name, "^duo%-stars%-") then foreign[rock.name] = true end
-  end
-  report(#missing == 0 and not next(foreign), "Cendre has its four grounds, its rocks and its scenery, and no rock of the base game "
-    .. table.concat(missing, ", ") .. serpent.line(foreign))
-
+  moon_kit.scenery(report, CENDRE)
   moon_kit.exports(report, "duo-stars-ember-core", RAW, "metallurgic-science-pack", "duo-stars-lava-flux", "duo-stars-gold-wire")
 
   clear(cendre, {{80, 80}, {110, 100}}, "volcanic-ash-flats")

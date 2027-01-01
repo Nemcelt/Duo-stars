@@ -8,7 +8,9 @@ square of 16 tiles that wraps around, and a second one for what shines in it
 (`material_light`). The magma is moved by the game's lava shader, which cuts its
 picture in squares of 512 pixels (8 tiles) and draws one of them at random for
 each place: every square has the same edges, or the river shows straight seams.
-Lua: prototypes/satellite-economy/cendre-look.lua and cendre-river.lua.
+Muta is flesh that folds, coils of gut, rot where bile shines, skin with its
+pores and its vessels; veins and puddles of bile lie on it.
+Lua: prototypes/satellite-economy/<moon>-look.lua, cendre-river.lua.
 """
 
 import math
@@ -47,21 +49,24 @@ def noise(seed, scale, octaves=5, size=SIZE, tiles=TILES):
     return a / a.std() / 2.4
 
 
-def cells(side, seed, warp):
+def cells(side, seed, warp, ragged=4):
     """side x side plates: the distance to their edge (tiles), the number of the plate, and random traits; wraps around."""
     rng = np.random.default_rng(seed)
     grid = np.stack(np.meshgrid(range(side), range(side)), -1).reshape(-1, 2)
     points = (grid + .5 + rng.uniform(-.42, .42, grid.shape)) / side * SIZE
     y, x = np.mgrid[0:SIZE, 0:SIZE].astype("f4")
-    x = x + warp * SIZE / TILES * noise(seed + 1, 1.5, 4)
-    y = y + warp * SIZE / TILES * noise(seed + 2, 1.5, 4)
+    x = x + warp * SIZE / TILES * noise(seed + 1, 1.5, ragged)
+    y = y + warp * SIZE / TILES * noise(seed + 2, 1.5, ragged)
     first, second, cell = np.full((SIZE, SIZE), 1e9), np.full((SIZE, SIZE), 1e9), np.zeros((SIZE, SIZE), int)
-    for i, (px, py) in enumerate(points):
-        d = np.hypot((x - px + SIZE / 2) % SIZE - SIZE / 2, (y - py + SIZE / 2) % SIZE - SIZE / 2)
-        nearest = d < first
-        second = np.where(nearest, first, np.minimum(second, d))
-        first = np.where(nearest, d, first)
-        cell[nearest] = i
+    column, row = np.floor(x / SIZE * side).astype(int), np.floor(y / SIZE * side).astype(int)
+    for di in range(-2, 3):  # only the plates around each pixel
+        for dj in range(-2, 3):
+            i = (row + di) % side * side + (column + dj) % side
+            d = np.hypot((x - points[i, 0] + SIZE / 2) % SIZE - SIZE / 2, (y - points[i, 1] + SIZE / 2) % SIZE - SIZE / 2)
+            nearest = d < first
+            second = np.where(nearest, first, np.minimum(second, d))
+            first = np.where(nearest, d, first)
+            cell = np.where(nearest, i, cell)
     return (second - first) / 2 * TILES / SIZE, cell, rng.normal(size=(len(points), 4))
 
 
@@ -118,13 +123,6 @@ def ash():
     height = (.040 * wave + .11 * noise(74, 2.6, 3)) * (1 - .5 * bare) + (.006 + .034 * bare) * noise(75, .25)
     tone = (colour(77, 68, 65) * (1 - bare[..., None]) + BASALT * bare[..., None]) * (1 + .05 * noise(76, 2)[..., None])
     return tone * relief(height), None
-
-
-def ground(name):
-    picture, light = {"crust": lambda: basalt(False), "ember": lambda: basalt(True), "ropes": ropes, "ash": ash}[name]()
-    save(picture, "terrain", "cendre", f"ground-{name}.png")
-    if light is not None:
-        save(light, "terrain", "cendre", f"ground-{name}-light.png")
 
 
 def magma_square(variant):
@@ -196,30 +194,207 @@ def fissures():
         save(np.dstack([np.where(glow[..., None] > 0, rgb, 0), glow]), "terrain", "cendre", f"fissure-{i + 1}-glow.png")
 
 
+# ---------------------------------------------------------------- Muta
+
+def warped(seed, scale, octaves, far):
+    """A noise whose places are pushed by another one: folds instead of clouds."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    a, b = y + far * noise(seed + 2, scale, 3), x + far * noise(seed + 1, scale, 3)
+    f, i, j = noise(seed, scale, octaves), np.floor(a).astype(int), np.floor(b).astype(int)
+    u, v = a - i, b - j
+    at = lambda di, dj: f[(i + di) % SIZE, (j + dj) % SIZE]
+    return (at(0, 0) * (1 - v) + at(0, 1) * v) * (1 - u) + (at(1, 0) * (1 - v) + at(1, 1) * v) * u
+
+
+def coils(seed, width):
+    """Bands of one width that wind about, as a brain or a gut: 0 in the grooves, about 1 on the bands."""
+    spectrum = np.fft.fft2(np.random.default_rng(seed).normal(size=(SIZE, SIZE)))
+    f = np.fft.fftfreq(SIZE) * SIZE
+    k = np.hypot(*np.meshgrid(f, f)) * 2 * width / TILES
+    a = np.real(np.fft.ifft2(spectrum * np.exp(-((k - 1) / .13) ** 2)))
+    return a / a.std()
+
+
+def wet(height, sharp=34):
+    """The shine of something wet: the sun seen in the slopes turned to it."""
+    q = SIZE / TILES / 2
+    sx, sy = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * q, (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * q
+    n = np.sqrt(sx ** 2 + sy ** 2 + 1)
+    half = np.array([SUN[0], SUN[1], SUN[2] + 1])
+    half /= np.linalg.norm(half)
+    return (np.clip((half[0] * sx + half[1] * sy + half[2]) / n, 0, 1) ** sharp)[..., None]
+
+
+def vessels(seed, side, width):
+    """Fine branching lines under the skin, 0 to 1."""
+    edge, _, _ = cells(side, seed, .9)
+    return (np.exp(-(edge / width) ** 2) * step(noise(seed + 5, 2.6, 3), -.15, .5))[..., None]
+
+
+def flesh():
+    """Meat in folds, wet in places."""
+    f = warped(531, 4.2, 2, 46)
+    fold = np.sqrt(f ** 2 + .004) ** .6
+    height = .60 * fold + .05 * noise(534, 1.1, 3) + .006 * noise(535, .2, 3)
+    deep = np.exp(-(f / .055) ** 2)[..., None]
+    blot = np.clip(.5 + .8 * noise(536, 1.6), 0, 1)[..., None]
+    tone = (colour(92, 25, 27) * (1 - blot) + colour(124, 50, 45) * blot) * (1 - .62 * deep)
+    line = vessels(537, 8, .030)
+    tone = tone * (1 - .5 * line) + line * colour(44, 4, 12)
+    return tone * relief(height) + wet(height) * (.3 + .7 * step(noise(539, .5), -.1, .5)[..., None]) * colour(120, 84, 76) * .9, None
+
+
+def gut():
+    """Coils pressed against each other."""
+    f = coils(551, .86) + .12 * noise(554, .9, 2)
+    round_ = np.sqrt(np.clip(1 - (1 - np.clip(np.abs(f) / 1.25, 0, 1)) ** 2, 0, 1))
+    height = (.40 * round_ + .035 * noise(559, .7, 2) + .006 * noise(556, .25, 3))
+    which = np.where(f > 0, 1, -1)[..., None] * step(np.abs(f), 0, .1)[..., None]
+    tone = colour(126, 58, 56) + colour(7, 9, 7) * which + colour(20, 4, 6) * noise(552, 2.5, 3)[..., None]
+    tone = tone * (.26 + .74 * step(round_, .05, .75)[..., None])
+    line = vessels(557, 9, .022)
+    tone = tone * (1 - .45 * line) + line * .8 * colour(74, 10, 24)
+    return tone * relief(height) * .92 + wet(height, 40) * colour(130, 100, 90) * (.35 + .65 * step(noise(558, .4), 0, .5)[..., None]), None
+
+
+def rot():
+    """Dead flesh that blackens and swells in lumps, with bile between them."""
+    edge, cell, trait = cells(11, 571, .42, 2)
+    lump = np.sqrt(np.clip(1 - (1 - np.clip(edge / .55, 0, 1)) ** 2, 0, 1))
+    hole = step(trait[cell][..., 0], .8, 1.1) * step(edge, .14, .26)  # burst
+    height = .42 * lump - .34 * hole + .07 * noise(574, .9, 3) + .008 * noise(575, .22, 3)
+    dark = np.clip(.5 + .7 * noise(576, 1.8, 3) + .22 * trait[cell][..., 1], 0, 1)[..., None]
+    tone = colour(46, 27, 44) * (1 - dark) + colour(84, 46, 56) * dark
+    mould = (step(noise(577, 1.1, 5), .15, .50) * lump)[..., None]
+    tone = tone * (1 - .50 * mould) + .50 * mould * colour(98, 98, 74)
+    tone = tone * (1 - .60 * hole[..., None])
+    place = step(noise(578, 3.4, 3), .05, .50)
+    seam = np.maximum(np.exp(-(edge / .050) ** 2), .85 * hole) * place
+    soft = np.exp(-(edge / .18) ** 2) * place
+    picture = tone * relief(height) + wet(height, 30) * colour(104, 98, 104) * .8
+    picture = picture * (1 - .8 * seam[..., None]) + seam[..., None] * colour(84, 84, 12)
+    return picture, seam[..., None] * colour(74, 76, 6) + soft[..., None] * colour(18, 20, 2)
+
+
+def skin():
+    """Tight skin with pores, goose bumps, and blue vessels showing through."""
+    f = warped(591, 5.0, 2, 30)
+    crease = np.exp(-(f / .030) ** 2) * step(noise(594, 2.5, 3), -.2, .4)
+    edge, cell, trait = cells(40, 595, .10, 2)
+    bump = step(edge, 0, .16) * (.4 + .6 * step(trait[cell][..., 0], -.6, 1))
+    pore = np.exp(-((.19 - np.minimum(edge, .19)) / .030) ** 2) * (trait[cell][..., 1] > .7)
+    height = (.20 * noise(596, 2.4, 2) + .030 * bump + .004 * noise(604, .25, 3)) - .05 * pore - .16 * crease
+    blot = np.clip(.5 + .7 * noise(597, 2.2, 4), 0, 1)[..., None]
+    tone = colour(100, 46, 42) * (1 - blot) + colour(124, 70, 58) * blot
+    big, small = vessels(598, 5, .055), vessels(600, 12, .022)
+    tone = tone * (1 - .42 * big) + .42 * big * colour(62, 32, 66)
+    tone = tone * (1 - .40 * small) + .40 * small * colour(110, 20, 30)
+    tone = tone * (1 - .55 * crease[..., None]) * (1 - .5 * pore[..., None])
+    return tone * relief(height) + wet(height, 50) * colour(70, 54, 46) * .6, None
+
+
+def veins():
+    """Six knots of vessels that swell out of the ground, ten tiles wide, full of blood that shines a little."""
+    for i in range(6):
+        big = cracks(random.Random(140 + i), 1280, (3, 2, 4)[i % 3], 50, 40)
+        image = big.resize((640, 640), Image.LANCZOS)
+        soft = lambda r: np.asarray(image.filter(ImageFilter.GaussianBlur(r))) / 255.
+        height = np.sqrt(np.clip(soft(5), 0, 1))
+        core = step(soft(3), .30, .62)
+        foot = step(soft(9), .05, .40)
+        yy, xx = np.mgrid[0:640, 0:640]
+        fade = np.clip((318 - np.hypot(xx - 320, yy - 320)) / 90, 0, 1)
+        sx, sy = (np.roll(height, -2, 1) - np.roll(height, 2, 1)) * 9, (np.roll(height, -2, 0) - np.roll(height, 2, 0)) * 9
+        light = np.clip(.30 + (SUN[0] * sx + SUN[1] * sy + SUN[2]) / np.sqrt(sx ** 2 + sy ** 2 + 1), .15, 1.9)[..., None]
+        shine = (np.clip((.34 * sx + .20 * sy + .92) / np.sqrt(sx ** 2 + sy ** 2 + 1), 0, 1) ** 40)[..., None]
+        tone = (colour(104, 18, 30) + 26 * noise(150 + i, .5, 4, 640, 10)[..., None]) * light + shine * colour(150, 110, 100)
+        alpha = np.maximum(core, foot * .55) * fade
+        picture = tone * core[..., None] + colour(30, 6, 10) * (1 - core[..., None])
+        save(np.dstack([picture, alpha * 255]), "terrain", "muta", f"vein-{i + 1}.png")
+        beat = core * step(soft(7), .25, .8) * np.clip(.55 + .6 * noise(170 + i, 1.6, 3, 640, 10), 0, 1)
+        glow = np.clip(beat * .75 + .10 * soft(16), 0, 1) * fade * 130
+        glow = np.where(glow < 3, 0, glow)
+        save(np.dstack([np.where(glow[..., None] > 0, colour(255, 40, 46), 0), glow]), "terrain", "muta", f"vein-{i + 1}-glow.png")
+
+
+def puddles():
+    """Four puddles of bile, six tiles wide, that shine: a skin on top, bubbles that burst at the edge."""
+    for i in range(4):
+        size, tiles = 384, 6
+        yy, xx = (np.mgrid[0:size, 0:size] + .5) / size * tiles - tiles / 2
+        far = np.hypot(xx, yy * 1.35) + .55 * noise(200 + i, 1.5, 3, size, tiles) + .08 * noise(210 + i, .4, 3, size, tiles)
+        fade = np.clip((tiles / 2 - .05 - np.hypot(xx, yy)) / .5, 0, 1)
+        pool, lip = 1 - step(far, 1.55, 1.68), 1 - step(far, 1.60, 2.15)
+        r = np.random.default_rng(220 + i)
+        bubble, edge = np.zeros((size, size)), np.zeros((size, size))
+        for _ in range(26):
+            a, d, q = r.uniform(0, 6.28), 1.5 * math.sqrt(r.uniform(.1, 1)), r.uniform(.05, .17)
+            e = np.hypot(xx - d * math.cos(a), yy - d * math.sin(a) / 1.35) / q
+            bubble = np.maximum(bubble, np.clip(1 - e, 0, 1) ** .5)
+            edge = np.maximum(edge, np.exp(-((e - .95) / .18) ** 2))
+        film = np.clip(.5 + .7 * noise(230 + i, .9, 4, size, tiles), 0, 1)[..., None]
+        bile = colour(66, 70, 10) * (1 - film) + colour(118, 108, 24) * film
+        bile = bile * (1 - .35 * edge[..., None]) + bubble[..., None] * colour(44, 42, 20)
+        picture = bile * pool[..., None] + colour(38, 20, 22) * (1 - pool[..., None])
+        save(np.dstack([picture, np.maximum(pool * .96, lip * .7) * fade * 255]), "terrain", "muta", f"bile-{i + 1}.png")
+        deep = 1 - step(far, .4, 1.6)
+        glow = np.clip(pool * (.22 + .30 * deep + .45 * bubble) + .20 * (1 - step(far, 1.3, 2.9)), 0, 1) * fade * 110
+        glow = np.where(glow < 3, 0, glow)
+        save(np.dstack([np.where(glow[..., None] > 0, colour(190, 215, 24), 0), glow]), "terrain", "muta", f"bile-{i + 1}-glow.png")
+
+
+# ---------------------------------------------------------------- shared
+
+GROUNDS = {"cendre": {"crust": lambda: basalt(False), "ember": lambda: basalt(True), "ropes": ropes, "ash": ash},
+           "muta": {"flesh": flesh, "gut": gut, "rot": rot, "skin": skin}}
+
+
+def ground(moon, name):
+    picture, light = GROUNDS[moon][name]()
+    save(picture, "terrain", moon, f"ground-{name}.png")
+    if light is not None:
+        save(light, "terrain", moon, f"ground-{name}-light.png")
+
+
 def luminance(c):
     return (c @ colour(.3, .59, .11))[..., None]
 
 
-CENDRE_SKY = {
-    "day": lambda c: (luminance(c) + (c - luminance(c)) * 1.08) * colour(1.0, .93, .86),
-    "dusk": lambda c: (luminance(c) + (c - luminance(c)) * 1.10) * colour(.88, .58, .44) + colour(.02, .004, 0),
-    "night": lambda c: (luminance(c) * .85 + (c - luminance(c)) * .65) * colour(.34, .22, .20) + colour(.012, .003, .002),
+def tinted(c, strength, colours, lift=(0, 0, 0), grey=1):
+    """More or less colour, then a tint, then a little light in the shadows."""
+    return (luminance(c) * grey + (c - luminance(c)) * strength) * colour(*colours) + colour(*lift)
+
+
+SKIES = {  # day, dusk, night
+    "cendre": (lambda c: tinted(c, 1.08, (1.0, .93, .86)), lambda c: tinted(c, 1.10, (.88, .58, .44), (.02, .004, 0)),
+               lambda c: tinted(c, .65, (.34, .22, .20), (.012, .003, .002), .85)),
+    "muta": (lambda c: tinted(c, 1.05, (1.0, .92, .88)), lambda c: tinted(c, 1.05, (.80, .50, .58), (.012, 0, .010)),
+             lambda c: tinted(c, .75, (.32, .17, .25), (.010, .001, .008), .85)),
 }
 
 
-def sky():
+def sky(moon):
     """Colour tables of the game: 256 x 16, x = blue * 16 + red, y = green."""
     g, b, r = np.mgrid[0:16, 0:16, 0:16]
     cube = np.stack([r, g, b], -1).reshape(16, 256, 3) / 15.
-    for name, change in CENDRE_SKY.items():
-        save(np.clip(change(cube), 0, 1) * 255, "lut", f"cendre-{name}.png")
+    for name, change in zip(("day", "dusk", "night"), SKIES[moon]):
+        save(np.clip(change(cube), 0, 1) * 255, "lut", f"{moon}-{name}.png")
 
 
-JOBS = {**{"cendre:" + name: (ground, name) for name in ("crust", "ember", "ropes", "ash")},
-        "cendre:magma": (magma,), "cendre:fissures": (fissures,), "cendre:sky": (sky,)}
+JOBS = {**{f"{moon}:{name}": (ground, moon, name) for moon, names in GROUNDS.items() for name in names},
+        **{moon + ":sky": (sky, moon) for moon in SKIES},
+        "cendre:magma": (magma,), "cendre:fissures": (fissures,), "muta:veins": (veins,), "muta:puddles": (puddles,)}
+
+
+def run(key):
+    JOBS[key][0](*JOBS[key][1:])
+    return key
 
 
 if __name__ == "__main__":
-    for key in sys.argv[1:] or JOBS:
-        JOBS[key][0](*JOBS[key][1:])
-        print("made", key)
+    keys = sys.argv[1:] or list(JOBS)
+    if "cendre:magma" in keys:  # it shares its own work out
+        print("made", run(keys.pop(keys.index("cendre:magma"))))
+    with ProcessPoolExecutor(6) as pool:
+        for key in pool.map(run, keys):
+            print("made", key)
