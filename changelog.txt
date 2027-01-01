@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.23.1
+Date: 2027-01-01
+  Changes:
+    - Clearer guide for Lumen and its titanium, and research descriptions that name everything they unlock.
+  Graphics:
+    - Titan biters and spitters look like themselves in the Factoriopedia.
+    - Recipes of Lumen show the light they use, to tell them apart from their product.
+---------------------------------------------------------------------------------------------------
 Version: 0.23.0
 Date: 2027-01-01
   Major Features:

@@ -54,6 +54,8 @@ data:extend({
       {type = "fluid", name = "duo-stars-brine", amount = 40, ignored_by_productivity = 40},
     }},
   recipe{name = "duo-stars-titanium-remelting", category = "duo-stars-arc-synthesis", order = "q3",
+    -- the sponge in the corner, or it looks like the plate itself in the Factoriopedia
+    icons = {graphics.icon(PLATE)[1], {icon = graphics.path("icons/" .. SPONGE .. ".png"), icon_size = 64, scale = 0.25, shift = {8, 8}}},
     ingredients = {{type = "item", name = SPONGE, amount = 5}},
     results = {{type = "item", name = PLATE, amount = 5}}},
 })

@@ -962,7 +962,9 @@ def make_tier_preview(path):
 # Behemoth icons with the titan look: luminance mapped from obsidian through
 # dark ember to molten orange, like the in-game tint and glow.
 
-TITANS = {"titan-biter": "behemoth-biter", "titan-spitter": "behemoth-spitter", "titan-worm": "behemoth-worm"}
+# The worm keeps the base game's shape in the game, so its icon does too. The
+# biter and the spitter have models of their own (see make_monster).
+TITANS = {"titan-worm": "behemoth-worm"}
 TITAN_PAL = [(0, (8, 5, 9)), (0.4, (36, 22, 28)), (0.65, (110, 34, 14)), (0.85, (235, 105, 20)), (1, (255, 215, 130))]
 
 
@@ -970,20 +972,37 @@ def make_titans():
     for name, base in TITANS.items():
         save(gradient_map(vanilla(f"base/graphics/icons/{base}.png"), TITAN_PAL, gamma=1.3),
              f"icons/duo-stars-{name}.png", name)
+    for name, (sheet, frame, pose) in TITAN_MODELS.items():
+        make_monster(name, *sheet, frame, pose, glow=True)
 
 
 # The Colossus, cut out of its own attack sheet: facing the viewer, body
-# lightened and a warm halo around it, so that it reads at 32 px.
+# lightened and a warm halo around it, so that it reads at 32 px. The Titan
+# biter and spitter are made the same way, facing left like the base icons.
 
 COLOSSUS_FRAME = (272, 316)      # of attack.png, see prototypes/creatures/beetle-golem.lua
 COLOSSUS_POSE = (0, 8)           # frame, direction
+# name: (folder, sheet), frame size (prototypes/creatures/), (frame, direction)
+TITAN_MODELS = {
+    "titan-biter": (("rhino-beetle", "run"), (170, 210), (0, 11)),
+    "titan-spitter": (("worm-monster", "attack"), (240, 296), (0, 12)),
+}
 
 
 def make_colossus():
-    folder = os.path.join(OUT, "entity", "beetle-golem")
-    w, h = COLOSSUS_FRAME
-    x, y = COLOSSUS_POSE[0] * w, COLOSSUS_POSE[1] * h
-    body = Image.open(os.path.join(folder, "attack.png")).convert("RGBA").crop((x, y, x + w, y + h))
+    make_monster("boss", "beetle-golem", "attack", COLOSSUS_FRAME, COLOSSUS_POSE)
+
+
+def make_monster(name, model, sheet, frame, pose, glow=False):
+    folder = os.path.join(OUT, "entity", model)
+    w, h = frame
+    x, y = pose[0] * w, pose[1] * h
+    body = Image.open(os.path.join(folder, sheet + ".png")).convert("RGBA").crop((x, y, x + w, y + h))
+    if glow:
+        light = Image.open(os.path.join(folder, sheet + "-glow.png")).convert("RGB").crop((x, y, x + w, y + h))
+        lit = np.asarray(body).astype(float)
+        lit[..., :3] = np.clip(lit[..., :3] + np.asarray(light).astype(float), 0, 255)
+        body = Image.fromarray(lit.astype("uint8"), "RGBA")
     box = body.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
     body = body.crop(box)
     side = max(body.size) + 6
@@ -996,7 +1015,7 @@ def make_colossus():
     halo = Image.new("RGBA", canvas.size, (255, 110, 25, 0))
     halo.putalpha(canvas.getchannel("A").filter(ImageFilter.GaussianBlur(side / 28)).point(lambda a: int(a * 0.75)))
     halo.alpha_composite(canvas)
-    save(halo.resize((64, 64), Image.LANCZOS), "icons/duo-stars-boss.png", "colossus")
+    save(halo.resize((64, 64), Image.LANCZOS), f"icons/duo-stars-{name}.png", name)
 
 
 # The Titan nests, cut out of their own sheets (tools/creatures/nests.py), lights on.
@@ -1719,7 +1738,7 @@ def main():
     ap.add_argument("--factorio", default=DEFAULT_DATA, help="Factorio data folder")
     ap.add_argument("--preview", help="write a contact sheet of the generated icons")
     ap.add_argument("--tier-preview", help="draw a few families at tiers 1 to 6 as the game does")
-    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores", "roles", "nests"],
+    ap.add_argument("--only", choices=["missions", "tiers", "satellites", "icons", "ores", "roles", "nests", "titans"],
                     help="build one group only (missions and nests need no Factorio data)")
     args = ap.parse_args()
     DATA = args.factorio
@@ -1736,6 +1755,10 @@ def main():
         return
     if not os.path.isdir(os.path.join(DATA, "base", "graphics")):
         sys.exit("Factorio data folder not found: " + DATA)
+    if args.only == "titans":
+        make_titans()
+        print("graphics written to", OUT)
+        return
     if args.only == "ores":
         make_ores()
         if args.preview:

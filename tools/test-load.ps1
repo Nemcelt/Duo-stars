@@ -157,6 +157,13 @@ if ($LASTEXITCODE -ne 0) {
   exit 1
 }
 
+# Every research within reach, every recipe given by one.
+python (Join-Path $repo "tools\check-research.py") $dumpPath
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "FAILED: researches out of reach or recipes nobody gives" -ForegroundColor Red
+  exit 1
+}
+
 $map = Join-Path $testRoot "test-map.zip"
 $selftestReport = Join-Path $writeDir "script-output\duo-stars-selftest.txt"
 Remove-Item $selftestReport -ErrorAction SilentlyContinue

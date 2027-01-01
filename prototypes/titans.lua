@@ -9,6 +9,7 @@
 local graphics = require("lib.graphics")
 local level = require("lib.aggression").get()
 local titans = require("lib.titans")
+local creature_preview = require("lib.creature-preview")
 local enemy_autoplace = require("__base__.prototypes.entity.enemy-autoplace-utils")
 
 local BITER, SPITTER, WORM = "duo-stars-titan-biter", "duo-stars-titan-spitter", "duo-stars-titan-worm"
@@ -121,7 +122,7 @@ biter.name = BITER
 biter.icons = graphics.icon(BITER)
 biter.icon = nil
 biter.order = "b-a-e"
-biter.factoriopedia_simulation = nil
+biter.factoriopedia_simulation = creature_preview(BITER, 2.2)
 biter.max_health = 10000
 biter.healing_per_tick = 0.2
 biter.spawning_time_modifier = 16
@@ -152,7 +153,7 @@ spitter.name = SPITTER
 spitter.icons = graphics.icon(SPITTER)
 spitter.icon = nil
 spitter.order = "b-b-e"
-spitter.factoriopedia_simulation = nil
+spitter.factoriopedia_simulation = creature_preview(SPITTER, 1.8)
 spitter.max_health = 5000
 spitter.healing_per_tick = 0.2
 spitter.spawning_time_modifier = 16

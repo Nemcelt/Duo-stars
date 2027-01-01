@@ -298,21 +298,21 @@ on_lumen{name = "duo-stars-green-electronic-circuit", category = REFRACTION, tim
 on_lumen{name = "duo-stars-blue-photonic-processor", category = REFRACTION, time = 6, tint = lights(BLUE),
   ingredients = {{"electronic-circuit", 2}, {"coal", 1}, fluid(BLUE, 20)},
   results = {{"duo-stars-photonic-processor", 1}},
-  icons = graphics.icon("duo-stars-photonic-processor"), subgroup = products, order = "e"}
+  icons = corner("duo-stars-photonic-processor", BLUE), subgroup = products, order = "e"}
 -- White: the matrices and the fuel of the rocket.
 on_lumen{name = "duo-stars-white-photonic-matrix", category = REFRACTION, time = 10, tint = lights(WHITE),
   ingredients = {{"duo-stars-photonic-processor", 2}, {"duo-stars-raw-titanium", 2}, fluid(WHITE, 30)},
   results = {{"duo-stars-photonic-matrix", 1}},
-  icons = graphics.icon("duo-stars-photonic-matrix"), subgroup = products, order = "f"}
+  icons = corner("duo-stars-photonic-matrix", WHITE), subgroup = products, order = "f"}
 on_lumen{name = "duo-stars-white-photonic-fuel", category = REFRACTION, time = 4, tint = lights(WHITE),
   ingredients = {{"coal", 1}, fluid(WHITE, 30)},
   results = {{"duo-stars-photonic-fuel", 1}},
-  icons = graphics.icon("duo-stars-photonic-fuel"), subgroup = products, order = "d"}
+  icons = corner("duo-stars-photonic-fuel", WHITE), subgroup = products, order = "d"}
 -- The survey pack is made with Lumen's own processors.
 on_lumen{name = "duo-stars-lumen-survey-data", time = 10, allow_productivity = false,
   ingredients = {{"duo-stars-raw-titanium", 2}, {"duo-stars-photonic-processor", 1}},
   results = {{LUMEN .. "-data", 1}},
-  icons = graphics.icon(LUMEN .. "-data"), subgroup = "science-pack", order = "z[duo-stars]-1"}
+  icons = corner(LUMEN .. "-data", "duo-stars-raw-titanium"), subgroup = "science-pack", order = "z[duo-stars]-1"}
 
 -- Buildings, crafted by hand from what lies around.
 on_lumen{name = "duo-stars-prism", time = 5,
