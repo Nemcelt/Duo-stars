@@ -70,6 +70,23 @@ def composed(name, target):
     Image.fromarray(a.astype("uint8"), "RGBA").save(os.path.join(art.RAW, target + ".png"))
 
 
+def weighty(name, w, h, dim):
+    """A rock of stronger relief, darker where it meets the ground, without which it reads as a pale cut-out."""
+    a = np.asarray(art.body(name, w, h, dim, 1.3)).astype(float)
+    solid = a[..., 3] / 255
+    grey = a[..., :3].mean(2)
+    mean = (grey * solid).sum() / max(solid.sum(), 1)
+    a[..., :3] *= (np.clip(mean * .80 + (grey - mean) * 1.7, 4, 255) / np.maximum(grey, 1))[..., None]
+    below = np.roll(art.blur(solid[..., None], 7)[..., 0], 5, 0)
+    foot = np.clip((solid - np.roll(art.blur(solid[..., None], 9)[..., 0], -9, 0)) * 1.3, 0, .55)  # the lower edge
+    a[..., :3] *= (1 - foot)[..., None]
+    under = np.clip(below * .75, 0, 1)
+    whole = solid + under * (1 - solid)
+    a[..., :3] *= (solid / np.maximum(whole, 1e-4))[..., None]
+    a[..., 3] = whole * 255
+    return Image.fromarray(a.clip(0, 255).astype("uint8"), "RGBA")
+
+
 def melted(picture, thing):
     """A bowl dug in the ground has no edge: it fades into it."""
     if thing not in FADED:
@@ -92,7 +109,11 @@ def artery(kind):
     fade = np.ones((px, px))
     for end in {"h": "ew", "v": "ns"}.get(kind, kind):
         fade = fade * ends[end]
-    small = np.asarray(Image.fromarray((fade * 255).astype("uint8")).resize((px // 2, px // 2), Image.LANCZOS)) / 255.
+    # The bodies lie over each other at a border, the lights add up: theirs must make one.
+    share = np.ones((px, px))
+    for end in {"h": "ew", "v": "ns"}.get(kind, kind):
+        share = share * {"e": 1 - ramp(x, 3.5, 4.0), "n": 1 - ramp(y, 3.5, 4.0)}.get(end, ends[end])
+    small = np.asarray(Image.fromarray((share * 255).astype("uint8")).resize((px // 2, px // 2), Image.LANCZOS)) / 255.
     bodies, lights = [], []
     for f in range(16):
         a = np.asarray(art.body(f"artery-{kind}-{f:02d}-S", side, side, .92, 1.25).resize((px, px), Image.LANCZOS)).astype(float)
@@ -129,9 +150,9 @@ def make(moon, part):
             looks = [f"{thing}-{v + 1}" for v in range(count)]
             names = [f"{n}-{f:02d}" for n in looks for f in range(frames)] if frames else looks
             whole = looks if thing in STILL else names
-            art.save(art.sheet_of([melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
+            art.save(art.sheet_of([weighty(n + "-S", w, h, dim) if thing == "rock" else melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
             art.save(art.sheet_of([melted(art.shadow(n + ("-00" if frames and thing not in STILL else "") + "-shadow", w, h), thing) for n in looks], count), "entity", moon, thing + "-shadow.png")
-            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
+            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .4), (8, .2)) if thing == "rock" else ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
     for source, name in m["icons"].items():
         if source.startswith(part + "-"):
             composed(source[:-3], "icon-" + name)

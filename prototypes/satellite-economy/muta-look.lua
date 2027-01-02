@@ -172,6 +172,10 @@ function look.ribs()
   }
 end
 
+-- Starts on the same picture as the others: `run_mode = "backward"` starts on the last
+-- one, and the blood jumped where two pieces met.
+local BACKWARD = {1, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2}
+
 --- {[name] = fields}: an artery that beats, in pieces of 8 tiles. Under the
 --- deposits, the belts and everybody's feet; the blood that passes is a light.
 function look.arteries()
@@ -180,7 +184,7 @@ function look.arteries()
     for _, forward in pairs({true, false}) do
       local function film(kind_of, file, size, scale)
         return kind_of("entity", file, size, size, {
-          scale = scale, frame_count = 16, line_length = 4, animation_speed = 0.18, run_mode = forward and "forward" or "backward",
+          scale = scale, frame_count = 16, line_length = 4, animation_speed = 0.18, frame_sequence = not forward and BACKWARD or nil,
         })
       end
       result[arteries.name(kind, forward)] = {

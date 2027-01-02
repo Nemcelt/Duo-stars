@@ -25,7 +25,8 @@ slate2 = material("slate2", (.095, .105, .155), .2, .66, bump=.55, scale=9)
 horn = material("horn", (.15, .17, .25), .2, .60, bump=.55, scale=8)
 charged = crust("charged", (.060, .066, .105), AZURE, 3.0, .05, 3.2, .6, "E", .50)
 mirror = crust("mirror", (.008, .020, .060), (.05, .27, 1), 2.6, .030, 3.0, .05, "E")
-fulgur = material("fulgur", (.50, .70, .92), 0, .14, AZURE, .42, "E", transmission=.5, bump=.15, scale=9)
+bark = crust("bark", (.040, .052, .105), AZURE, 4.2, .055, 2.6, .34, "E")
+fulgur = material("fulgur", (.30, .48, .78), 0, .14, AZURE, .30, "E", transmission=.5, bump=.15, scale=9)
 shard = crystal_material("shard", (.14, .52, 1), "E", .10, .85, .7)
 tip = material("tip", (.5, .7, 1), 0, .2, AZURE, 6, "E")
 arc = material("arc", (.7, .9, 1), 0, .4, WHITE, 11, "E")
@@ -103,38 +104,55 @@ def craters():
         shot(f"crater-{v + 1}", 8, 8, ["S", "E", "shadow"], samples=96)
 
 
+def gnarled(line, r_, mat, taper, rough):
+    """A branch or a root: a tapered tube, knotted so that it is never a pipe."""
+    o = wire(line, r_, mat, taper=taper)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    for p in o.data.vertices:
+        q = p.co.copy()
+        p.co += Vector((noise.fractal(q * 7, 1, 2, 3), noise.fractal(q * 7 + Vector((9, 0, 0)), 1, 2, 3), noise.fractal(q * 7 + Vector((0, 9, 0)), 1, 2, 3))) * r_ * rough
+    return o
+
+
 def tree(x, y, s, seed):
-    """Sand that climbed the bolt and set. Returns the ends of its branches."""
+    """Sand that climbed the bolt and set: a burnt trunk whose cracks still glow,
+    twigs of clear glass. Returns the ends of its branches."""
     r = random.Random(seed)
     ends = []
 
     def grow(p, d, length, thick, n):
-        for _ in range(2):  # each branch is broken once
-            d = (d + Vector((r.uniform(-.22, .22), r.uniform(-.18, .18), r.uniform(-.05, .12)))).normalized()
-            q = p + d * length / 2
-            between(p, q, thick, fulgur, thick * .86, 9)
-            sphere(thick * .88, q, fulgur)
-            p, thick = q, thick * .86
+        line = [p]
+        for _ in range(3):  # the path of a bolt: each branch is broken twice
+            d = (d + Vector((r.uniform(-.38, .38), r.uniform(-.26, .26), r.uniform(-.06, .16)))).normalized()
+            line.append(line[-1] + d * length / 3)
+        gnarled(line, thick, bark if n else fulgur, .38 if n else .80, .5 if n else .12)
+        p = line[-1]
         if n == 0:
-            sphere(thick * 1.15, p, tip)
+            sphere(thick * .42, p, tip)
             ends.append(p)
             return
-        start = r.uniform(0, 6.28)
-        for i in range(2 if n > 1 else 3):
-            a = start + i * 6.28 / (2 if n > 1 else 3) + r.uniform(-.5, .5)
-            grow(p, (d * 1.05 + Vector((math.cos(a) * .85, math.sin(a) * .55, r.uniform(.05, .45)))).normalized(), length * r.uniform(.62, .80), thick * .74, n - 1)
-    grow(Vector((x, y, -.06)), Vector((r.uniform(-.1, .1), r.uniform(-.1, .1), 1)).normalized(), .52 * s, .125 * s, 3)
-    for i in range(6):
-        a = i * 1.05 + r.uniform(-.2, .2)
-        wire([(x, y, .10 * s), (x + .20 * s * math.cos(a), y + .18 * s * math.sin(a), .05), (x + .46 * s * math.cos(a + .2), y + .40 * s * math.sin(a + .2), -.03)], .060 * s, fulgur, taper=.7)
-    for i in range(7):
-        a, e = r.uniform(0, 6.28), r.uniform(.30, .60) * s
-        lump(r.randrange(999), r.uniform(.05, .11), (x + e * math.cos(a), y + e * math.sin(a), .02), slate2)
-    lamp((x, y - .35 * s, .9 * s), AZURE, 9 * s, "E", .3)
+        start, count = r.uniform(0, 6.28), 3 if n != 2 else 2
+        for i in range(count):
+            a = start + i * 6.28 / count + r.uniform(-.5, .5)
+            grow(p if i or n == 3 else line[2], (d * .95 + Vector((math.cos(a) * 1.05, math.sin(a) * .6, r.uniform(.0, .45)))).normalized(),
+                 length * r.uniform(.58, .84), thick * (.60 if n > 1 else .50), n - 1)
+    grow(Vector((x, y, -.06)), Vector((r.uniform(-.15, .15), r.uniform(-.1, .1), 1)).normalized(), .60 * s, .140 * s, 3)
+    for i in range(7):  # roots that ran through the sand
+        a, far, bend = i * .90 + r.uniform(-.3, .3), r.uniform(.34, .78) * s, r.uniform(-.5, .5)
+        gnarled([(x, y, .16 * s), (x + .24 * far * math.cos(a), y + .22 * far * math.sin(a), .07 * s),
+                 (x + .6 * far * math.cos(a + bend * .5), y + .52 * far * math.sin(a + bend * .5), .02), (x + far * math.cos(a + bend), y + .85 * far * math.sin(a + bend), -.05)],
+                r.uniform(.05, .085) * s, bark, .75, .6)
+    for i in range(9):
+        a, e = r.uniform(0, 6.28), r.uniform(.25, .65) * s
+        lump(r.randrange(999), r.uniform(.04, .11), (x + e * math.cos(a), y + e * math.sin(a), .02), slate2)
+    lamp((x, y - .35 * s, .7 * s), AZURE, 4 * s, "E", .3)
     return sorted(ends, key=lambda p: -p.z)
 
 
-TREES = [[(0, -.60, 1.62, 21)], [(-.55, -.40, 1.28, 8), (.85, -.70, .92, 14)], [(.20, -.55, 1.45, 33), (-1.0, -.80, .68, 5)]]
+TREES = [[(0, -.45, 1.36, 21)], [(-.60, -.35, 1.18, 8), (.85, -.60, .84, 14)], [(.20, -.45, 1.26, 33), (-1.0, -.70, .66, 5)]]
 
 
 def trees():
