@@ -48,7 +48,7 @@ MOONS = {
                "artery-h-01-SE": "muta-artery"},
         renders=["boil", "maw", "eye,tentacle", "rib,rock,oreicon", "ore,pipe", "artery-h,artery-v", "artery-ne,artery-nw", "artery-se,artery-sw"]),
     "ion": dict(
-        things={"crater": (3, 8, 8, .92, .30), "tree": (3, 5, 5, .95, .20, 16), "arch": (2, 5, 5, .95, .30, 16), "orb": (2, 4, 4, .95, .30, 16),
+        things={"crater": (3, 8, 8, .92, .30), "tree": (3, 5, 5, .95, .34, 16), "arch": (2, 5, 5, .95, .30, 16), "orb": (2, 4, 4, .95, .30, 16),
                 "rock": (3, 4, 3, .92, .30), "pebble": (6, 1.5, 1.5, .92, .30), "splinter": (6, 1.5, 1.5, .95, .28)},
         ores={"debris": ((58, 64, 88), .36, 1.0, "ion-debris"), "crystal": ((30, 62, 110), .44, .95, "ion-crystal"), "silver": ((64, 72, 100), .34, 1.0, "silver-ore")},
         shining=("crystal",), pipe=("plasma-pipe", (6, 14, 30)), ground="sand",
@@ -56,6 +56,7 @@ MOONS = {
         renders=["crater,rock", "tree", "arch,orb", "ore", "oreicon,pipe"]),
 }
 STILL = ("tree", "arch", "orb")
+WEIGHTY = {"rock": (.80, 1.7), "tree": (.42, 1.9), "arch": (.70, 1.7)}  # how dark, how much relief
 FADED = {"crater": (2.45, 3.15)}  # melts into the ground between these two distances (tiles)
 
 
@@ -70,13 +71,13 @@ def composed(name, target):
     Image.fromarray(a.astype("uint8"), "RGBA").save(os.path.join(art.RAW, target + ".png"))
 
 
-def weighty(name, w, h, dim):
-    """A rock of stronger relief, darker where it meets the ground, without which it reads as a pale cut-out."""
+def weighty(name, w, h, dim, shade, relief):
+    """Stronger relief, darker where it meets the ground: without it, a pale cut-out, or lost on a ground of its colour."""
     a = np.asarray(art.body(name, w, h, dim, 1.3)).astype(float)
     solid = a[..., 3] / 255
     grey = a[..., :3].mean(2)
     mean = (grey * solid).sum() / max(solid.sum(), 1)
-    a[..., :3] *= (np.clip(mean * .80 + (grey - mean) * 1.7, 4, 255) / np.maximum(grey, 1))[..., None]
+    a[..., :3] *= (np.clip(mean * shade + (grey - mean) * relief, 4, 255) / np.maximum(grey, 1))[..., None]
     below = np.roll(art.blur(solid[..., None], 7)[..., 0], 5, 0)
     foot = np.clip((solid - np.roll(art.blur(solid[..., None], 9)[..., 0], -9, 0)) * 1.3, 0, .55)  # the lower edge
     a[..., :3] *= (1 - foot)[..., None]
@@ -109,11 +110,7 @@ def artery(kind):
     fade = np.ones((px, px))
     for end in {"h": "ew", "v": "ns"}.get(kind, kind):
         fade = fade * ends[end]
-    # The bodies lie over each other at a border, the lights add up: theirs must make one.
-    share = np.ones((px, px))
-    for end in {"h": "ew", "v": "ns"}.get(kind, kind):
-        share = share * {"e": 1 - ramp(x, 3.5, 4.0), "n": 1 - ramp(y, 3.5, 4.0)}.get(end, ends[end])
-    small = np.asarray(Image.fromarray((share * 255).astype("uint8")).resize((px // 2, px // 2), Image.LANCZOS)) / 255.
+    small = np.asarray(Image.fromarray((fade * 255).astype("uint8")).resize((px // 2, px // 2), Image.LANCZOS)) / 255.
     bodies, lights = [], []
     for f in range(16):
         a = np.asarray(art.body(f"artery-{kind}-{f:02d}-S", side, side, .92, 1.25).resize((px, px), Image.LANCZOS)).astype(float)
@@ -150,9 +147,9 @@ def make(moon, part):
             looks = [f"{thing}-{v + 1}" for v in range(count)]
             names = [f"{n}-{f:02d}" for n in looks for f in range(frames)] if frames else looks
             whole = looks if thing in STILL else names
-            art.save(art.sheet_of([weighty(n + "-S", w, h, dim) if thing == "rock" else melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
+            art.save(art.sheet_of([weighty(n + "-S", w, h, dim, *WEIGHTY[thing]) if thing in WEIGHTY else melted(art.body(n + "-S", w, h, dim, 1.15), thing) for n in whole], count if thing in STILL else frames or count), "entity", moon, thing + ".png")
             art.save(art.sheet_of([melted(art.shadow(n + ("-00" if frames and thing not in STILL else "") + "-shadow", w, h), thing) for n in looks], count), "entity", moon, thing + "-shadow.png")
-            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .4), (8, .2)) if thing == "rock" else ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
+            art.save(art.sheet_of([art.glow(n + "-E", w, h, gain, ((3, .4), (8, .2)) if thing in WEIGHTY else ((3, .5), (9, .4), (20, .3))) for n in names], frames or count), "entity", moon, thing + "-glow.png")
     for source, name in m["icons"].items():
         if source.startswith(part + "-"):
             composed(source[:-3], "icon-" + name)
