@@ -192,7 +192,7 @@ function look.flash()
     light = {intensity = 0.35, size = 130, color = {0.50, 0.66, 1.00}},
     light_intensity_factor_initial = 0.4, light_intensity_factor_final = 0,
     light_intensity_peak_start_progress = 0.25, light_intensity_peak_end_progress = 0.35,
-    sound = {variations = {heard("thunder-1", 0.5), heard("thunder-2", 0.5), heard("thunder-3", 0.5)},
+    sound = {variations = {heard("thunder-1", 0.35), heard("thunder-2", 0.35), heard("thunder-3", 0.35)},
       aggregation = {max_count = 1, remove = true}, audible_distance_modifier = 4},
     animations = {{filename = "__core__/graphics/empty.png", width = 1, height = 1, frame_count = 1, repeat_count = 36, animation_speed = 0.5}},
   }

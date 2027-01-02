@@ -55,9 +55,9 @@ Lead, tin, quartz, natural gas and brine on Nauvis, six alloys, and a full petro
 
 On Lumen, the **Prism** splits glowing crystals into red, green and blue light. Each step asks for one colour: balance them with the colour wheel.
 
-![The buildings of Cendre, Ion and Muta at work](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/moon-buildings.jpg)
+![Crucibles on Cendre, lightning in a crater of Ion, vats on Muta](https://raw.githubusercontent.com/Nemcelt/Duo-stars/main/docs/portal/images/moon-buildings.jpg)
 
-On **Cendre**, gold cools down in 30 seconds. On **Ion**, silver is worked with cells to charge again and again. On **Muta**, the metal is alive and grows from itself. On **Givre**, methane cools the forges, then warms the base. Each of them serves its planet: a part of the moon goes into the science pack of Vulcanus, Fulgora, Gleba or Aquilo.
+On **Cendre**, gold is poured with magma and used white-hot, red-hot or cold. On **Ion**, cells are charged in pairs, positive and negative, under a sky that strikes. On **Muta**, the metal is alive, grows from itself and rots. On **Givre**, methane cools the forges, then warms the base. Each of them serves its planet: a part of the moon goes into the science pack of Vulcanus, Fulgora, Gleba or Aquilo.
 
 ## Danger and goals
 

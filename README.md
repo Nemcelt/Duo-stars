@@ -81,11 +81,11 @@ Each moon is self-contained: you arrive empty-handed and leave with a 10-part ro
 
   ![Lumen at dusk, and the Prism in its colours](docs/portal/images/lumen.jpg)
 
-- **Cendre**: a race against the cold. Gold leaves the crucible glowing and hardens in 30 seconds: use it hot, or heat it again.
-- **Ion**: a loop of cells. Silver is worked with charged cells that come back empty, to fill again.
-- **Muta**: a living metal. Mutanium grows from itself: always put some back.
+- **Cendre**, lava that flows: gold is poured with magma pumped from the rivers, leaves the crucible white-hot, turns red, then cold. Each step wants its own heat, and the molten slag must go somewhere.
+- **Ion**, a sky that strikes: plasma charges cells in pairs, one positive and one negative, and both must be used. Lightning prefers the craters of glass to your machines.
+- **Muta**, ground that lives: wild mutanium grows from itself, but rots in 90 seconds. Use it fresh, shut it in cysts, and feed the rot back to the culture.
 
-  ![The buildings of Cendre, Ion and Muta at work](docs/portal/images/moon-buildings.jpg)
+  ![Crucibles on Cendre, lightning in a crater of Ion, vats on Muta](docs/portal/images/moon-buildings.jpg)
 
 - **Givre**, frozen like Aquilo: methane serves twice. Cold, it cools the forges; its vapour then warms the base.
 
